@@ -37,6 +37,9 @@
     #include <Windows.h>
     #include "libslic3r/AppConfig.hpp"
     #include <wx/msw/registry.h>
+    #include <ShlObj.h>
+    #include <KnownFolders.h>
+    #include <boost/nowide/convert.hpp>
 #endif // _WIN32
 
 #ifdef __WXGTK__
@@ -230,6 +233,73 @@ void open_ms_store_product_page()
         return;
     family_name.resize(length > 0 ? length - 1 : 0); // drop the terminating null
     wxLaunchDefaultBrowser(wxString(L"ms-windows-store://pdp/?PFN=") + family_name.c_str());
+#endif
+}
+
+#ifdef _WIN32
+namespace {
+
+std::wstring familia_do_pacote()
+{
+    struct GetCurrentPackageFamilyName_t { typedef LONG (WINAPI *FN)(UINT32 *length, PWSTR family_name); };
+    static const std::wstring familia = []() {
+        auto   fn     = winapi_get_function<GetCurrentPackageFamilyName_t>(L"Kernel32.dll", "GetCurrentPackageFamilyName");
+        UINT32 length = 0;
+        if (fn == nullptr || fn(&length, nullptr) != ERROR_INSUFFICIENT_BUFFER)
+            return std::wstring();
+        std::wstring f(length, L'\0');
+        if (fn(&length, f.data()) != ERROR_SUCCESS)
+            return std::wstring();
+        f.resize(length > 0 ? length - 1 : 0);
+        return f;
+    }();
+    return familia;
+}
+
+std::wstring pasta_conhecida(REFKNOWNFOLDERID id)
+{
+    PWSTR        p = nullptr;
+    std::wstring r;
+    if (SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, nullptr, &p) == S_OK && p != nullptr)
+        r = p;
+    CoTaskMemFree(p);
+    return r;
+}
+
+// %LOCALAPPDATA%\Packages\<família>: pasta do próprio pacote, que o Windows não virtualiza.
+std::wstring pasta_do_pacote()
+{
+    const std::wstring familia = familia_do_pacote(), local = familia.empty() ? std::wstring() : pasta_conhecida(FOLDERID_LocalAppData);
+    return local.empty() ? std::wstring() : local + L"\\Packages\\" + familia;
+}
+
+} // namespace
+#endif
+
+std::string pasta_local_do_pacote()
+{
+#ifdef _WIN32
+    const std::wstring pacote = pasta_do_pacote();
+    return pacote.empty() ? std::string() : boost::nowide::narrow(pacote + L"\\LocalState");
+#else
+    return std::string();
+#endif
+}
+
+std::string caminho_fora_do_pacote(const std::string& caminho)
+{
+#ifdef _WIN32
+    const std::wstring pacote = pasta_do_pacote();
+    const std::wstring roaming = pacote.empty() ? std::wstring() : pasta_conhecida(FOLDERID_RoamingAppData);
+    std::wstring       c       = boost::nowide::widen(caminho);
+    std::replace(c.begin(), c.end(), L'/', L'\\');
+    if (roaming.empty() || c.size() <= roaming.size() || c[roaming.size()] != L'\\' ||
+        _wcsnicmp(c.c_str(), roaming.c_str(), roaming.size()) != 0)
+        return caminho;
+    const std::wstring copia = pacote + L"\\LocalCache\\Roaming" + c.substr(roaming.size());
+    return ::GetFileAttributesW(copia.c_str()) != INVALID_FILE_ATTRIBUTES ? boost::nowide::narrow(copia) : caminho;
+#else
+    return caminho;
 #endif
 }
 

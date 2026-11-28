@@ -1,5 +1,6 @@
 #include "FilunaPanel.hpp"
 #include "FilunaIdioma.hpp"
+#include "GUI_Utils.hpp"
 #include "slic3r/Utils/FilunaCameraUrls.hpp"
 #include <ctime>
 #include "FilunaAtualizacao.hpp"
@@ -463,7 +464,12 @@ json pick_images(wxWindow* parent)
 // Paramétricos: cada modelo é um pacote HTML+JS do servidor (/api/slicer/v1/recursos), instalado em
 // <data_dir>/filuna/parametricos/<id>/<versão>/ e aberto nesta mesma janela. O roteiro abaixo entra em toda página
 // do pacote: põe o botão de voltar e troca o "baixar STL" do gerador por "colocar na mesa da Preparação".
-boost::filesystem::path pasta_parametricos() { return boost::filesystem::path(data_dir()) / "filuna" / "parametricos"; }
+// Na versão da Microsoft Store fica na LocalState do pacote: em %APPDATA% o Windows esconde os arquivos do WebView2.
+boost::filesystem::path pasta_parametricos()
+{
+    const std::string pacote = pasta_local_do_pacote();
+    return boost::filesystem::path(pacote.empty() ? data_dir() : pacote) / "filuna" / "parametricos";
+}
 
 // Cor de cada extrusora escolhida no paramétrico, gravada no 3MF em Metadata/filuna_filamentos.json:
 // {"versao":1,"filamentos":[{"extrusora":1,"cor":"#RRGGBB"}, ...]}. Sem o arquivo, devolve vazio.
@@ -622,7 +628,7 @@ FilunaPanel::FilunaPanel(wxWindow* parent, const std::string& page) : wxPanel(pa
         base = atualizadas;
         BOOST_LOG_TRIVIAL(info) << "Filuna: tela " << page << " vem da correção do servidor: " << atualizadas;
     }
-    m_url = file_url_from_path(base / page);
+    m_url = file_url_from_path(boost::filesystem::path(caminho_fora_do_pacote((base / page).string())));
     auto* sizer = new wxBoxSizer(wxVERTICAL);
     SetSizer(sizer);
     create_browser();

@@ -89,6 +89,12 @@ wxString format_nozzle_diameter(float diameter);
 bool is_running_in_msix();
 // Opens the Microsoft Store product page for the current package. No-op when not packaged.
 void open_ms_store_product_page();
+// MSIX: o que este programa grava em %APPDATA% o Windows guarda numa cópia do pacote (LocalCache\Roaming) que só
+// ele enxerga; o WebView2 roda fora do pacote e procura na pasta real. pasta_local_do_pacote() é a LocalState do pacote
+// (sem cópia, visível a todos), vazia fora do pacote. caminho_fora_do_pacote() diz onde um arquivo gravado em %APPDATA%
+// está de fato no disco; fora do pacote, ou se não houver cópia, devolve o próprio caminho. Caminhos em UTF-8.
+std::string pasta_local_do_pacote();
+std::string caminho_fora_do_pacote(const std::string& caminho);
 
 // What a save entry point is about to write, for the unresolved-plugin warning below.
 enum class SaveSubject { Preset, Project };

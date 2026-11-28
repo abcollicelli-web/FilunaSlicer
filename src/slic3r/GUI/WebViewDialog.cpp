@@ -22,6 +22,7 @@
 #include "slic3r/Filuna/FilunaRecursos.hpp"
 #include "slic3r/Filuna/FilunaVersoes.hpp"
 #include "FilunaIdioma.hpp"
+#include "GUI_Utils.hpp"
 #include <wx/log.h>
 #include "libslic3r/Config.hpp"
 #include "slic3r/Utils/NetworkAgent.hpp"
@@ -115,7 +116,7 @@ WebViewPanel::WebViewPanel(wxWindow *parent)
         inicio = boost::filesystem::path(corrigida) / "web/homepage/index.html";
         BOOST_LOG_TRIVIAL(info) << "Filuna: tela Início vem da correção do servidor: " << corrigida;
     }
-    m_home_url = file_url_from_path(inicio);
+    m_home_url = file_url_from_path(boost::filesystem::path(caminho_fora_do_pacote(inicio.string())));
     wxString strlang = wxGetApp().current_language_code_safe();
     if (strlang != "")
         m_home_url += "?lang=" + strlang;
