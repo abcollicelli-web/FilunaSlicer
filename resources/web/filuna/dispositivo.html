@@ -676,7 +676,7 @@ function estoqueIdentificar(v) {
 					.then(function () { return Filuna.nativo("estoque.local", { id: id, local: localDe(c) }); })
 					.then(function () { bobinas.forEach(function (b) { if (b.id == id) b.local = localDe(c); }); });
 			};
-			var nomeBobina = function (b) { var t = b.tipo || {}; return [t.material, t.cor_nome, t.marca ? "· " + t.marca : ""].filter(Boolean).join(" "); };
+			var nomeBobina = function (b) { var t = b.tipo || {}; return [t.material, t.cor_nome || nomeDaCor(t.cor_hex), t.marca ? "· " + t.marca : ""].filter(Boolean).join(" "); };
 			var detalhe = function (b) {
 				var u = uso[b.id] || {}, partes = [];
 				if (u.impressora) partes.push("Estava na <b>" + E(u.impressora) + "</b>" + (u.entrada ? ", entrada " + E(u.entrada) : ""));
