@@ -3,6 +3,51 @@
  "sobre": "Novidades do Filuna Slicer mostradas ao cliente uma vez, na primeira abertura depois de uma atualização. Cada versão (três números, como 2.5.93) tem seus itens; cada item tem o texto em português (pt) e em inglês (en), um ícone (ia, cores, atualizar, mundo, inicio, impressora, loja, estrela) e, se quiser, \"abrir\" com a aba do botão Experimentar (home, design, prepare, filuna.dispositivo, filuna.espaco, filuna.loja, filuna.farm, filuna.parametricos, filuna.modelos) e a seção. O site (Admin › Novidades) pode trocar os textos de uma versão sem lançar outra.",
  "versoes": [
   {
+   "versao": "2.5.97",
+   "itens": [
+    {
+     "icone": "cores",
+     "pt": {
+      "titulo": "O filamento certo da sua bobina",
+      "texto": "Quando a impressora só diz \"PLA\", o Filuna usa o perfil da bobina que você cadastrou: marca e tipo, como Voolt PLA Silk, PLA Matte ou PETG HF, já com a cor. Vale na Preparação, na Calibração e no envio."
+     },
+     "en": {
+      "titulo": "The right filament for your spool",
+      "texto": "When the printer only says \"PLA\", Filuna uses the profile of the spool you registered: brand and type, like Voolt PLA Silk, PLA Matte or PETG HF, with its color. It works in Prepare, Calibration and when sending."
+     },
+     "abrir": {
+      "aba": "prepare"
+     }
+    },
+    {
+     "icone": "estrela",
+     "pt": {
+      "titulo": "Troque o filamento na Calibração",
+      "texto": "Na Calibração, o quadro \"Agora na Preparação\" deixa trocar o filamento ali mesmo, com as bobinas da impressora primeiro. O resultado fica salvo no perfil da bobina e a próxima impressão já sai calibrada."
+     },
+     "en": {
+      "titulo": "Change the filament in Calibration",
+      "texto": "In Calibration, the \"Now in Prepare\" box lets you change the filament right there, with the printer's spools first. The result is saved in the spool's profile and the next print comes out calibrated."
+     }
+    },
+    {
+     "icone": "inicio",
+     "pt": {
+      "titulo": "Editar a bobina",
+      "texto": "Em Meu espaço › Filamentos, cada bobina tem o botão Editar: material, marca, cor, quanto pagou, peso, data da compra e nota fiscal."
+     },
+     "en": {
+      "titulo": "Edit a spool",
+      "texto": "In My space › Filaments, every spool has an Edit button: material, brand, color, price paid, weight, purchase date and invoice."
+     },
+     "abrir": {
+      "aba": "filuna.espaco",
+      "secao": "estoque"
+     }
+    }
+   ]
+  },
+  {
    "versao": "2.5.96",
    "itens": [
     {
