@@ -231,10 +231,15 @@ std::optional<json> filuna_dados_acao(const std::string& acao, const json& d)
             throw std::runtime_error(Filuna::tr("Informe o peso de filamento da bobina."));
         // valor pago pela bobina (R$); o banco guarda em centavos
         const std::int64_t preco = d.contains("preco") ? static_cast<std::int64_t>(std::llround(std::max(0., d.value("preco", 0.)) * 100.)) : b->preco_centavos;
-        const bool         mesmo = atual && atual->marca == t.marca && atual->material == t.material && atual->cor_nome == t.cor_nome &&
-                           atual->cor_hex == t.cor_hex;
+        // igual sem diferenciar maiúsculas, como tipo_igual_ou_novo
+        const bool mesmo = atual && minusculas(atual->marca) == minusculas(t.marca) && minusculas(atual->material) == minusculas(t.material) &&
+                           minusculas(atual->cor_nome) == minusculas(t.cor_nome) && minusculas(atual->cor_hex) == minusculas(t.cor_hex);
         if (!mesmo)
-            t.preset_orca.clear(); // marca ou tipo novos: o perfil é refeito pela regra da bobina
+            t.preset_orca.clear(); // marca, tipo ou cor novos: o perfil é refeito pela regra da bobina
+        if (atual && (minusculas(atual->marca) != minusculas(t.marca) || minusculas(atual->material) != minusculas(t.material))) {
+            t.nome_produto.clear(); // eram do produto antigo
+            t.densidade_g_cm3 = 0.;
+        }
         const std::string tipo = mesmo ? b->filamento_tipo_id : db.tipo_igual_ou_novo(t);
         db.editar_bobina(id, tipo, capacidade, preco, d.value("comprada_em", b->comprada_em));
         if (tipo != b->filamento_tipo_id)

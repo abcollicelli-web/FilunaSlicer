@@ -131,11 +131,18 @@ std::string nome_da_bobina(const F::FilunaDb::TipoCadastrado& t)
     std::string marca = t.marca;
     if (marca_generica(normalizar(marca)))
         marca.clear();
-    std::string n = marca.empty() ? t.material : marca + " " + t.material;
-    n.erase(0, n.find_first_not_of(' '));
+    const std::string bruto = marca.empty() ? t.material : marca + " " + t.material;
+    // Sem os caracteres que o Orca não aceita em nome de perfil (SavePresetDialog) e sem "@", que separa a impressora.
+    static const std::string PROIBIDOS = "<>[]:/\\|?*\"";
+    std::string n;
+    for (const char c : bruto) {
+        const char d = PROIBIDOS.find(c) != std::string::npos ? '-' : c == '@' ? ' ' : c;
+        if (d == ' ' && (n.empty() || n.back() == ' '))
+            continue;
+        n += d;
+    }
     while (!n.empty() && n.back() == ' ')
         n.pop_back();
-    std::replace(n.begin(), n.end(), '/', '-'); // vira nome de arquivo
     return n.empty() ? std::string("PLA") : n;
 }
 
@@ -263,7 +270,8 @@ const Preset* criar_derivado(const std::string& nome, const Preset& base, const 
         BOOST_LOG_TRIVIAL(info) << "Filuna perfil da bobina: perfil aberto com mudanças não salvas; " << nome << " fica para depois";
         return nullptr;
     }
-    Preset copia = base;
+    const std::string nome_base = base.name; // save_current_preset insere na lista: a referência base deixa de valer
+    Preset            copia     = base;
     copia.config.option<ConfigOptionStrings>("filament_vendor", true)->values = {marca_generica(normalizar(marca)) ? std::string("Generic") : marca};
     copia.config.option<ConfigOptionStrings>("compatible_printers", true)->values = {impressora_base()};
     if (auto* cond = copia.config.option<ConfigOptionString>("compatible_printers_condition"))
@@ -286,7 +294,7 @@ const Preset* criar_derivado(const std::string& nome, const Preset& base, const 
     pb.update_compatible(PresetSelectCompatibleType::Never);
     if (Tab* tab = app.get_tab(Preset::TYPE_FILAMENT))
         tab->update_tab_ui();
-    BOOST_LOG_TRIVIAL(info) << "Filuna perfil da bobina: criado " << nome << " herdando de " << base.name;
+    BOOST_LOG_TRIVIAL(info) << "Filuna perfil da bobina: criado " << nome << " herdando de " << nome_base;
     const Preset* p = col.find_preset(nome, false);
     return p != nullptr && p->name == nome ? p : nullptr;
 }
@@ -301,39 +309,55 @@ void tornar_visivel(const std::string& nome)
     }
 }
 
-std::string resolver_nome(const F::FilunaDb::TipoCadastrado& t, bool criar)
+// Perfil escolhido para a bobina. provisorio: o perfil com o nome da bobina ainda não existe (não deu para criar agora,
+// ex.: perfil aberto com mudanças não salvas) e veio o semelhante; não vai para o banco e se tenta de novo depois.
+struct Escolhido
+{
+    std::string nome;
+    bool        provisorio{false};
+};
+
+Escolhido resolver_nome(const F::FilunaDb::TipoCadastrado& t, bool criar)
 {
     const Resolucao r = resolver(t);
     if (r.direto != nullptr) {
         tornar_visivel(r.direto->name);
-        return r.direto->name;
+        return {r.direto->name, false};
     }
     if (r.base == nullptr)
         return {};
     if (criar)
         if (const Preset* p = criar_derivado(r.nome_novo, *r.base, t.marca))
-            return p->name;
+            return {p->name, false};
     tornar_visivel(r.base->name); // sem criar (ou não deu agora): o semelhante, que já diz o tipo
-    return r.base->name;
+    return {r.base->name, true};
+}
+
+// Aplicação forçada em que o perfil com o nome da bobina ficou para depois: o vigia a refaz quando der (bobina = a
+// que foi ligada, ou vazio para todas).
+struct Pendente
+{
+    bool        ativo{false};
+    std::string bobina;
+};
+Pendente& pendente()
+{
+    static Pendente p;
+    return p;
 }
 
 // ------------------------------------------------------------------------------------------------ impressora e entradas
 
-// O que o automático lembra de cada filamento do projeto: a bobina e o perfil que pôs, e se o cliente escolheu à mão.
+// O que se lembra de cada filamento do projeto: a bobina, o tipo do estoque e o perfil que o automático (ou o seletor
+// da Calibração, pela bobina) pôs nele, e se o cliente escolheu à mão depois.
 struct Lembranca
 {
-    std::string bobina, perfil;
+    std::string bobina, tipo, perfil;
     bool        manual{false};
 };
 std::map<int, Lembranca>& lembrancas()
 {
     static std::map<int, Lembranca> m;
-    return m;
-}
-// Tipo do estoque escolhido no seletor da Calibração para cada filamento (para a calibração ir para o tipo certo).
-std::map<int, std::string>& tipo_escolhido()
-{
-    static std::map<int, std::string> m;
     return m;
 }
 // Entradas de cada filamento na última sincronização, por impressora (com o número de filamentos de então).
@@ -346,6 +370,34 @@ std::map<std::string, Mapa>& mapas()
 {
     static std::map<std::string, Mapa> m;
     return m;
+}
+// filament_id que o Filuna gravou em cada entrada da Bambu ("dev|entrada"): é dele, não do cliente na impressora.
+std::map<std::string, std::string>& gravados()
+{
+    static std::map<std::string, std::string> m;
+    return m;
+}
+
+// Projeto com outro número de filamentos: o que se lembrava dos filamentos não vale mais.
+void conferir_projeto()
+{
+    static size_t n = 0;
+    const size_t  agora = wxGetApp().preset_bundle->filament_presets.size();
+    if (agora != n) {
+        n = agora;
+        lembrancas().clear();
+        mapas().clear();
+    }
+}
+
+// Material base do perfil em uso no filamento N do projeto ("PLA", "PETG"…).
+std::string material_do_filamento(int k)
+{
+    const PresetBundle& pb = *wxGetApp().preset_bundle;
+    if (k < 0 || k >= int(pb.filament_presets.size()))
+        return {};
+    const Preset* p = pb.filaments.find_preset(pb.filament_presets[k], false);
+    return p != nullptr ? material_base(normalizar(valor(p->config, "filament_type"))) : std::string();
 }
 
 MachineObject* selecionada()
@@ -391,8 +443,9 @@ std::map<int, DevAmsTray*> bandejas_de(MachineObject* o)
 }
 
 // Filamento do projeto -> entrada da impressora. Marcas que imprimem o filamento N pela entrada N: direto. Senão o
-// que a última sincronização disse ou, com o mesmo número de filamentos e de entradas carregadas, na ordem.
-std::map<int, int> entradas_do_projeto(const std::string& dev, const std::map<int, DevAmsTray*>& bandejas)
+// que a última sincronização disse ou, só quando o cliente acabou de ligar a bobina (pela_ordem) e há o mesmo número
+// de filamentos e de entradas carregadas, na ordem.
+std::map<int, int> entradas_do_projeto(const std::string& dev, const std::map<int, DevAmsTray*>& bandejas, bool pela_ordem)
 {
     const size_t       n = wxGetApp().preset_bundle->filament_presets.size();
     std::map<int, int> m;
@@ -403,6 +456,8 @@ std::map<int, int> entradas_do_projeto(const std::string& dev, const std::map<in
     }
     if (const auto it = mapas().find(dev); it != mapas().end() && it->second.n == n)
         return it->second.entradas;
+    if (!pela_ordem)
+        return m;
     std::vector<int> carregadas;
     for (const auto& [e, tr] : bandejas)
         if (!tr->m_fila_type.empty() || tr->is_slot_placeholder)
@@ -431,11 +486,13 @@ std::map<int, F::FilunaDb::Bobina> bobinas_da_impressora(F::FilunaDb& db, const 
 
 // A impressora diz um perfil de verdade para a entrada (ex.: bobina Bambu com etiqueta, ou o cliente escolheu "Bambu
 // PLA Basic" na tela dela): fica o dela. "Generic PLA", vazio ou o perfil que o próprio Filuna gravou não contam.
-bool impressora_informa_perfil(const DevAmsTray& tr, const std::string& nosso)
+bool impressora_informa_perfil(const std::string& dev, int entrada, const DevAmsTray& tr, const std::string& nosso)
 {
     const std::string& id = tr.setting_id;
     if (id.empty() || id.rfind("FILUNA-", 0) == 0)
         return false;
+    if (const auto g = gravados().find(dev + "|" + std::to_string(entrada)); g != gravados().end() && g->second == id)
+        return false; // gravado pelo Filuna (ex.: antes de o cliente editar a bobina)
     PresetBundle& pb = *wxGetApp().preset_bundle;
     if (const Preset* p = pb.filaments.find_preset(nosso, false); p != nullptr && p->filament_id == id)
         return false;
@@ -449,8 +506,8 @@ void gravar_na_entrada(MachineObject* o, int entrada, const std::string& perfil,
 {
     if (o->printer_agent_id != "filuna_bambu_lan" && o->printer_agent_id != "bbl")
         return;
-    if (tr.is_bbl || o->is_in_printing() || entrada < 1)
-        return;
+    if (DevFilaSystem::IsBBL_Filament(tr.tag_uid) || o->is_in_printing() || entrada < 1)
+        return; // bobina com etiqueta da Bambu: a impressora não aceita outro perfil nela
     const Preset* p = wxGetApp().preset_bundle->filaments.find_preset(perfil, false);
     if (p == nullptr || p->filament_id.empty() || !cor_valida(cor))
         return;
@@ -465,6 +522,8 @@ void gravar_na_entrada(MachineObject* o, int entrada, const std::string& perfil,
         return; // a impressora já tem isso
     const int unidade = (entrada - 1) / 4, slot = (entrada - 1) % 4;
     const int r = o->command_ams_filament_settings(unidade, slot, p->filament_id, p->setting_id, cor_maiuscula(rgba.substr(0, 6)) + "FF", tipo, tmin, tmax);
+    if (r == 0)
+        gravados()[o->get_dev_id() + "|" + std::to_string(entrada)] = p->filament_id;
     BOOST_LOG_TRIVIAL(info) << "Filuna perfil da bobina: entrada " << entrada << " da impressora gravada com " << perfil << " (" << p->filament_id
                             << ", " << cor << "), resposta " << r;
 }
@@ -488,6 +547,8 @@ bool aplicar(bool forcar, const std::string& so_bobina = {})
     // sozinho (vigia): não mexe com uma janela aberta nem com mudanças não salvas no perfil aberto
     if (!forcar && (app.preset_bundle->filaments.current_is_dirty() || (app.mainframe != nullptr && !app.mainframe->IsEnabled())))
         return false;
+    conferir_projeto();
+    bool adiado = false;
     try {
         F::FilunaDb&      db  = filuna_db();
         const std::string dev = o->get_dev_id();
@@ -495,7 +556,8 @@ bool aplicar(bool forcar, const std::string& so_bobina = {})
         if (bobinas.empty())
             return true;
         const auto bandejas = bandejas_de(o);
-        const auto mapa     = entradas_do_projeto(dev, bandejas);
+        // sozinho só com o mapa da sincronização; ao ligar a bobina vale também a ordem das entradas
+        const auto mapa = entradas_do_projeto(dev, bandejas, !so_bobina.empty());
         if (mapa.empty()) {
             BOOST_LOG_TRIVIAL(info) << "Filuna perfil da bobina: filamentos do projeto ainda sem entrada (sincronize com a impressora)";
             return true;
@@ -520,13 +582,18 @@ bool aplicar(bool forcar, const std::string& so_bobina = {})
             Lembranca& l = lembrancas()[k];
             if (!forcar && (l.manual || l.bobina == b->second.id))
                 continue;
-            const std::string nome = resolver_nome(t->second, true);
+            // sozinho, só troca o filamento do projeto que já é do mesmo material da bobina
+            if (!forcar && material_do_filamento(k) != material_base(normalizar(t->second.material)))
+                continue;
+            const Escolhido e = resolver_nome(t->second, true);
+            const std::string& nome = e.nome;
             if (nome.empty()) {
                 BOOST_LOG_TRIVIAL(info) << "Filuna perfil da bobina: nenhum perfil compatível para " << nome_da_bobina(t->second);
                 continue;
             }
-            if (impressora_informa_perfil(*tr->second, nome)) {
-                l = {b->second.id, app.preset_bundle->filament_presets[k], false};
+            // a bobina que o cliente acabou de ligar ou editar passa por cima do que a impressora diz
+            if (so_bobina.empty() && impressora_informa_perfil(dev, entrada, *tr->second, nome)) {
+                l = {b->second.id, std::string(), app.preset_bundle->filament_presets[k], false};
                 continue;
             }
             std::string cor = cor_maiuscula(t->second.cor_hex);
@@ -539,8 +606,13 @@ bool aplicar(bool forcar, const std::string& so_bobina = {})
                 BOOST_LOG_TRIVIAL(warning) << "Filuna perfil da bobina: não consegui pôr " << nome << " no filamento " << k + 1;
                 continue;
             }
-            l = {b->second.id, nome, false};
-            tipo_escolhido()[k] = t->first;
+            if (e.provisorio) {
+                // o semelhante fica por enquanto; o perfil com o nome da bobina é criado na próxima leitura
+                l      = {std::string(), t->first, nome, false};
+                adiado = true;
+                continue;
+            }
+            l = {b->second.id, t->first, nome, false};
             if (t->second.preset_orca.empty()) {
                 db.definir_preset_orca(t->first, nome);
                 t->second.preset_orca = nome;
@@ -555,30 +627,27 @@ bool aplicar(bool forcar, const std::string& so_bobina = {})
     } catch (const std::exception& e) {
         BOOST_LOG_TRIVIAL(error) << "Filuna perfil da bobina: " << e.what();
     }
-    return true;
+    if (forcar)
+        pendente() = {adiado, so_bobina};
+    return !adiado;
 }
 
-// Tipo do estoque do filamento N do projeto: o escolhido no seletor, o da bobina da entrada dele, ou o tipo ligado ao
-// perfil que ele usa.
+// Tipo do estoque do filamento N do projeto, para a calibração ir para o perfil e o tipo certos: o tipo que pôs o perfil
+// que ele usa agora (o automático ou o seletor, pela bobina) ou o tipo já ligado a esse perfil. Sempre do mesmo material
+// do perfil; depois de uma escolha à mão de outro perfil, nenhum.
 std::optional<F::FilunaDb::TipoCadastrado> tipo_do_filamento(F::FilunaDb& db, int k)
 {
-    if (const auto it = tipo_escolhido().find(k); it != tipo_escolhido().end())
-        if (auto t = db.tipo(it->second))
-            return t;
-    if (MachineObject* o = selecionada()) {
-        const std::string dev     = o->get_dev_id();
-        const auto        bobinas = bobinas_da_impressora(db, FilunaDispositivos::cadastro_de(dev), dev);
-        const auto        mapa    = entradas_do_projeto(dev, bandejas_de(o));
-        if (const auto e = mapa.find(k); e != mapa.end())
-            if (const auto b = bobinas.find(e->second); b != bobinas.end())
-                if (auto t = db.tipo(b->second.filamento_tipo_id))
-                    return t;
-    }
     const auto& presets = wxGetApp().preset_bundle->filament_presets;
-    if (k >= 0 && k < int(presets.size()))
-        for (const auto& t : db.tipos())
-            if (!t.preset_orca.empty() && t.preset_orca == presets[k])
-                return t;
+    if (k < 0 || k >= int(presets.size()))
+        return std::nullopt;
+    const std::string atual = presets[k], material = material_do_filamento(k);
+    auto mesmo_material = [&material](const F::FilunaDb::TipoCadastrado& t) { return material_base(normalizar(t.material)) == material; };
+    if (const auto l = lembrancas().find(k); l != lembrancas().end() && !l->second.tipo.empty() && l->second.perfil == atual)
+        if (auto t = db.tipo(l->second.tipo); t && mesmo_material(*t))
+            return t;
+    for (const auto& t : db.tipos())
+        if (!t.preset_orca.empty() && t.preset_orca == atual && mesmo_material(t))
+            return t;
     return std::nullopt;
 }
 
@@ -590,7 +659,7 @@ std::string perfil_do_tipo(const std::string& tipo_id, bool criar)
 {
     try {
         if (const auto t = filuna_db().tipo(tipo_id))
-            return resolver_nome(*t, criar);
+            return resolver_nome(*t, criar).nome;
     } catch (const std::exception& e) {
         BOOST_LOG_TRIVIAL(error) << "Filuna perfil da bobina: " << e.what();
     }
@@ -611,9 +680,10 @@ void preencher_tipo(const std::string& tipo_id, const std::string& dev_id)
         const auto   t  = db.tipo(tipo_id);
         if (!t || !t->preset_orca.empty())
             return;
-        const std::string nome = resolver_nome(*t, true);
-        if (nome.empty())
-            return;
+        const Escolhido e = resolver_nome(*t, true);
+        if (e.nome.empty() || e.provisorio)
+            return; // sem o perfil com o nome da bobina agora: a ligação da bobina à entrada refaz depois
+        const std::string& nome = e.nome;
         db.definir_preset_orca(tipo_id, nome);
         filuna_sync_avisar();
         BOOST_LOG_TRIVIAL(info) << "Filuna perfil da bobina: tipo " << nome_da_bobina(*t) << " ligado a " << nome;
@@ -627,11 +697,11 @@ void apos_sincronizar(const std::map<int, int>& entrada_por_filamento)
     MachineObject* o = selecionada();
     if (o == nullptr)
         return;
+    conferir_projeto();
     Mapa& m    = mapas()[o->get_dev_id()];
     m.n        = wxGetApp().preset_bundle->filament_presets.size();
     m.entradas = entrada_por_filamento;
     lembrancas().clear(); // a sincronização refez a lista: vale o que a impressora e as bobinas dizem agora
-    tipo_escolhido().clear();
     wxGetApp().CallAfter([] { aplicar(true); });
 }
 
@@ -666,6 +736,11 @@ void vigiar()
     } catch (const std::exception&) {
         return;
     }
+    if (pendente().ativo) { // refaz a aplicação que ficou para depois, quando o perfil aberto já foi salvo
+        if (!wxGetApp().preset_bundle->filaments.current_is_dirty() && (wxGetApp().mainframe == nullptr || wxGetApp().mainframe->IsEnabled()))
+            aplicar(true, pendente().bobina);
+        return;
+    }
     static std::string antes;
     if (sig == antes)
         return;
@@ -675,8 +750,19 @@ void vigiar()
 
 void escolha_manual(int filamento)
 {
-    if (filamento >= 0)
-        lembrancas()[filamento].manual = true;
+    const auto& presets = wxGetApp().preset_bundle->filament_presets;
+    if (filamento < 0 || filamento >= int(presets.size()))
+        return;
+    conferir_projeto();
+    // o perfil agora é do cliente: o tipo da bobina não vale mais para a calibração deste filamento
+    lembrancas()[filamento] = {std::string(), std::string(), presets[filamento], true};
+}
+
+void projeto_novo()
+{
+    lembrancas().clear();
+    mapas().clear();
+    pendente() = {};
 }
 
 json opcoes(int filamento)
@@ -727,28 +813,27 @@ json trocar(int filamento, const std::string& nome, const std::string& tipo_id)
         const auto t = filuna_db().tipo(tipo_id);
         if (!t)
             throw std::runtime_error(Filuna::tr("Bobina não encontrada no estoque."));
-        perfil = resolver_nome(*t, true);
+        const Escolhido e = resolver_nome(*t, true);
+        perfil            = e.nome;
         if (perfil.empty())
             throw std::runtime_error(Filuna::tr("Não há perfil de filamento desse material para esta impressora."));
         cor = cor_maiuscula(t->cor_hex);
         if (!cor_valida(cor))
             cor.clear();
-        if (t->preset_orca.empty()) {
+        if (t->preset_orca.empty() && !e.provisorio) {
             filuna_db().definir_preset_orca(t->id, perfil);
             filuna_sync_avisar();
         }
-        tipo_escolhido()[filamento] = tipo_id;
     } else {
         const Preset* p = pb.filaments.find_preset(perfil, false);
         if (p == nullptr || p->name != perfil || !p->is_compatible)
             throw std::runtime_error(Filuna::tr("Perfil não encontrado para esta impressora."));
-        tipo_escolhido().erase(filamento);
     }
     if (!wxGetApp().sidebar().filuna_aplicar_filamento(filamento, perfil, cor))
         throw std::runtime_error(Filuna::tr("Não consegui trocar o filamento na Preparação."));
-    Lembranca& l = lembrancas()[filamento];
-    l.perfil     = perfil;
-    l.manual     = true;
+    conferir_projeto();
+    // escolha do cliente: o automático não troca mais; pela bobina, o tipo dela vale para a calibração
+    lembrancas()[filamento] = {std::string(), tipo_id, perfil, true};
     const Preset* p = pb.filaments.find_preset(perfil, false);
     return {{"ok", true}, {"nome", perfil}, {"filamento", p != nullptr ? p->label(false) : perfil}};
 }
@@ -805,12 +890,14 @@ json gravar_calibracao(int k, const std::string& opcao, double novo)
     for (int j = 0; j < int(antes.size()) && j < int(pb.filament_presets.size()); ++j)
         if (j != k && antes[j] == atual && pb.filament_presets[j] == alvo)
             app.sidebar().filuna_aplicar_filamento(j, atual, std::string());
-    if (tipo) {
+    if (tipo) { // o tipo pôs este filamento (ou já estava ligado ao perfil): a próxima impressão com a bobina sai calibrada
         db.definir_preset_orca(tipo->id, alvo);
         filuna_sync_avisar();
     }
     Lembranca& l = lembrancas()[k];
     l.perfil     = alvo;
+    if (tipo)
+        l.tipo = tipo->id;
     const Preset* salvo = col.find_preset(alvo, false);
     BOOST_LOG_TRIVIAL(info) << "Filuna calibração: " << opcao << " = " << novo << " salvo em " << alvo << (tipo ? " (tipo " + tipo->id + ")" : std::string());
     return {{"filamento", salvo != nullptr ? salvo->label(false) : alvo}, {"perfil", alvo}, {"bobina", tipo ? nome_da_bobina(*tipo) : std::string()}};

@@ -705,6 +705,8 @@ function baseDoTipo(m) { var x = String(m || "").toUpperCase().match(/^[A-Z]+/);
 // Editar a bobina (pedido do cliente Lucas, 29/11/2026): material, marca, cor, quanto pagou, peso de filamento, data da
 // compra e nota fiscal. O que resta continua pelo Pesar; a nota e a data também ficam no Financeiro.
 function editarBobina(x) {
+	if (editarBobina.aberta) return; // duplo clique: uma janela só
+	editarBobina.aberta = true;
 	Filuna.lerLocal("financeiro.compras").catch(function () { return {}; }).then(function (fin) {
 		fin = fin && typeof fin == "object" ? fin : {};
 		var f = fin[x.id] || {}, mat = x.material || "PLA", base = baseDoTipo(mat);
@@ -714,7 +716,7 @@ function editarBobina(x) {
 			pago: x.preco_centavos ? Filuna.valorCampo(x.preco_centavos / 100) : "", peso: Math.round(x.peso_inicial_g || 1000),
 			data: String(x.comprada_em || f.data || "").slice(0, 10), nota: f.nota || "" };
 		var erro = "", cx = document.createElement("div"); cx.className = "estq bq"; document.body.appendChild(cx);
-		var fechar = function () { cx.remove(); };
+		var fechar = function () { cx.remove(); editarBobina.aberta = false; };
 		var variacoes = function () {
 			var l = FILAMENTOS[ed.base].slice();
 			if (!l.some(function (v) { return v[1] == ed.tipo; }) && baseDoTipo(ed.tipo) == baseDoTipo(l[0][1])) l.push([ed.tipo, ed.tipo]); // o que já estava, mesmo fora da lista

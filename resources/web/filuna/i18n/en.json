@@ -3342,7 +3342,8 @@
   "Silk": "Silk",
   "TPU 64D": "TPU 64D",
   "Trocar o filamento da peça": "Change the part's filament",
-  "o escolhido": "the chosen one"
+  "o escolhido": "the chosen one",
+  "Qual material?": "Which material?"
  },
  "padroes": {
   "\"{0}\" não é um endereço da sua rede (exemplo: 192.168.0.50). Ele aparece na tela da impressora, em Configurações › Rede (WLAN) › IP — não confunda com a versão do firmware.": "\"{0}\" isn't an address on your network (example: 192.168.0.50). It's shown on the printer screen under Settings › Network (WLAN) › IP — don't confuse it with the firmware version.",
@@ -3900,7 +3901,8 @@
   "Filamento trocado para {0}.": "Filament changed to {0}.",
   "Salvo no perfil {0}.": "Saved in the profile {0}.",
   "Salvo no perfil {0}. A próxima impressão com essa bobina já sai calibrada.": "Saved in the profile {0}. The next print with this spool comes out calibrated.",
-  "{0}. Já pode imprimir: a Preparação usa o perfil desta bobina.": "{0}. You can print now: Prepare uses this spool's profile."
+  "{0}. Já pode imprimir: a Preparação usa o perfil desta bobina.": "{0}. You can print now: Prepare uses this spool's profile.",
+  "Qual {0}?": "Which {0}?"
  },
  "trechos": {
   "bobinas no estoque": "spools in inventory",

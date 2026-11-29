@@ -32,6 +32,8 @@ void vigiar();
 // O cliente escolheu o filamento desta entrada do projeto à mão: o automático não troca mais até a próxima
 // sincronização ou bobina nova.
 void escolha_manual(int filamento);
+// Projeto novo ou aberto: o que se lembrava dos filamentos e das entradas do projeto anterior não vale mais.
+void projeto_novo();
 
 // Seletor da Calibração: o filamento N do projeto, as bobinas da impressora (com a cor) e os perfis compatíveis.
 nlohmann::json opcoes(int filamento);

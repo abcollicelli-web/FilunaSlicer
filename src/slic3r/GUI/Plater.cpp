@@ -12103,6 +12103,7 @@ void Plater::priv::reset(bool apply_presets_change, bool reload_presets)
     clear_warnings();
 
     const std::string closed_project_name = into_u8(get_project_filename());
+    FilunaPerfilBobina::projeto_novo(); // Filuna: o perfil da bobina não leva lembranças de um projeto para outro
     if (!closed_project_name.empty() || !model.objects.empty()) {
         Slic3r::LifecycleEventContext ctx;
         ctx.name = closed_project_name;
