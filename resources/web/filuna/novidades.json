@@ -3,6 +3,77 @@
  "sobre": "Novidades do Filuna Slicer mostradas ao cliente uma vez, na primeira abertura depois de uma atualização. Cada versão (três números, como 2.5.93) tem seus itens; cada item tem o texto em português (pt) e em inglês (en), um ícone (ia, cores, atualizar, mundo, inicio, impressora, loja, estrela) e, se quiser, \"abrir\" com a aba do botão Experimentar (home, design, prepare, filuna.dispositivo, filuna.espaco, filuna.loja, filuna.farm, filuna.parametricos, filuna.modelos) e a seção. O site (Admin › Novidades) pode trocar os textos de uma versão sem lançar outra.",
  "versoes": [
   {
+   "versao": "2.5.95",
+   "itens": [
+    {
+     "icone": "estrela",
+     "pt": {
+      "titulo": "O estoque desconta sozinho",
+      "texto": "Terminou a impressão, o Filuna tira do estoque o filamento que foi usado, na bobina certa de cada entrada. Nada de anotar à mão."
+     },
+     "en": {
+      "titulo": "Stock updates itself",
+      "texto": "When a print finishes, Filuna takes the filament it used out of the right spool in each slot. No more writing it down."
+     },
+     "abrir": {
+      "aba": "filuna.espaco",
+      "secao": "estoque"
+     }
+    },
+    {
+     "icone": "cores",
+     "pt": {
+      "titulo": "A Filuna reconhece a sua bobina",
+      "texto": "Trocou a bobina de impressora? A Filuna pergunta se é a mesma e segue o histórico dela. Bobina nova entra num cadastro rapidinho, numa tela só."
+     },
+     "en": {
+      "titulo": "Filuna recognizes your spool",
+      "texto": "Moved a spool to another printer? Filuna asks if it is the same one and keeps its history. A new spool goes in with a quick one-screen form."
+     },
+     "abrir": {
+      "aba": "filuna.dispositivo"
+     }
+    },
+    {
+     "icone": "loja",
+     "pt": {
+      "titulo": "Financeiro no Meu espaço",
+      "texto": "Suas compras de filamento num lugar só. A nota fiscal e a data da compra você completa quando quiser."
+     },
+     "en": {
+      "titulo": "Finances in My space",
+      "texto": "All your filament purchases in one place. Add the invoice and purchase date whenever you like."
+     },
+     "abrir": {
+      "aba": "filuna.espaco",
+      "secao": "financeiro"
+     }
+    },
+    {
+     "icone": "inicio",
+     "pt": {
+      "titulo": "Recadinhos da Filuna",
+      "texto": "Novidades, ofertas imperdíveis e consertos chegam num cartãozinho no canto da tela. Leu, o sino some."
+     },
+     "en": {
+      "titulo": "Notes from Filuna",
+      "texto": "News, great deals and fixes arrive in a little card in the corner of the screen. Once you read them, the bell goes away."
+     }
+    },
+    {
+     "icone": "atualizar",
+     "pt": {
+      "titulo": "Atualiza sozinho",
+      "texto": "Quando sair uma versão nova, o Filuna baixa sozinho e avisa: é só reiniciar quando terminar o que está fazendo."
+     },
+     "en": {
+      "titulo": "Updates by itself",
+      "texto": "When a new version comes out, Filuna downloads it on its own and lets you know: just restart when you are done."
+     }
+    }
+   ]
+  },
+  {
    "versao": "2.5.94",
    "itens": [
     {
