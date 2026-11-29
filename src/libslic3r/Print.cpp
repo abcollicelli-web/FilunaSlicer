@@ -2067,14 +2067,20 @@ StringObjectException Print::validate(std::vector<StringObjectException> *warnin
     // Only disabled cut-retraction can use the OEM sentinel 0. An enabled
     // long cut-retraction still requires the original Orca 10..18 mm safety
     // range; never coerce an OEM zero to 10 to make a profile load.
+    // Filuna: 10..18 mm é o limite da Bambu Lab. As outras marcas seguem o padrão da própria impressora: a Creality
+    // (K2 0.4, SPARKX i7, Sermoon M300) liga o corte com 28 a 30 mm e o G-code de troca dela limita o recuo a 28 mm;
+    // barrar aqui impedia de fatiar com o perfil oficial. Fora da Bambu só se recusa distância inválida (NaN, zero ou
+    // negativa) com o corte ligado.
+    const bool corte_bambu = is_BBL_printer();
     for (unsigned int extruder : extruders) {
         if (!m_config.long_retractions_when_cut.get_at(extruder))
             continue;
         const double distance = m_config.retraction_distances_when_cut.get_at(extruder);
         // Do not allow a non-finite distance to bypass range checks (NaN
         // compares false to both bounds). Disabled OEM sentinel zero is still
-        // accepted above; an active cut always requires a finite 10..18 mm.
-        if (!std::isfinite(distance) || distance < 10.0 || distance > 18.0)
+        // accepted above; an active cut always requires a finite distance.
+        const bool invalida = !std::isfinite(distance) || distance <= 0.0;
+        if (invalida || (corte_bambu && (distance < 10.0 || distance > 18.0)))
             return { L("Enabled filament cut retraction requires a finite distance from 10 to 18 mm.") };
     }
 
