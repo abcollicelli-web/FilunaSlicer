@@ -1,5 +1,6 @@
 #include "slic3r/GUI/CAD/DesignPanel.hpp"
 #include "libslic3r_version.h"
+#include "slic3r/GUI/FilunaImpressao.hpp"
 #include "slic3r/GUI/CAD/DesignCanvas.hpp"
 #include "slic3r/GUI/CAD/DesignSketchTool.hpp"
 #include "slic3r/GUI/CAD/DesignTextDialog.hpp"           // Text: font, height, live outline
@@ -7658,6 +7659,8 @@ void DesignPanel::load_recipe(const std::string& blob)
         return;
     }
     m_feature_counter = int(m_doc.features.size());
+    // Filuna: o desenho de um projeto com modelo da Filuna continua sendo da Filuna (não sai pelo Design).
+    m_filuna_da_ia = FilunaImpressao::modelo_protegido();
     drop_selection();
     feed_bodies();    // push the restored bodies into the viewport
     refresh_tree();   // rebuild the feature tree from the restored recipe
@@ -8378,6 +8381,7 @@ void DesignPanel::clear_document()
     tool_cancel();                 // leave any active tool / sketch / constrain cleanly
     end_body_move(true);           // ...and a Move, which tool_cancel leaves while a value is pending
     m_doc.clear();                 // features + bodies + meshes + history
+    m_filuna_da_ia = false;        // Filuna: desenho novo, sem passos da IA
     m_doc.auto_close_loops = wxGetApp().is_auto_close_sketch_loops();   // a new design: today's preference
     Slic3r::set_sketch_auto_close(m_doc.auto_close_loops);
     drop_selection();
@@ -10373,6 +10377,8 @@ void DesignPanel::on_export_step()
         set_status(StatusKind::Info, _L("Nothing to export — add a feature first"));
         return;
     }
+    if (filuna_exportar_barrado())
+        return;
     wxFileDialog dlg(this, _L("Export STEP"), wxEmptyString, "model.step",
                      _L("STEP files (*.step;*.stp)|*.step;*.stp"),
                      wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
@@ -10416,6 +10422,7 @@ void DesignPanel::on_commit()
     ObjectList* obj_list = wxGetApp().obj_list();
     if (obj_list == nullptr)
         return;
+    const size_t objetos_antes = wxGetApp().plater()->model().objects.size();   // Filuna: para marcar o que a IA fez
 
     // Multi-body: ship the (visible) bodies as the parts of one assembly object that keeps
     // their placement (the default), or each as its own plate object so they arrive as
@@ -10442,6 +10449,8 @@ void DesignPanel::on_commit()
     } else {
         obj_list->load_mesh_object(m_disp_pick_mesh, _L("Design Body"));
     }
+    if (m_filuna_da_ia)
+        FilunaImpressao::proteger_desde(objetos_antes);
 
     // Persist the editable parametric recipe alongside the committed meshes so the
     // saved 3MF reopens with the full feature tree, not just the baked solid. An empty

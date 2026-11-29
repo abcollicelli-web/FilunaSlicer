@@ -15,9 +15,12 @@
 //   start_send_gcode_to_sdcard(params) só envia o arquivo
 
 #include <functional>
+#include <cstddef>
 #include <string>
 
 #include <nlohmann/json.hpp>
+
+namespace Slic3r { class ModelObject; }
 
 namespace Slic3r { namespace GUI { namespace FilunaImpressao {
 
@@ -46,10 +49,13 @@ void farm_destravar();
 nlohmann::json impressao_teste(const std::string& dev_id, const std::string& material, int posicao);
 nlohmann::json impressao_teste_estado();
 
-// Modelos 3D do catálogo Filuna: abertos no fatiador só para imprimir. Enquanto um estiver no projeto, salvar e
-// exportar (projeto, 3MF, STL/OBJ, G-code, mesa fatiada, caminhos) ficam bloqueados; imprimir pela impressora vale.
+// Modelos da Filuna (catálogo, paramétricos, ferramentas, CAD com IA): só imprimir. Enquanto um estiver no projeto,
+// exportar (3MF, STL/OBJ/DRC, G-code, mesa fatiada, caminhos) fica bloqueado e o projeto só se salva protegido
+// (cifrado, FilunaProtegido.hpp); imprimir pela impressora vale.
+bool objeto_protegido(const ModelObject& objeto);
 bool modelo_protegido();
-void proteger_modelo(bool ligar);
+void proteger_desde(size_t primeiro);                      // marca os objetos da mesa deste índice em diante (os que acabaram de entrar)
+void proteger_modelo(bool ligar);                          // ligar: marca todos os objetos da mesa
 bool saida_barrada(); // true = bloqueou (avisa o cliente)
 
 // Farm local (a tela da Farm no Slicer): "farm.escolher" (arquivo), "farm.analisar" (peças, cores, medidas e foto, com o

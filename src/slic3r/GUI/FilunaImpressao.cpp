@@ -1681,10 +1681,10 @@ json farm_acao(const std::string& acao, const json& d, std::function<void(const 
                 if (MainFrame* frame = wxGetApp().mainframe)
                     frame->select_filuna_tab(TAB_ID_PREPARE);
                 plater->load_files(std::vector<fsf::path>{arq}, LoadStrategy::LoadModel | LoadStrategy::LoadConfig);
-                proteger_modelo(true);
+                proteger_modelo(true); // projeto novo: tudo na mesa é o modelo do catálogo
                 fsf::remove(arq, ec2); // o arquivo original não fica no computador
                 if (auto* nm = plater->get_notification_manager())
-                    nm->push_notification(Filuna::tr_valores("{0}: modelo do catálogo Filuna aberto para imprimir (não pode ser salvo nem exportado).", {titulo}));
+                    nm->push_notification(Filuna::tr_valores("{0}: modelo do catálogo Filuna aberto para imprimir (não pode ser exportado; o projeto se salva protegido).", {titulo}));
                 std::thread([eid, token] { farm_http("POST", "/modelos3d/envios/" + eid, {{"estado", "aberto"}}, token); }).detach();
                 evento("modelo3d.aberto", {{"id", eid}});
             });
@@ -1694,39 +1694,75 @@ json farm_acao(const std::string& acao, const json& d, std::function<void(const 
     throw std::runtime_error("Ação da Farm desconhecida.");
 }
 
-// ---------------- Modelos 3D do catálogo: só imprimir ----------------
-// A trava vale para os OBJETOS do catálogo, não para o programa: cada objeto aberto do catálogo leva a marca em
-// input_file. Modelos do próprio cliente (outros arquivos, outros projetos) salvam e exportam normalmente; se ele
-// apagar o modelo do catálogo da mesa, a trava sai junto.
-namespace { const std::string MARCA_CATALOGO = "filuna-catalogo:"; }
+// ---------------- Modelos da Filuna: só imprimir ----------------
+// A trava vale para os OBJETOS da Filuna (catálogo, paramétricos, ferramentas, CAD com IA), não para o programa.
+// Cada volume leva a marca no nome do arquivo de origem (source.input_file), que o 3MF grava e lê de volta: o projeto
+// protegido reaberto continua travado. Modelos do próprio cliente salvam e exportam normalmente; se ele apagar o
+// modelo da Filuna da mesa, a trava sai junto.
+namespace {
+const std::string MARCA_CATALOGO = "filuna-catalogo:";   // marca antiga, só no ModelObject (não ia para o 3MF)
+const std::string MARCA_VOLUME   = "filuna-protegido--";
+
+bool volume_marcado(const ModelVolume& v) { return fsf::path(v.source.input_file).filename().string().rfind(MARCA_VOLUME, 0) == 0; }
+
+void marcar(ModelObject& o)
+{
+    for (ModelVolume* v : o.volumes) {
+        if (v == nullptr || volume_marcado(*v))
+            continue;
+        std::string nome = v->source.input_file.empty() ? o.name : fsf::path(v->source.input_file).filename().string();
+        for (char& c : nome)
+            if (c == ':' || c == '/' || c == '\\')
+                c = '_';
+        v->source.input_file = MARCA_VOLUME + (nome.empty() ? std::string("modelo") : nome);
+    }
+}
+} // namespace
+
+bool objeto_protegido(const ModelObject& o)
+{
+    if (o.input_file.rfind(MARCA_CATALOGO, 0) == 0)
+        return true;
+    return std::any_of(o.volumes.begin(), o.volumes.end(), [](const ModelVolume* v) { return v != nullptr && volume_marcado(*v); });
+}
 bool modelo_protegido()
 {
     Plater* plater = wxGetApp().plater();
     if (plater == nullptr)
         return false;
     for (const ModelObject* o : plater->model().objects)
-        if (o != nullptr && o->input_file.rfind(MARCA_CATALOGO, 0) == 0)
+        if (o != nullptr && objeto_protegido(*o))
             return true;
     return false;
 }
+void proteger_desde(size_t primeiro)
+{
+    // Por posição, não pelo que load_files devolve: dividir em objetos ao abrir troca os índices.
+    Plater* plater = wxGetApp().plater();
+    if (plater == nullptr)
+        return;
+    ModelObjectPtrs& objetos = plater->model().objects;
+    for (size_t i = primeiro; i < objetos.size(); ++i)
+        if (objetos[i] != nullptr)
+            marcar(*objetos[i]);
+}
 void proteger_modelo(bool ligar)
 {
-    // ligar: marca os objetos que estão na mesa (o modelo do catálogo acabou de abrir num projeto novo).
-    // desligar: nada a fazer — projeto novo ou outro projeto não têm objetos marcados.
+    // desligar: nada a fazer — projeto novo ou outro projeto trazem as marcas que tiverem.
     if (!ligar)
         return;
     if (Plater* plater = wxGetApp().plater())
         for (ModelObject* o : plater->model().objects)
             if (o != nullptr)
-                o->input_file = MARCA_CATALOGO + o->input_file;
+                marcar(*o);
 }
 bool saida_barrada()
 {
     if (!modelo_protegido())
         return false;
     MessageDialog dlg(wxGetApp().mainframe,
-                      Filuna::trw("Este projeto tem um modelo 3D do catálogo Filuna. Ele pode ser impresso nas suas impressoras, mas não pode ser salvo nem exportado (projeto, 3MF, STL, G-code ou arquivo fatiado).\n\nPara salvar ou exportar os seus modelos, tire o modelo do catálogo da mesa ou comece um projeto novo."),
-                      Filuna::trw("Modelo do catálogo Filuna"), wxOK | wxICON_INFORMATION);
+                      Filuna::trw("Este projeto tem um modelo da Filuna (catálogo, paramétrico, ferramenta ou modelado com IA). Ele pode ser impresso nas suas impressoras, mas não pode ser exportado (3MF, STL, OBJ, G-code ou arquivo fatiado).\n\nVocê pode imprimir e salvar o projeto protegido em Salvar projeto: ele abre só no Filuna, neste computador. Para exportar os seus próprios modelos, tire o modelo da Filuna da mesa ou comece um projeto novo."),
+                      Filuna::trw("Modelo da Filuna"), wxOK | wxICON_INFORMATION);
     dlg.ShowModal();
     return true;
 }

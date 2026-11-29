@@ -21,6 +21,9 @@
 #include "FilunaImpressao.hpp"
 #include "FilunaNovidades.hpp"
 #include "FilunaMensagens.hpp"
+#include "FilunaProtegido.hpp"
+#include "libslic3r/Format/bbs_3mf.hpp"
+#include <boost/algorithm/string/predicate.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -282,6 +285,22 @@ json slice_summary()
     return r;
 }
 
+// Miniatura do projeto para o Meu espaço: a que o 3MF guarda (a mesma da página inicial do Orca) ou, no projeto
+// protegido, a do cabeçalho. Fica guardada pela data do arquivo: a tela pede a lista a cada visita.
+std::string miniatura_do_projeto(const std::string& caminho, std::time_t quando)
+{
+    static std::map<std::string, std::pair<std::time_t, std::string>> guardadas;
+    if (const auto it = guardadas.find(caminho); it != guardadas.end() && it->second.first == quando)
+        return it->second.second;
+    std::string png;
+    const boost::filesystem::path p(caminho);
+    if (boost::iequals(p.extension().string(), ".3mf"))
+        png = FilunaProtegido::cifrado(p) ? FilunaProtegido::miniatura(p) : bbs_3mf_get_thumbnail(caminho.c_str());
+    std::string url = png.empty() ? std::string() : "data:image/png;base64," + std::string(wxBase64Encode(png.data(), png.size()).ToUTF8());
+    guardadas[caminho] = {quando, url};
+    return url;
+}
+
 json recent_projects()
 {
     json list = json::array();
@@ -297,6 +316,8 @@ json recent_projects()
             std::strftime(buf, sizeof(buf), "%d/%m/%Y %H:%M", std::localtime(&t));
             item["quando"] = buf;
         }
+        if (const std::string img = miniatura_do_projeto(path, ec ? 0 : t); !img.empty())
+            item["imagem"] = img;
         list.push_back(item);
     }
     std::reverse(list.begin(), list.end());   // newest first
@@ -960,7 +981,10 @@ json FilunaPanel::handle(const std::string& action, const json& d)
             if (MainFrame* frame = wxGetApp().mainframe)
                 frame->select_filuna_tab(TAB_ID_PREPARE);
             aplicar_cores_parametrico(cores);
+            // peça gerada pela Filuna (paramétrico ou ferramenta): só imprimir
+            const size_t antes = plater->model().objects.size();
             plater->load_files(std::vector<boost::filesystem::path>{arq}, LoadStrategy::LoadModel);
+            FilunaImpressao::proteger_desde(antes);
         });
         return json::object();
     }

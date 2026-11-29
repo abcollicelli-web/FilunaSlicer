@@ -134,6 +134,10 @@ public:
     nlohmann::json filuna_ia_summary() const;   // session, running request, history, linked AIs (for the page)
     std::string filuna_ia_extra(const std::string& metodo);   // "" = not an extra; else a JSON reply
     std::string filuna_mode_name() const;
+    // A IA do "Modelar com IA" fez ou mudou a peça: ela vai para a mesa como modelo da Filuna (só imprimir) e o
+    // Design não a exporta (STL/STEP). Volta a false num desenho novo.
+    void        filuna_marcar_ia() { m_filuna_da_ia = true; }
+    bool        filuna_exportar_barrado();   // true = avisou o cliente e não exporta
     // Where each body is on the Design plate (the Move gizmo's transform) and which are shown: what "ver" draws
     // and what the printability report ("laudo") judges, as on_commit ships them.
     std::vector<Transform3d> filuna_body_xforms() { sync_body_xform(); return m_body_xform; }
@@ -182,6 +186,7 @@ private:
     wxPanel*          m_cad_ia{nullptr};       // "Modelar com IA": the page and the AI's own site
     bool              m_ia_open{false};        // the pane is shown
     bool              m_ia_session{false};     // the customer opened "Modelar com IA" and has not ended it
+    bool              m_filuna_da_ia{false};   // o desenho tem passos feitos pela IA (modelo da Filuna)
     std::shared_ptr<FilunaIaFila> m_ia_fila;   // the AI's queue: timer, requests, results (DesignPanelFiluna.cpp)
     void     filuna_setup();
     void     filuna_overlay();

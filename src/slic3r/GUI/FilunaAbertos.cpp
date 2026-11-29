@@ -5,6 +5,7 @@
 
 #include "FilunaIdioma.hpp"
 #include "FilunaImpressao.hpp"
+#include "FilunaProtegido.hpp"
 #include "GLCanvas3D.hpp"
 #include "GLToolbar.hpp"
 #include "GUI.hpp"
@@ -127,7 +128,7 @@ bool atual_vazio()
 bool atual_modificado()
 {
     Plater* p = plater();
-    if (FilunaImpressao::modelo_protegido() || p->only_gcode_mode() || p->is_gcode_3mf())
+    if (p->only_gcode_mode() || p->is_gcode_3mf())
         return false;  // não se salva: nada a perder
     if (p->model().objects.empty() && projeto_atual().empty())
         return false;
@@ -219,6 +220,14 @@ bool guardar_atual()
                       Filuna::trw("Arquivos abertos"), wxOK | wxICON_WARNING).ShowModal();
         return false;
     }
+    // O instantâneo de um projeto com modelo da Filuna também fica cifrado (load_project decifra ao voltar).
+    if (a.protegido) {
+        if (const std::string erro = FilunaProtegido::cifrar(arquivo, arquivo); !erro.empty()) {
+            fs::remove(arquivo, ec);
+            MessageDialog(wxGetApp().mainframe, from_u8(erro), Filuna::trw("Arquivos abertos"), wxOK | wxICON_WARNING).ShowModal();
+            return false;
+        }
+    }
     a.temporario = arquivo.string();
     if (prato != nullptr && prato->thumbnail_data.is_valid()) {
         a.miniatura = std::make_shared<ThumbnailData>(prato->thumbnail_data);
@@ -274,7 +283,9 @@ bool restaurar(Aberto& a)
         p->set_plater_dirty(true);
     }
     p->update_title_dirty_status();
-    FilunaImpressao::proteger_modelo(a.protegido);
+    // As marcas voltam com o 3MF; instantâneo antigo (sem marca nos volumes) marca a mesa inteira.
+    if (a.protegido && !FilunaImpressao::modelo_protegido())
+        FilunaImpressao::proteger_modelo(true);
 
     if (a.fatiado) {
         // O fatiamento não vai no instantâneo: refaz em segundo plano a mesa que estava fatiada.

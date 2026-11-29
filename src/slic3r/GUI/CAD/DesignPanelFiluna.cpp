@@ -635,6 +635,14 @@ void DesignPanel::filuna_measure()
                                                   x1 - x0, y1 - y0, z1 - z0, mp.volume, mp.surface_area));
 }
 
+bool DesignPanel::filuna_exportar_barrado()
+{
+    if (!m_filuna_da_ia)
+        return false;
+    set_status(StatusKind::Info, pt("Peça modelada com IA na Filuna: ela não pode ser exportada. Mande para a Preparação para imprimir; o projeto se salva protegido."));
+    return true;
+}
+
 void DesignPanel::filuna_export_stl()
 {
     if (m_active != Tool::None) confirm_tool();
@@ -642,6 +650,8 @@ void DesignPanel::filuna_export_stl()
         set_status(StatusKind::Info, pt("Nada para exportar: crie ou abra um corpo primeiro"));
         return;
     }
+    if (filuna_exportar_barrado())
+        return;
     wxFileDialog dlg(this, pt("Exportar STL"), wxEmptyString, "modelo.stl", pt("STL (*.stl)|*.stl"),
                      wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
     if (dlg.ShowModal() != wxID_OK) return;
@@ -1092,7 +1102,10 @@ json executar_passo(DesignPanel* p, const json& c)
             r["codigo"] = "erro_na_operacao";
             if (!r.contains("dica")) r["dica"] = "confira os parâmetros e o estado com describe_scene";
         }
-        if (r.value("ok", false) && muda_a_peca(m)) r["laudo"] = laudo_atual();
+        if (r.value("ok", false) && muda_a_peca(m)) {
+            p->filuna_marcar_ia();   // peça feita pela IA: modelo da Filuna
+            r["laudo"] = laudo_atual();
+        }
     } catch (const std::exception& ex) {
         r = erro_ia(std::string(ex.what()).find("type_error") != std::string::npos ? "tipo_errado" : "erro_na_operacao", ex.what(),
                     "confira os parâmetros na lista de comandos de filuna_cad");

@@ -6,6 +6,8 @@
 #include "slic3r/Filuna/FilunaDb.hpp"
 #include "FilunaDados.hpp"
 #include "FilunaImpressao.hpp"
+#include "FilunaProtegido.hpp"
+#include "FilunaIdioma.hpp"
 #include "FilunaAbertos.hpp"
 #include "FilunaDispositivos.hpp"
 #include "DeviceCore/FilunaOEMOverlay.hpp"
@@ -17510,7 +17512,24 @@ void Plater::load_project(wxString const& filename2,
     ScopeGuard loading_project_sc([this]() { m_loading_project = false; }); // Make sure state restored on any early return
     FilunaImpressao::proteger_modelo(false); // outro projeto: sem a trava do catálogo
 
-    auto path     = into_path(filename);
+    // Filuna: projeto protegido (cifrado) abre por um 3MF temporário, apagado no fim; o nome do projeto continua o
+    // do arquivo cifrado, então o próximo Salvar grava cifrado no mesmo lugar.
+    fs::path aberto_protegido;
+    if (FilunaProtegido::cifrado(into_path(filename))) {
+        std::string erro;
+        aberto_protegido = FilunaProtegido::decifrar(into_path(filename), erro);
+        if (aberto_protegido.empty()) {
+            MessageDialog(this, from_u8(erro), _L("Load project"), wxOK | wxICON_WARNING).ShowModal();
+            return;
+        }
+    }
+    ScopeGuard apaga_protegido([&aberto_protegido]() {
+        boost::system::error_code ec;
+        if (!aberto_protegido.empty())
+            fs::remove(aberto_protegido, ec);
+    });
+
+    auto path     = aberto_protegido.empty() ? into_path(filename) : aberto_protegido;
 
     auto strategy = LoadStrategy::LoadModel | LoadStrategy::LoadConfig;
     if (originfile == "<silence>") {
@@ -17519,7 +17538,7 @@ void Plater::load_project(wxString const& filename2,
         // Do nothing
     } else if (originfile != "-") {
         strategy = strategy | LoadStrategy::Restore;
-    } else {
+    } else if (aberto_protegido.empty()) { // o protegido abre sempre como projeto
         switch (determine_load_type(filename.ToStdString())) {
             case LoadType::OpenProject: break; // Do nothing
             case LoadType::LoadGeometry:; strategy = LoadStrategy::LoadModel; break;
@@ -17563,6 +17582,8 @@ void Plater::load_project(wxString const& filename2,
     bool loaded_published   = false;
     std::vector<size_t> res = load_files(input_paths, strategy, false, &loaded_published,
                                          replace_when_ready ? replace_project : std::function<void()>());
+    if (!aberto_protegido.empty()) // a pasta lembrada é a do arquivo do cliente, não a do temporário
+        wxGetApp().app_config->update_skein_dir(into_path(filename).parent_path().make_preferred().string());
     // The import was cancelled or failed before the project was replaced.
     if (!snapshot)
         return;
@@ -17642,8 +17663,8 @@ void Plater::load_project(wxString const& filename2,
 // BBS: save logic
 int Plater::save_project(bool saveAs)
 {
-    if (FilunaImpressao::saida_barrada()) // modelo do catálogo Filuna: não salva (e não prende o fechamento)
-        return 0;
+    // Filuna: projeto com modelo da Filuna sai cifrado (só o Filuna abre, neste computador), nunca o 3MF aberto.
+    const bool protegido = FilunaImpressao::modelo_protegido();
     //if (up_to_date(false, false)) // should we always save
     //    return;
     auto filename = get_project_filename(".3mf");
@@ -17675,11 +17696,28 @@ int Plater::save_project(bool saveAs)
         ctx.code = Slic3r::LifecycleEvtCode::Ok;
         Slic3r::fire_lifecycle_event(Slic3r::LifecycleEvent::ProjectBeforeSave, ctx);
     }
-    if (export_3mf(into_path(filename), save_strategy) < 0) {
+    const fs::path destino = into_path(filename);
+    const fs::path aberto  = protegido ? FilunaProtegido::temporario() : destino;
+    const bool     gravou  = export_3mf(aberto, save_strategy) >= 0;
+    std::string    erro_protegido;
+    if (protegido) {
+        if (gravou)
+            erro_protegido = FilunaProtegido::cifrar(aberto, destino);
+        boost::system::error_code ec;
+        fs::remove(aberto, ec);
+    }
+    if (!gravou) {
         MessageDialog(this, _L("Failed to save the project.\nPlease check whether the folder exists online or if other programs have the project file open."),
             _L("Save project"), wxOK | wxICON_WARNING).ShowModal();
         return wxID_CANCEL;
     }
+    if (!erro_protegido.empty()) {
+        MessageDialog(this, from_u8(erro_protegido), _L("Save project"), wxOK | wxICON_WARNING).ShowModal();
+        return wxID_CANCEL;
+    }
+    if (protegido)
+        get_notification_manager()->push_notification(
+            Filuna::tr("Projeto salvo protegido: ele tem modelo da Filuna e abre só no Filuna, neste computador."));
     {
         Slic3r::LifecycleEventContext ctx;
         ctx.name = into_u8(filename);
@@ -19779,8 +19817,29 @@ std::vector<size_t> Plater::load_files(const std::vector<fs::path>& input_files,
         };
     else
         reset_load_state();
+    // Filuna: projeto protegido aberto como arquivo (arrastado, aberto pelo Windows): entra pelo 3MF decifrado.
+    std::vector<fs::path> entradas = input_files;
+    std::vector<fs::path> decifrados;
+    ScopeGuard apaga_decifrados([&decifrados]() {
+        boost::system::error_code ec;
+        for (const fs::path& d : decifrados)
+            fs::remove(d, ec);
+    });
+    for (fs::path& e : entradas)
+        if (boost::iequals(e.extension().string(), ".3mf") && FilunaProtegido::cifrado(e)) {
+            std::string erro;
+            fs::path    d = FilunaProtegido::decifrar(e, erro);
+            if (d.empty()) {
+                MessageDialog(this, from_u8(erro), _L("Load project"), wxOK | wxICON_WARNING).ShowModal();
+                return {};
+            }
+            decifrados.push_back(d);
+            e = d;
+        }
     bool config_loaded = false;
-    std::vector<size_t> result = p->load_files(input_files, strategy, ask_multi, published_out, &config_loaded, publish);
+    std::vector<size_t> result = p->load_files(entradas, strategy, ask_multi, published_out, &config_loaded, publish);
+    if (!decifrados.empty() && !(strategy & LoadStrategy::Silence) && !input_files.empty()) // a pasta lembrada é a do cliente
+        wxGetApp().app_config->update_skein_dir(input_files.back().parent_path().make_preferred().string());
     if (config_loaded && !is_loading_project())
         normalize_bed_types(false);
     return result;
@@ -21178,6 +21237,8 @@ bool Plater::export_3mf_copy(const boost::filesystem::path& output_path)
 int Plater::export_published_3mf(const std::vector<std::string>& published_keys,
                                  const std::vector<Slic3r::PublishedMaterialEntry>& material_keys)
 {
+    if (FilunaImpressao::saida_barrada()) // modelo da Filuna: só imprimir
+        return wxID_CANCEL;
     wxString path = p->get_export_file(FT_3MF, _L("Publish 3MF file as:"), true);
     if (path.empty() || path == "<cancel>")
         return wxID_CANCEL;
