@@ -2204,6 +2204,9 @@ void MainFrame::save_project()
 
 bool MainFrame::save_project_as(const wxString& filename)
 {
+    // Filuna: projeto com modelo da Filuna só sai pelo salvar protegido (cifrado) do Plater.
+    if (m_plater != nullptr && FilunaImpressao::modelo_protegido())
+        return m_plater->save_project() == wxID_YES;
     bool ret = (m_plater != nullptr) ? m_plater->export_3mf(into_path(filename)) : false;
     if (ret) {
 //        wxGetApp().update_saved_preset_from_current_preset();
