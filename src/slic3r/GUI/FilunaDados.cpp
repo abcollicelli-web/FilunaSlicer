@@ -1,4 +1,5 @@
 #include "FilunaDados.hpp"
+#include "FilunaDispositivos.hpp"
 
 #include "FilunaPanel.hpp"
 #include "FilunaSync.hpp"
@@ -221,6 +222,47 @@ std::optional<json> filuna_dados_acao(const std::string& acao, const json& d)
         db.definir_local(id, d.value("local", std::string()));
         avisar_telas();
         return json::object();
+    }
+    if (acao == "estoque.ultimo_uso") {
+        // Para a pergunta "É esta bobina?" ao colocar um filamento: em que impressora e entrada ela estava e a
+        // última impressão que a usou (nome, impressora e quando).
+        std::map<std::string, std::string> nome_imp;
+        for (const auto& i : db.impressoras())
+            nome_imp[i.id] = i.nome;
+        std::map<std::string, const F::FilunaDb::TrabalhoLista*> por_id;
+        const auto trabalhos = db.trabalhos(300);
+        for (const auto& t : trabalhos)
+            por_id[t.id] = &t;
+        json saida = json::object();
+        for (const auto& bid : d.value("ids", json::array())) {
+            if (!bid.is_string())
+                continue;
+            const auto b = db.bobina(bid.get<std::string>());
+            if (!b)
+                continue;
+            json j = json::object();
+            const std::string pre = "impressora:";
+            if (b->local.rfind(pre, 0) == 0) {
+                const auto fim = b->local.find(":slot:");
+                const std::string cad = b->local.substr(pre.size(), fim == std::string::npos ? std::string::npos : fim - pre.size());
+                j["impressora"] = nome_imp.count(cad) ? nome_imp[cad] : std::string();
+                if (fim != std::string::npos)
+                    j["entrada"] = b->local.substr(fim + 6);
+            }
+            const auto eventos = db.eventos_da_bobina(b->id);
+            for (auto it = eventos.begin(); it != eventos.end(); ++it) { // o mais novo primeiro
+                if (it->tipo != "consumo" || it->trabalho_id.empty())
+                    continue;
+                if (const auto t = por_id.find(it->trabalho_id); t != por_id.end()) {
+                    j["impressao"]            = t->second->produto_nome;
+                    j["impressao_impressora"] = t->second->impressora_nome;
+                    j["quando"]               = t->second->terminado_em.empty() ? it->criado_em : t->second->terminado_em;
+                }
+                break;
+            }
+            saida[b->id] = j;
+        }
+        return saida;
     }
     if (acao == "bobina.eventos") {
         json l = json::array();
@@ -634,6 +676,159 @@ void filuna_registrar_envio(wxWindow* parent)
         filuna_sync_avisar();
     } catch (const std::exception& e) {
         BOOST_LOG_TRIVIAL(error) << "Filuna: registrar envio: " << e.what();
+    }
+}
+
+namespace {
+
+// Material base: "PLA Silk", "PLA+" e "pla-cf" são PLA; a impressora quase sempre só diz o base.
+std::string material_base(std::string m)
+{
+    std::transform(m.begin(), m.end(), m.begin(), [](unsigned char c) { return char(std::toupper(c)); });
+    std::size_t n = 0;
+    while (n < m.size() && std::isalpha(static_cast<unsigned char>(m[n])))
+        ++n;
+    m.resize(n);
+    return m == "NYLON" ? std::string("PA") : m;
+}
+
+// Cores parecidas (distância RGB < 60, a mesma régua da tela Dispositivo).
+bool cores_perto(std::string a, std::string b)
+{
+    const auto rgb = [](std::string c, int out[3]) {
+        c.erase(std::remove(c.begin(), c.end(), '#'), c.end());
+        if (c.size() < 6)
+            return false;
+        try {
+            for (int k = 0; k < 3; ++k)
+                out[k] = std::stoi(c.substr(k * 2, 2), nullptr, 16);
+        } catch (...) {
+            return false;
+        }
+        return true;
+    };
+    int x[3], y[3];
+    if (!rgb(std::move(a), x) || !rgb(std::move(b), y))
+        return false;
+    const double d = std::sqrt(double((x[0] - y[0]) * (x[0] - y[0]) + (x[1] - y[1]) * (x[1] - y[1]) + (x[2] - y[2]) * (x[2] - y[2])));
+    return d < 60.;
+}
+
+} // namespace
+
+bool filuna_entrada_tem_mesma_bobina(const std::string& dev_id, int entrada, const std::string& material, const std::string& cor_hex)
+{
+    try {
+        F::FilunaDb&      db    = filuna_db();
+        const std::string cad   = FilunaDispositivos::cadastro_de(dev_id);
+        if (cad.empty())
+            return false;
+        const std::string local = "impressora:" + cad + ":slot:" + std::to_string(entrada);
+        std::map<std::string, F::FilunaDb::TipoCadastrado> tipos;
+        for (const auto& t : db.tipos())
+            tipos[t.id] = t;
+        for (const auto& b : db.bobinas())
+            if (b.local == local) {
+                const auto t = tipos.find(b.filamento_tipo_id);
+                return t != tipos.end() && material_base(t->second.material) == material_base(material) && cores_perto(t->second.cor_hex, cor_hex);
+            }
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(warning) << "Filuna estoque: conferir bobina da entrada: " << e.what();
+    }
+    return false;
+}
+
+void filuna_estoque_envio(const std::string& dev_id, const std::map<int, int>& entrada_por_filamento)
+{
+    try {
+        F::FilunaDb&      db  = filuna_db();
+        const std::string cad = FilunaDispositivos::cadastro_de(dev_id);
+        if (cad.empty())
+            return; // impressora sem cadastro: não há bobinas ligadas a ela
+        std::optional<std::int64_t> tempo_s;
+        const auto                  usados = filamentos_do_fatiamento(tempo_s);
+        if (usados.empty())
+            return;
+        // bobina ligada a cada entrada desta impressora ("impressora:<cadastro>:slot:N")
+        std::map<int, std::string> bobina_da_entrada;
+        const std::string          prefixo = "impressora:" + cad + ":slot:";
+        for (const auto& b : db.bobinas())
+            if (b.local.rfind(prefixo, 0) == 0)
+                try {
+                    bobina_da_entrada[std::stoi(b.local.substr(prefixo.size()))] = b.id;
+                } catch (...) {}
+
+        Plater*           plater       = wxGetApp().plater();
+        const std::string assinatura   = F::assinatura_do_modelo(plater->model());
+        std::string       nome_produto = into_u8(plater->get_project_name());
+        if (nome_produto.empty() && !plater->model().objects.empty())
+            nome_produto = plater->model().objects.front()->name;
+        const std::string produto = assinatura.empty() ? std::string() : db.produto_por_assinatura(assinatura, nome_produto);
+
+        F::GcodeResumo resumo;
+        for (const auto& f : usados) {
+            resumo.filamento_g.push_back(f.gramas);
+            resumo.purga_g.push_back(f.purga_g);
+        }
+        resumo.tempo_previsto_s = tempo_s;
+        const std::string trabalho = db.criar_trabalho(produto, cad, resumo);
+        int ligadas = 0;
+        for (std::size_t i = 0; i < usados.size(); ++i) {
+            const auto e = entrada_por_filamento.find(usados[i].indice_filamento);
+            if (e == entrada_por_filamento.end())
+                continue;
+            const auto b = bobina_da_entrada.find(e->second);
+            if (b == bobina_da_entrada.end())
+                continue;
+            db.confirmar_bobina(trabalho, static_cast<int>(i), b->second);
+            ++ligadas;
+        }
+        db.marcar_estado(trabalho, "enviado");
+        BOOST_LOG_TRIVIAL(info) << "Filuna estoque: envio registrado (" << usados.size() << " filamento(s), " << ligadas
+                                << " com bobina) na impressora " << cad;
+        avisar_telas();
+        filuna_sync_avisar();
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(error) << "Filuna estoque: registrar envio automático: " << e.what();
+    }
+}
+
+void filuna_estoque_fim(const std::string& dev_id, bool concluida, double progresso)
+{
+    try {
+        F::FilunaDb&      db  = filuna_db();
+        const std::string cad = FilunaDispositivos::cadastro_de(dev_id);
+        if (cad.empty())
+            return;
+        // o trabalho mais novo desta impressora que ainda não terminou (enviado nos últimos 3 dias)
+        const std::string limite = [] {
+            std::time_t t = std::time(nullptr) - 3 * 24 * 3600;
+            char        b[32];
+            std::strftime(b, sizeof(b), "%Y-%m-%dT%H:%M:%SZ", std::gmtime(&t));
+            return std::string(b);
+        }();
+        std::optional<F::FilunaDb::TrabalhoLista> aberto;
+        for (const auto& t : db.trabalhos(50))
+            if (t.impressora_id == cad && (t.estado == "enviado" || t.estado == "imprimindo") && t.criado_em >= limite &&
+                (!aberto || t.criado_em > aberto->criado_em))
+                aberto = t;
+        if (!aberto)
+            return; // impressão que não saiu do Filuna (sem as gramas do G-code): fica sem baixa
+        const F::FimTrabalho fim = concluida ? F::FimTrabalho::Concluido : F::FimTrabalho::Cancelado;
+        F::FracaoImpressa    fracao;
+        if (!concluida) {
+            const auto f = F::fracao_impressa(fim, std::nullopt, aberto->camadas_total, progresso, std::nullopt);
+            if (!f)
+                return; // sem como saber quanto imprimiu: o cliente fecha pelo Histórico
+            fracao = *f;
+        }
+        db.finalizar_trabalho(aberto->id, fim, fracao);
+        BOOST_LOG_TRIVIAL(info) << "Filuna estoque: baixa automática do trabalho " << aberto->id << (concluida ? " (concluído)" : " (parado em ")
+                                << (concluida ? "" : std::to_string(int(progresso)) + "%)");
+        avisar_telas();
+        filuna_sync_avisar();
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(error) << "Filuna estoque: baixa automática: " << e.what();
     }
 }
 
