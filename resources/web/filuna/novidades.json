@@ -3,6 +3,48 @@
  "sobre": "Novidades do Filuna Slicer mostradas ao cliente uma vez, na primeira abertura depois de uma atualização. Cada versão (três números, como 2.5.93) tem seus itens; cada item tem o texto em português (pt) e em inglês (en), um ícone (ia, cores, atualizar, mundo, inicio, impressora, loja, estrela) e, se quiser, \"abrir\" com a aba do botão Experimentar (home, design, prepare, filuna.dispositivo, filuna.espaco, filuna.loja, filuna.farm, filuna.parametricos, filuna.modelos) e a seção. O site (Admin › Novidades) pode trocar os textos de uma versão sem lançar outra.",
  "versoes": [
   {
+   "versao": "2.5.96",
+   "itens": [
+    {
+     "icone": "inicio",
+     "pt": {
+      "titulo": "Miniaturas nos seus projetos",
+      "texto": "Em Meu espaço, cada projeto salvo agora aparece com a foto da peça. Fica fácil achar o que você quer."
+     },
+     "en": {
+      "titulo": "Thumbnails for your projects",
+      "texto": "In My space, every saved project now shows a picture of the part. Easy to find what you want."
+     },
+     "abrir": {
+      "aba": "filuna.espaco",
+      "secao": "modelos"
+     }
+    },
+    {
+     "icone": "estrela",
+     "pt": {
+      "titulo": "Modelos da Filuna protegidos",
+      "texto": "Paramétricos, ferramentas e modelos do catálogo da Filuna são seus para imprimir à vontade. O projeto fica salvo protegido no seu computador."
+     },
+     "en": {
+      "titulo": "Filuna models protected",
+      "texto": "Filuna parametrics, tools and catalog models are yours to print as much as you like. The project is saved protected on your computer."
+     }
+    },
+    {
+     "icone": "atualizar",
+     "pt": {
+      "titulo": "Versão certinha na abertura",
+      "texto": "A tela de abertura e o Sobre mostram a versão que você tem instalada."
+     },
+     "en": {
+      "titulo": "The right version on startup",
+      "texto": "The startup screen and About show the version you have installed."
+     }
+    }
+   ]
+  },
+  {
    "versao": "2.5.95",
    "itens": [
     {
