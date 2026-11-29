@@ -2,6 +2,7 @@
 #include "FilunaIdioma.hpp"
 
 #include "FilunaPanel.hpp"
+#include "FilunaPerfilBobina.hpp"
 #include "GLCanvas3D.hpp"
 #include "GLToolbar.hpp"
 #include "Selection.hpp"
@@ -683,8 +684,13 @@ std::optional<json> filuna_assistente_acao(const std::string& acao, const json& 
         return analisar_pecas();
     if (acao == "mesa.comando")
         return comando_na_mesa(d);
-    if (acao == "perfil.trocar")
+    if (acao == "perfil.trocar") {
+        // filamento de uma entrada do projeto (seletor da Calibração), por perfil ou pela bobina de um tipo do estoque
+        if (d.value("tipo", std::string()) == "filamento" && (d.contains("entrada") || d.contains("bobina_tipo")))
+            return FilunaPerfilBobina::trocar(d.value("entrada", filuna_indice_da_peca()), d.value("nome", std::string()),
+                                              d.value("bobina_tipo", std::string()));
         return trocar_perfil(d.value("tipo", std::string()), d.value("nome", std::string()));
+    }
     if (acao == "perfil.lista")
         return perfis_disponiveis();
     if (acao == "processo.ler")

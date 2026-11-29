@@ -1,7 +1,9 @@
 #include "FilunaDados.hpp"
 #include "FilunaDispositivos.hpp"
 
+#include "FilunaIdioma.hpp"
 #include "FilunaPanel.hpp"
+#include "FilunaPerfilBobina.hpp"
 #include "FilunaSync.hpp"
 #include "GUI.hpp"
 #include "GUI_App.hpp"
@@ -163,7 +165,7 @@ std::optional<json> filuna_dados_acao(const std::string& acao, const json& d)
 
     F::FilunaDb& db = filuna_db();
     // Ações que gravam no banco: a sincronização sobe em 5 segundos (03-SERVIDOR §4).
-    static const char* const GRAVAM[] = {"estoque.criar", "estoque.pesar", "estoque.arquivar", "estoque.abrir", "estoque.local",
+    static const char* const GRAVAM[] = {"estoque.criar", "estoque.editar", "estoque.pesar", "estoque.arquivar", "estoque.abrir", "estoque.local",
                                          "trabalho.finalizar", "produto.unir", "manutencao.adicionar", "manutencao.registrar"};
     if (std::any_of(std::begin(GRAVAM), std::end(GRAVAM), [&acao](const char* g) { return acao == g; }))
         wxGetApp().CallAfter([] { filuna_sync_avisar(); });
@@ -199,10 +201,47 @@ std::optional<json> filuna_dados_acao(const std::string& acao, const json& d)
                                                        d.value("comprada_em", std::string())))
                 ids.push_back(id);
         }
+        // Cadastro rápido na impressora: o tipo já sai ligado ao perfil certo (Silk, Matte, PLA+, HF…) para ela.
+        if (d.value("resolver_perfil", false)) {
+            const std::string dev = d.value("dev_id", std::string());
+            wxGetApp().CallAfter([tipo, dev] { FilunaPerfilBobina::preencher_tipo(tipo, dev); });
+        }
         avisar_telas();
-        return json{{"ids", ids}};
+        return json{{"ids", ids}, {"tipo", tipo}};
     }
     const std::string id = d.value("id", std::string());
+    if (acao == "estoque.editar") {
+        // Meu espaço › Filamentos › Editar: tipo (marca, material, cor), capacidade, preço e data da compra. O restante e
+        // os eventos ficam como estão (o peso continua pelo Pesar).
+        const auto b = db.bobina(id);
+        if (!b)
+            throw std::runtime_error(Filuna::tr("Bobina não encontrada no estoque."));
+        const auto atual = db.tipo(b->filamento_tipo_id);
+        F::FilunaDb::FilamentoTipo t;
+        if (atual)
+            t = *atual;
+        t.marca    = d.value("marca", t.marca);
+        t.material = d.value("material", t.material);
+        t.cor_nome = d.value("cor_nome", t.cor_nome);
+        t.cor_hex  = d.value("cor_hex", t.cor_hex);
+        if (t.material.empty())
+            throw std::runtime_error(Filuna::tr("Escolha o material."));
+        const double capacidade = d.value("capacidade_g", b->capacidade_g);
+        if (capacidade <= 0.)
+            throw std::runtime_error(Filuna::tr("Informe o peso de filamento da bobina."));
+        // valor pago pela bobina (R$); o banco guarda em centavos
+        const std::int64_t preco = d.contains("preco") ? static_cast<std::int64_t>(std::llround(std::max(0., d.value("preco", 0.)) * 100.)) : b->preco_centavos;
+        const bool         mesmo = atual && atual->marca == t.marca && atual->material == t.material && atual->cor_nome == t.cor_nome &&
+                           atual->cor_hex == t.cor_hex;
+        if (!mesmo)
+            t.preset_orca.clear(); // marca ou tipo novos: o perfil é refeito pela regra da bobina
+        const std::string tipo = mesmo ? b->filamento_tipo_id : db.tipo_igual_ou_novo(t);
+        db.editar_bobina(id, tipo, capacidade, preco, d.value("comprada_em", b->comprada_em));
+        if (tipo != b->filamento_tipo_id)
+            FilunaPerfilBobina::tipo_mudou(id);
+        avisar_telas();
+        return json{{"tipo", tipo}};
+    }
     if (acao == "estoque.pesar") {
         db.pesar_bobina(id, d.value("peso_g", 0.));
         avisar_telas();
@@ -219,7 +258,9 @@ std::optional<json> filuna_dados_acao(const std::string& acao, const json& d)
         return json::object();
     }
     if (acao == "estoque.local") {
-        db.definir_local(id, d.value("local", std::string()));
+        const std::string local = d.value("local", std::string());
+        db.definir_local(id, local);
+        FilunaPerfilBobina::bobina_ligada(id, local); // o filamento daquela entrada passa a ser o da bobina
         avisar_telas();
         return json::object();
     }

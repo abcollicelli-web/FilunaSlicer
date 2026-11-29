@@ -81,6 +81,8 @@ public:
     };
     std::vector<TipoCadastrado>   tipos() const;
     std::optional<TipoCadastrado> tipo(const std::string& id) const;
+    // Perfil de filamento do Orca ligado ao tipo (o da bobina na Preparação e o que a calibração grava).
+    void definir_preset_orca(const std::string& tipo_id, const std::string& preset);
 
     // Cadastro em lote: N bobinas 'lacrada', cada uma com código B-0001… e evento 'entrada'.
     std::vector<std::string> cadastrar_bobinas(const std::string& filamento_tipo_id, int quantidade, double capacidade_g,
@@ -91,6 +93,10 @@ public:
                                        double restante_g, bool estimado, std::int64_t preco_centavos = 0);
     void abrir_bobina(const std::string& bobina_id);
     void definir_local(const std::string& bobina_id, const std::string& local);
+    // Editar a bobina (Meu espaço › Filamentos): tipo, capacidade, preço e data da compra. O restante e os eventos
+    // não mudam (o peso continua pelo Pesar).
+    void editar_bobina(const std::string& bobina_id, const std::string& filamento_tipo_id, double capacidade_g,
+                       std::int64_t preco_centavos, const std::string& comprada_em);
     void pesar_bobina(const std::string& bobina_id, double peso_balanca_g);
     void registrar_evento(const std::string& bobina_id, const std::string& tipo, double delta_g,
                           const std::string& trabalho_id = {}, bool estimado = false, const std::string& obs = {});

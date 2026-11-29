@@ -1,4 +1,5 @@
 #include "FilunaPanel.hpp"
+#include "FilunaPerfilBobina.hpp"
 #include "FilunaIdioma.hpp"
 #include "GUI_Utils.hpp"
 #include "slic3r/Utils/FilunaCameraUrls.hpp"
@@ -176,10 +177,9 @@ std::string filuna_site_base()
     return base;
 }
 
-const Preset& filuna_filamento_da_peca()
+int filuna_indice_da_peca()
 {
-    PresetBundle& b     = *wxGetApp().preset_bundle;
-    int           usada = -1;
+    int usada = -1;
     if (Plater* plater = wxGetApp().plater()) {
         PartPlate* mesa = plater->get_partplate_list().get_curr_plate();
         const auto& objetos = plater->model().objects;
@@ -194,8 +194,13 @@ const Preset& filuna_filamento_da_peca()
                 }
         }
     }
-    if (usada < 0)
-        usada = 0;
+    return usada < 0 ? 0 : usada;
+}
+
+const Preset& filuna_filamento_da_peca()
+{
+    PresetBundle& b     = *wxGetApp().preset_bundle;
+    const int     usada = filuna_indice_da_peca();
     if (usada < int(b.filament_presets.size())) {
         const std::string& nome = b.filament_presets[usada];
         if (b.filaments.get_selected_preset_name() == nome)
@@ -217,6 +222,10 @@ json filament_info()
     const Preset& filament = filuna_filamento_da_peca();
     const DynamicPrintConfig& f = filament.config;
     r["filamento"]                     = filament.label(false);
+    r["indice"]                        = filuna_indice_da_peca(); // o filamento do projeto que a peça usa
+    if (const auto* cores = bundle->project_config.option<ConfigOptionStrings>("filament_colour");
+        cores != nullptr && filuna_indice_da_peca() < int(cores->values.size()))
+        r["cor"] = cores->values[filuna_indice_da_peca()];
     r["material"]                      = first_string(f, "filament_type");
     r["pressure_advance"]              = first_value<ConfigOptionFloats>(f, "pressure_advance");
     r["filament_flow_ratio"]           = first_value<ConfigOptionFloats>(f, "filament_flow_ratio");
@@ -395,27 +404,21 @@ json apply_calibration(const std::string& option, double value)
     if (option != "pressure_advance" && option != "filament_flow_ratio" && option != "nozzle_temperature" &&
         option != "filament_max_volumetric_speed" && !printer_opt)
         throw std::runtime_error("Ajuste desconhecido.");
-    Tab* tab = wxGetApp().get_tab(printer_opt ? Preset::TYPE_PRINTER : Preset::TYPE_FILAMENT);
+    // Filamento: grava no perfil do filamento da peça (perfil do usuário derivado, ligado ao tipo da bobina).
+    if (!printer_opt)
+        return FilunaPerfilBobina::gravar_calibracao(filuna_indice_da_peca(), option, value);
+    Tab* tab = wxGetApp().get_tab(Preset::TYPE_PRINTER);
     if (tab == nullptr || tab->get_config() == nullptr)
         throw std::runtime_error("Perfil indisponível.");
     DynamicPrintConfig cfg = *tab->get_config();
-    if (auto* f = cfg.option<ConfigOptionFloats>(option)) {
-        for (double& v : f->values)
-            v = value;
-    } else if (auto* i = cfg.option<ConfigOptionInts>(option)) {
-        for (int& v : i->values)
-            v = int(std::lround(value));
-        if (option == "nozzle_temperature")
-            if (auto* first = cfg.option<ConfigOptionInts>("nozzle_temperature_initial_layer"))
-                for (int& v : first->values)
-                    v = int(std::lround(value));
-    } else {
+    auto*              f   = cfg.option<ConfigOptionFloats>(option);
+    if (f == nullptr)
         throw std::runtime_error("Este perfil não tem esse ajuste.");
-    }
+    for (double& v : f->values)
+        v = value;
     tab->load_config(cfg);
     tab->update_dirty();
-    const PresetBundle* bundle = wxGetApp().preset_bundle;
-    return {{"filamento", printer_opt ? bundle->printers.get_edited_preset().label(false) : bundle->filaments.get_edited_preset().label(false)}};
+    return {{"filamento", wxGetApp().preset_bundle->printers.get_edited_preset().label(false)}};
 }
 
 std::string ai_context()
@@ -1130,6 +1133,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         });
         return json::object();
     }
+    if (action == "calibracao.filamentos") // seletor do quadro "Agora na Preparação"
+        return FilunaPerfilBobina::opcoes(d.value("indice", filuna_indice_da_peca()));
     if (action == "calibracao.aplicar")
         return apply_calibration(d.value("opcao", std::string()), num(d, "valor", 0.));
     // ---- Dispositivos (fluxo V2 §6): fabricante → modelos homologados → complemento → LAN → card ----

@@ -707,7 +707,7 @@ function estoqueIdentificar(v) {
 				var c = pend[n], cand = candidatos(c), h = "";
 				if (tela == "pronto") {
 					h = '<div class="faixa"></div><div class="in ok"><div class="gr">🎉</div><div class="ola">Prontinho, bobina guardada!</div>' +
-						'<div class="sub">' + E(feito) + ". Já pode imprimir.</div>" +
+						'<div class="sub">' + E(feito) + ". Já pode imprimir: a Preparação usa o perfil desta bobina.</div>" +
 						'<div class="nota"><span>🧾</span><div>Se quiser cadastrar a <b>nota fiscal</b> e a <b>data da compra</b>, é só ir em <b>Meu espaço › Financeiro</b> quando der. Eu te lembro depois!</div></div>' +
 						'<div class="acoes"><button class="bt pri" id="bOk">Beleza!</button></div></div>';
 				} else if (tela == "pergunta" && cand.length && ver < cand.length) {
@@ -758,7 +758,7 @@ function estoqueIdentificar(v) {
 					var cap = Math.max(1000, novo.peso);
 					Filuna.nativo("estoque.criar", { marca: novo.marca, material: novo.tipo, cor_hex: novo.cor.toUpperCase(), cor_nome: novo.cor_nome || nomeDaCor(novo.cor),
 						capacidade_g: cap, usada: novo.peso < cap, restante_g: novo.peso, estimado: novo.peso < cap, preco_kg: pago ? pago / cap * 1000 : 0,
-						quantidade: 1 })
+						quantidade: 1, resolver_perfil: true, dev_id: v.dev_id })
 						.then(function (x) { var id = (x.ids || [])[0]; return ligar(id, c).then(function () { return id; }); })
 						.then(function (id) {
 							feito = [novo.tipo, novo.cor_nome || nomeDaCor(novo.cor), novo.peso >= 1000 ? novo.peso / 1000 + " kg" : novo.peso + " g"].join(" ") + ", na entrada " + entradaDe(c) + " da " + v.nome;

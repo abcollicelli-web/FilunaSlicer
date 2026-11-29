@@ -3,6 +3,7 @@
 #include "FilunaAssistente.hpp"
 #include "FilunaLateral.hpp"
 #include "FilunaFilamento.hpp"
+#include "FilunaPerfilBobina.hpp"
 #include "slic3r/Filuna/FilunaDb.hpp"
 #include "FilunaDados.hpp"
 #include "FilunaImpressao.hpp"
@@ -1794,6 +1795,7 @@ void Sidebar::priv::fl_trocar(int entrada)
     if (r != wxID_OK && r != FilunaFilamento::ABRIR_AJUSTES)
         return;
     fl_aplicar_filamento(entrada, janela.preset(), janela.cor());
+    FilunaPerfilBobina::escolha_manual(entrada); // o perfil da bobina não troca mais esta escolha sozinho
     if (r == FilunaFilamento::ABRIR_AJUSTES)
         wxGetApp().CallAfter([this, entrada] { fl_ajustes(entrada); });
 }
@@ -1843,6 +1845,18 @@ void Sidebar::priv::fl_aplicar_filamento(int entrada, const std::string& preset,
             combos_filament[entrada]->sync_colour_config({hex}, false);
         fl_atualizar();
     });
+}
+
+bool Sidebar::filuna_aplicar_filamento(int entrada, const std::string& preset, const std::string& cor_hex)
+{
+    if (entrada < 0 || entrada >= int(p->combos_filament.size()))
+        return false;
+    for (PlaterPresetComboBox* c : p->combos_filament) // a lista pode ter um perfil novo (o da bobina)
+        if (c)
+            c->update();
+    p->fl_aplicar_filamento(entrada, preset, cor_hex.empty() ? wxColour() : wxColour(wxString::FromUTF8(cor_hex)));
+    const PresetBundle& pb = *wxGetApp().preset_bundle;
+    return preset.empty() || (entrada < int(pb.filament_presets.size()) && pb.filament_presets[entrada] == preset);
 }
 
 void Sidebar::priv::flush_printer_sync(bool restart)
@@ -7143,6 +7157,29 @@ void Sidebar::load_ams_list(MachineObject* obj)
     p->combo_printer->update();
 }
 
+// Filuna: depois de uma sincronização direta, a entrada (1.. = unidade*4 + slot + 1) de cada filamento do projeto, na
+// ordem em que a sincronização os pôs (entradas com filamento ou marcador de posição); o perfil da bobina de cada entrada
+// vem em seguida (FilunaPerfilBobina).
+static void filuna_entradas_sincronizadas(const std::map<int, DynamicPrintConfig>& list, size_t filamentos)
+{
+    std::map<int, int> entradas;
+    int                k = 0;
+    for (const auto& entry : list) {
+        const DynamicPrintConfig& tray     = entry.second;
+        const bool                marcador = tray.has("filament_slot_placeholder") && tray.opt_bool("filament_slot_placeholder", 0u);
+        if (tray.opt_string("filament_id", 0u).empty() && !marcador)
+            continue;
+        try {
+            const int ams = std::stoi(tray.opt_string("ams_id", 0u)), slot = std::stoi(tray.opt_string("slot_id", 0u));
+            if (ams >= 0 && ams < 64)
+                entradas[k] = ams * 4 + slot + 1;
+        } catch (...) {}
+        ++k;
+    }
+    if (size_t(k) == filamentos)
+        FilunaPerfilBobina::apos_sincronizar(entradas);
+}
+
 // Filuna: filamentos da impressora (qualquer marca conectada pelo agente) -> lista de filamentos do projeto.
 // Cada entrada com material vira um filamento: perfil compatível do mesmo tipo (da marca, senão genérico) + cor.
 void Sidebar::filuna_sync_filamentos(MachineObject* obj)
@@ -7219,6 +7256,7 @@ void Sidebar::filuna_sync_filamentos(MachineObject* obj)
     bundle->export_selections(*wxGetApp().app_config);
     update_dynamic_filament_list();
     BOOST_LOG_TRIVIAL(info) << "Sidebar::filuna_sync_filamentos: " << n << " filamentos, " << unknowns.size() << " sem perfil exato";
+    filuna_entradas_sincronizadas(list, bundle->filament_presets.size());
 }
 
 void Sidebar::sync_ams_list(bool is_from_big_sync_btn)
@@ -7393,6 +7431,19 @@ void Sidebar::sync_ams_list(bool is_from_big_sync_btn)
         wxGetApp().get_tab(Preset::TYPE_FILAMENT)->select_preset(wxGetApp().preset_bundle->filament_presets[0]);
         wxGetApp().preset_bundle->export_selections(*wxGetApp().app_config);
         update_dynamic_filament_list();
+        // Filuna: a entrada de cada filamento, para o perfil da bobina do estoque ligada a ela
+        if (sync_result.direct_sync)
+            filuna_entradas_sincronizadas(wxGetApp().preset_bundle->filament_ams_list, wxGetApp().preset_bundle->filament_presets.size());
+        else {
+            std::map<int, int> entradas;
+            for (const auto& [indice, m] : sync_result.sync_maps)
+                try {
+                    const int ams = std::stoi(m.ams_id), slot = std::stoi(m.slot_id);
+                    if (ams >= 0 && ams < 64)
+                        entradas[indice] = ams * 4 + slot + 1;
+                } catch (...) {}
+            FilunaPerfilBobina::apos_sincronizar(entradas);
+        }
     } else {
         wxGetApp().plater()->update_filament_colors_in_full_config();
         for (auto &c : p->combos_filament)

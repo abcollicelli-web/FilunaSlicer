@@ -19,6 +19,8 @@ class Preset;
 namespace GUI {
 
 // O perfil de filamento que a peça da mesa atual usa (a entrada da extrusora dela), não o aberto para edição.
+// Índice (0..) do filamento do projeto que a primeira peça da mesa atual usa.
+int           filuna_indice_da_peca();
 const Preset& filuna_filamento_da_peca();
 
 // Base of the site for the Slicer API (/api/slicer/v1/...): "https://filuna3d.com", or, to test a package

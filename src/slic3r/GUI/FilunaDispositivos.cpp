@@ -8,6 +8,7 @@
 #include "FilunaAtualizacao.hpp"
 #include "FilunaDados.hpp"
 #include "FilunaPanel.hpp"
+#include "FilunaPerfilBobina.hpp"
 #include "GUI_App.hpp"
 #include "HMS.hpp"
 #include "MainFrame.hpp"
@@ -1554,6 +1555,8 @@ void monitor_iniciar()
         } catch (const std::exception&) {
             return;
         }
+        // perfil da bobina do estoque nos filamentos do projeto (impressora conectada, entradas ou bobinas mudaram)
+        FilunaPerfilBobina::vigiar();
         for (const auto& i : e.value("impressoras", json::array())) {
             const std::string dev = i.value("dev_id", std::string()), est = i.value("estado", std::string());
             if (dev.empty() || !(i.value("selecionada", false) || i.value("ao_vivo", false)))

@@ -126,6 +126,29 @@ table.l th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spa
 .rxjan{position:fixed;inset:0;background:rgba(30,25,20,.45);display:flex;align-items:center;justify-content:center;z-index:60}
 .rxcaixa{background:#fff;border-radius:16px;padding:18px;width:min(620px,92vw);max-height:80vh;overflow:auto}.rxcaixa a{cursor:pointer;color:var(--magenta-deep)}
 .rxev{display:flex;gap:10px;border-top:1px solid var(--line);padding:10px 0}.rxev img{width:110px;height:80px;object-fit:cover;border-radius:8px}.rxpad{background:#FFF5EC;border-radius:10px;padding:8px 10px;margin-bottom:8px;color:var(--ink)}
+/* Editar a bobina: o mesmo visual do cadastro rápido da tela Dispositivo */
+.estq{position:fixed;inset:0;background:rgba(30,26,24,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.estq.bq .cx{background:#FBF8F3;border-radius:22px;padding:0;width:min(480px,92vw);max-height:92vh;overflow:hidden auto;font-family:'Inter','Segoe UI',system-ui,sans-serif;color:#1D1A17;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.bq .faixa{height:6px;background:linear-gradient(90deg,#E0186B,#FF7AB0,#FFC857,#6FD3C7)}
+.bq .in{padding:20px 22px 20px}
+.bq .ola{font-weight:800;font-size:19px;line-height:1.25}
+.bq .sub{font-size:13.5px;color:#5c554e;margin:6px 0 0;line-height:1.45}
+.bq .campo{margin-top:12px}.bq .campo>span{display:block;font-size:12px;font-weight:600;color:#6b645c;margin-bottom:6px}
+.bq .chips{display:flex;gap:7px;flex-wrap:wrap}
+.bq .chip{border:1px solid #E6E0D7;background:#fff;border-radius:20px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.bq .chip.on{border-color:#E0186B;background:#FDE3EE;color:#B3124F}
+.bq .var{background:#FFF6FA;border:1px dashed #F4B7CF;border-radius:14px;padding:10px;margin-top:8px}
+.bq .var small{display:block;font-size:11.5px;color:#B3124F;font-weight:700;margin-bottom:7px}
+.bq .dupla{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bq .inp{width:100%;background:#fff;border:1px solid #E6E0D7;border-radius:12px;padding:9px 10px;font:inherit;font-size:14px;display:flex;align-items:center;gap:8px;box-sizing:border-box}
+.bq label.inp input{border:0;outline:0;font:inherit;min-width:0;flex:1;background:transparent;padding:0}
+.bq label.inp input[type=color]{flex:none;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none}
+.bq .moeda{color:#6b645c;font-weight:600}
+.bq .er{color:#D9480F;font-size:13px;margin-top:10px}
+.bq .nota{font-size:12.5px;color:#6b645c;margin-top:8px;line-height:1.45}
+.bq .acoes{display:flex;gap:10px;margin-top:16px}
+.bq .bt{flex:1;text-align:center;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:14px;background:#fff;border:1px solid #E6E0D7;cursor:pointer}
+.bq .bt.pri{background:#E0186B;color:#fff;border-color:#E0186B;box-shadow:0 6px 14px rgba(224,24,107,.3)}
 /* Menu em grupos e abas do grupo (redesenho 2.5.88) */
 .nav-g{display:flex;align-items:center;gap:12px}.nav-g .ic{width:19px;height:19px;flex:none;opacity:.8}.nav-g.on .ic{opacity:1}
 .nav-n{margin-left:auto;font-style:normal;background:var(--warn);color:#fff;border-radius:999px;font-size:11.5px;font-weight:800;padding:1px 8px}
@@ -477,7 +500,8 @@ function bobinaParaLinha(x) {
 	var imp = /^impressora:/.test(x.local || "") ? x.local.split(":").slice(1, 2).join("") : "";
 	return { id: x.id, numero: x.codigo, material: t.material || "", cor: t.cor_hex || "#C2185B", cor_nome: t.cor_nome || "", marca: t.marca || "",
 		restante_g: x.restante_g, peso_inicial_g: x.capacidade_g, preco_kg: x.preco_centavos && x.capacidade_g ? x.preco_centavos / 100 / x.capacidade_g * 1000 : null,
-		na_impressora: imp, local: x.local || "", prateleira: /^prateleira:/.test(x.local || "") ? x.local.slice(11) : "", estado: x.estado, estimado: x.estimado, nova: x.estado == "lacrada" };
+		na_impressora: imp, local: x.local || "", prateleira: /^prateleira:/.test(x.local || "") ? x.local.slice(11) : "", estado: x.estado, estimado: x.estimado, nova: x.estado == "lacrada",
+		preco_centavos: x.preco_centavos || 0, comprada_em: x.comprada_em || "" };
 }
 // Três jeitos de ver o estoque; a escolha fica guardada neste computador.
 var MODOS_ESTOQUE = [
@@ -668,6 +692,76 @@ function novaBobina() {
 		});
 	};
 }
+// Material e as variações dele: as mesmas do cadastro rápido da tela Dispositivo.
+var FILAMENTOS = {
+	"PLA": [["Básico", "PLA"], ["Silk", "PLA Silk"], ["Plus (PLA+)", "PLA+"], ["2.0", "PLA 2.0"], ["Matte", "PLA Matte"], ["Alta velocidade", "PLA Fast"]],
+	"PETG": [["Básico", "PETG"], ["HF (alta velocidade)", "PETG HF"], ["Translúcido", "PETG Translúcido"], ["Fibra de carbono", "PETG-CF"]],
+	"TPU": [["95A", "TPU 95A"], ["90A", "TPU 90A"], ["85A", "TPU 85A"], ["64D", "TPU 64D"]],
+	"ABS": [["Básico", "ABS"], ["ABS+", "ABS+"], ["Fibra de carbono", "ABS-CF"]],
+	"ASA": [["Básico", "ASA"], ["Fibra de carbono", "ASA-CF"]],
+	"Outro": [["PA (Nylon)", "PA"], ["PC", "PC"], ["PCTG", "PCTG"], ["PVA", "PVA"], ["HIPS", "HIPS"], ["Outro", "Outro"]]
+};
+function baseDoTipo(m) { var x = String(m || "").toUpperCase().match(/^[A-Z]+/); x = x ? x[0] : ""; return x == "NYLON" ? "PA" : x; }
+// Editar a bobina (pedido do cliente Lucas, 29/11/2026): material, marca, cor, quanto pagou, peso de filamento, data da
+// compra e nota fiscal. O que resta continua pelo Pesar; a nota e a data também ficam no Financeiro.
+function editarBobina(x) {
+	Filuna.lerLocal("financeiro.compras").catch(function () { return {}; }).then(function (fin) {
+		fin = fin && typeof fin == "object" ? fin : {};
+		var f = fin[x.id] || {}, mat = x.material || "PLA", base = baseDoTipo(mat);
+		if (!FILAMENTOS[base] || !FILAMENTOS[base].some(function (v) { return v[1] == mat; }))
+			base = Object.keys(FILAMENTOS).filter(function (k) { return FILAMENTOS[k].some(function (v) { return v[1] == mat; }); })[0] || (FILAMENTOS[base] ? base : "Outro");
+		var ed = { base: base, tipo: mat, marca: x.marca || "", cor: /^#[0-9a-fA-F]{6}$/.test(x.cor || "") ? x.cor : "#CCCCCC", cor_nome: x.cor_nome || "",
+			pago: x.preco_centavos ? Filuna.valorCampo(x.preco_centavos / 100) : "", peso: Math.round(x.peso_inicial_g || 1000),
+			data: String(x.comprada_em || f.data || "").slice(0, 10), nota: f.nota || "" };
+		var erro = "", cx = document.createElement("div"); cx.className = "estq bq"; document.body.appendChild(cx);
+		var fechar = function () { cx.remove(); };
+		var variacoes = function () {
+			var l = FILAMENTOS[ed.base].slice();
+			if (!l.some(function (v) { return v[1] == ed.tipo; }) && baseDoTipo(ed.tipo) == baseDoTipo(l[0][1])) l.push([ed.tipo, ed.tipo]); // o que já estava, mesmo fora da lista
+			return l;
+		};
+		var ler = function () {
+			var q = function (id) { return cx.querySelector(id); };
+			if (!q("#eMarca")) return;
+			ed.marca = q("#eMarca").value.trim(); ed.cor = q("#eCor").value; ed.cor_nome = q("#eCorNome").value.trim(); ed.pago = q("#ePago").value.trim();
+			ed.peso = Number(q("#ePeso").value) || 0; ed.data = q("#eData").value; ed.nota = q("#eNota").value.trim();
+		};
+		var desenha = function () {
+			cx.innerHTML = '<div class="cx"><div class="faixa"></div><div class="in"><div class="ola">Editar bobina ' + E(x.numero) + '</div>' +
+				'<div class="sub">Corrija o que precisar. O que resta na bobina não muda: para isso use o Pesar.</div>' +
+				'<div class="campo"><span>Material</span><div class="chips">' + Object.keys(FILAMENTOS).map(function (k) { return '<button class="chip' + (ed.base == k ? " on" : "") + '" data-base="' + k + '">' + k + "</button>"; }).join("") + "</div>" +
+				'<div class="var"><small>Qual ' + (ed.base == "Outro" ? "material" : ed.base) + '?</small><div class="chips">' + variacoes().map(function (v) { return '<button class="chip' + (ed.tipo == v[1] ? " on" : "") + '" data-tipo="' + E(v[1]) + '">' + E(v[0]) + "</button>"; }).join("") + "</div></div></div>" +
+				'<div class="dupla"><div class="campo"><span>Marca</span><input class="inp" id="eMarca" value="' + E(ed.marca) + '" placeholder="Ex.: Voolt3D"></div>' +
+				'<div class="campo"><span>Cor</span><label class="inp"><input type="color" id="eCor" value="' + E(ed.cor) + '"><input id="eCorNome" value="' + E(ed.cor_nome) + '" placeholder="Nome da cor"></label></div></div>' +
+				'<div class="dupla"><div class="campo"><span>Quanto pagou</span><label class="inp"><span class="moeda">' + E(Filuna.simbolo()) + '</span><input id="ePago" inputmode="decimal" value="' + E(ed.pago) + '" placeholder="0,00"></label></div>' +
+				'<div class="campo"><span>Peso de filamento da bobina (g)</span><input class="inp" id="ePeso" type="number" min="1" step="1" value="' + E(ed.peso) + '"></div></div>' +
+				'<div class="dupla"><div class="campo"><span>Data da compra</span><input class="inp" id="eData" type="date" value="' + E(ed.data) + '"></div>' +
+				'<div class="campo"><span>Nota fiscal (se quiser)</span><input class="inp" id="eNota" value="' + E(ed.nota) + '" placeholder="Número da nota"></div></div>' +
+				'<div class="nota">A nota e a data também aparecem em Meu espaço › Financeiro.</div>' +
+				(erro ? '<div class="er">' + E(erro) + "</div>" : "") +
+				'<div class="acoes"><button class="bt pri" id="eSalvar">Salvar</button><button class="bt" id="eCancelar">Cancelar</button></div></div></div>';
+			cx.querySelectorAll("[data-base]").forEach(function (b) { b.onclick = function () { ler(); ed.base = b.dataset.base; ed.tipo = FILAMENTOS[ed.base][0][1]; desenha(); }; });
+			cx.querySelectorAll("[data-tipo]").forEach(function (b) { b.onclick = function () { ler(); ed.tipo = b.dataset.tipo; desenha(); }; });
+			cx.querySelector("#eCancelar").onclick = fechar;
+			cx.querySelector("#eSalvar").onclick = function () {
+				ler();
+				var pago = ed.pago === "" ? 0 : Filuna.lerValor(ed.pago);
+				if (pago == null || pago < 0) { erro = "Confira o valor que você pagou."; desenha(); return; }
+				if (!(ed.peso > 0)) { erro = "Informe o peso de filamento da bobina."; desenha(); return; }
+				this.disabled = true;
+				Filuna.nativo("estoque.editar", { id: x.id, material: ed.tipo, marca: ed.marca, cor_hex: ed.cor.toUpperCase(), cor_nome: ed.cor_nome,
+					preco: pago, capacidade_g: ed.peso, comprada_em: ed.data }).then(function () {
+					var g = fin[x.id] || {};
+					g.nota = ed.nota; g.data = ed.data; g.pendente = !!g.pendente && !(g.nota && g.data);
+					if (!g.resumo) g.resumo = [ed.tipo, ed.cor_nome, ed.marca].filter(Boolean).join(" ");
+					fin[x.id] = g;
+					return Filuna.guardarLocal("financeiro.compras", fin).catch(function () {});
+				}).then(function () { fechar(); estoque(); }, function (e) { erro = e.erro || e.message || "Não consegui salvar a bobina."; desenha(); });
+			};
+		};
+		desenha();
+	});
+}
 function pesarBobina(x) {
 	var p = window.prompt("Peso na balança de " + x.numero + ", com a bobina, em gramas:");
 	if (p === null || p === "" || isNaN(Number(p.replace(",", ".")))) return;
@@ -709,6 +803,7 @@ function bobinaViva(x, px) {
 		Filuna.bobinaSVG(x.cor, px, x.peso_inicial_g ? pctRestante(x) / 100 : null) + "</span>";
 }
 var ICONE_ESTOQUE = {
+	lapis: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>',
 	pesar: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 4v15M7 19.5h10M5 8h14M7.5 8 4.5 14a3 3 0 0 0 6 0zM16.5 8l-3 6a3 3 0 0 0 6 0z"/></svg>',
 	etiqueta: '<svg class="ic" viewBox="0 0 24 24"><path d="M3.5 12.2V4.5h7.7l9.3 9.3-7.7 7.7z"/><circle cx="8" cy="9" r="1.4"/></svg>'
 };
@@ -743,7 +838,7 @@ function tabelaEstoque() {
 	var preco = function (x) { var c = custo(x); return c != null ? "<b>" + Filuna.reais(c) + "</b><span>" + Filuna.reais(x.preco_kg / 1000) + " /g</span>" : "<b>—</b><span>sem preço cadastrado</span>"; };
 	var rx = function (x) { var r = (st.rxBob || {})[x.id]; return r ? "<button class='rxchip' data-rx='" + E(x.id) + "' title='" + E("Último: " + r.ultimo) + "'>⚠ " + r.erros + (r.erros == 1 ? " erro" : " erros") + "</button>" : ""; };
 	var aviso = function (x) { return (baixo(x) ? "<span class='baixo'>Estoque baixo<br>&lt; " + E(lim) + " g</span>" : "") + rx(x); };
-	var acoes = function (x, k) { return x.estado == "descartada" ? "" : "<button class='btn peq' data-pesar='" + k + "'>Pesar</button> <button class='btn peq' data-etq='" + k + "'>Etiqueta</button> <button class='btn peq' data-arq='" + k + "'>Arquivar</button>"; };
+	var acoes = function (x, k) { return x.estado == "descartada" ? "" : "<button class='btn peq' data-editar='" + k + "'>Editar</button> <button class='btn peq' data-pesar='" + k + "'>Pesar</button> <button class='btn peq' data-etq='" + k + "'>Etiqueta</button> <button class='btn peq' data-arq='" + k + "'>Arquivar</button>"; };
 	var linha = function (x, k) {
 		return "<tr><td><div class='fn'>" + bobinaViva(x, 64) + "<div><b>" + E(x.material + " " + x.cor_nome) + "</b><div class='s'>" + descricao(x) + "</div><span class='mat'>" + E(x.material) + "</span></div></div></td>" +
 			"<td class='loc'>" + local(x) + "</td><td class='peso'>" + peso(x) + "</td><td class='custo'>" + preco(x) + "</td><td>" + aviso(x) + "</td>" +
@@ -757,7 +852,7 @@ function tabelaEstoque() {
 	var mini = function (x, k) {
 		var titulo = x.material + " " + x.cor_nome;
 		return "<div class='it" + (baixo(x) ? " baixa" : "") + "'>" + bobinaViva(x, 60) + "<div class='n' title='" + E(titulo) + "'>" + E(titulo) + "</div><div class='s'>" + Math.round(pctRestante(x)) + "% · " + Filuna.gramas(x.restante_g) + "</div>" + rx(x) +
-			(x.estado == "descartada" ? "" : "<div class='ac'><button data-pesar='" + k + "' title='Pesar' aria-label='Pesar " + E(x.numero) + "'>" + ICONE_ESTOQUE.pesar + "</button><button data-etq='" + k + "' title='Etiqueta' aria-label='Etiqueta de " + E(x.numero) + "'>" + ICONE_ESTOQUE.etiqueta +
+			(x.estado == "descartada" ? "" : "<div class='ac'><button data-editar='" + k + "' title='Editar' aria-label='Editar " + E(x.numero) + "'>" + ICONE_ESTOQUE.lapis + "</button><button data-pesar='" + k + "' title='Pesar' aria-label='Pesar " + E(x.numero) + "'>" + ICONE_ESTOQUE.pesar + "</button><button data-etq='" + k + "' title='Etiqueta' aria-label='Etiqueta de " + E(x.numero) + "'>" + ICONE_ESTOQUE.etiqueta +
 			"</button><button data-arq='" + k + "' title='Arquivar' aria-label='Arquivar " + E(x.numero) + "'>" + ICONE.caixa + "</button></div>") + "</div>";
 	};
 	var pe = '<div class="pe"><span>' + ativas.length + (ativas.length == 1 ? " bobina ativa" : " bobinas ativas") + '</span><label class="linha" style="gap:8px"><input type="checkbox" id="arq"' + (st.verArquivadas ? " checked" : "") + "> Mostrar vazias e arquivadas</label>" +
@@ -790,6 +885,7 @@ function tabelaEstoque() {
 	if (be) be.oninput = function () { st.buscaEst = be.value; var p = be.selectionStart; tabelaEstoque(); var n = document.getElementById("buscaEst"); n.focus(); n.setSelectionRange(p, p); };
 	var o = document.getElementById("ordem"); if (o) o.onchange = function () { st.ordem = o.value; tabelaEstoque(); };
 	var a = document.getElementById("arq"); if (a) a.onchange = function () { st.verArquivadas = a.checked; estoque(); };
+	el().querySelectorAll("[data-editar]").forEach(function (x) { x.onclick = function () { editarBobina(b[+x.dataset.editar]); }; });
 	el().querySelectorAll("[data-pesar]").forEach(function (x) { x.onclick = function () { pesarBobina(b[+x.dataset.pesar]); }; });
 	el().querySelectorAll("[data-etq]").forEach(function (x) { x.onclick = function () { etiquetaBobina(b[+x.dataset.etq]); }; });
 	el().querySelectorAll("[data-arq]").forEach(function (x) { x.onclick = function () { arquivarBobina(b[+x.dataset.arq]); }; });

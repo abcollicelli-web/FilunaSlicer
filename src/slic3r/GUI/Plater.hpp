@@ -229,6 +229,9 @@ public:
     void sync_ams_list(bool is_from_big_sync_btn = false);
     // Filuna: sincronização direta dos filamentos da impressora conectada pelo agente da marca
     void filuna_sync_filamentos(MachineObject* obj);
+    // Filuna: põe o perfil (e a cor #RRGGBB, se vier) no filamento N do projeto pelo mesmo caminho de quem escolhe na
+    // lista. false quando o perfil não ficou (não está na lista ou N não existe).
+    bool filuna_aplicar_filamento(int entrada, const std::string& preset, const std::string& cor_hex);
     bool sync_extruder_list();
     bool is_fila_switch_ready();
     void reset_fila_switch();

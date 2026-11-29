@@ -768,6 +768,33 @@ void FilunaDb::definir_local(const std::string& bobina_id, const std::string& lo
     t.confirmar();
 }
 
+void FilunaDb::editar_bobina(const std::string& bobina_id, const std::string& filamento_tipo_id, double capacidade_g,
+                             std::int64_t preco_centavos, const std::string& comprada_em)
+{
+    if (capacidade_g <= 0.)
+        throw std::invalid_argument("FilunaDb: capacidade da bobina precisa ser maior que zero");
+    Transacao t(m_db);
+    if (!bobina(bobina_id))
+        throw std::runtime_error("FilunaDb: bobina não encontrada");
+    if (!tipo(filamento_tipo_id))
+        throw std::runtime_error("FilunaDb: tipo de filamento não encontrado");
+    Comando(m_db, "UPDATE bobina SET filamento_tipo_id = ?2, capacidade_g = ?3, preco_centavos = ?4, comprada_em = ?5, atualizado_em = ?6 "
+                  "WHERE id = ?1")
+        .texto(1, bobina_id).texto(2, filamento_tipo_id).real(3, capacidade_g).inteiro(4, preco_centavos).texto_ou_nulo(5, comprada_em)
+        .texto(6, agora()).executar();
+    enfileirar("bobina", bobina_id, "upsert");
+    t.confirmar();
+}
+
+void FilunaDb::definir_preset_orca(const std::string& tipo_id, const std::string& preset)
+{
+    Transacao t(m_db);
+    Comando(m_db, "UPDATE filamento_tipo SET preset_orca = ?2, atualizado_em = ?3 WHERE id = ?1")
+        .texto(1, tipo_id).texto_ou_nulo(2, preset).texto(3, agora()).executar();
+    enfileirar("filamento_tipo", tipo_id, "upsert");
+    t.confirmar();
+}
+
 void FilunaDb::pesar_bobina(const std::string& bobina_id, double peso_balanca_g)
 {
     Transacao t(m_db);

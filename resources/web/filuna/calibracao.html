@@ -22,6 +22,9 @@
 .hist td,.hist th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:13.5px}
 .hist th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
 .resultado{font-size:30px;font-weight:800;color:var(--magenta-deep)}
+.atual .fil{grid-column:1/-1}
+.atual .fil select{width:100%;margin-top:6px;font-weight:600}
+.atual .fil .bola{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.18);vertical-align:-2px;margin-right:6px}
 </style>
 </head>
 <body>
@@ -29,7 +32,7 @@
 	<div class="side">
 		<div class="lbl" style="padding:0 6px 8px">Calibrações</div>
 		<div id="menu"></div>
-		<div style="margin-top:auto;padding:10px 6px" class="ajuda">Cada teste usa a impressora e o filamento escolhidos na Preparação. O resultado vai para o filamento e fica salvo na sua conta.</div>
+		<div style="margin-top:auto;padding:10px 6px" class="ajuda">Cada teste usa a impressora e o filamento escolhidos na Preparação (dá para trocar o filamento ao lado). O resultado fica salvo no perfil do filamento e na sua conta.</div>
 	</div>
 	<div class="principal" id="tela"></div>
 </div></div></div>
@@ -68,7 +71,27 @@ var TIPOS = {
 			{ id: "passo", rotulo: "Passo (mm)", tipo: "numero", padrao: 0.1 }],
 		pergunta: "Qual o menor valor sem fios?", entrada: true, formato: function (v) { return Filuna.num(v, 2) + " mm"; } }
 };
-var st = { tipo: "fluxo", etapa: 1, p: {}, bloco: null, valor: null, atual: {}, hist: [], msg: "", erro: "" };
+var st = { tipo: "fluxo", etapa: 1, p: {}, bloco: null, valor: null, atual: {}, opc: null, hist: [], msg: "", erro: "" };
+
+// O quadro "Agora na Preparação": o filamento da peça e as opções para trocar ali mesmo (as bobinas da impressora
+// primeiro, depois os perfis compatíveis com ela).
+function carregarAtual() {
+	return Promise.all([Filuna.nativo("filamento.atual"), Filuna.nativo("calibracao.filamentos").catch(function () { return null; })]).then(function (r) {
+		st.atual = r[0] || {}; st.opc = r[1]; desenhar();
+	}, function () { desenhar(); });
+}
+function seletorFilamento(a) {
+	var o = st.opc, bola = a.cor ? '<span class="bola" style="background:' + E(String(a.cor).slice(0, 7)) + '"></span>' : "";
+	if (!o || (!(o.bobinas || []).length && !(o.perfis || []).length)) return "<b style=\"font-size:14px\">" + bola + E(a.filamento || "—") + "</b>";
+	var marcado = false, opcao = function (valor, texto, sel) { if (sel) marcado = true; return '<option value="' + E(valor) + '"' + (sel ? " selected" : "") + ">" + E(texto) + "</option>"; };
+	var bob = (o.bobinas || []).map(function (b) {
+		return opcao("b:" + b.tipo_id, "Entrada " + b.entrada + " · " + b.nome + (b.cor_nome ? " · " + b.cor_nome : ""), !marcado && b.perfil && b.perfil == o.atual);
+	}).join("");
+	var perf = (o.perfis || []).map(function (p) { return opcao("p:" + p.nome, p.rotulo, !marcado && p.nome == o.atual); }).join("");
+	return "<b style=\"font-size:14px\">" + bola + E(a.filamento || "—") + "</b>" +
+		'<select id="trocaFil" aria-label="Trocar o filamento da peça">' + (marcado ? "" : '<option value="" selected>' + E(a.filamento || "—") + "</option>") +
+		(bob ? '<optgroup label="Bobinas na impressora">' + bob + "</optgroup>" : "") + (perf ? '<optgroup label="Outros perfis">' + perf + "</optgroup>" : "") + "</select>";
+}
 
 function menu() {
 	document.getElementById("menu").innerHTML = Object.keys(TIPOS).map(function (k) {
@@ -80,7 +103,7 @@ function menu() {
 function escolher(t) {
 	st.tipo = t; st.etapa = 1; st.bloco = null; st.valor = null; st.msg = st.erro = ""; st.p = {};
 	if (TIPOS[t]) TIPOS[t].parametros.forEach(function (x) { st.p[x.id] = x.padrao; });
-	Filuna.nativo("filamento.atual").then(function (r) { st.atual = r; desenhar(); }).catch(function () { desenhar(); });
+	carregarAtual();
 	desenhar();
 }
 
@@ -117,7 +140,7 @@ function desenhar() {
 	if (st.erro) h += '<div class="erro">' + E(st.erro) + "</div>";
 	h += '</div><div class="card"><div class="lbl" style="margin-bottom:10px">Agora na Preparação</div><div class="atual">' +
 		'<div><span class="ajuda">Impressora</span><b style="font-size:14px">' + E(a.impressora || "—") + "</b></div>" +
-		'<div><span class="ajuda">Filamento</span><b style="font-size:14px">' + E(a.filamento || "—") + "</b></div>" +
+		'<div class="fil"><span class="ajuda">Filamento</span>' + seletorFilamento(a) + "</div>" +
 		'<div><span class="ajuda">Valor atual</span><b>' + (valorAtual != null ? E(T.formato(valorAtual)) : "—") + "</b></div>" +
 		'<div><span class="ajuda">Material</span><b>' + E(a.material || "—") + "</b></div></div>" +
 		'<div class="porque">Dica: calibre nesta ordem — temperatura, fluxo, pressure advance, retração e velocidade máxima. Cada um depende do anterior.</div></div></div>';
@@ -132,15 +155,24 @@ function desenhar() {
 		g.disabled = true; st.erro = st.msg = "";
 		Filuna.nativo("calibracao.gerar", { tipo: st.tipo, parametros: st.p }).then(function () { st.etapa = 2; desenhar(); }, function (e) { st.erro = e.message; desenhar(); });
 	};
+	var tf = el.querySelector("#trocaFil"); if (tf) tf.onchange = function () {
+		var v = tf.value; if (!v) return;
+		tf.disabled = true; st.msg = st.erro = "";
+		var dados = { tipo: "filamento", entrada: st.opc.indice };
+		if (v.indexOf("b:") == 0) dados.bobina_tipo = v.slice(2); else dados.nome = v.slice(2);
+		Filuna.nativo("perfil.trocar", dados).then(function (r) { st.msg = "Filamento trocado para " + (r.filamento || "o escolhido") + "."; carregarAtual(); },
+			function (e) { st.erro = e.message; carregarAtual(); });
+	};
 	var vp = el.querySelector("#voltarPasso"); if (vp) vp.onclick = function () { st.etapa--; st.msg = st.erro = ""; desenhar(); };
 	var im = el.querySelector("#imprimi"); if (im) im.onclick = function () { st.etapa = 3; desenhar(); };
 	var rf = el.querySelector("#refazer"); if (rf) rf.onclick = function () { escolher(st.tipo); };
 	var ap = el.querySelector("#aplicar"); if (ap) ap.onclick = function () {
 		ap.disabled = true;
 		Filuna.nativo("calibracao.aplicar", { tipo: st.tipo, opcao: T.opcao, valor: st.valor }).then(function (r) {
-			st.msg = "Aplicado em " + (r.filamento || "filamento") + ". Salve o perfil do filamento para manter.";
+			st.msg = st.tipo == "retracao" ? "Aplicado em " + (r.filamento || "impressora") + ". Salve o perfil da impressora para manter." :
+				r.bobina ? "Salvo no perfil " + (r.filamento || r.perfil) + ". A próxima impressão com essa bobina já sai calibrada." : "Salvo no perfil " + (r.filamento || r.perfil) + ".";
 			if (Filuna.temToken()) Filuna.api("POST", "/calibracoes", { tipo: st.tipo, valor: st.valor, unidade: T.unidade, impressora: a.impressora, filamento: a.filamento, material: a.material, aplicado: true }).catch(function () {});
-			Filuna.nativo("filamento.atual").then(function (x) { st.atual = x; desenhar(); });
+			carregarAtual();
 		}, function (e) { st.erro = e.message; desenhar(); });
 	};
 }
@@ -157,7 +189,7 @@ function historico(el) {
 }
 
 Filuna.iniciar().then(function () { escolher("fluxo"); });
-Filuna.ouvir("mostrar", function () { Filuna.nativo("filamento.atual").then(function (r) { st.atual = r; desenhar(); }); });
+Filuna.ouvir("mostrar", function () { carregarAtual(); });
 </script>
 </body>
 </html>
