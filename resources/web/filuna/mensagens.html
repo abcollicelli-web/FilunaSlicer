@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mensagens</title>
+<!-- Caixa de mensagens da Filuna (pedido do dono, 29/11/2026; visual aprovado). Fica no canto inferior esquerdo, numa
+     janela sem borda que o programa recorta: o sino (círculo), o cartão que abre sozinho quando chega mensagem nova e o
+     histórico. Lido tudo, o sino some. As mensagens chegam do programa (FilunaMensagens.cpp); esta tela só desenha. -->
+<style>
+:root{--mag:#E0186B;--mag2:#B3124F;--tinta:#1D1A17;--creme:#FBF8F3;--linha:#E6E0D7;--cinza:#948C83}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:'Inter','Segoe UI',system-ui,sans-serif;color:var(--tinta);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;cursor:default}
+body{background:var(--creme)}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+[hidden]{display:none!important}
+/* sino */
+#sino{position:fixed;inset:0;border-radius:50%;background:var(--mag);display:grid;place-items:center;color:#fff;font-size:30px}
+#sino .num{position:absolute;top:9px;right:9px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#fff;color:var(--mag);font-size:12px;font-weight:800;display:grid;place-items:center}
+#sino:hover{background:#C9135D}
+/* cartão */
+#cartao{background:var(--creme)}
+.faixa{height:6px;background:linear-gradient(90deg,var(--mag),#FF7AB0,#FFC857,#6FD3C7)}
+.topo{display:flex;gap:12px;padding:16px 16px 0;align-items:center}
+.lua{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 30%,#FFE7A3 31% 100%);display:grid;place-items:center;font-size:24px;flex:none}
+.ola{font-weight:800;font-size:17px;line-height:1.2}
+.quando{font-size:12px;color:var(--cinza);margin-top:2px}
+.fechar{margin-left:auto;color:var(--cinza);font-size:18px;align-self:flex-start;padding:2px 4px}
+.corpo{padding:12px 16px 4px;font-size:14px;line-height:1.5}
+.corpo b{display:block}
+.etq{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mag2);background:#FDE3EE;padding:3px 9px;border-radius:20px;margin-bottom:8px}
+.acoes{display:flex;gap:10px;padding:12px 16px 16px}
+.bt{flex:1;text-align:center;border-radius:12px;padding:11px;font-weight:800;font-size:14px;background:#fff;border:1px solid var(--linha)}
+.bt.pri{background:var(--mag);color:#fff;border-color:var(--mag)}
+.bt.pri:hover{background:#C9135D}
+/* histórico */
+#caixa{display:flex;flex-direction:column;height:100%;background:#fff}
+#caixa .cab{display:flex;align-items:flex-start;padding:18px 18px 12px;border-bottom:1px solid var(--linha)}
+#caixa h2{font-size:18px;font-weight:800}
+#caixa .sub{font-size:12.5px;color:var(--cinza);margin-top:3px}
+.lista{flex:1;overflow:auto}
+.lista::-webkit-scrollbar{width:8px}.lista::-webkit-scrollbar-thumb{background:#DDD4C8;border-radius:8px}
+.item{display:flex;gap:12px;padding:13px 18px;border-bottom:1px solid #F1ECE5}
+.item.novo{background:#FFF6FA}
+.item.link{cursor:pointer}.item.link:hover{background:#FDF1F6}
+.ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex:none;background:#F4EFE8}
+.t{font-weight:800;font-size:13.5px}
+.d{font-size:12.5px;color:#5c554e;margin-top:2px;line-height:1.4;white-space:pre-line}
+.h{font-size:11px;color:var(--cinza);margin-top:4px}
+.h a{color:var(--mag);font-weight:700;margin-left:6px}
+.ponto{width:8px;height:8px;border-radius:50%;background:var(--mag);margin-top:6px;flex:none;margin-left:auto}
+.vazio{padding:40px 24px;text-align:center;color:var(--cinza);font-size:13.5px;line-height:1.5}
+</style>
+</head>
+<body>
+<button id="sino" hidden title="Mensagens da Filuna">🔔<span class="num" id="num"></span></button>
+<div id="cartao" hidden></div>
+<div id="caixa" hidden>
+	<div class="cab"><div><h2 id="cxTitulo">Suas mensagens</h2><div class="sub" id="cxSub">Tudo o que a Filuna mandou pra você fica guardadinho aqui.</div></div><button class="fechar" id="cxFechar" title="Fechar">✕</button></div>
+	<div class="lista" id="lista"></div>
+</div>
+<script src="ponte.js"></script>
+<script>
+var EN = false, dados = { mensagens: [], nao_lidas: 0, modo: "", destaque: "" };
+var T = {
+	pt: { manha: "Bom dia, meu amiguinho!", tarde: "Boa tarde, meu amiguinho!", noite: "Boa noite, meu amiguinho!", agorinha: "agorinha",
+		minutos: "há {0} min", horas: "há {0} h", ontem: "ontem", depois: "Mais tarde", entendi: "Oba, entendi!", titulo: "Suas mensagens",
+		sub: "Tudo o que a Filuna mandou pra você fica guardadinho aqui.", vazio: "Nenhuma mensagem por enquanto.\nQuando a Filuna tiver novidade, ela aparece aqui!",
+		etq: { aviso: "Recadinho", oferta: "Oferta imperdível", filamento: "Filamento em oferta", ferramenta: "Ferramenta nova", parametrico: "Paramétrico",
+			correcao: "Consertamos", atualizacao: "Atualização pronta", lembrete: "Lembrete" } },
+	en: { manha: "Good morning, buddy!", tarde: "Good afternoon, buddy!", noite: "Good evening, buddy!", agorinha: "just now",
+		minutos: "{0} min ago", horas: "{0} h ago", ontem: "yesterday", depois: "Later", entendi: "Got it!", titulo: "Your messages",
+		sub: "Everything Filuna sent you is kept right here.", vazio: "No messages yet.\nWhen Filuna has news, it shows up here!",
+		etq: { aviso: "Note", oferta: "Can't-miss deal", filamento: "Filament deal", ferramenta: "New tool", parametrico: "Parametric",
+			correcao: "Fixed", atualizacao: "Update ready", lembrete: "Reminder" } }
+};
+function tx() { return EN ? T.en : T.pt; }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function saudacao() { var h = new Date().getHours(); return h < 12 ? tx().manha : h < 18 ? tx().tarde : tx().noite; }
+function quando(iso) {
+	var d = new Date(iso); if (isNaN(d)) return "";
+	var min = Math.round((Date.now() - d) / 60000);
+	if (min < 2) return tx().agorinha;
+	if (min < 60) return tx().minutos.replace("{0}", min);
+	if (min < 24 * 60) return tx().horas.replace("{0}", Math.round(min / 60));
+	if (min < 48 * 60) return tx().ontem;
+	return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2);
+}
+function modo(m, altura) { Filuna.nativo("mensagens.modo", { modo: m, altura: altura || 0 }).catch(function () {}); }
+function lidas(chaves) { return Filuna.nativo("mensagens.lidas", { chaves: chaves }).catch(function () {}); }
+function abrir(link) { if (link) Filuna.nativo("mensagens.abrir", { link: link }).catch(function () {}); }
+
+function desenharSino() {
+	var n = dados.nao_lidas || 0;
+	document.getElementById("num").textContent = n > 9 ? "9+" : n;
+	document.getElementById("num").hidden = !n;
+}
+function desenharCartao() {
+	var m = dados.mensagens.filter(function (x) { return x.chave == dados.destaque; })[0] || dados.mensagens.filter(function (x) { return !x.lida; })[0];
+	var el = document.getElementById("cartao");
+	if (!m) { modo("fechar"); return; }
+	el.innerHTML = '<div class="faixa"></div><div class="topo"><div class="lua">🌙</div><div><div class="ola">' + esc(saudacao()) + '</div><div class="quando">Filuna · ' + esc(quando(m.em)) + "</div></div>" +
+		'<button class="fechar" id="cFechar" title="Fechar">✕</button></div>' +
+		'<div class="corpo"><span class="etq">' + esc(m.icone || "") + " " + esc(tx().etq[m.tipo] || tx().etq.aviso) + "</span><b>" + esc(m.titulo) + "</b>" + esc(m.texto) + "</div>" +
+		'<div class="acoes">' + (m.botao && m.link ? '<button class="bt pri" id="cAcao">' + esc(m.botao) + "</button>" + '<button class="bt" id="cDepois">' + esc(tx().depois) + "</button>"
+			: '<button class="bt pri" id="cOk">' + esc(tx().entendi) + "</button>") + "</div>";
+	var on = function (id, fn) { var b = document.getElementById(id); if (b) b.onclick = fn; };
+	on("cFechar", function () { modo("sino"); });
+	on("cDepois", function () { modo("sino"); });
+	on("cOk", function () { lidas([m.chave]).then(function () { modo("fechar"); }); });
+	on("cAcao", function () { lidas([m.chave]).then(function () { abrir(m.link); modo("fechar"); }); });
+	modo("cartao", Math.ceil(el.scrollHeight));
+}
+function desenharCaixa() {
+	document.getElementById("cxTitulo").textContent = tx().titulo;
+	document.getElementById("cxSub").textContent = tx().sub;
+	var l = dados.mensagens || [];
+	var el = document.getElementById("lista");
+	el.innerHTML = l.length ? l.map(function (m, k) {
+		return '<div class="item' + (m.lida ? "" : " novo") + (m.link ? " link" : "") + '" data-k="' + k + '"><div class="ic">' + esc(m.icone || "💌") + "</div><div>" +
+			'<div class="t">' + esc(m.titulo) + '</div><div class="d">' + esc(m.texto) + '</div><div class="h">' + esc(quando(m.em)) +
+			(m.botao && m.link ? "<a>" + esc(m.botao) + " ›</a>" : "") + "</div></div>" + (m.lida ? "" : '<div class="ponto"></div>') + "</div>";
+	}).join("") : '<div class="vazio">' + esc(tx().vazio).replace(/\n/g, "<br>") + "</div>";
+	el.querySelectorAll("[data-k]").forEach(function (d) { var m = l[+d.dataset.k]; if (m.link) d.onclick = function () { abrir(m.link); }; });
+	// abriu o histórico = leu tudo (pedido do dono: depois de ler, o sino some)
+	var novas = l.filter(function (m) { return !m.lida; }).map(function (m) { return m.chave; });
+	if (novas.length) Filuna.nativo("mensagens.lidas", { todas: true }).catch(function () {});
+}
+function desenhar() {
+	var m = dados.modo;
+	document.getElementById("sino").hidden = m != "sino";
+	document.getElementById("cartao").hidden = m != "cartao";
+	document.getElementById("caixa").hidden = m != "caixa";
+	if (m == "sino") desenharSino();
+	else if (m == "cartao") desenharCartao();
+	else if (m == "caixa") desenharCaixa();
+}
+function carregar() {
+	Filuna.nativo("mensagens.dados").then(function (d) { dados = d || dados; EN = dados.idioma == "en"; desenhar(); }, function () {});
+}
+document.getElementById("sino").onclick = function () { modo("caixa"); };
+document.getElementById("cxFechar").onclick = function () { modo("fechar"); };
+document.addEventListener("keydown", function (e) { if (e.key == "Escape") modo(dados.modo == "caixa" ? "fechar" : "sino"); });
+Filuna.ouvir("mensagens", carregar);
+carregar();
+</script>
+</body>
+</html>

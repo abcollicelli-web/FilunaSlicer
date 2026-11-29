@@ -6,6 +6,7 @@
 #include "FilunaImpressao.hpp"
 #include "FilunaAutoajuda.hpp"
 #include "FilunaNovidades.hpp"
+#include "FilunaMensagens.hpp"
 #include <initializer_list>
 
 #include <wx/event.h>
@@ -3296,6 +3297,8 @@ wxMenu* MainFrame::generate_help_menu()
 
     const wxString novidades = wxString::FromUTF8(FilunaNovidades::rotulo_menu());
     append_menu_item(helpMenu, wxID_ANY, novidades, novidades, [](wxCommandEvent&) { FilunaNovidades::mostrar(); });
+    const wxString mensagens = wxString::FromUTF8(FilunaMensagens::rotulo_menu());
+    append_menu_item(helpMenu, wxID_ANY, mensagens, mensagens, [](wxCommandEvent&) { FilunaMensagens::abrir_caixa(); });
 
     append_menu_item(helpMenu, wxID_ANY, _L("Show Tip of the Day"), _L("Show Tip of the Day"), [](wxCommandEvent&) {
         wxGetApp().plater()->get_dailytips()->open();

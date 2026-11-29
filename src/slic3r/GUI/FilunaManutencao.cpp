@@ -4,6 +4,8 @@
 #include <boost/algorithm/string/case_conv.hpp>
 
 #include "FilunaLoja.hpp"
+#include "FilunaMensagens.hpp"
+#include "GUI_Utils.hpp"
 #include "FilunaPanel.hpp"
 #include "GUI_App.hpp"
 #include "MainFrame.hpp"
@@ -17,6 +19,7 @@
 
 #include <boost/filesystem.hpp>
 #include <boost/filesystem/fstream.hpp>
+#include <boost/nowide/fstream.hpp>
 #include <boost/log/trivial.hpp>
 
 #include <wx/stdpaths.h>
@@ -34,6 +37,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <ctime>
 #include <iterator>
 #include <map>
 #include <mutex>
@@ -242,20 +246,178 @@ void situacao_loja(const json& mudar)
     situacao("loja", e);
 }
 
-// Pergunta à Store se há versão nova para a conta Microsoft do Windows (vale também para o voo de teste).
+// Atualização automática da versão da Store (pedido do dono, 29/11/2026: cliente parado na 2.5.90 com a 2.5.94 publicada).
+// A cada hora: a Store tem versão nova? Baixa sozinha (sem perguntar) e avisa na caixa de mensagens "já baixei, é só
+// reiniciar". Se a Store não deixa baixar sozinha, o aviso pede um clique em Atualizar. Se a Store diz que não há
+// nada, mas o site diz que a versão nova já está publicada há mais de 2 horas (a Store às vezes demora dias para
+// oferecer), o Filuna baixa o mesmo pacote oficial da Microsoft pelo endereço que o servidor consegue no serviço de
+// entrega da Store; o Windows confere a assinatura da Microsoft ao instalar.
+std::string g_pronta_por;     // "store" (baixada pela Store) ou o caminho do .msix baixado; vazio = nada pronto
+std::string g_pronta_versao;
+
+void avisar_pronta(const std::string& versao, bool com_clique)
+{
+    situacao_loja({{"loja_nova", true}, {"loja_estado", com_clique ? "" : "pronta"}, {"feito", com_clique ? 0 : 100}});
+    wxGetApp().CallAfter([versao, com_clique] {
+        const std::string chave = "a:" + (versao.empty() ? std::string("nova") : versao);
+        if (com_clique)
+            FilunaMensagens::local(chave, "atualizacao", "Tem versão nova do Filuna",
+                                   "Chegou uma versão nova, cheia de coisas boas! Toque em Atualizar agora e a Microsoft Store instala rapidinho.",
+                                   "Atualizar agora", "filuna:reiniciar");
+        else
+            FilunaMensagens::local(chave, "atualizacao", "Atualização pronta pra instalar",
+                                   "Chegou uma versão nova do Filuna e eu já baixei tudinho pra você! É só reiniciar quando terminar o que está fazendo.",
+                                   "Reiniciar agora", "filuna:reiniciar");
+    });
+}
+
+// O que o site diz: versão publicada na Store e se a deste programa é mais velha.
+json loja_no_site()
+{
+    json r = json::object();
+    Http http = Http::get(std::string(SITE) + "/api/slicer/v1/loja/versao?build=" + Http::url_encode(identidade().value("build", std::string())) +
+                          "&versao=" + Http::url_encode(versao_da_loja()));
+    http.tls_verify(true);
+    http.timeout_connect(10);
+    http.timeout_max(30);
+    http.on_complete([&](std::string corpo, unsigned status) {
+            const json j = status == 200 ? json::parse(corpo, nullptr, false) : json();
+            if (j.is_object())
+                r = j;
+        })
+        .perform_sync();
+    return r;
+}
+
+// A Store não oferece, mas a versão nova está publicada há tempo: baixa o pacote oficial pelo endereço do servidor.
+void pacote_pelo_servidor(const std::string& publicada)
+{
+    AppConfig* cfg = wxGetApp().app_config;
+    const std::string chave_desde = "filuna_loja_divergente_desde";
+    const long long   agora       = static_cast<long long>(std::time(nullptr));
+    long long         desde       = 0;
+    try { desde = std::stoll(texto_cfg(chave_desde)); } catch (...) {}
+    if (desde <= 0) {
+        wxGetApp().CallAfter([chave_desde, agora] {
+            if (AppConfig* c = wxGetApp().app_config) {
+                c->set(chave_desde, std::to_string(agora));
+                c->save();
+            }
+        });
+        return;
+    }
+    if (agora - desde < 2 * 3600 || cfg == nullptr)
+        return;
+    const std::string pasta_pacote = pasta_local_do_pacote();
+    if (pasta_pacote.empty())
+        return;
+    const fs::path pasta = fs::path(pasta_pacote) / "filuna" / "atualizacao";
+    const fs::path arq   = pasta / ("FilunaSlicer_" + publicada + "_x64.msix");
+    boost::system::error_code ec;
+    if (!fs::exists(arq, ec)) {
+        std::string url, erro;
+        Http http = Http::get(std::string(SITE) + "/api/slicer/v1/loja/pacote?versao=" + Http::url_encode(publicada));
+        http.tls_verify(true);
+        http.timeout_connect(10);
+        http.timeout_max(60);
+        http.on_complete([&](std::string corpo, unsigned status) {
+                const json j = status == 200 ? json::parse(corpo, nullptr, false) : json();
+                if (j.is_object())
+                    url = j.value("url", std::string());
+            })
+            .on_error([&](std::string, std::string e, unsigned st) { erro = e.empty() ? "HTTP " + std::to_string(st) : e; })
+            .perform_sync();
+        // só o serviço de entrega da Microsoft: o pacote é o assinado pela Store
+        if (url.rfind("https://", 0) != 0 && url.rfind("http://", 0) != 0)
+            return;
+        const std::string host = url.substr(url.find("//") + 2, url.find('/', url.find("//") + 2) - url.find("//") - 2);
+        const std::string entrega = ".delivery.mp.microsoft.com";
+        if (host.size() <= entrega.size() || host.compare(host.size() - entrega.size(), entrega.size(), entrega) != 0) {
+            BOOST_LOG_TRIVIAL(warning) << "Filuna atualização: endereço de pacote recusado: " << host;
+            return;
+        }
+        fs::create_directories(pasta, ec);
+        const fs::path parcial = pasta / "baixando.part";
+        std::string    corpo;
+        unsigned       status = 0;
+        Http baixar = Http::get(url);
+        baixar.timeout_connect(20);
+        baixar.timeout_max(3600);
+        baixar.on_complete([&](std::string b, unsigned st) { corpo = std::move(b), status = st; })
+            .on_error([&](std::string, std::string e, unsigned st) { status = st, erro = e; })
+            .perform_sync();
+        if (status != 200 || corpo.size() < 50u * 1024u * 1024u) {
+            diagnostico("atualizacao.pacote", "pacote da Microsoft não baixou (" + std::to_string(status) + " " + erro + ")", {{"versao", publicada}});
+            return;
+        }
+        {
+            boost::nowide::ofstream o(parcial.string(), std::ios::binary | std::ios::trunc);
+            o.write(corpo.data(), std::streamsize(corpo.size()));
+        }
+        fs::rename(parcial, arq, ec);
+        if (ec)
+            return;
+        // pacotes de versões anteriores saem da pasta
+        for (fs::directory_iterator it(pasta, ec), fim; !ec && it != fim; it.increment(ec))
+            if (it->path() != arq)
+                fs::remove(it->path(), ec);
+    }
+    g_pronta_por    = arq.string();
+    g_pronta_versao = publicada;
+    avisar_pronta(publicada, false);
+}
+
 void loja_procurar()
 {
     if (g_ocupado.exchange(true))
         return;
     std::thread([] {
         std::string erro;
-        const int   r = FilunaLoja::procurar(erro);
-        g_ocupado     = false;
+        const json  site      = loja_no_site();
+        const std::string publicada = site.value("publicada", std::string());
+        const int   r         = FilunaLoja::procurar(erro);
         if (r < 0) {
+            g_ocupado = false;
             BOOST_LOG_TRIVIAL(warning) << "Filuna: a Microsoft Store não respondeu sobre atualização: " << erro;
             return;
         }
         situacao_loja({{"loja_nova", r == 1}});
+        if (r == 1) {
+            if (g_pronta_por == "store") {
+                g_ocupado = false;
+                return; // já baixada: o aviso está na caixa
+            }
+            int ultimo = -1;
+            const int b = FilunaLoja::baixar_sozinho([&ultimo](int p) {
+                if (p != ultimo && (p - ultimo >= 5 || p == 100))
+                    situacao_loja({{"loja_estado", "baixando"}, {"feito", ultimo = p}});
+            }, erro);
+            g_ocupado = false;
+            if (b == 1) {
+                g_pronta_por    = "store";
+                g_pronta_versao = publicada;
+                avisar_pronta(publicada, false);
+            } else if (b == -2)
+                avisar_pronta(publicada, true);
+            else {
+                situacao_loja({{"loja_estado", ""}});
+                if (b < 0)
+                    diagnostico("atualizacao.loja", "baixar sozinho: " + erro, {{"versao_loja", versao_da_loja()}});
+            }
+            return;
+        }
+        // a Store diz que não há nada: confere com o site
+        if (site.value("atualizar", false) && !publicada.empty()) {
+            if (g_pronta_versao != publicada)
+                pacote_pelo_servidor(publicada);
+        } else if (AppConfig* cfg = wxGetApp().app_config; cfg != nullptr && !texto_cfg("filuna_loja_divergente_desde").empty())
+            wxGetApp().CallAfter([] {
+                if (AppConfig* c = wxGetApp().app_config) {
+                    c->set("filuna_loja_divergente_desde", "");
+                    c->save();
+                }
+            });
+        g_ocupado = false;
     }).detach();
 }
 
@@ -608,28 +770,41 @@ void preparar_em_segundo_plano()
     }).detach();
 }
 
-// "Atualizar agora" na versão da Store: a própria Store baixa e instala; o Windows fecha o programa para trocar os
-// arquivos e o abre de novo (registro de reinício em FilunaLoja::instalar).
+// "Atualizar agora" / "Reiniciar agora" na versão da Store. Já baixada pela Store: instala sem perguntar. Baixada
+// pelo Filuna (o pacote oficial): o Windows instala conferindo a assinatura. Senão, a própria Store baixa e instala
+// com a confirmação dela. Em todos, o Windows fecha o programa para trocar os arquivos e o abre de novo.
 void aplicar_pela_loja()
 {
     if (g_ocupado.exchange(true))
         return;
     void* janela = wxGetApp().mainframe != nullptr ? reinterpret_cast<void*>(wxGetApp().mainframe->GetHandle()) : nullptr;
-    situacao_loja({{"loja_estado", "baixando"}, {"feito", 0}, {"erro", ""}});
-    std::thread([janela] {
+    situacao_loja({{"loja_estado", "instalando"}, {"feito", 100}, {"erro", ""}});
+    const std::string pronta = g_pronta_por;
+    std::thread([janela, pronta] {
         std::string erro;
-        int         ultimo = -1;
-        const bool  ok     = FilunaLoja::instalar(janela, [&ultimo](int p) {
-            if (p != ultimo)
-                situacao_loja({{"feito", ultimo = p}});
-        }, erro);
+        bool        ok = false;
+        if (pronta == "store")
+            ok = FilunaLoja::instalar_baixada(erro);
+        else if (!pronta.empty())
+            ok = FilunaLoja::instalar_pacote(pronta, erro);
+        if (!ok) {
+            if (!erro.empty())
+                diagnostico("atualizacao.loja", "instalar sem perguntar: " + erro, {{"versao_loja", versao_da_loja()}});
+            erro.clear();
+            situacao_loja({{"loja_estado", "baixando"}, {"feito", 0}});
+            int ultimo = -1;
+            ok = FilunaLoja::instalar(janela, [&ultimo](int p) {
+                if (p != ultimo)
+                    situacao_loja({{"feito", ultimo = p}});
+            }, erro);
+        }
         g_ocupado = false;
         if (!ok) {
             diagnostico("atualizacao.loja", erro, {{"versao_loja", versao_da_loja()}});
             return situacao_loja({{"loja_estado", "erro"}, {"erro", erro}});
         }
         situacao_loja({{"loja_estado", "instalando"}, {"feito", 100}});
-        // o normal é o Windows fechar o programa logo; se a Store deixou para depois, fecha pela janela principal
+        // o normal é o Windows fechar o programa logo; se deixou para depois, fecha pela janela principal
         // (a pergunta de projeto não salvo vale) para a instalação acontecer
         std::this_thread::sleep_for(std::chrono::seconds(20));
         wxGetApp().CallAfter([] {
