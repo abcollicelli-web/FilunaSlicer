@@ -1680,7 +1680,8 @@ json farm_acao(const std::string& acao, const json& d, std::function<void(const 
                 }
                 if (MainFrame* frame = wxGetApp().mainframe)
                     frame->select_filuna_tab(TAB_ID_PREPARE);
-                proteger_objetos(plater->load_files(std::vector<fsf::path>{arq}, LoadStrategy::LoadModel | LoadStrategy::LoadConfig));
+                plater->load_files(std::vector<fsf::path>{arq}, LoadStrategy::LoadModel | LoadStrategy::LoadConfig);
+                proteger_modelo(true); // projeto novo: tudo na mesa é o modelo do catálogo
                 fsf::remove(arq, ec2); // o arquivo original não fica no computador
                 if (auto* nm = plater->get_notification_manager())
                     nm->push_notification(Filuna::tr_valores("{0}: modelo do catálogo Filuna aberto para imprimir (não pode ser exportado; o projeto se salva protegido).", {titulo}));
@@ -1734,14 +1735,15 @@ bool modelo_protegido()
             return true;
     return false;
 }
-void proteger_objetos(const std::vector<size_t>& indices)
+void proteger_desde(size_t primeiro)
 {
+    // Por posição, não pelo que load_files devolve: dividir em objetos ao abrir troca os índices.
     Plater* plater = wxGetApp().plater();
     if (plater == nullptr)
         return;
     ModelObjectPtrs& objetos = plater->model().objects;
-    for (size_t i : indices)
-        if (i < objetos.size() && objetos[i] != nullptr)
+    for (size_t i = primeiro; i < objetos.size(); ++i)
+        if (objetos[i] != nullptr)
             marcar(*objetos[i]);
 }
 void proteger_modelo(bool ligar)

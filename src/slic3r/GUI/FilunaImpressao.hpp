@@ -15,8 +15,8 @@
 //   start_send_gcode_to_sdcard(params) só envia o arquivo
 
 #include <functional>
+#include <cstddef>
 #include <string>
-#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -54,7 +54,7 @@ nlohmann::json impressao_teste_estado();
 // (cifrado, FilunaProtegido.hpp); imprimir pela impressora vale.
 bool objeto_protegido(const ModelObject& objeto);
 bool modelo_protegido();
-void proteger_objetos(const std::vector<size_t>& indices); // marca estes objetos da mesa (o que load_files devolve)
+void proteger_desde(size_t primeiro);                      // marca os objetos da mesa deste índice em diante (os que acabaram de entrar)
 void proteger_modelo(bool ligar);                          // ligar: marca todos os objetos da mesa
 bool saida_barrada(); // true = bloqueou (avisa o cliente)
 

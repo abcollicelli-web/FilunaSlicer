@@ -10449,12 +10449,8 @@ void DesignPanel::on_commit()
     } else {
         obj_list->load_mesh_object(m_disp_pick_mesh, _L("Design Body"));
     }
-    if (m_filuna_da_ia) {
-        std::vector<size_t> novos;
-        for (size_t i = objetos_antes; i < wxGetApp().plater()->model().objects.size(); ++i)
-            novos.push_back(i);
-        FilunaImpressao::proteger_objetos(novos);
-    }
+    if (m_filuna_da_ia)
+        FilunaImpressao::proteger_desde(objetos_antes);
 
     // Persist the editable parametric recipe alongside the committed meshes so the
     // saved 3MF reopens with the full feature tree, not just the baked solid. An empty

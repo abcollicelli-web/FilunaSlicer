@@ -982,7 +982,9 @@ json FilunaPanel::handle(const std::string& action, const json& d)
                 frame->select_filuna_tab(TAB_ID_PREPARE);
             aplicar_cores_parametrico(cores);
             // peça gerada pela Filuna (paramétrico ou ferramenta): só imprimir
-            FilunaImpressao::proteger_objetos(plater->load_files(std::vector<boost::filesystem::path>{arq}, LoadStrategy::LoadModel));
+            const size_t antes = plater->model().objects.size();
+            plater->load_files(std::vector<boost::filesystem::path>{arq}, LoadStrategy::LoadModel);
+            FilunaImpressao::proteger_desde(antes);
         });
         return json::object();
     }
