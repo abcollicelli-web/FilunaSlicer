@@ -181,13 +181,13 @@ var E = Filuna.esc;
 // Seis grupos no menu (antes eram 13 itens soltos); dentro de cada grupo, abas. SECOES continua sendo a lista de
 // seções que o Post nas redes (midia-espaco.js) completa com "marca" e "posts" quando a conta tem a ferramenta.
 var SECOES = [["visao", "Início"], ["modelos", "Projetos"], ["historico", "Histórico"], ["perfis", "Perfis salvos"], ["reparacao", "Reparar modelo"],
-	["estoque", "Estoque"], ["oficina", "Assistência técnica"], ["fila", "Fila da Farm"], ["painel", "Números"], ["ofertas", "Ofertas"], ["loja", "Minha loja"], ["ia", "IA Filuna"]];
+	["estoque", "Estoque"], ["oficina", "Assistência técnica"], ["fila", "Fila da Farm"], ["painel", "Números"], ["financeiro", "Financeiro"], ["ofertas", "Ofertas"], ["loja", "Minha loja"], ["ia", "IA Filuna"]];
 var GRUPOS = [
 	{ id: "inicio", nome: "Início", icone: "casa", abas: ["visao"] },
 	{ id: "projetos", nome: "Projetos", icone: "pasta", abas: ["modelos", "historico", "perfis", "reparacao"] },
 	{ id: "filamentos", nome: "Filamentos", icone: "bobina", abas: ["estoque"] },
 	{ id: "impressoras", nome: "Impressoras", icone: "impressora", abas: ["oficina", "fila"] },
-	{ id: "negocio", nome: "Negócio", icone: "grafico", abas: ["painel", "ofertas", "loja", "marca", "posts"] },
+	{ id: "negocio", nome: "Negócio", icone: "grafico", abas: ["painel", "financeiro", "ofertas", "loja", "marca", "posts"] },
 	{ id: "ia", nome: "IA Filuna", icone: "faisca", abas: ["ia"] }
 ];
 var FERRAMENTAS = []; // compatibilidade: o menu antigo tinha um segundo bloco
@@ -257,7 +257,7 @@ function prefs() {
 function desenhar() {
 	if (st.secao == "loja") { location.href = "loja.html"; return; }
 	menu();
-	({ visao: visao, estoque: estoque, historico: historico, painel: painel, perfis: perfis, fila: fila, modelos: modelos, reparacao: reparacao, ofertas: ofertas, ia: ia,
+	({ visao: visao, estoque: estoque, historico: historico, painel: painel, perfis: perfis, fila: fila, modelos: modelos, reparacao: reparacao, ofertas: ofertas, ia: ia, financeiro: financeiro,
 		oficina: oficina, marca: window.midiaMarca, posts: window.midiaPosts }[st.secao] || visao)();
 	// abas do grupo no alto da tela (Projetos › Projetos | Histórico | Perfis salvos | Reparar modelo...)
 	var abas = abasDoGrupo(grupoDe(st.secao));
@@ -406,6 +406,46 @@ function oficina() {
 			: '<div class="vazio" style="margin-top:16px">Nenhuma impressora conectada ainda.</div>';
 		el().querySelectorAll(".ofi-c").forEach(function (b) { b.onclick = function () { Filuna.nativo("aba.abrir", { aba: "filuna.dispositivo", secao: "raiox:" + imps[+b.dataset.k].nome }); }; });
 	});
+}
+
+// Financeiro › compras de filamento (pedido do dono, 29/11/2026): o cadastro rápido da bobina na impressora pede só o
+// valor pago; nota fiscal, data da compra e loja ficam para completar aqui, sem pressa (pendência até completar).
+function financeiro() {
+	el().innerHTML = '<div class="h1">Financeiro</div><div class="sub">Suas compras de filamento. Complete a nota fiscal e a data quando der: fica tudo guardadinho aqui.</div>' +
+		'<div id="finPend"></div><div class="bloco" style="margin-top:18px" id="finLista"></div>';
+	Promise.all([Filuna.nativo("estoque.listar", { incluir_arquivadas: true }), Filuna.lerLocal("financeiro.compras")]).then(function (rr) {
+		var bobinas = rr[0].bobinas || [], fin = rr[1] && typeof rr[1] == "object" ? rr[1] : {};
+		var nome = function (b) { var t = b.tipo || {}; return [t.material, t.cor_nome, t.marca].filter(Boolean).join(" ") || "Bobina"; };
+		var pagou = function (b) { return b.preco_centavos ? Filuna.reais(b.preco_centavos / 100) : "—"; };
+		var pend = bobinas.filter(function (b) { return fin[b.id] && fin[b.id].pendente; });
+		document.getElementById("finPend").innerHTML = pend.length ? '<div class="bloco" style="margin-top:18px;border:1px solid #F7DE9C;background:#FFFBF0">' +
+			'<div style="font-weight:800;margin:14px 16px 4px">📌 Compras para completar (' + pend.length + ")</div>" + pend.map(function (b) {
+				var f = fin[b.id] || {};
+				return '<div class="fin-p" data-id="' + E(b.id) + '" style="padding:12px 16px;border-top:1px solid #F3E7C4">' +
+					'<div style="font-weight:700">' + E(nome(b)) + ' <span class="ajuda">· ' + E(b.codigo || "") + " · pagou " + pagou(b) + "</span></div>" +
+					'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">' +
+					'<label class="ajuda" style="display:flex;flex-direction:column;gap:4px">Nota fiscal<input data-c="nota" value="' + E(f.nota || "") + '" placeholder="Número da nota"></label>' +
+					'<label class="ajuda" style="display:flex;flex-direction:column;gap:4px">Data da compra<input data-c="data" type="date" value="' + E(f.data || "") + '"></label>' +
+					'<label class="ajuda" style="display:flex;flex-direction:column;gap:4px">Loja<input data-c="loja" value="' + E(f.loja || "") + '" placeholder="Onde comprou"></label>' +
+					'<button class="btn peq" data-salvar style="align-self:flex-end">Salvar</button></div></div>';
+			}).join("") + "</div>" : "";
+		var compras = bobinas.filter(function (b) { return b.preco_centavos || fin[b.id]; });
+		document.getElementById("finLista").innerHTML = compras.length ? compras.map(function (b) {
+			var f = fin[b.id] || {};
+			return '<div class="pf"><span class="ico">' + ICONE.bobina + '</span><div style="min-width:0"><div class="t">' + E(nome(b)) + "</div>" +
+				'<div class="s">' + E([b.codigo, f.data ? "comprada em " + f.data.split("-").reverse().join("/") : "", f.loja, f.nota ? "nota " + f.nota : ""].filter(Boolean).join(" · ")) + "</div></div>" +
+				'<span style="margin-left:auto;font-weight:700">' + pagou(b) + "</span>" + (f.pendente ? '<span class="pill rosa" style="margin-left:8px">Completar</span>' : "") + "</div>";
+		}).join("") : '<div class="vazio" style="margin:18px">Nenhuma compra de filamento registrada ainda. Ao cadastrar uma bobina, informe quanto pagou.</div>';
+		el().querySelectorAll(".fin-p [data-salvar]").forEach(function (bt) {
+			bt.onclick = function () {
+				var box = bt.closest(".fin-p"), id = box.dataset.id, f = fin[id] || {};
+				box.querySelectorAll("[data-c]").forEach(function (i) { f[i.dataset.c] = i.value.trim(); });
+				f.pendente = !(f.nota && f.data);
+				fin[id] = f;
+				Filuna.guardarLocal("financeiro.compras", fin).then(function () { financeiro(); });
+			};
+		});
+	}, function () { document.getElementById("finLista").innerHTML = '<div class="vazio" style="margin:18px">Abra no Filuna Slicer para ver suas compras.</div>'; });
 }
 
 function perfis() {

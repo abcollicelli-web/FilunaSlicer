@@ -1568,6 +1568,20 @@ void monitor_iniciar()
                 else if (a == "imprimindo" && est == "pausada" && i.value("erro", std::string()).empty())
                     FilunaCasaAvisos::evento("pausada", dados);
             }
+            {
+                // Filuna estoque: no fim da impressão o trabalho aberto desta impressora fecha sozinho e as bobinas
+                // recebem a baixa (antes só pelo botão "Terminou" do Histórico). Livre depois de quase 100% conta como
+                // concluída; parada antes disso desconta pelo progresso.
+                static std::map<std::string, double> progresso_antes;
+                const double prog = i.value("progresso", 0.0);
+                if (est == "imprimindo" || est == "pausada")
+                    progresso_antes[dev] = prog;
+                if ((a == "imprimindo" || a == "pausada") && (est == "concluida" || est == "livre")) {
+                    const double ultimo = std::max(prog, progresso_antes[dev]);
+                    filuna_estoque_fim(dev, est == "concluida" || ultimo >= 98.0, ultimo);
+                    progresso_antes.erase(dev);
+                }
+            }
             if ((a == "imprimindo" || a == "pausada") && (est == "concluida" || est == "livre")) {
                 const wxString texto = Filuna::trw_valores("Impressão concluída na {0}. Retire a peça e limpe a mesa.", {i.value("nome", std::string(Filuna::tr("impressora")))});
                 if (Plater* pl = wxGetApp().plater())
@@ -1625,10 +1639,16 @@ void monitor_iniciar()
                     cand.erase(k);
                     if (sig.empty())
                         continue; // carretel retirado: nada a cadastrar
-                    trocados()[dev].insert(k);
                     const auto pt = k.find(':');
-                    int        n  = 0;
-                    try { n = std::stoi(k.substr(pt + 1)) + 1; } catch (...) {}
+                    int        n  = 0, entrada = 0;
+                    try {
+                        n       = std::stoi(k.substr(pt + 1)) + 1;
+                        entrada = std::stoi(k.substr(0, pt)) * 4 + n;
+                    } catch (...) {}
+                    // a mesma bobina tirada e recolocada (mesmo material, cor parecida) não é troca
+                    if (entrada > 0 && filuna_entrada_tem_mesma_bobina(dev, entrada, sig.substr(0, sig.find('|')), sig.substr(sig.find('|') + 1)))
+                        continue;
+                    trocados()[dev].insert(k);
                     novas += (novas.empty() ? "" : ", ") + std::to_string(n) + " (" + sig.substr(0, sig.find('|')) + ")";
                 }
                 if (!novas.empty()) {

@@ -49,6 +49,8 @@ json fatiador_ajustar(const std::string& dev_id);
 json ponte_instrucoes(const std::string& modulo_id);
 // Cadastra a impressora conectada no banco local (sincroniza com a conta e o app) e guarda o vínculo.
 json registrar(const std::string& nome, const std::string& modulo_id, const std::string& modelo, const std::string& dev_id);
+// Cadastro local (FilunaDb) da impressora com este dev_id; vazio se não está cadastrada.
+std::string cadastro_de(const std::string& dev_id);
 // Estado ao vivo de todas as impressoras (cards): ligada/imprimindo/livre/desligada, cores, temperaturas, câmera.
 json estado();
 // Troca a impressora ativa (Preparar + agente + perfil) para a cadastrada.

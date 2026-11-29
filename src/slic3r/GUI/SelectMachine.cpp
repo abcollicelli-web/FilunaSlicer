@@ -8,6 +8,7 @@
 #include "GUI.hpp"
 #include "GUI_App.hpp"
 #include "FilunaMidia.hpp"
+#include "FilunaDados.hpp"
 #include "GUI_Preview.hpp"
 #include "MainFrame.hpp"
 #include "Widgets/ProgressDialog.hpp"
@@ -3821,7 +3822,18 @@ void SelectMachineDialog::on_send_print()
     BOOST_LOG_TRIVIAL(info) << "print_job: timelapse_option = " << timelapse_option;
     BOOST_LOG_TRIVIAL(info) << "print_job: use_ams = " << m_print_job->task_use_ams;
 
-    m_print_job->on_success([this]() { finish_mode(); });
+    // Filuna: estoque com baixa automática. Cada filamento sai da bobina ligada à entrada que este mapa escolheu
+    // (entrada 1.. = unidade * 4 + slot + 1, como na tela Dispositivo); a baixa acontece no fim da impressão.
+    std::map<int, int> filuna_entradas;
+    if (m_print_job->task_use_ams)
+        for (const FilamentInfo& f : m_ams_mapping_result)
+            if (f.tray_id >= 0 && f.tray_id < 64 * 4)
+                filuna_entradas[f.id] = f.tray_id + 1;
+    const std::string filuna_dev = m_printer_last_select;
+    m_print_job->on_success([this, filuna_entradas, filuna_dev]() {
+        finish_mode();
+        wxGetApp().CallAfter([filuna_entradas, filuna_dev] { filuna_estoque_envio(filuna_dev, filuna_entradas); });
+    });
 
     m_print_job->on_check_ip_address_fail([this]() {
         // Invoked from the PrintJob worker thread when the LAN pre-flight (file upload
