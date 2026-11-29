@@ -2,6 +2,7 @@
 #include <boost/nowide/convert.hpp>
 #include <set>
 #include <boost/algorithm/string/case_conv.hpp>
+#include <boost/algorithm/string/predicate.hpp>
 
 #include "FilunaLoja.hpp"
 #include "FilunaMensagens.hpp"
@@ -35,6 +36,7 @@
 #include "FilunaCorrecao.hpp"
 #endif
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <ctime>
@@ -1035,6 +1037,20 @@ static void correcao_da_loja_iniciar()
 
 std::string build_local() { return identidade().value("build", std::string()); }
 std::string versao_do_pacote() { return versao_da_loja(); }
+
+// Versão que o cliente vê na abertura e no Sobre. Na Store, a do pacote sem o quarto número ("2.5.95.0" → "2.5.95");
+// fora dela, a do build (filuna-build.json). Vazio quando não há nenhuma das duas (vale a do código).
+std::string versao_para_mostrar()
+{
+    std::string v = versao_da_loja();
+    if (!v.empty()) {
+        if (std::count(v.begin(), v.end(), '.') == 3 && boost::ends_with(v, ".0"))
+            v.erase(v.size() - 2);
+        return v;
+    }
+    const json id = identidade();
+    return id.value("build", std::string()) == "sem-identidade" ? std::string() : id.value("versao", std::string());
+}
 
 // Código de acesso, senha e token não saem do computador no diagnóstico (a tela de conectar manda o pedido inteiro,
 // com o código da impressora, quando falha). Fica só a indicação de que veio preenchido.
