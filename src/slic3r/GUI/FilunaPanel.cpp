@@ -966,7 +966,10 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         const boost::filesystem::path gerados = pasta_parametricos() / "gerados";
         boost::system::error_code ec;
         boost::filesystem::create_directories(gerados, ec);
-        const boost::filesystem::path arq = gerados / nome;
+        // O nome do arquivo já leva a marca de modelo da Filuna ("filuna-protegido--", FilunaImpressao.cpp): com um
+        // projeto aberto, o programa põe a peça numa aba nova da coluna de arquivos, depois desta função, e a marca
+        // aplicada só na mesa atual se perdia. Pelo nome ela vale em qualquer aba e vai para o 3MF salvo.
+        const boost::filesystem::path arq = gerados / ("filuna-protegido--" + nome);
         {
             boost::nowide::ofstream o(arq.string(), std::ios::binary | std::ios::trunc);
             o.write(static_cast<const char*>(bin.GetData()), std::streamsize(bin.GetDataLen()));
