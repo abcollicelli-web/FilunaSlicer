@@ -20,6 +20,7 @@
 #include "FilunaManutencao.hpp"
 #include "FilunaImpressao.hpp"
 #include "FilunaNovidades.hpp"
+#include "FilunaMensagens.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -716,6 +717,7 @@ void FilunaPanel::account_changed(const std::string& token, const FilunaPanel* s
     FilunaSync::instancia().avisar(token); // entrou ou saiu da conta: sincroniza (ou para) com a conta nova
     FilunaAtualizacao::instancia().avisar(token); // e confere se há recursos ou módulos novos
     FilunaManutencao::conta(token);               // e se há versão nova do programa
+    FilunaMensagens::conta_mudou();               // e se há mensagens da Filuna para esta conta
     for (FilunaPanel* p : panels())
         if (p != source)
             p->send_event("conta", {{"token", token}});
@@ -817,6 +819,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *midia;
     if (auto novidades = FilunaNovidades::acao(action, d)) // cartão das novidades da versão: FilunaNovidades.cpp
         return *novidades;
+    if (auto mensagens = FilunaMensagens::acao(action, d)) // caixa de mensagens no canto: FilunaMensagens.cpp
+        return *mensagens;
 #ifdef SLIC3R_CAD
     // Filuna CAD com a IA do cliente (Modelar com IA): CAD/DesignPanelFiluna.cpp.
     if (auto cad = filuna_cad_acao(action, d))

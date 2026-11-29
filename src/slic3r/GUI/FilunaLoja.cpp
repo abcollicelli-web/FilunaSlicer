@@ -9,6 +9,7 @@
 #include <shobjidl.h>
 #include <windows.foundation.collections.h>
 #include <windows.services.store.h>
+#include <windows.management.deployment.h>
 #include <wrl/client.h>
 #include <wrl/event.h>
 #include <wrl/wrappers/corewrappers.h>
@@ -185,6 +186,173 @@ bool instalar(void* janela, const std::function<void(int)>& progresso, std::stri
     }
 }
 
+namespace {
+
+// Lista de atualizações da Store pronta para os pedidos de baixar e instalar. n = quantas.
+HRESULT itens_da_store(IStoreContext* ctx, ComPtr<IIterable<StorePackageUpdate*>>& itens, unsigned& n)
+{
+    ComPtr<Lista> lista;
+    HRESULT       hr = buscar(ctx, lista);
+    n                = 0;
+    if (SUCCEEDED(hr))
+        lista->get_Size(&n);
+    if (SUCCEEDED(hr) && n > 0)
+        hr = lista.As(&itens);
+    return hr;
+}
+
+StorePackageUpdateState estado_final(OpInstalar* op)
+{
+    ComPtr<IStorePackageUpdateResult> resultado;
+    StorePackageUpdateState           estado = StorePackageUpdateState_Pending;
+    if (SUCCEEDED(op->GetResults(&resultado)) && resultado)
+        resultado->get_OverallState(&estado);
+    return estado;
+}
+
+} // namespace
+
+int baixar_sozinho(const std::function<void(int)>& progresso, std::string& erro)
+{
+    Apartamento a;
+    ComPtr<IStoreContext> ctx;
+    HRESULT hr = contexto(nullptr, ctx);
+    if (FAILED(hr)) {
+        erro = motivo("Store indisponível", hr);
+        return -1;
+    }
+    ComPtr<IIterable<StorePackageUpdate*>> itens;
+    unsigned n = 0;
+    hr = itens_da_store(ctx.Get(), itens, n);
+    if (FAILED(hr)) {
+        erro = motivo("a Store não respondeu", hr);
+        return -1;
+    }
+    if (n == 0)
+        return 0;
+    ComPtr<IStoreContext3> ctx3;
+    if (FAILED(ctx.As(&ctx3))) {
+        erro = "Windows sem download automático da Store";
+        return -2;
+    }
+    boolean pode = false;
+    ctx3->get_CanSilentlyDownloadStorePackageUpdates(&pode);
+    if (!pode) {
+        erro = "a Store não deixa baixar sozinho agora (atualizações automáticas desligadas ou rede limitada)";
+        return -2;
+    }
+    ComPtr<OpInstalar> op;
+    hr = ctx3->TrySilentDownloadStorePackageUpdatesAsync(itens.Get(), &op);
+    if (FAILED(hr)) {
+        erro = motivo("a Store recusou baixar", hr);
+        return -1;
+    }
+    auto ao_progredir = Microsoft::WRL::Callback<IAsyncOperationProgressHandler<StorePackageUpdateResult*, StorePackageUpdateStatus>>(
+        [&progresso](OpInstalar*, StorePackageUpdateStatus s) -> HRESULT {
+            if (progresso) {
+                double f = s.TotalDownloadProgress;
+                progresso(static_cast<int>((f < 0 ? 0 : f > 1 ? 1 : f) * 100.0 + 0.5));
+            }
+            return S_OK;
+        });
+    op->put_Progress(ao_progredir.Get());
+    hr = esperar(op.Get());
+    if (FAILED(hr)) {
+        erro = motivo("a Store não baixou", hr);
+        return -1;
+    }
+    const StorePackageUpdateState estado = estado_final(op.Get());
+    if (estado == StorePackageUpdateState_Completed)
+        return 1;
+    erro = "a Store parou o download (estado " + std::to_string(static_cast<int>(estado)) + ")";
+    return estado == StorePackageUpdateState_ErrorWiFiRecommended || estado == StorePackageUpdateState_ErrorWiFiRequired ||
+                   estado == StorePackageUpdateState_ErrorLowBattery ? -2 : -1;
+}
+
+bool instalar_baixada(std::string& erro)
+{
+    Apartamento a;
+    ComPtr<IStoreContext> ctx;
+    HRESULT hr = contexto(nullptr, ctx);
+    ComPtr<IStoreContext3> ctx3;
+    if (FAILED(hr) || FAILED(ctx.As(&ctx3))) {
+        erro = motivo("Store indisponível", hr);
+        return false;
+    }
+    ComPtr<IIterable<StorePackageUpdate*>> itens;
+    unsigned n = 0;
+    hr = itens_da_store(ctx.Get(), itens, n);
+    if (FAILED(hr) || n == 0) {
+        erro = FAILED(hr) ? motivo("a Store não respondeu", hr) : "A Store não tem versão nova para esta conta agora.";
+        return false;
+    }
+    // o Windows fecha o programa para trocar os arquivos: registra para abrir de novo sozinho
+    ::RegisterApplicationRestart(L"", RESTART_NO_CRASH | RESTART_NO_HANG | RESTART_NO_REBOOT);
+    ComPtr<OpInstalar> op;
+    hr = ctx3->TrySilentDownloadAndInstallStorePackageUpdatesAsync(itens.Get(), &op);
+    if (SUCCEEDED(hr))
+        hr = esperar(op.Get());
+    if (FAILED(hr)) {
+        erro = motivo("a Store não instalou", hr);
+        return false;
+    }
+    if (estado_final(op.Get()) != StorePackageUpdateState_Completed) {
+        erro = "a Store não terminou a instalação";
+        return false;
+    }
+    return true;
+}
+
+bool instalar_pacote(const std::string& caminho_utf8, std::string& erro)
+{
+    using namespace ABI::Windows::Management::Deployment;
+    Apartamento a;
+    const int     n = ::MultiByteToWideChar(CP_UTF8, 0, caminho_utf8.c_str(), -1, nullptr, 0);
+    std::wstring  caminho(n > 0 ? n - 1 : 0, L'\0');
+    if (n > 1)
+        ::MultiByteToWideChar(CP_UTF8, 0, caminho_utf8.c_str(), -1, caminho.data(), n);
+    for (auto& c : caminho)
+        if (c == L'\\')
+            c = L'/';
+    const std::wstring endereco = L"file:///" + caminho;
+    ComPtr<IUriRuntimeClassFactory> fabrica_uri;
+    HRESULT hr = ::RoGetActivationFactory(Microsoft::WRL::Wrappers::HStringReference(RuntimeClass_Windows_Foundation_Uri).Get(), IID_PPV_ARGS(&fabrica_uri));
+    ComPtr<IUriRuntimeClass> uri;
+    if (SUCCEEDED(hr))
+        hr = fabrica_uri->CreateUri(Microsoft::WRL::Wrappers::HStringReference(endereco.c_str()).Get(), &uri);
+    ComPtr<IInspectable> inst;
+    if (SUCCEEDED(hr))
+        hr = ::RoActivateInstance(Microsoft::WRL::Wrappers::HStringReference(RuntimeClass_Windows_Management_Deployment_PackageManager).Get(), &inst);
+    ComPtr<IPackageManager> pm;
+    if (SUCCEEDED(hr))
+        hr = inst.As(&pm);
+    if (FAILED(hr)) {
+        erro = motivo("instalador do Windows indisponível", hr);
+        return false;
+    }
+    ::RegisterApplicationRestart(L"", RESTART_NO_CRASH | RESTART_NO_HANG | RESTART_NO_REBOOT);
+    ComPtr<IAsyncOperationWithProgress<DeploymentResult*, DeploymentProgress>> op;
+    hr = pm->AddPackageAsync(uri.Get(), nullptr, DeploymentOptions_ForceApplicationShutdown, &op);
+    if (SUCCEEDED(hr))
+        hr = esperar(op.Get());
+    if (FAILED(hr)) {
+        ComPtr<IDeploymentResult> r;
+        Microsoft::WRL::Wrappers::HString texto;
+        if (op && SUCCEEDED(op->GetResults(&r)) && r && SUCCEEDED(r->get_ErrorText(texto.GetAddressOf()))) {
+            UINT32         len = 0;
+            const wchar_t* w   = ::WindowsGetStringRawBuffer(texto.Get(), &len);
+            const int      m   = ::WideCharToMultiByte(CP_UTF8, 0, w, static_cast<int>(len), nullptr, 0, nullptr, nullptr);
+            std::string    s(m > 0 ? m : 0, '\0');
+            if (m > 0)
+                ::WideCharToMultiByte(CP_UTF8, 0, w, static_cast<int>(len), s.data(), m, nullptr, nullptr);
+            erro = motivo("o Windows não instalou o pacote", hr) + (s.empty() ? "" : ": " + s);
+        } else
+            erro = motivo("o Windows não instalou o pacote", hr);
+        return false;
+    }
+    return true;
+}
+
 }}} // namespace Slic3r::GUI::FilunaLoja
 
 #else
@@ -196,6 +364,21 @@ int procurar(std::string& erro)
     return -1;
 }
 bool instalar(void*, const std::function<void(int)>&, std::string& erro)
+{
+    erro = "Microsoft Store só no Windows";
+    return false;
+}
+int baixar_sozinho(const std::function<void(int)>&, std::string& erro)
+{
+    erro = "Microsoft Store só no Windows";
+    return -1;
+}
+bool instalar_baixada(std::string& erro)
+{
+    erro = "Microsoft Store só no Windows";
+    return false;
+}
+bool instalar_pacote(const std::string&, std::string& erro)
 {
     erro = "Microsoft Store só no Windows";
     return false;

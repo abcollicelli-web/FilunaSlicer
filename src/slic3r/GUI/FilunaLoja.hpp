@@ -18,6 +18,19 @@ int procurar(std::string& erro);
 // o programa se registra para abrir de novo sozinho. Devolve false com o motivo se não instalou.
 bool instalar(void* janela, const std::function<void(int)>& progresso, std::string& erro);
 
+// Baixa a versão nova sem perguntar nada (a Store deixa quando o cliente não desligou as atualizações automáticas e a
+// rede não é limitada). 1 = baixada e pronta para instalar, 0 = não há versão nova, -1 = erro, -2 = a Store não deixa
+// baixar sozinho agora (aí vale instalar(), com a confirmação da Store).
+int baixar_sozinho(const std::function<void(int)>& progresso, std::string& erro);
+
+// Instala a versão que já foi baixada, sem perguntar. O Windows fecha o programa e ele abre de novo sozinho.
+// Devolve false com o motivo se não deu (aí vale instalar()).
+bool instalar_baixada(std::string& erro);
+
+// Instala um pacote .msix assinado (o mesmo da Store, baixado pelo Filuna quando a Store demora a oferecer a versão).
+// O Windows confere a assinatura, fecha o programa e ele abre de novo sozinho.
+bool instalar_pacote(const std::string& caminho_utf8, std::string& erro);
+
 }}} // namespace Slic3r::GUI::FilunaLoja
 
 #endif
