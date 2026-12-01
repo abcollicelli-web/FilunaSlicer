@@ -59,7 +59,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: deps/build/OrcaSlicer_dep
-          key: windows-x64-msvc-deps-cad-cmake-3.31.6-v3-\${{ hashFiles('deps/CMakeLists.txt', 'deps/*.cmake', 'deps/*/CMakeLists.txt', 'build_win.bat') }}
+          key: windows-x64-msvc-deps-cad-cmake-3.31.6-v3-${{ hashFiles('deps/CMakeLists.txt', 'deps/*.cmake', 'deps/*/CMakeLists.txt', 'build_win.bat') }}
           fail-on-cache-miss: false
       - name: Build pinned Orca Windows deps on this QA branch when the cache is unavailable
         if: steps.deps.outputs.cache-hit != 'true'
@@ -77,7 +77,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: deps/build/OrcaSlicer_dep
-          key: windows-x64-msvc-deps-cad-cmake-3.31.6-v3-\${{ hashFiles('deps/CMakeLists.txt', 'deps/*.cmake', 'deps/*/CMakeLists.txt', 'build_win.bat') }}
+          key: windows-x64-msvc-deps-cad-cmake-3.31.6-v3-${{ hashFiles('deps/CMakeLists.txt', 'deps/*.cmake', 'deps/*/CMakeLists.txt', 'build_win.bat') }}
       - name: Build full Filuna QA executable from current branch (no installer)
         shell: pwsh
         run: |
@@ -89,7 +89,7 @@ jobs:
       - name: Archive current Filuna QA executable
         uses: actions/upload-artifact@v4
         with:
-          name: filuna-qa-windows-exe-\${{ github.sha }}
+          name: filuna-qa-windows-exe-${{ github.sha }}
           path: build/OrcaSlicer/
           if-no-files-found: error
           retention-days: 30
