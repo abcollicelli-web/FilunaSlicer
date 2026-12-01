@@ -160,7 +160,35 @@ def main() -> int:
                 raise ValueError(f"OEM_REFERENCE_{label}_SHA_MISMATCH {got}")
         prof = build_effective_original_presets(a.out)
         proc = a.out / "qa-process-nozzle-guard.json"
-        guarded_runtime_process(prof["machine"], prof["process"], proc)
+        guard_lock = guarded_runtime_process(prof["machine"], prof["process"], proc)
+        (a.out / "qa-process-nozzle-guard.lock.json").write_text(
+            json.dumps(guard_lock, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        rep["oem_cli_diagnostic"] = {
+            "status": "TEMPORARY_DIAGNOSTIC_PROCESS_COPY_ONLY",
+            "control_run": {
+                "id": 46630265796,
+                "url": "https://github.com/abcollicelli-web/FilunaSlicer/actions/runs/46630265796",
+                "unmodified_process_A_B": "ACCESS_VIOLATION_0xC0000005; zero G-code",
+                "guarded_process_A_B": "both generated 2,638,447-byte G-code; only header timestamp line 2 differs",
+                "guarded_output_A_sha256": "9b7ff32c86604ddd14ce9ebeb68020a33957cd9f530adc0e3dee50dc1bd21f23",
+                "guarded_output_B_sha256": "ef9be069134255193e6f0c005d4450f3e7015510dadb3d4bed94831396292b63",
+                "header_date_only_sha256": "1fffba21d2cce0e0456f69836e3e8b5f22aaa35e955ddcb8305627457aca12d1",
+                "variant_B_reference_run": 42396616586,
+                "variant_B_header_date_only_sha256": "b42e9a25f5440cf7e0b7d422f36855506c8ed71a2a73e7f66dd1b479d401fa7a"
+            },
+            "source_reference": {
+                "repository": "Snapmaker/OrcaSlicer",
+                "tag": "v2.4.1",
+                "commit": "bac6fd5c1e1c23ddf057cf6471ba4ed7ed621c4c",
+                "file": "src/libslic3r/PrintConfig.cpp",
+                "function": "DynamicPrintConfig::normalize_fdm",
+                "lines": [7892, 7895],
+                "pattern": "has(wipe_tower_filament) followed by nozzle_diameter vector size dereference without a presence check"
+            },
+            "rva_0x4ce762_source_mapping": "UNRESOLVED; CDB top frame is cereal::detail::StaticObject...getInstance; WER dump count 0",
+            "guard_lock": guard_lock
+        }
         # QA-only manufacturer overlay: the pinned official JSON stays byte-for-byte unchanged.
         # The native Filuna Snapmaker module must apply this vendor default in production.
         vendor = json.loads((ROOT / "FILUNA/fabricantes/snapmaker/vendor.yaml").read_text(encoding="utf-8"))
