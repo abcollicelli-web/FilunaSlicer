@@ -37,6 +37,14 @@ jobs:
         with:
           python-version: "3.12"
       - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "3.31.6"
+      - name: Verify pinned CMake for Boost 1.84
+        shell: pwsh
+        run: |
+          $version = (cmake --version | Select-Object -First 1)
+          Write-Host $version
+          if ($version -notmatch '3\.31\.6') { throw "FILUNA_QA_CMAKE_VERSION_MISMATCH: $version" }
       - uses: microsoft/setup-msbuild@v2
       - name: Install pinned uv for offline-safe CMake configuration
         uses: astral-sh/setup-uv@v6
@@ -51,7 +59,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: deps/build/OrcaSlicer_dep
-          key: windows-x64-msvc-deps-cad-v2-\${{ hashFiles('deps/CMakeLists.txt', 'deps/*.cmake', 'deps/*/CMakeLists.txt', 'build_win.bat') }}
+          key: windows-x64-msvc-deps-cad-cmake-3.31.6-v3-\${{ hashFiles('deps/CMakeLists.txt', 'deps/*.cmake', 'deps/*/CMakeLists.txt', 'build_win.bat') }}
           fail-on-cache-miss: false
       - name: Build pinned Orca Windows deps on this QA branch when the cache is unavailable
         if: steps.deps.outputs.cache-hit != 'true'
@@ -69,7 +77,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: deps/build/OrcaSlicer_dep
-          key: windows-x64-msvc-deps-cad-v2-\${{ hashFiles('deps/CMakeLists.txt', 'deps/*.cmake', 'deps/*/CMakeLists.txt', 'build_win.bat') }}
+          key: windows-x64-msvc-deps-cad-cmake-3.31.6-v3-\${{ hashFiles('deps/CMakeLists.txt', 'deps/*.cmake', 'deps/*/CMakeLists.txt', 'build_win.bat') }}
       - name: Build full Filuna QA executable from current branch (no installer)
         shell: pwsh
         run: |
