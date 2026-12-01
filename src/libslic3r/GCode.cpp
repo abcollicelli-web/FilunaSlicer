@@ -1796,7 +1796,7 @@ static std::vector<Vec2d> get_path_of_change_filament(const Print& print)
                     "FILUNA_U1_TCR2_DECISION first_nonpriming=%d first_toolchange=%d is_tool_change=%d actual_toolchange=%d new_extruder_id=%d "
                     "is_finish_first=%d force_travel=%d needs_toolchange=%d will_go_down=%d "
                     "is_ramming=%d tool_change_on_wipe_tower=%d need_change_layer_lift_z=%d "
-                    "should_travel_to_tower=%d travel_to_tower_now=%d current_z=%.6f target_z=%.6f\\n",
+                    "should_travel_to_tower=%d travel_to_tower_now=%d current_z=%.6f target_z=%.6f\n",
                     int(first_visit), int(first_change), int(tcr.is_tool_change), int(actual_toolchange), new_extruder_id,
                     int(tcr.is_finish_first), int(tcr.force_travel), int(needs_toolchange),
                     int(will_go_down), int(is_ramming), int(tool_change_on_wipe_tower),
