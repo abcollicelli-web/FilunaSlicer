@@ -1717,26 +1717,29 @@ static std::vector<Vec2d> get_path_of_change_filament(const Print& print)
             static bool first_nonpriming_type2_traced = false;
             static bool first_toolchange_type2_traced = false;
             const bool first_nonpriming = !first_nonpriming_type2_traced;
-            const bool first_toolchange = tcr.is_tool_change && !first_toolchange_type2_traced;
+            // WipeTower2::construct_tcr currently leaves is_tool_change at its default false.
+            // Identify the actual change from the append_tcr2 contract instead of that flag.
+            const bool actual_toolchange = new_extruder_id >= 0 && tcr.initial_tool != tcr.new_tool;
+            const bool first_toolchange = actual_toolchange && !first_toolchange_type2_traced;
             if (first_nonpriming || first_toolchange) {
                 first_nonpriming_type2_traced = true;
-                if (tcr.is_tool_change)
+                if (actual_toolchange)
                     first_toolchange_type2_traced = true;
-                const Vec2f local_toolchange = tcr.is_tool_change ? tcr.tool_change_start_pos : tcr.start_pos;
+                const Vec2f local_toolchange = actual_toolchange ? tcr.tool_change_start_pos : tcr.start_pos;
                 const Vec2f rotated_start = Eigen::Rotation2Df(alpha) * tcr.start_pos;
                 const Vec2f rotated_rib = Eigen::Rotation2Df(alpha) * m_rib_offset;
                 const Vec2f mapped_toolchange = transform_wt2_pt(local_toolchange);
                 std::fprintf(stderr,
-                    "FILUNA_U1_TCR2_TRACE first_nonpriming=%d first_toolchange=%d is_tool_change=%d "
-                    "initial_tool=%d new_tool=%d print_z=%.6f "
+                    "FILUNA_U1_TCR2_TRACE first_nonpriming=%d first_toolchange=%d is_tool_change=%d actual_toolchange=%d "
+                    "initial_tool=%d new_tool=%d new_extruder_id=%d print_z=%.6f "
                     "local_start=(%.6f,%.6f) local_end=(%.6f,%.6f) local_toolchange=(%.6f,%.6f) "
                     "tower=(%.6f,%.6f) rib=(%.6f,%.6f) rotation_deg=%.6f "
                     "plate_origin=(%.6f,%.6f) object_origin=(%.6f,%.6f) "
                     "rotated_local=(%.6f,%.6f) rotated_rib=(%.6f,%.6f) "
                     "mapped_start=(%.6f,%.6f) mapped_end=(%.6f,%.6f) mapped_toolchange=(%.6f,%.6f) "
                     "postprocess_offset=(%.6f,%.6f) postprocess_rotation_rad=%.6f gcode_bytes=%zu\n",
-                    int(first_nonpriming), int(first_toolchange), int(tcr.is_tool_change),
-                    int(tcr.initial_tool), int(tcr.new_tool), double(tcr.print_z),
+                    int(first_nonpriming), int(first_toolchange), int(tcr.is_tool_change), int(actual_toolchange),
+                    int(tcr.initial_tool), int(tcr.new_tool), new_extruder_id, double(tcr.print_z),
                     tcr.start_pos.x(), tcr.start_pos.y(), tcr.end_pos.x(), tcr.end_pos.y(),
                     local_toolchange.x(), local_toolchange.y(),
                     m_wipe_tower_pos.x(), m_wipe_tower_pos.y(), m_rib_offset.x(), m_rib_offset.y(),
@@ -1783,17 +1786,18 @@ static std::vector<Vec2d> get_path_of_change_filament(const Print& print)
             static bool first_nonpriming_decision_traced = false;
             static bool first_toolchange_decision_traced = false;
             const bool first_visit = !first_nonpriming_decision_traced;
-            const bool first_change = tcr.is_tool_change && !first_toolchange_decision_traced;
+            const bool actual_toolchange = new_extruder_id >= 0 && tcr.initial_tool != tcr.new_tool;
+            const bool first_change = actual_toolchange && !first_toolchange_decision_traced;
             if (first_visit || first_change) {
                 first_nonpriming_decision_traced = true;
-                if (tcr.is_tool_change)
+                if (actual_toolchange)
                     first_toolchange_decision_traced = true;
                 std::fprintf(stderr,
-                    "FILUNA_U1_TCR2_DECISION first_nonpriming=%d first_toolchange=%d is_tool_change=%d "
+                    "FILUNA_U1_TCR2_DECISION first_nonpriming=%d first_toolchange=%d is_tool_change=%d actual_toolchange=%d new_extruder_id=%d "
                     "is_finish_first=%d force_travel=%d needs_toolchange=%d will_go_down=%d "
                     "is_ramming=%d tool_change_on_wipe_tower=%d need_change_layer_lift_z=%d "
                     "should_travel_to_tower=%d travel_to_tower_now=%d current_z=%.6f target_z=%.6f\\n",
-                    int(first_visit), int(first_change), int(tcr.is_tool_change),
+                    int(first_visit), int(first_change), int(tcr.is_tool_change), int(actual_toolchange), new_extruder_id,
                     int(tcr.is_finish_first), int(tcr.force_travel), int(needs_toolchange),
                     int(will_go_down), int(is_ramming), int(tool_change_on_wipe_tower),
                     int(gcodegen.m_need_change_layer_lift_z), int(should_travel_to_tower),

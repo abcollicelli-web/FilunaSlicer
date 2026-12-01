@@ -1383,6 +1383,39 @@ WipeTower::ToolChangeResult WipeTower2::tool_change(size_t tool)
     Vec2f initial_position = toolchange_entry_pos(m_depth_traversed, ramming_depth, is_first_layer());
     writer.set_initial_position(initial_position, m_wipe_tower_width, m_wipe_tower_depth, m_internal_rotation);
 
+    // QA-only Snapmaker U1 diagnostic: expose the exact Type2 entry calculation for the
+    // first real toolchange. This is stderr-only and does not alter the generated moves.
+    if (std::getenv("FILUNA_U1_TRACE_FIRST_TCR") != nullptr &&
+        tool != static_cast<size_t>(-1) && old_tool != tool) {
+        static bool first_u1_tower_entry_traced = false;
+        if (!first_u1_tower_entry_traced) {
+            first_u1_tower_entry_traced = true;
+            const bool have_old_filament = old_tool < m_filpar.size();
+            const int filament_multitool_ramming = have_old_filament ? int(m_filpar[old_tool].multitool_ramming) : -1;
+            const int ramming_enabled = have_old_filament ? int(tool_ramming_enabled(old_tool)) : 0;
+            const int boundary_wipe_start = have_old_filament ? int(boundary_wipe_start_enabled(old_tool)) : 0;
+            const float boundary_offset = (!m_semm && m_use_gap_wall && ramming_depth > 0.f) ?
+                wipe_start_offset_after_ram(ramming_depth, is_first_layer()) : 0.f;
+            const Vec2f writer_start_rotated = writer.start_pos_rotated();
+            std::fprintf(stderr,
+                "FILUNA_U1_TOWER_ENTRY old_tool=%zu new_tool=%zu layer_z=%.6f first_layer=%d "
+                "depth_traversed=%.6f wipe_area=%.6f ramming_depth=%.6f "
+                "use_gap_wall=%d semm=%d enable_filament_ramming=%d filament_multitool_ramming=%d "
+                "tool_ramming_enabled=%d boundary_wipe_start=%d boundary_offset=%.6f "
+                "perimeter_width=%.6f extra_flow=%.6f extra_spacing_wipe=%.6f "
+                "initial_local=(%.6f,%.6f) writer_start_rotated=(%.6f,%.6f) "
+                "internal_rotation=%.6f y_shift=%.6f tower=(%.6f,%.6f) rib=(%.6f,%.6f)\\n",
+                old_tool, tool, double(m_z_pos), int(is_first_layer()), double(m_depth_traversed),
+                double(wipe_area), double(ramming_depth), int(m_use_gap_wall), int(m_semm),
+                int(m_enable_filament_ramming), filament_multitool_ramming, ramming_enabled,
+                boundary_wipe_start, double(boundary_offset), double(m_perimeter_width),
+                double(m_extra_flow), double(m_extra_spacing_wipe), initial_position.x(), initial_position.y(),
+                writer_start_rotated.x(), writer_start_rotated.y(), double(m_internal_rotation),
+                double(m_y_shift), m_wipe_tower_pos.x(), m_wipe_tower_pos.y(), m_rib_offset.x(), m_rib_offset.y());
+            std::fflush(stderr);
+        }
+    }
+
     // Increase the extruder driver current to allow fast ramming.
 	if (m_set_extruder_trimpot)
 		writer.set_extruder_trimpot(750);
