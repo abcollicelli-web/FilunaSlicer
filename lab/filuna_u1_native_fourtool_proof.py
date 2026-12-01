@@ -139,6 +139,79 @@ def object_defines(data: bytes) -> list[str]:
             if line.startswith(b"EXCLUDE_OBJECT_DEFINE ")]
 
 
+def thermal_commands(data: bytes) -> list[str]:
+    out = []
+    for raw in data.splitlines():
+        code = raw.split(b";", 1)[0].strip()
+        if re.match(rb"^(?:M104|M109|M140|M190)\b", code):
+            out.append(code.decode(errors="replace"))
+    return out
+
+
+def first_sequence_difference(left: list[str], right: list[str]) -> dict | None:
+    for idx, (a, b) in enumerate(zip(left, right)):
+        if a != b:
+            return {"index": idx + 1, "equal_prefix": idx, "left": a, "right": b}
+    if len(left) != len(right):
+        return {"index": min(len(left), len(right)) + 1,
+                "equal_prefix": min(len(left), len(right)),
+                "left": left[len(right)] if len(left) > len(right) else None,
+                "right": right[len(left)] if len(right) > len(left) else None}
+    return None
+
+
+def toolchange_sequence(data: bytes) -> list[dict]:
+    lines = data.splitlines()
+    starts = [i for i, line in enumerate(lines)
+              if line.strip().startswith(b"; CP TOOLCHANGE START")]
+    out = []
+    for idx, start in enumerate(starts):
+        end = starts[idx + 1] if idx + 1 < len(starts) else min(len(lines), start + 500)
+        block = lines[start:end]
+        comment = next((line.decode(errors="replace") for line in block
+                        if line.strip().startswith(b"; Change Tool")), None)
+        tool = next((line.decode(errors="replace").strip() for line in block
+                     if re.match(rb"^T[0-3](?:\s|;|$)", line.strip())), None)
+        out.append({"block": idx + 1, "comment": comment, "tool_command": tool})
+    return out
+
+
+def first_tower_context(data: bytes, before: int = 12, after: int = 24) -> dict:
+    lines = data.splitlines()
+    start = next((i for i, line in enumerate(lines)
+                  if line.strip().startswith(b"; CP TOOLCHANGE START")), None)
+    if start is None:
+        return {"status": "NO_TOOLCHANGE_BLOCK"}
+    lo, hi = max(0, start - before), min(len(lines), start + after)
+    return {"marker_line": start + 1,
+            "lines": [{"line": i + 1, "text": lines[i].decode(errors="replace")}
+                      for i in range(lo, hi)]}
+
+
+def sequence_bundle(data: bytes, oem_a: bytes, oem_b: bytes) -> dict:
+    filuna_thermal = thermal_commands(data)
+    a_thermal, b_thermal = thermal_commands(oem_a), thermal_commands(oem_b)
+    return {
+        "thermal": {
+            "filuna_commands": filuna_thermal,
+            "oem_A_commands": a_thermal,
+            "oem_B_commands": b_thermal,
+            "first_semantic_difference_A": first_sequence_difference(filuna_thermal, a_thermal),
+            "first_semantic_difference_B": first_sequence_difference(filuna_thermal, b_thermal),
+        },
+        "toolchange": {
+            "filuna": toolchange_sequence(data),
+            "oem_A": toolchange_sequence(oem_a),
+            "oem_B": toolchange_sequence(oem_b),
+        },
+        "first_tower_context": {
+            "filuna": first_tower_context(data),
+            "oem_A": first_tower_context(oem_a),
+            "oem_B": first_tower_context(oem_b),
+        },
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--exe", type=Path, required=True)
@@ -153,6 +226,7 @@ def main() -> int:
     rep = {"scope": "FILUNA executable, Snapmaker U1 0.4, synthetic 4-tool Core 3MF",
            "exe_sha256": hashlib.sha256(a.exe.read_bytes()).hexdigest(),
            "network_ack": "NOT_RUN", "physical_beta": "NOT_RUN", "status": "NOT_RUN"}
+    sequence_analysis = {"baseline": None, "type1_experiment": None}
     try:
         for label, p, want in (("A", a.oem_a, OEM_A), ("B", a.oem_b, OEM_B)):
             got = header_date_only_normalization(p.read_bytes())["normalized_sha256"]
@@ -236,8 +310,91 @@ def main() -> int:
                                 "oem_B": oem_b_defines[i] if i < len(oem_b_defines) else None}
                                for i in range(max(len(filuna_defines), len(oem_b_defines)))],
         }
-        rep["vs_oem_A"] = compare(fl, functional_lines(a.oem_a.read_bytes()))
-        rep["vs_oem_B"] = compare(fl, functional_lines(a.oem_b.read_bytes()))
+        oem_a_data, oem_b_data = a.oem_a.read_bytes(), a.oem_b.read_bytes()
+        rep["vs_oem_A"] = compare(fl, functional_lines(oem_a_data))
+        rep["vs_oem_B"] = compare(fl, functional_lines(oem_b_data))
+        sequence_analysis["baseline"] = sequence_bundle(data, oem_a_data, oem_b_data)
+        baseline_sequences = sequence_analysis["baseline"]
+        rep["thermal_sequence_summary"] = {
+            "filuna_count": len(baseline_sequences["thermal"]["filuna_commands"]),
+            "oem_A_count": len(baseline_sequences["thermal"]["oem_A_commands"]),
+            "oem_B_count": len(baseline_sequences["thermal"]["oem_B_commands"]),
+            "first_semantic_difference_A": baseline_sequences["thermal"]["first_semantic_difference_A"],
+            "first_semantic_difference_B": baseline_sequences["thermal"]["first_semantic_difference_B"]
+        }
+        rep["toolchange_sequence_summary"] = {
+            "filuna_count": len(baseline_sequences["toolchange"]["filuna"]),
+            "oem_A_count": len(baseline_sequences["toolchange"]["oem_A"]),
+            "oem_B_count": len(baseline_sequences["toolchange"]["oem_B"]),
+            "filuna_first_12": baseline_sequences["toolchange"]["filuna"][:12],
+            "oem_A_first_12": baseline_sequences["toolchange"]["oem_A"][:12],
+            "oem_B_first_12": baseline_sequences["toolchange"]["oem_B"][:12]
+        }
+        rep["first_tower_context"] = baseline_sequences["first_tower_context"]
+
+        # Isolated hypothesis: Type 1 selects the legacy wipe-tower implementation;
+        # OEM 2.4.1 uses the legacy WipeTower path. This is a QA-only preset overlay,
+        # not a product profile change and not a G-code post-process.
+        type1_process = a.out / "qa-process-type1-wipe-tower.json"
+        type1_cfg = json.loads(proc.read_text(encoding="utf-8"))
+        type1_cfg["wipe_tower_type"] = "type1"
+        type1_process.write_text(json.dumps(type1_cfg, indent=2) + "\n", encoding="utf-8")
+        type1_overlay_sha = hashlib.sha256(type1_process.read_bytes()).hexdigest()
+        type1_exp = {
+            "hypothesis": "Snapmaker U1 Type1 path may more closely match the OEM 2.4.1 legacy WipeTower implementation",
+            "status": "NOT_RUN",
+            "overlay": {"file": type1_process.name, "sha256": type1_overlay_sha,
+                        "changed_keys": {"wipe_tower_type": "type1"},
+                        "base_process_sha256": hashlib.sha256(proc.read_bytes()).hexdigest()},
+            "oem_files_modified": False,
+            "gcode_postprocessed": False,
+            "generic_engine_modified": False
+        }
+        rep["wipe_tower_type_experiment"] = type1_exp
+        try:
+            type1_run = run_filuna_arrange0(a.exe, filuna_machine, type1_process, prof["filament"],
+                                            four, a.out, "filuna-type1", timeout=600)
+            type1_exp["cli"] = type1_run
+            if type1_run["exit_code"] == 0 and len(type1_run["gcodes"]) == 1:
+                type1_data = (a.out / type1_run["gcodes"][0]["path"]).read_bytes()
+                type1_exp["status"] = "GENERATED_FOR_COMPARISON"
+                type1_exp["gcode_sha256"] = hashlib.sha256(type1_data).hexdigest()
+                type1_exp["gcode_bytes"] = len(type1_data)
+                type1_exp["tools"] = sorted({int(m.group(1)) for m in re.finditer(rb"(?m)^\s*T([0-3])(?:\s|;|$)", type1_data)})
+                type1_exp["toolchange_blocks"] = len(re.findall(rb"(?m)^;\s*CP TOOLCHANGE START", type1_data))
+                type1_exp["final_purge"] = final_purge_lift(type1_data)
+                type1_risk = validate_gcode(type1_data, policy_from_yaml(ROOT / "FILUNA/fabricantes/snapmaker/vendor.yaml"),
+                                            source="filuna-type1")
+                type1_exp["python_validator"] = {"status": type1_risk["status"], "issues": type1_risk["issues"][:5]}
+                type1_defines = object_defines(type1_data)
+                type1_exp["exclude_object_define_equal_A"] = type1_defines == oem_a_defines
+                type1_exp["exclude_object_define_equal_B"] = type1_defines == oem_b_defines
+                type1_exp["vs_oem_A"] = compare(functional_lines(type1_data), functional_lines(oem_a_data))
+                type1_exp["vs_oem_B"] = compare(functional_lines(type1_data), functional_lines(oem_b_data))
+                sequence_analysis["type1_experiment"] = sequence_bundle(type1_data, oem_a_data, oem_b_data)
+                type1_sequences = sequence_analysis["type1_experiment"]
+                type1_exp["thermal_sequence_summary"] = {
+                    "filuna_count": len(type1_sequences["thermal"]["filuna_commands"]),
+                    "oem_A_count": len(type1_sequences["thermal"]["oem_A_commands"]),
+                    "oem_B_count": len(type1_sequences["thermal"]["oem_B_commands"]),
+                    "first_semantic_difference_A": type1_sequences["thermal"]["first_semantic_difference_A"],
+                    "first_semantic_difference_B": type1_sequences["thermal"]["first_semantic_difference_B"]
+                }
+                type1_exp["toolchange_sequence_summary"] = {
+                    "filuna_count": len(type1_sequences["toolchange"]["filuna"]),
+                    "oem_A_count": len(type1_sequences["toolchange"]["oem_A"]),
+                    "oem_B_count": len(type1_sequences["toolchange"]["oem_B"]),
+                    "filuna_first_12": type1_sequences["toolchange"]["filuna"][:12],
+                    "oem_A_first_12": type1_sequences["toolchange"]["oem_A"][:12],
+                    "oem_B_first_12": type1_sequences["toolchange"]["oem_B"][:12]
+                }
+                type1_exp["first_tower_context"] = type1_sequences["first_tower_context"]
+            else:
+                type1_exp["status"] = "FAIL_TYPE1_CLI_NO_GCODE"
+        except Exception as type1_exc:
+            type1_exp["status"] = "FAIL_TYPE1_" + type(type1_exc).__name__
+            type1_exp["error"] = str(type1_exc)
+
         safe = rep["python_validator"]["status"] == "PASS" and rep["final_purge"]["status"].startswith("PASS")
         four_ok = rep["tools"] == [0, 1, 2, 3]
         parity = rep["vs_oem_A"]["identical"] or rep["vs_oem_B"]["identical"]
@@ -253,9 +410,17 @@ def main() -> int:
         rep["error"] = str(exc)
         return 1
     finally:
+        if sequence_analysis.get("baseline") is not None:
+            sequence_path = a.out / "sequence-analysis.json"
+            sequence_path.write_text(json.dumps(sequence_analysis, indent=2, ensure_ascii=False) + "\n",
+                                     encoding="utf-8")
+            rep["sequence_analysis"] = {"file": sequence_path.name,
+                                        "sha256": hashlib.sha256(sequence_path.read_bytes()).hexdigest(),
+                                        "baseline_present": sequence_analysis.get("baseline") is not None,
+                                        "type1_present": sequence_analysis.get("type1_experiment") is not None}
         (a.out / "proof.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n")
         print(json.dumps({k: rep.get(k) for k in ("status", "gcode_sha256", "tools", "final_purge",
-                                                    "python_validator")}, indent=2, default=str))
+                                                    "python_validator", "wipe_tower_type_experiment")}, indent=2, default=str))
 
 
 if __name__ == "__main__":

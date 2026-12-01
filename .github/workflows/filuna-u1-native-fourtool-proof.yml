@@ -136,15 +136,24 @@ jobs:
         with:
           name: filuna-u1-native-fourtool-proof
           path: proof
-      - name: C++17 safety scanner on the Filuna G-code (must not BLOCK)
+      - name: C++17 safety scanner on baseline and Type1 experiment G-code (must not BLOCK)
         shell: bash
         run: |
           set -euo pipefail
           g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -o /tmp/u1safe lab/test_snapmaker_native_gcode_safety.cpp
-          g=$(find proof/filuna -name '*.gcode' | head -1)
-          test -n "$g"
-          set +e; /tmp/u1safe "$g" | tee native.log; code=${PIPESTATUS[0]}; set -e
-          echo "NATIVE_EXIT=$code" >> "$GITHUB_STEP_SUMMARY"
-          grep -E 'NATIVE_STATUS|NATIVE_COLLISION' native.log >> "$GITHUB_STEP_SUMMARY" || true
-          test "$code" -eq 0
-          grep -q "NATIVE_STATUS=PASS" native.log
+          gcodes=()
+          for root in proof/filuna proof/filuna-type1; do
+            if [[ -d "$root" ]]; then
+              while IFS= read -r -d ''; do gcodes+=("$REPLY"); done < <(find "$root" -name '*.gcode' -print0)
+            fi
+          done
+          test "${#gcodes[@]}" -ge 1
+          for g in "${gcodes[@]}"; do
+            label=$(basename "$(dirname "$g")")
+            log="native-${label}.log"
+            set +e; /tmp/u1safe "$g" | tee "$log"; code=${PIPESTATUS[0]}; set -e
+            echo "NATIVE_${label}_EXIT=$code" >> "$GITHUB_STEP_SUMMARY"
+            grep -E 'NATIVE_STATUS|NATIVE_COLLISION' "$log" >> "$GITHUB_STEP_SUMMARY" || true
+            test "$code" -eq 0
+            grep -q "NATIVE_STATUS=PASS" "$log"
+          done
