@@ -483,12 +483,13 @@ static std::vector<Vec2d> get_path_of_change_filament(const Print& print)
     {
         unsigned int extruder_id = gcodegen.writer().filament()->id();
 
-        // Snapmaker OEM 2.4.1 keeps the outgoing nozzle at its standby target
-        // even on the last-use layer. Preserve Filuna's last-use optimization
-        // unchanged for every other printer model.
-        const bool is_snapmaker_u1 = gcodegen.config().printer_model.value == "Snapmaker U1";
+        // Profile opt-in: retain the configured standby target even on the
+        // final-use layer. The default is false, preserving the existing
+        // generic last-use optimization for every profile that does not opt in.
+        const bool preserve_standby_temperature_after_last_use =
+            gcodegen.config().preserve_standby_temperature_after_last_use.value;
         bool is_last_use = false;
-        if (!is_snapmaker_u1 && gcodegen.m_print != nullptr && !gcodegen.m_print->tool_ordering().empty()) {
+        if (!preserve_standby_temperature_after_last_use && gcodegen.m_print != nullptr && !gcodegen.m_print->tool_ordering().empty()) {
             coordf_t current_z        = gcodegen.layer() ? gcodegen.layer()->print_z : gcodegen.writer().get_position().z();
             const auto& tool_ordering = gcodegen.m_print->tool_ordering();
             const auto& cfg           = gcodegen.config();

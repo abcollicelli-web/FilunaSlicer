@@ -275,11 +275,14 @@ def main() -> int:
         native_defaults = vendor["filuna_native_defaults"]
         if native_defaults.get("klipper_emit_minimum_cruise_ratio") is not False:
             raise ValueError("SNAPMAKER_U1_MCR_VENDOR_DEFAULT_NOT_FALSE")
+        if native_defaults.get("preserve_standby_temperature_after_last_use") is not True:
+            raise ValueError("SNAPMAKER_U1_STANDBY_PROFILE_DEFAULT_NOT_TRUE")
         filuna_machine = a.out / "filuna-snapmaker-machine.json"
         machine_cfg = json.loads(prof["machine"].read_text(encoding="utf-8"))
         if machine_cfg.get("tool_change_temprature_wait") not in ("0", 0, False):
             raise ValueError("OEM_U1_TOOLCHANGE_WAIT_NOT_ZERO")
         machine_cfg["klipper_emit_minimum_cruise_ratio"] = "0"
+        machine_cfg["preserve_standby_temperature_after_last_use"] = "1"
         filuna_machine.write_text(json.dumps(machine_cfg, indent=2) + "\n", encoding="utf-8")
         rep["snapmaker_vendor_defaults"] = {
             "tool_change_temprature_wait": {
@@ -288,6 +291,11 @@ def main() -> int:
             },
             "klipper_emit_minimum_cruise_ratio": {
                 "value": "0",
+                "source": "FILUNA/fabricantes/snapmaker/vendor.yaml",
+                "overlay_applied": True,
+            },
+            "preserve_standby_temperature_after_last_use": {
+                "value": "1",
                 "source": "FILUNA/fabricantes/snapmaker/vendor.yaml",
                 "overlay_applied": True,
             },

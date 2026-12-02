@@ -6993,6 +6993,12 @@ void PrintConfigDef::init_fff_params()
     def->mode = comAdvanced;
     def->set_default_value(new ConfigOptionBool(true));
 
+    def = this->add("preserve_standby_temperature_after_last_use", coBool);
+    def->label = L("Preserve standby temperature after last use");
+    def->tooltip = L("When enabled, keep the configured idle or standby target instead of forcing zero on the final-use layer.");
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionBool(false));
+
     def = this->add("standby_temperature_delta", coInt);
     def->label = L("Temperature variation");
     // TRN PrintSettings : "Ooze prevention" > "Temperature variation"

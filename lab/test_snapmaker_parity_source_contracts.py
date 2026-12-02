@@ -23,21 +23,22 @@ class SnapmakerParitySourceContracts(unittest.TestCase):
         self.assertIn("gcodegen.config().tool_change_temprature_wait.value",g)
         self.assertIn("set_temperature(this->_get_temp(gcodegen), gcodegen.config().tool_change_temprature_wait.value",g)
 
-    def test_snapmaker_u1_keeps_oem_standby_after_last_use(self):
+    def test_standby_policy_is_profile_opt_in_and_default_preserving(self):
+        h = (ROOT / "src/libslic3r/PrintConfig.hpp").read_text(encoding="utf-8")
+        cpp = (ROOT / "src/libslic3r/PrintConfig.cpp").read_text(encoding="utf-8")
         g = (ROOT / "src/libslic3r/GCode.cpp").read_text(encoding="utf-8")
-        section = g.split("std::string OozePrevention::pre_toolchange", 1)[1].split(
-            "std::string OozePrevention::post_toolchange", 1
-        )[0]
-        self.assertIn(
-            'const bool is_snapmaker_u1 = gcodegen.config().printer_model.value == "Snapmaker U1";',
-            section,
-        )
-        self.assertIn(
-            "if (!is_snapmaker_u1 && gcodegen.m_print != nullptr",
-            section,
-        )
-        self.assertIn("if (!is_last_use)", section)
-        self.assertIn("tool_ordering.is_last_extrusion_layer", section)
+        profile = (ROOT / "resources/profiles/Snapmaker/machine/Snapmaker U1 (0.4 nozzle).json").read_text(encoding="utf-8")
+        vendor = (ROOT / "FILUNA/fabricantes/snapmaker/vendor.yaml").read_text(encoding="utf-8")
+        proof = (ROOT / "lab/filuna_u1_native_fourtool_proof.py").read_text(encoding="utf-8")
+        self.assertIn("preserve_standby_temperature_after_last_use", h)
+        section = cpp.split('this->add("preserve_standby_temperature_after_last_use", coBool)',1)[1].split('this->add(',1)[0]
+        self.assertIn("ConfigOptionBool(false)", section)
+        self.assertIn("gcodegen.config().preserve_standby_temperature_after_last_use.value", g)
+        self.assertIn("if (!preserve_standby_temperature_after_last_use && gcodegen.m_print != nullptr", g)
+        self.assertNotIn("Snapmaker U1", g)
+        self.assertIn('"preserve_standby_temperature_after_last_use": "1"', profile)
+        self.assertIn('"preserve_standby_temperature_after_last_use": true', vendor)
+        self.assertIn('machine_cfg["preserve_standby_temperature_after_last_use"] = "1"', proof)
 
     def test_inter_layer_forecast_override_is_u1_scoped_and_default_preserving(self):
         header = (ROOT / "src/libslic3r/GCode/ToolOrderUtils.hpp").read_text(encoding="utf-8")

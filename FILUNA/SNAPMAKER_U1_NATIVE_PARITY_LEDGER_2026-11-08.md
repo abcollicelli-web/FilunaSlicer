@@ -652,3 +652,36 @@ Evidence directly inspected from artifacts of Filuna run `42431441498` and OEM r
   - Filuna legacy `toolchange_Unload()` calls `disable_linear_advance()` for Klipper ramming; OEM's U1 `toolchange_unload_new()` path does not emit that reset per change. This matches the observed 301 vs 1 `SET_PRESSURE_ADVANCE ADVANCE=0` commands and remains a separate hypothesis.
   - Type2 geometry is still divergent: Filuna legacy `generate()` increments internal rotation by 180° and uses `toolchange_entry_pos()`; OEM 2.4.1 `generate_new()/tool_change_new()` keeps the internal rotation at zero and uses `get_next_pos()`. No geometry change is included in H-U1-STANDBY-01.
 - No OEM source/profile/G-code was modified. No G-code post-processing, LAN communication, physical print, merge, deploy or release occurred. No divergence has been authorized and parity remains NOT APPROVED.
+
+
+## 2026-12-02 — Native proof #46913786974 and standby-policy architecture correction
+
+- Branch head tested: `e8c0d52fbc4c6952b0c42a6d4df3d14048c55933`; PR #6 OPEN/DRAFT. Before this follow-up, all push, workflow_dispatch and pull_request runs for the head were completed; no queued/in-progress runs were present.
+- Native proof #46913786974 completed SUCCESS. Jobs: `slice-with-filuna` 143617470965 and `native-cxx-validator` 143643768963. Artifacts:
+  - proof ZIP artifact 15634483681, SHA-256 `ae09c2ce4c0896db78aa3e92a96f8e854abf7518d67824f6ed0eafd1a5ed4cd9`;
+  - C++ safety ZIP artifact 15633619044, SHA-256 `47e68a2cff07517f52d47525ac8bedbae0da22ad567f42c3ba4e200acde4f70b`;
+  - Windows executable ZIP artifact 15633038415, SHA-256 `7de57ff3f562eee164a6b8779b2742faad8ac777ec18e86a14c8e50859f03494`;
+  - executable SHA-256 recorded by proof: `e32508bfd7d8ddee95b160c56f2337689b7a95a79e9ade1fcc09ea2aaf762380`.
+- G-code outputs:
+  - baseline: 2,694,801 bytes, SHA-256 `adc53fcb88cfd8a6953d71013174a0de4de714ae985e9b1d15dfaa5280f0c812`;
+  - forecast-off: 2,696,678 bytes, SHA-256 `6e86b60d5a197732c4d6fef50506868e004e89865fe4fcd08a7eb6c75175c408`.
+- Safety gates for both outputs:
+  - final purge `PASS_Z_LIFT_BEFORE_XY`; baseline layer Z20.05, lift to Z20.65 at line 106900 before XY at 106901; forecast-off lift at line 106949 before XY at 106950;
+  - Python spatial validator PASS, `issues=[]`;
+  - C++17 `NATIVE_STATUS=PASS`, `ERRORS=0`, `WARNINGS=0`, `OBJECT_EXTRUSIONS=14825`, `TOWER_EXTRUSIONS=46259`;
+  - all four `EXCLUDE_OBJECT_DEFINE` match both OEM A/B.
+- Toolchange sequence: baseline has 301 blocks but first order mismatch at block 4; forecast-off has 301/301 blocks identical to OEM A and 301/301 to OEM B.
+- OEM A/B comparison:
+  - baseline A `edit_groups=4552`, `similarity_ratio=0.143240`; B `4451`, `0.140469`;
+  - forecast-off A `edit_groups=6643`, `similarity_ratio=0.222151`; B `6386`, `0.208365`;
+  - both variants' first functional divergence remains line 219: Filuna `G1 X137.681 Y146.43 E.60683` vs OEM `G1 X137.681 Y146.43 E.60682`;
+  - parity remains false, full edit-group export pending, classification not exhaustive, no differences authorized.
+- Thermal sequence:
+  - 1,217 commands in each output/reference;
+  - baseline first semantic mismatch at index 29 due the differing tool order;
+  - forecast-off SequenceMatcher ratio 0.9975349219391948 with six non-equal opcodes: three relocations of `M104 S220 T1` (three deletes and three inserts; preheat placement still coupled to tower path);
+  - the standby values now match: 300 `M104 S70 Tn` commands and five `M109` commands in each sequence; no bare `M104 S0 T0..T3` remains. This proves the standby effect for the engine-only overlay, not the packaged leaf profile.
+- The direct model-specific patch in `e8c0d52` produced the expected standby values but violated architecture: `test_09_no_vendor_binary_or_model_whitelist_added` failed because `GCode.cpp` contained the literal `Snapmaker U1`. The same source-contract failure appears in runs #46913464779 and #46913464925. The 16 spatial validator unit tests themselves passed; the combined workflow failed at the source guard. No other manufacturer-specific condition is allowed in the generic G-code path.
+- Packaged Filuna leaf profile remains unexercised by the engine-only proof (`filuna_packaged_profile_exercised=false`). Its legacy 20260607 `change_filament_gcode` still contains M109; the historical line-99 M109/M104 divergence remains OPEN and must be tested separately.
+- New isolated architecture correction H-U1-STANDBY-02: replace the model-name condition with a generic, profile-controlled boolean `preserve_standby_temperature_after_last_use`, default false. Only the U1 profile and QA vendor overlay opt in. This preserves existing generic defaults/behavior for profiles that do not opt in and removes the manufacturer identity from `GCode.cpp`; it is a configuration gate, not a new toolchange algorithm. This commit is pending CI and a fresh native proof.
+- No OEM source/profile/G-code was changed. No G-code post-processing, LAN communication, physical print, merge, deploy or release occurred. No divergence has been authorized; parity remains NOT APPROVED.
