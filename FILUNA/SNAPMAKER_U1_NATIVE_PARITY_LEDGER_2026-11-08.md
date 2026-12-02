@@ -736,3 +736,40 @@ Evidence directly inspected from artifacts of Filuna run `42431441498` and OEM r
 - No OEM source/profile/G-code was changed. No G-code post-processing, LAN communication, physical print, merge, deploy or release occurred. No divergence is authorized; parity remains NOT APPROVED.
 
 - CI scheduling note: the Git Data ref update to this hypothesis commit did not enqueue a push run in Actions. The branch was confirmed idle; a ledger-only contents commit is being used to trigger validation of the unchanged H-U1-WAIT-PROFILE code. This does not add another functional hypothesis.
+
+
+## 2026-12-02 22:42 Europe/Rome — H-U1-WAIT-PROFILE native proof #46949854297
+
+- Read the ledger before inspecting the latest branch runs. At inspection, branch HEAD was `8f4712998aced6ed77026af1e46670c5133361fe`; PR #6 remained OPEN/DRAFT, base `filuna/oem-batch-lab`. The latest run for HEAD was source-contract workflow #46950652580, SUCCESS. All listed branch runs were completed; no queued or in-progress run remained before this ledger update.
+- The functional hypothesis commit is `e1601ff687ac59845c3782a28e7483fb5f650df3`; the later `8f471299` commit is ledger/CI-trigger documentation only. Native proof #46949854297 ran on the functional commit and completed SUCCESS:
+  - slice job 143707843237 SUCCESS;
+  - C++ native validator job 143764173426 SUCCESS;
+  - proof artifact ID 15652220884, ZIP SHA-256 `7a7ee86a037358f07eef3f226d5362a6ed2ba22d78b249e7bc4de2e6a311b000`;
+  - C++ artifact ID 15652765419, ZIP SHA-256 `17c1ca664adcf9125923c30e5c59e229128938c2da49a3600b570feaec14f058`;
+  - executable SHA-256 recorded inside proof: `22c57a2f4dc002aa1091f6aa8c34ea9c5e73f35ca120a98948d5fb4f808ae896`;
+  - baseline G-code: 2,694,851 bytes, SHA-256 `9f9d2a397276a392d45bf3b116b267b7185fbc6a4b250dbf4e0bb9245131702c`;
+  - forecast-off G-code: 2,696,728 bytes, SHA-256 `d260f8dc4e3e5fd766d16a1dd15119c7a080b962953bdb5e4df96b24672aaeae`.
+- Both G-code outputs pass final purge `PASS_Z_LIFT_BEFORE_XY`, with layer Z=20.05 and first lift to Z=20.65 before XY travel:
+  - baseline lines 106900–106901;
+  - forecast-off lines 106949–106950.
+- Python spatial validator PASS for both, `issues=[]`. C++17 native validator passed both:
+  `NATIVE_STATUS=PASS ERRORS=0 WARNINGS=0 OBJECT_EXTRUSIONS=14825 TOWER_EXTRUSIONS=46259 REASON=NO_DETECTED_RISK_WITHIN_SCOPED_ANALYSIS`.
+- All four `EXCLUDE_OBJECT_DEFINE` records match OEM A and OEM B byte-for-byte in both outputs.
+- The effective profile proof confirms the packaged U1 leaf wait option was read and applied as `tool_change_temprature_wait=0`; leaf SHA-256 `8880bdedaf31a3f796c996fd7a0a58c5c480ca940969350f8828a49d26107958`. The standby opt-in was also applied from `FILUNA/fabricantes/snapmaker/vendor.yaml`; official OEM files were not modified.
+- Thermal command audit of both Filuna outputs: 1,217 commands each; 300 `M104 S70 Tn` standby commands and five M109 commands; no final-use `M104 S0 T0..T3`. This validates the standby behavior in the QA overlay. It does **not** exercise the full packaged Filuna leaf profile: proof explicitly says `filuna_packaged_profile_exercised=false`, because only the wait option was overlaid onto the pinned OEM effective machine profile. The legacy leaf `change_filament_gcode` remains dated 20260607 and contains `wait_for_extruder_temp=true` / M109; macro port is still an independent unvalidated hypothesis.
+- Baseline OEM comparator:
+  - A `edit_groups=4552`, `similarity_ratio=0.143240`, 81,378 Filuna moves vs 79,629 OEM moves;
+  - B `edit_groups=4451`, `similarity_ratio=0.140469`, 81,378 vs 79,477;
+  - first functional divergence A/B line 219: Filuna `G1 X137.681 Y146.43 E.60683`, OEM `G1 X137.681 Y146.43 E.60682`.
+- Forecast-off experiment:
+  - A `edit_groups=6643`, `similarity_ratio=0.222151`;
+  - B `edit_groups=6386`, `similarity_ratio=0.208365`;
+  - same first functional divergence line 219 and same E rounding delta;
+  - 301 toolchange blocks. The first 12 tool selections match the OEM A/B sequence in this experiment, but full toolchange blocks and all remaining G-code are not equal.
+- Complete forecast-off thermal sequence has 1,217 commands in each stream. First 30 commands match; six edit operations remain, all three relocations of `M104 S220 T1` (three deletions and three insertions). Filuna places each preheat earlier relative to tower work; do not move the preheat injector until native tower path is aligned. The baseline thermal sequence first differs at index 29 because the forecast-enabled tool order differs.
+- First tower context remains structurally divergent: Filuna emits its G3 hop to X63/Y255.043 and begins tower unload at X50.543/Y255.043; OEM begins the tower toolchange sequence with M220 backup and wipe in the object area, then G3 hop to X20.543/Y225.543. The tower transform/rotation and native WipeTower2 path remain unresolved; no hard-coded coordinate offset is justified.
+- Other differences remain: Filuna has no M220 B/R backup/restore while OEM emits them per toolchange; Filuna emits SET_PRESSURE_ADVANCE ADVANCE=0 301 times versus OEM once. These require separate source-attributed hypotheses.
+- Overall proof status remains `SAFE_BUT_DIVERGES_FROM_OEM`; `difference_review=NOT_CLASSIFIED_OR_AUTHORIZED`, classification `NOT_EXHAUSTIVE`, authorization `NONE_AUTHORIZED`, and parity gate false for both variants. The requested historical packaged-profile line-99 M109/M104 issue is not closed by this overlay proof; the profile macro is not exercised.
+- Separate Windows QA executable workflow #46950480378 completed SUCCESS on HEAD `8f471299`, artifact ID 15650960171. Spatial QA #46950473909 completed SUCCESS across its four jobs; the expected original OEM bicolor collision remained BLOCK, not a clean print authorization. Latest source-contract run #46950652580 completed SUCCESS. The redundant native proof dispatch #46950487828 was cancelled; the authoritative native proof is #46949854297.
+- Next reproducible work: modify the QA harness so a distinct test path actually loads the packaged Filuna U1 leaf profile and executes its full `change_filament_gcode` macro (not just one-key overlay). Before changing that macro, retrieve and diff the exact OEM 2.4.1 leaf macro and prove placeholder/runtime compatibility. Keep this as a separate hypothesis/commit; then rebuild, run full A/B, thermal, final-purge, Python and C++ gates. Do not infer success from the current engine-only overlay.
+- No OEM source/profile/binary, G-code, firmware or device was modified. No G-code post-processing, LAN communication, physical print, merge, deploy or release occurred. No difference is authorized; parity remains NOT APPROVED.
