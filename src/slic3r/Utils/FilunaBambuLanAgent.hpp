@@ -126,6 +126,17 @@ private:
     std::map<std::string, std::string> m_seen; // serial -> último JSON de descoberta
     // A impressora avisou que está sem cartão ("sdcard": false): o envio já começa pela memória interna.
     std::atomic<bool> m_sem_cartao{false};
+    // Arquivo que o Filuna mandou ao cartão e ainda está lá: sai do cartão quando a impressão termina ou falha (não
+    // durante: a A1 lê o arquivo do cartão enquanto imprime). Só o que o Filuna enviou; os arquivos do cliente ficam.
+    std::string       m_apagar_depois;
+    bool              m_viu_imprimindo = false;
+    void              apagar_do_cartao(const std::string& nome);
+public:
+    // Desliga a limpeza do cartão (preferência do cliente). Ligada por padrão.
+    static void set_apagar_apos_imprimir(bool ligar);
+    // Cópia do que foi enviado, guardada no Filuna (pasta de dados do programa), para imprimir de novo sem a impressora.
+    static std::string guardar_copia(const std::string& dev_id, const std::string& local, const std::string& nome);
+private:
     // Resposta da impressora ao pedido de impressão (project_file) que start_local_print espera.
     std::mutex              m_resposta_mtx;
     std::condition_variable m_resposta_cv;
