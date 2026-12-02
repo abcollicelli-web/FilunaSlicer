@@ -584,6 +584,7 @@ public:
     SideButton* m_salvar_btn{ nullptr }; // Filuna: Salvar projeto (pasta Filuna do cliente)
     wxWindow*   m_filuna_ajuda_btn{ nullptr }; // Filuna: "?" da barra e o risco ao lado, escondidos quando a barra não cabe
     wxWindow*   m_filuna_divisor{ nullptr };
+    wxWindow*   m_filuna_trilho{ nullptr };      // Filuna: menu lateral das telas
     wxWindow*   m_filuna_centro{ nullptr };      // Filuna: estado da conta e busca, no meio da barra
     wxWindow*   m_filuna_direita{ nullptr };     // Filuna: sino, Filuna, suporte remoto, tema, hora e conta
     std::function<void()> m_filuna_autoajuda;     // Filuna: menu da Autoajuda (aberto pelo menu do logo)

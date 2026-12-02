@@ -1,0 +1,40 @@
+html.fl-noite:root{--mag:#ff2d87;--mag2:#ff2d87;--tinta:#eef1f8}
+html.fl-noite #sino .num{background:#121829}
+html.fl-noite #sino:hover{background:#ff2d87}
+html.fl-noite .lua{background:#372f15}
+html.fl-noite .etq{background:#371524}
+html.fl-noite .bt{background:#121829}
+html.fl-noite .bt.pri:hover{background:#ff2d87}
+html.fl-noite #caixa{background:#121829}
+html.fl-noite .lista::-webkit-scrollbar-thumb{background:#372915}
+html.fl-noite .item{border-bottom:1px solid #263049}
+html.fl-noite .item.novo{background:#0f1525}
+html.fl-noite .item.link:hover{background:#0f1525}
+html.fl-noite .ic{background:#372915}
+html.fl-noite .d{color:#9aa5bd}
+html.fl-noite [style$="background:#C9135D"]{background:#ff2d87!important}
+html.fl-noite [style$="background:#DDD4C8"]{background:#372915!important}
+html.fl-noite [style$="background:#F4EFE8"]{background:#372915!important}
+html.fl-noite [style$="background:#FDE3EE"]{background:#371524!important}
+html.fl-noite [style$="background:#FDF1F6"]{background:#0f1525!important}
+html.fl-noite [style$="background:#FFF1C9"]{background:#372f15!important}
+html.fl-noite [style$="background:#FFF6FA"]{background:#0f1525!important}
+html.fl-noite [style$="background:#fff"]{background:#121829!important}
+html.fl-noite [style*="background:#C9135D;"]{background:#ff2d87!important}
+html.fl-noite [style*="background:#DDD4C8;"]{background:#372915!important}
+html.fl-noite [style*="background:#F4EFE8;"]{background:#372915!important}
+html.fl-noite [style*="background:#FDE3EE;"]{background:#371524!important}
+html.fl-noite [style*="background:#FDF1F6;"]{background:#0f1525!important}
+html.fl-noite [style*="background:#FFF1C9;"]{background:#372f15!important}
+html.fl-noite [style*="background:#FFF6FA;"]{background:#0f1525!important}
+html.fl-noite [style*="background:#fff;"]{background:#121829!important}
+html.fl-noite [style^="color:#5c554e;"],html.fl-noite [style="color:#5c554e"],html.fl-noite [style*=";color:#5c554e"]{color:#9aa5bd!important}
+/* acabamento comum do visual aprovado */
+html.fl-noite{color-scheme:dark}
+html.fl-noite,html.fl-noite body{background:#0b1020;color:#eef1f8}
+html.fl-noite .app,html.fl-noite .side,html.fl-noite #LeftBoard,html.fl-noite #ContentBoard,html.fl-noite #RightBoard,html.fl-noite .lateral{background:#0b1020}
+html.fl-noite .card,html.fl-noite .bloco,html.fl-noite .FiCard,html.fl-noite .kpi{background:#121829;border-color:#222a40;border-radius:16px;box-shadow:none}
+html.fl-noite input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.fl-noite select,html.fl-noite textarea{background:#171e31;color:#eef1f8;border-color:#2a3350}
+html.fl-noite .btn.primario,html.fl-noite .btn-mag,html.fl-noite .FiBtn.primario,html.fl-noite .FlBotao:not(.FlBotaoLinha){background:#ff2d87;border-color:#ff2d87;color:#fff}
+html.fl-noite .nav.on{background:#1b2440;color:#c7d0ff}
+html.fl-noite ::-webkit-scrollbar-thumb{background:#2a3350;border-color:#0b1020}

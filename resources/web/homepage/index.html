@@ -25,6 +25,8 @@
 <link rel="stylesheet" type="text/css" href="./css/filuna-inicio.css" />
 <script type="text/javascript" src="js/filuna-dia.js"></script>
 <link rel="stylesheet" type="text/css" href="./css/filuna-dia.css" />
+<script type="text/javascript" src="js/filuna-novo.js"></script>	<!-- Filuna: Início do visual aprovado em 02/12/2026 -->
+<link rel="stylesheet" type="text/css" href="./css/filuna-novo.css" />
 </head>
 <body class="thin-scroll" onLoad="OnInit()">
 <div id="LeftBoard">
@@ -202,11 +204,15 @@
 		<section class="FiTopo">
 			<div class="FiOla"><h1 id="FiOla">Olá</h1><p id="FiResumo">Abra um modelo, fatie e envie para a impressora.</p></div>
 			<div class="FiAcoes">
+				<a class="FiBtn" onClick="FlAbrirAba('prepare')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Preparar</a>
+				<a class="FiBtn" onClick="FlAbrirAba('preview')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z"/></svg>Visualizar</a>
 				<a class="FiBtn primario" onClick="OnClickNewProject()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo projeto</a>
 				<a class="FiBtn" onClick="OnClickOpenProject()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Abrir projeto</a>
 				<a class="FiBtn" onClick="FiImportar()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>Importar STL / 3MF</a>
 			</div>
 		</section>
+		<section id="FnKpis" class="FnKpis" aria-label="Resumo"></section>
+		<div class="FnTit"><h2>Minhas impressoras</h2><span id="FnImpChips"></span><a onClick="FlAbrirAba('filuna.dispositivo')">Ver todas →</a></div>
 		<!-- Seu dia (27/11/2026): agenda de hoje, estoque baixo, vendas do Mercado Livre e o que falta enviar, do site
 		     (GET /inicio/resumo). Só aparece com a conta ligada; js/filuna-dia.js. -->
 		<section id="FdDia" class="FdDia" hidden aria-label="Seu dia">

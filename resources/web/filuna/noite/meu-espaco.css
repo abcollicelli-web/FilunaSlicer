@@ -1,0 +1,116 @@
+html.fl-noite:root{--magenta:#ff2d87;--magenta-deep:#ff2d87;--cream:#0f1525;--bg:#1d2539;--panel:#121829;--side:#0f1525;--line:#263049;--muted:#9aa5bd;--ink:#eef1f8;--ink2:#9aa5bd;--pill:#1d2539;--rose:#371521;--good-bg:#153726;--warn-bg:#372315;--scene:#2a3350}
+html.fl-noite .card{background:#121829}
+html.fl-noite .btn{background:#121829}
+html.fl-noite .btn:hover{border-color:#263049}
+html.fl-noite .btn.primario:hover{background:#ff2d87}
+html.fl-noite .bar{background:#1d2539}
+html.fl-noite .nav:hover{background:#1d2539}
+html.fl-noite input[type=text],html.fl-noite input[type=number],html.fl-noite input[type=password],html.fl-noite input[type=email],html.fl-noite select,html.fl-noite textarea{border:1px solid #263049;background:#121829}
+html.fl-noite .chave span{background:#372815}
+html.fl-noite .chave span:before{background:#121829}
+html.fl-noite:root{--fundo:#0f1525}
+html.fl-noite ::-webkit-scrollbar-thumb{background:#372815}
+html.fl-noite ::-webkit-scrollbar-thumb:hover{background:#343e5c}
+html.fl-noite #flConexao{background:#121829}
+html.fl-noite .oferta{background:#121829}
+html.fl-noite .oferta img{background:#121829}
+html.fl-noite .prov button{background:#121829}
+html.fl-noite .proj:hover{border-color:#263049}
+html.fl-noite .proj .th{background:linear-gradient(145deg,#0f1525,#372915)}
+html.fl-noite .selcard{background:#121829}
+html.fl-noite .selcard:hover{border-color:#263049}
+html.fl-noite .selcard .av-icone{background:var(--magenta-soft,#371521);color:var(--magenta-deep,#ff5ca5)}
+html.fl-noite .status.off b:before{background:#343e5c}
+html.fl-noite .bloco{background:#121829}
+html.fl-noite .pj:hover{border-color:#263049}
+html.fl-noite .pj .th{background:#1d2539;color:#9aa5bd}
+html.fl-noite .pf .ico{background:#1d2539}
+html.fl-noite .tracejado{border:1px dashed #263049}
+html.fl-noite .links button{background:#121829}
+html.fl-noite .links button:hover{border-color:#263049}
+html.fl-noite .etab{background:#121829}
+html.fl-noite .ekpis{background:#121829}
+html.fl-noite .emodos{background:#121829}
+html.fl-noite .ecard{background:#121829}
+html.fl-noite .ecard.baixa,html.fl-noite .emini .it.baixa{border-color:#643f2b}
+html.fl-noite .emini .it{background:#121829}
+html.fl-noite .emini .ac button{background:#121829}
+html.fl-noite .rxchip{border:1px solid #643f2b;background:#372315;color:#f48e66}
+html.fl-noite .rxcaixa{background:#121829}
+html.fl-noite .rxpad{background:#372515}
+html.fl-noite .estq.bq .cx{background:#0f1525;color:#eef1f8}
+html.fl-noite .bq .faixa{background:linear-gradient(90deg,#ff2d87,#FF7AB0,#FFC857,#6FD3C7)}
+html.fl-noite .bq .sub{color:#9aa5bd}
+html.fl-noite .bq .campo>span{color:#9aa5bd}
+html.fl-noite .bq .chip{border:1px solid #263049;background:#121829}
+html.fl-noite .bq .chip.on{border-color:#ff2d87;background:#371524;color:#ff5ca5}
+html.fl-noite .bq .var{background:#0f1525;border:1px dashed #642b41}
+html.fl-noite .bq .var small{color:#ff5ca5}
+html.fl-noite .bq .inp{background:#121829;border:1px solid #263049}
+html.fl-noite .bq .moeda{color:#9aa5bd}
+html.fl-noite .bq .er{color:#f48e66}
+html.fl-noite .bq .nota{color:#9aa5bd}
+html.fl-noite .bq .bt{background:#121829;border:1px solid #263049}
+html.fl-noite .bq .bt.pri{background:#ff2d87;border-color:#ff2d87}
+html.fl-noite .ini-kpis .kp{background:#121829}
+html.fl-noite .ini-kpis .kp.at{background:#0f1525;border-color:#64412b}
+html.fl-noite .pt{background:#343e5c}
+html.fl-noite .tag.at{background:#372315}
+html.fl-noite .ofi-c{background:#121829}
+html.fl-noite .ofi-c:hover{border-color:#263049}
+html.fl-noite .ofi-f{background:radial-gradient(120% 90% at 50% 35%,#121829,#372915);color:#9aa5bd}
+html.fl-noite .ekpis>div.at{background:#0f1525}
+html.fl-noite .euso{background:linear-gradient(135deg,#0f1525,#0f1525);border:1px solid #642b43}
+html.fl-noite .euso-c{background:#121829}
+html.fl-noite .echips button{background:#121829}
+html.fl-noite .echips button.on{border-color:#642b41}
+html.fl-noite .ini-foto{background:radial-gradient(120% 90% at 50% 35%,#121829,#372915);color:#9aa5bd}
+html.fl-noite [style$="background:#CFC8BE"]{background:#343e5c!important}
+html.fl-noite [style$="background:#E0186B"]{background:#ff2d87!important}
+html.fl-noite [style$="background:#F2EEE8"]{background:#1d2539!important}
+html.fl-noite [style$="background:#FBF8F3"]{background:#0f1525!important}
+html.fl-noite [style$="background:#FDE3EE"]{background:#371524!important}
+html.fl-noite [style$="background:#FFF0E6"]{background:#372315!important}
+html.fl-noite [style$="background:#FFF5EC"]{background:#372515!important}
+html.fl-noite [style$="background:#FFF5F9"]{background:#0f1525!important}
+html.fl-noite [style$="background:#FFF6EF"]{background:#0f1525!important}
+html.fl-noite [style$="background:#FFF6FA"]{background:#0f1525!important}
+html.fl-noite [style$="background:#FFFBF0"]{background:#0f1525!important}
+html.fl-noite [style$="background:#fff"]{background:#121829!important}
+html.fl-noite [style$="border-color:#E0186B"]{border-color:#ff2d87!important}
+html.fl-noite [style$="border-color:#F2B8CF"]{border-color:#642b41!important}
+html.fl-noite [style$="border-color:#F3C3A5"]{border-color:#64412b!important}
+html.fl-noite [style$="border-color:#F5C7AE"]{border-color:#643f2b!important}
+html.fl-noite [style$="border-color:#d9d2c8"]{border-color:#263049!important}
+html.fl-noite [style*="background:#CFC8BE;"]{background:#343e5c!important}
+html.fl-noite [style*="background:#E0186B;"]{background:#ff2d87!important}
+html.fl-noite [style*="background:#F2EEE8;"]{background:#1d2539!important}
+html.fl-noite [style*="background:#FBF8F3;"]{background:#0f1525!important}
+html.fl-noite [style*="background:#FDE3EE;"]{background:#371524!important}
+html.fl-noite [style*="background:#FFF0E6;"]{background:#372315!important}
+html.fl-noite [style*="background:#FFF5EC;"]{background:#372515!important}
+html.fl-noite [style*="background:#FFF5F9;"]{background:#0f1525!important}
+html.fl-noite [style*="background:#FFF6EF;"]{background:#0f1525!important}
+html.fl-noite [style*="background:#FFF6FA;"]{background:#0f1525!important}
+html.fl-noite [style*="background:#FFFBF0;"]{background:#0f1525!important}
+html.fl-noite [style*="background:#fff;"]{background:#121829!important}
+html.fl-noite [style*="border-color:#E0186B;"]{border-color:#ff2d87!important}
+html.fl-noite [style*="border-color:#F2B8CF;"]{border-color:#642b41!important}
+html.fl-noite [style*="border-color:#F3C3A5;"]{border-color:#64412b!important}
+html.fl-noite [style*="border-color:#F5C7AE;"]{border-color:#643f2b!important}
+html.fl-noite [style*="border-color:#d9d2c8;"]{border-color:#263049!important}
+html.fl-noite [style^="color:#1D1A17;"],html.fl-noite [style="color:#1D1A17"],html.fl-noite [style*=";color:#1D1A17"]{color:#eef1f8!important}
+html.fl-noite [style^="color:#5c554e;"],html.fl-noite [style="color:#5c554e"],html.fl-noite [style*=";color:#5c554e"]{color:#9aa5bd!important}
+html.fl-noite [style^="color:#6b645c;"],html.fl-noite [style="color:#6b645c"],html.fl-noite [style*=";color:#6b645c"]{color:#9aa5bd!important}
+html.fl-noite [style^="color:#B3124F;"],html.fl-noite [style="color:#B3124F"],html.fl-noite [style*=";color:#B3124F"]{color:#ff5ca5!important}
+html.fl-noite [style^="color:#D9480F;"],html.fl-noite [style="color:#D9480F"],html.fl-noite [style*=";color:#D9480F"]{color:#f48e66!important}
+html.fl-noite [style^="color:#bdb5aa;"],html.fl-noite [style="color:#bdb5aa"],html.fl-noite [style*=";color:#bdb5aa"]{color:#9aa5bd!important}
+/* acabamento comum do visual aprovado */
+html.fl-noite{color-scheme:dark}
+html.fl-noite,html.fl-noite body{background:#0b1020;color:#eef1f8}
+html.fl-noite .app,html.fl-noite .side,html.fl-noite #LeftBoard,html.fl-noite #ContentBoard,html.fl-noite #RightBoard,html.fl-noite .lateral{background:#0b1020}
+html.fl-noite .card,html.fl-noite .bloco,html.fl-noite .FiCard,html.fl-noite .kpi{background:#121829;border-color:#222a40;border-radius:16px;box-shadow:none}
+html.fl-noite input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.fl-noite select,html.fl-noite textarea{background:#171e31;color:#eef1f8;border-color:#2a3350}
+html.fl-noite .btn.primario,html.fl-noite .btn-mag,html.fl-noite .FiBtn.primario,html.fl-noite .FlBotao:not(.FlBotaoLinha){background:#ff2d87;border-color:#ff2d87;color:#fff}
+html.fl-noite .nav.on{background:#1b2440;color:#c7d0ff}
+html.fl-noite ::-webkit-scrollbar-thumb{background:#2a3350;border-color:#0b1020}

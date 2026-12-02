@@ -97,7 +97,7 @@ function fiImpressoras() {
 			'<span class="FiLin">Conecte a sua impressora pela rede para mandar impressões e ver o andamento aqui.</span><span class="FiIr">Conectar impressora →</span></a>');
 		return;
 	}
-	el.toggleClass("uma", l.length == 1).html(l.slice(0, 2).map(fiCartaoImp).join(""));
+	el.toggleClass("uma", l.length == 1).html(l.slice(0, 10).map(fiCartaoImp).join(""));
 }
 
 /* ---------- recentes (a lista do home.js, os três últimos) ---------- */

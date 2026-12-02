@@ -1,0 +1,41 @@
+html.fl-noite:root{--magenta:#ff2d87;--magenta-deep:#ff2d87;--cream:#0f1525;--bg:#1d2539;--panel:#121829;--side:#0f1525;--line:#263049;--muted:#9aa5bd;--ink:#eef1f8;--ink2:#9aa5bd;--pill:#1d2539;--rose:#371521;--good-bg:#153726;--warn-bg:#372315;--scene:#2a3350}
+html.fl-noite .card{background:#121829}
+html.fl-noite .btn{background:#121829}
+html.fl-noite .btn:hover{border-color:#263049}
+html.fl-noite .btn.primario:hover{background:#ff2d87}
+html.fl-noite .bar{background:#1d2539}
+html.fl-noite .nav:hover{background:#1d2539}
+html.fl-noite input[type=text],html.fl-noite input[type=number],html.fl-noite input[type=password],html.fl-noite input[type=email],html.fl-noite select,html.fl-noite textarea{border:1px solid #263049;background:#121829}
+html.fl-noite .chave span{background:#372815}
+html.fl-noite .chave span:before{background:#121829}
+html.fl-noite:root{--fundo:#0f1525}
+html.fl-noite ::-webkit-scrollbar-thumb{background:#372815}
+html.fl-noite ::-webkit-scrollbar-thumb:hover{background:#343e5c}
+html.fl-noite #flConexao{background:#121829}
+html.fl-noite,html.fl-noite body{background:#121829}
+html.fl-noite .navb .url{background:#121829}
+html.fl-noite .it.ia{background:#0f1525;border-color:#392b64}
+html.fl-noite .ac{background:#121829}
+html.fl-noite .bs{background:#121829}
+html.fl-noite .op.sel{background:#0f1525}
+html.fl-noite .m.eu{background:#1d2539}
+html.fl-noite .m.f{background:#121829}
+html.fl-noite [style$="background:#EFE9E4"]{background:#1d2539!important}
+html.fl-noite [style$="background:#F7F3FF"]{background:#0f1525!important}
+html.fl-noite [style$="background:#FFF7FA"]{background:#0f1525!important}
+html.fl-noite [style$="background:#fff"]{background:#121829!important}
+html.fl-noite [style$="border-color:#E2D8FF"]{border-color:#392b64!important}
+html.fl-noite [style*="background:#EFE9E4;"]{background:#1d2539!important}
+html.fl-noite [style*="background:#F7F3FF;"]{background:#0f1525!important}
+html.fl-noite [style*="background:#FFF7FA;"]{background:#0f1525!important}
+html.fl-noite [style*="background:#fff;"]{background:#121829!important}
+html.fl-noite [style*="border-color:#E2D8FF;"]{border-color:#392b64!important}
+/* acabamento comum do visual aprovado */
+html.fl-noite{color-scheme:dark}
+html.fl-noite,html.fl-noite body{background:#0b1020;color:#eef1f8}
+html.fl-noite .app,html.fl-noite .side,html.fl-noite #LeftBoard,html.fl-noite #ContentBoard,html.fl-noite #RightBoard,html.fl-noite .lateral{background:#0b1020}
+html.fl-noite .card,html.fl-noite .bloco,html.fl-noite .FiCard,html.fl-noite .kpi{background:#121829;border-color:#222a40;border-radius:16px;box-shadow:none}
+html.fl-noite input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.fl-noite select,html.fl-noite textarea{background:#171e31;color:#eef1f8;border-color:#2a3350}
+html.fl-noite .btn.primario,html.fl-noite .btn-mag,html.fl-noite .FiBtn.primario,html.fl-noite .FlBotao:not(.FlBotaoLinha){background:#ff2d87;border-color:#ff2d87;color:#fff}
+html.fl-noite .nav.on{background:#1b2440;color:#c7d0ff}
+html.fl-noite ::-webkit-scrollbar-thumb{background:#2a3350;border-color:#0b1020}

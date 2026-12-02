@@ -1,5 +1,6 @@
 #include "MainFrame.hpp"
 #include "FilunaBarra.hpp"
+#include "FilunaTrilho.hpp"
 #include "FilunaIdioma.hpp"
 #include "FilunaAbertos.hpp"
 #include "FilunaPanel.hpp"
@@ -1269,7 +1270,15 @@ void MainFrame::update_layout()
 #endif
         m_tabpanel->InsertPage(prepare_pos, TAB_ID_PREPARE, m_plater, _L_CONTEXT("Prepare", "Main tab"), "tab_3d_active");
         m_tabpanel->InsertPage(prepare_pos + 1, TAB_ID_PREVIEW, m_plater, _L_CONTEXT("Preview", "Main tab"), "tab_preview_active");
-        m_main_sizer->Add(m_tabpanel, 1, wxEXPAND | wxTOP, 0);
+        {
+            // Filuna: menu lateral ao lado das telas (some em Design, Preparar e Visualizar)
+            if (m_filuna_trilho == nullptr)
+                m_filuna_trilho = filuna_trilho(this);
+            auto* linha = new wxBoxSizer(wxHORIZONTAL);
+            linha->Add(m_filuna_trilho, 0, wxEXPAND);
+            linha->Add(m_tabpanel, 1, wxEXPAND);
+            m_main_sizer->Add(linha, 1, wxEXPAND | wxTOP, 0);
+        }
 
         m_tabpanel->Bind(wxCUSTOMEVT_NOTEBOOK_SEL_CHANGED, [this](wxCommandEvent& evt)
         {
@@ -1616,6 +1625,7 @@ void MainFrame::init_tabpanel() {
         wxWindow* panel = m_tabpanel->GetCurrentPage();
         //wxString page_text = m_tabpanel->GetPageText(sel);
         m_last_selected_tab = m_tabpanel->GetSelectedPageName();
+        filuna_trilho_tela(m_filuna_trilho, m_last_selected_tab.ToStdString());
         if (panel == m_plater) {
             if (m_last_selected_tab == TAB_ID_PREPARE) {
                 wxPostEvent(m_plater, SimpleEvent(EVT_GLVIEWTOOLBAR_3D));

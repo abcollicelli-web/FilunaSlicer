@@ -254,14 +254,12 @@ static wxBitmap filuna_logo_bitmap(wxWindow* win)
     const int lado = win->FromDIP(28);
     marca.Rescale(lado, lado, wxIMAGE_QUALITY_HIGH);
     const wxString nome = wxString::FromUTF8("Filuna");
-    const wxString seta = wxString::FromUTF8("\xE2\x96\xBE");
     wxMemoryDC dc;
     wxBitmap   medida(1, 1);
     dc.SelectObject(medida);
     dc.SetFont(Label::Head_18);
     const wxSize t = dc.GetTextExtent(nome);
-    dc.SetFont(Label::Body_12);
-    const wxSize v = dc.GetTextExtent(seta);
+    const wxSize v(win->FromDIP(10), win->FromDIP(5));
     dc.SelectObject(wxNullBitmap);
     const int w = win->FromDIP(10) + lado + win->FromDIP(8) + t.x + win->FromDIP(6) + v.x + win->FromDIP(10);
     const int h = win->FromDIP(42);
@@ -279,9 +277,12 @@ static wxBitmap filuna_logo_bitmap(wxWindow* win)
     dc.SetTextForeground(FilunaCor::texto());
     dc.DrawText(nome, x, (h - t.y) / 2);
     x += t.x + win->FromDIP(6);
-    dc.SetFont(Label::Body_12);
-    dc.SetTextForeground(FilunaCor::apagado());
-    dc.DrawText(seta, x, (h - v.y) / 2);
+    // a setinha é desenhada: a fonte do programa não tem o sinal "▾"
+    dc.SetPen(wxPen(FilunaCor::apagado()));
+    dc.SetBrush(wxBrush(FilunaCor::apagado()));
+    const int     ly     = h / 2 - win->FromDIP(2);
+    const wxPoint tri[3] = {wxPoint(x, ly), wxPoint(x + v.x, ly), wxPoint(x + v.x / 2, ly + win->FromDIP(5))};
+    dc.DrawPolygon(3, tri);
     dc.SelectObject(wxNullBitmap);
     return bmp;
 }

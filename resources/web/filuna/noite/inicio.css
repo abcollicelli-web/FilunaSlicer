@@ -1,0 +1,106 @@
+html.fl-noite:root{--main-color:#ff2d87;--main-color-fixed:#ff2d87;--bg-color:#121829;--bg-color-secondary:#0f1525;--bg-color-alt:#1d2539;--bg-color-sidebar:#121829;--fg-color-text:#eef1f8;--fg-color-label:#eef1f8;--fg-color-disabled:#9aa5bd;--focus-bg-item:#371523;--focus-bg-box:#0f1525;--border-color:#263049;--button-fg-text:#eef1f8;--button-fg-disabled:#9aa5bd;--button-bg-normal:#1d2539;--button-bg-hover:#1d2539}
+html.fl-noite .LinkBtn{color:#5cfff2}
+html.fl-noite:root{--account-avatar-bg:#1d2539}
+html.fl-noite .FileImg .FileLogoBadge{background-color:rgba(18,24,41,0.85)}
+html.fl-noite .FileActionsRemove:hover .icon16{background:#121829}
+html.fl-noite #MallWeb{border:1px solid #263049}
+html.fl-noite #ManualWeb{border:1px solid #263049}
+html.fl-noite .UG_DESC{color:#eef1f8}
+html.fl-noite #HotModel_RIGHT_Title:hover{color:#ff5ca5}
+html.fl-noite .HotModelPiece{border:1px solid #263049}
+html.fl-noite .swiper-button-prev{background:rgba(15,21,37,0.88)}
+html.fl-noite .swiper-button-next{background:rgba(15,21,37,0.88)}
+html.fl-noite:root{--main-color:#ff2d87;--focus-bg-item:#371524;--focus-bg-box:#0f1525;--bg-color:#372915;--bg-color-sidebar:#121829;--border-color:#263049;--fg-color-text:#eef1f8;--fg-color-label:#9aa5bd;--fg-color-disabled:#9aa5bd;--filuna-framboesa:#ff2d87}
+html.fl-noite .BtnItem:hover{background:#372715}
+html.fl-noite .MenuItem{background:#121829}
+html.fl-noite .MenuItem:hover{border-color:#642b44;background:#121829}
+html.fl-noite .FileItem{background:#121829 !important}
+html.fl-noite .FileItem:hover{border-color:#642b44 !important}
+html.fl-noite .FlCard{background:#121829}
+html.fl-noite .FlCampo input{background:#121829}
+html.fl-noite .FlBotaoLinha{background:#121829;border:1px solid #642b44}
+html.fl-noite .FlBotaoLinha:hover{background:#0f1525}
+html.fl-noite .FlErro{color:#ff9c5c}
+html.fl-noite .FlAvatar{background:#371524}
+html.fl-noite .FlPlano{background:#371524}
+html.fl-noite .FlKpi{background:#121829}
+html.fl-noite .FlVioleta{background:#1c1537}
+html.fl-noite .FlVioleta > b{color:#8f79e1}
+html.fl-noite .FlLaranja{background:#372415}
+html.fl-noite .FlLaranja > b{color:#f88e63}
+html.fl-noite .FlImp{background:#121829}
+html.fl-noite .FlPilula{background:#1d2539;color:#9aa5bd}
+html.fl-noite .FlEstado-imprimindo{background:#371524;color:#ff5ca5}
+html.fl-noite .FlEstado-limpar_mesa{background:#1c1537;color:#8f79e1}
+html.fl-noite .FlEstado-pausada{background:#372415;color:#f88e63}
+html.fl-noite .FlSlot{background:#0f1525}
+html.fl-noite .FlSlot i,html.fl-noite .FlCorNome i{border:2px solid #263049}
+html.fl-noite .FlTabela{background:#121829}
+html.fl-noite .FlLinha{border-top:1px solid #263049}
+html.fl-noite .FlLinhaCab{background:#0f1525}
+html.fl-noite .FlAlerta{color:#ff9c5c}
+html.fl-noite .FlImp:hover{border-color:#263049}
+html.fl-noite #FlRodape{background:var(--bg-color-sidebar, #121829)}
+html.fl-noite #FlUpdAviso b{background:#121829}
+html.fl-noite #FlVersaoAtual a:hover{color:#ff5ca5}
+html.fl-noite .FlJan p.erro{color:#ff5ca5}
+html.fl-noite .FlJan p.ok{color:#78e2ab}
+html.fl-noite .FlSupCat{border:1px solid #263049}
+html.fl-noite .FlSupCat span{color:#9aa5bd}
+html.fl-noite .FlM3dCab h2{color:#eef1f8}
+html.fl-noite .FlM3dCab span{color:#9aa5bd}
+html.fl-noite .m3d-cartao{color:#eef1f8}
+html.fl-noite .m3d-cartao .foto{background:radial-gradient(120% 80% at 50% 18%,#121829,#372a15 55%,#372a15)}
+html.fl-noite .m3d-cartao .cat{color:#9aa5bd}
+html.fl-noite .m3d-cartao .dados{color:#9aa5bd}
+html.fl-noite .m3d-cartao .dados .preco{color:#ff5ca5}
+html.fl-noite .FlFerrItem{background:#121829;border:1px solid #263049;color:#eef1f8}
+html.fl-noite .FlFerrItem:hover{border-color:#ff2d87}
+html.fl-noite .FlFerrItem span{color:#9aa5bd}
+html.fl-noite #FlDestaque{background:#2a3350}
+html.fl-noite .FlDestBtn{border:1px solid rgba(38,48,73,0.28)}
+html.fl-noite .FlDestBtn:hover{border-color:#263049}
+html.fl-noite .FlDestBtn.primario{background:#ff2d87;border-color:#ff2d87}
+html.fl-noite .FiBtn:hover{border-color:#642b43}
+html.fl-noite .FiImp.ativa{border:1.5px solid #642b43}
+html.fl-noite .FiImpFoto{background:#2a3350}
+html.fl-noite .FiPil.livre{color:#7cdea6;background:#153722}
+html.fl-noite .FiPil.off{color:#9aa5bd;background:#372915}
+html.fl-noite .FiPil.erro{color:#f68e65;background:#371f15}
+html.fl-noite .FiBarra{background:#372615}
+html.fl-noite .FiRec .q{color:#9aa5bd}
+html.fl-noite .FiItem:hover{border-color:#642b43}
+html.fl-noite .FiItem .foto{background:#372815}
+html.fl-noite .FiUso{background:#0f1525;border:1.5px solid #642b43}
+html.fl-noite .FiBob.baixa{border-color:#64412b}
+html.fl-noite .FdDia{--fd-magenta:#ff2d87}
+html.fl-noite .FdIc{background:#0f1525}
+html.fl-noite .FdBloco.magenta .FdIc{background:#371523}
+html.fl-noite .FdBloco.laranja .FdIc{background:#372115}
+html.fl-noite .FdNum{background:#0f1525}
+html.fl-noite .FdBloco.magenta .FdNum{background:#371523}
+html.fl-noite .FdBloco.laranja .FdNum{color:#ed986e;background:#372115}
+html.fl-noite .FdLin.t-evento .FdHora{color:#7cdea6}
+html.fl-noite .FdLin.prox{background:#0f1525}
+html.fl-noite .FdLin.prox:hover{background:#1e1537}
+html.fl-noite .FdBob.critico .FdG{color:#e87973}
+html.fl-noite .FdFoto{background:#372815}
+html.fl-noite .FdFoto svg{stroke:#9aa5bd}
+html.fl-noite .FdChip{background:#371523}
+html.fl-noite .FdChip.alerta{color:#ed986e !important;background:#372115}
+html.fl-noite .FdEnvio.atrasado small{color:#e87973}
+html.fl-noite .FdEtq{border:1px solid #3a2b64;background:#0f1525}
+html.fl-noite .FdEtq:hover{background:#1e1537}
+html.fl-noite #FdAviso{border:1.5px solid #642b43}
+html.fl-noite .FnTit i.ok{color:#6fec9d}
+html.fl-noite .FnTit i.al{color:#e87272}
+html.fl-noite [style^="color:#5E5752;"],html.fl-noite [style="color:#5E5752"],html.fl-noite [style*=";color:#5E5752"]{color:#9aa5bd!important}
+/* acabamento comum do visual aprovado */
+html.fl-noite{color-scheme:dark}
+html.fl-noite,html.fl-noite body{background:#0b1020;color:#eef1f8}
+html.fl-noite .app,html.fl-noite .side,html.fl-noite #LeftBoard,html.fl-noite #ContentBoard,html.fl-noite #RightBoard,html.fl-noite .lateral{background:#0b1020}
+html.fl-noite .card,html.fl-noite .bloco,html.fl-noite .FiCard,html.fl-noite .kpi{background:#121829;border-color:#222a40;border-radius:16px;box-shadow:none}
+html.fl-noite input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.fl-noite select,html.fl-noite textarea{background:#171e31;color:#eef1f8;border-color:#2a3350}
+html.fl-noite .btn.primario,html.fl-noite .btn-mag,html.fl-noite .FiBtn.primario,html.fl-noite .FlBotao:not(.FlBotaoLinha){background:#ff2d87;border-color:#ff2d87;color:#fff}
+html.fl-noite .nav.on{background:#1b2440;color:#c7d0ff}
+html.fl-noite ::-webkit-scrollbar-thumb{background:#2a3350;border-color:#0b1020}

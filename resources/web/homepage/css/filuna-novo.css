@@ -1,0 +1,31 @@
+/* Filuna — Início do visual aprovado (02/12/2026). O menu lateral é do programa. */
+#BtnArea, #FilunaMarca { display: none !important; }
+#LeftBoard { order: 2; width: 300px !important; min-width: 300px !important; border-right: 0 !important; border-left: 1px solid var(--border-color); }
+body.fn-ligado #LeftBoard { display: none !important; }
+#FlRodape { position: static !important; width: auto !important; border: 0 !important; background: transparent !important; padding: 12px !important; }
+#FlInicio { height: auto !important; min-height: 0 !important; padding: 22px 28px !important; gap: 16px; }
+.FiTopo { height: auto !important; flex-wrap: wrap; row-gap: 10px; }
+.FiTopo #FiOla { font-size: 32px; }
+#FnData { margin: 2px 0 0; }
+.FiAcoes { flex-wrap: wrap; }
+.FnKpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.FnKpi { display: flex; align-items: center; gap: 16px; padding: 18px !important; color: var(--fg-color-text) !important; }
+.FnKpi .ic { width: 60px; height: 60px; flex: none; border-radius: 16px; display: flex; align-items: center; justify-content: center; color: #fff; }
+.FnKpi .ic svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.FnKpi .violeta { background: linear-gradient(145deg, #a78bfa, #6d28d9); } .FnKpi .azul { background: linear-gradient(145deg, #60a5fa, #1d4ed8); }
+.FnKpi .verde { background: linear-gradient(145deg, #4ade80, #15803d); } .FnKpi .laranja { background: linear-gradient(145deg, #fdba74, #ea580c); }
+.FnKpi .t { min-width: 0; display: flex; flex-direction: column; }
+.FnKpi small { font-size: 14px; color: var(--fg-color-label); font-weight: 600; }
+.FnKpi b { font-size: 27px; line-height: 1.15; white-space: nowrap; }
+.FnKpi em { font-style: normal; font-size: 13px; color: var(--fg-color-label); }
+.FnTit { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.FnTit h2 { margin: 0; font-size: 20px; }
+.FnTit a { margin-left: auto; font-weight: 600; font-size: 14px; }
+.FnTit i { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 9px; border: 1px solid currentColor; margin-right: 6px; }
+.FnTit i.ok { color: #16a34a; } .FnTit i.al { color: #dc2626; }
+.FiMeio { height: auto !important; grid-template-columns: minmax(0, 1fr) !important; }
+.FiImps, .FiImps.uma { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) !important; }
+.FiImps.uma { grid-template-columns: minmax(0, 1fr) !important; }
+.FiImp { min-height: 160px; }
+.FiBaixo { min-height: 420px; }
+.FiCard { border-radius: 16px; }

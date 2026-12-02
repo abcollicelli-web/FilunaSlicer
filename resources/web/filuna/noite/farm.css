@@ -1,0 +1,39 @@
+html.fl-noite:root{--ink:#eef1f8;--ink2:#9aa5bd;--ink3:#9aa5bd;--line:#263049;--line2:#263049;--paper:#1d2539;--paper2:#372b15;--card:#0f1525;--mag:#ff2d87;--mag-deep:#ff2d87;--mag-soft:#371524;--orange-soft:#372215;--good-soft:#153726;--warn-soft:#372415}
+html.fl-noite .btn-ink:hover{background:#2a3350}
+html.fl-noite .alerta.erro{color:#f88e63;border:1px solid #64412b}
+html.fl-noite .alerta.ok{color:#79e1b6;border:1px solid #2b6445}
+html.fl-noite .fm-aviso.violeta{background:#1c1537}
+html.fl-noite .fm-aviso.violeta>b{color:#8f79e1}
+html.fl-noite .fm-aviso.laranja>b{color:#f88e63}
+html.fl-noite .pilula.viol{background:#1c1537;color:#8f79e1}
+html.fl-noite .fm-pq p.res{background:#1c1537}
+html.fl-noite .fm-pq p.res b{color:#8f79e1}
+html.fl-noite .fm-comp .ruim h4 span{color:#f88e63}
+html.fl-noite .fm-corr.ok{background:#1c1537}
+html.fl-noite .fm-corr-cab span{color:#f88e63}
+html.fl-noite .fm-corr.ok .fm-corr-cab span{color:#8f79e1}
+html.fl-noite .fm-camera{background:#2a3350}
+html.fl-noite .fm-etq-cartao{background:#121829}
+html.fl-noite .fm-etq-txt small{color:var(--muted,#9aa5bd)}
+html.fl-noite .fm-nfc-formato h3 small{color:var(--muted,#9aa5bd)}
+html.fl-noite .fw-alerta{color:#f88e63}
+html.fl-noite .fw-tag.warn{color:#f88e63}
+html.fl-noite .fd-ico.erro{background:#371915;color:#eb7970}
+html.fl-noite .fd-ico.limpar{background:#1c1537}
+html.fl-noite .pilula.fd-erro{background:#371915;color:#ef756c}
+html.fl-noite .fd-erro-t{color:#eb7970}
+html.fl-noite .fd-peca.s-falhou{border-color:#64302b;background:#0f1525}
+html.fl-noite .fd-peca.s-pronta{border-color:#2b6445}
+html.fl-noite .fd-imp-erro{border-color:#64302b}
+html.fl-noite .fw3d-palco{background:radial-gradient(120% 90% at 50% 0%,#121829,#372a15 70%)}
+html.fl-noite [style$="background:#8E8E8E"]{background:#343e5c!important}
+html.fl-noite [style*="background:#8E8E8E;"]{background:#343e5c!important}
+/* acabamento comum do visual aprovado */
+html.fl-noite{color-scheme:dark}
+html.fl-noite,html.fl-noite body{background:#0b1020;color:#eef1f8}
+html.fl-noite .app,html.fl-noite .side,html.fl-noite #LeftBoard,html.fl-noite #ContentBoard,html.fl-noite #RightBoard,html.fl-noite .lateral{background:#0b1020}
+html.fl-noite .card,html.fl-noite .bloco,html.fl-noite .FiCard,html.fl-noite .kpi{background:#121829;border-color:#222a40;border-radius:16px;box-shadow:none}
+html.fl-noite input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.fl-noite select,html.fl-noite textarea{background:#171e31;color:#eef1f8;border-color:#2a3350}
+html.fl-noite .btn.primario,html.fl-noite .btn-mag,html.fl-noite .FiBtn.primario,html.fl-noite .FlBotao:not(.FlBotaoLinha){background:#ff2d87;border-color:#ff2d87;color:#fff}
+html.fl-noite .nav.on{background:#1b2440;color:#c7d0ff}
+html.fl-noite ::-webkit-scrollbar-thumb{background:#2a3350;border-color:#0b1020}

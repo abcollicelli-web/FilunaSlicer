@@ -1,6 +1,23 @@
 {
  "_leia": "Dicionário pt -> en das telas Filuna e do C++ da Filuna. frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Para achar o que falta: python3 scripts/filuna-i18n/extrair.py --faltando",
  "frases": {
+  "Minhas impressoras": "My printers",
+  "Resumo": "Summary",
+  "Vendas hoje": "Sales today",
+  "cadastre as bobinas": "add your spools",
+  "conecte a sua": "connect yours",
+  "entre na conta para ver": "sign in to see",
+  "itens marcados": "scheduled items",
+  "loja não conectada": "store not connected",
+  "nenhuma": "none",
+  "vazio": "empty",
+  "Farm Online": "Farm Online",
+  "Farm sem conexão": "Farm offline",
+  "Sem sincronizar": "Not synced",
+  "acabando": "running low",
+  "imprimindo": "printing",
+  "pausada": "paused",
+  "ligadas": "on",
   "Paramétricos e ferramentas": "Parametrics and tools",
   "MakerWorld": "MakerWorld",
   "Autoajuda": "Self-help",
@@ -3360,6 +3377,7 @@
   "Qual material?": "Which material?"
  },
  "padroes": {
+  "{0} para limpar": "{0} to clean",
   "\"{0}\" não é um endereço da sua rede (exemplo: 192.168.0.50). Ele aparece na tela da impressora, em Configurações › Rede (WLAN) › IP — não confunda com a versão do firmware.": "\"{0}\" isn't an address on your network (example: 192.168.0.50). It's shown on the printer screen under Settings › Network (WLAN) › IP — don't confuse it with the firmware version.",
   "\"{0}\" não é um endereço de rede local (exemplo: 192.168.0.50).": "\"{0}\" isn't a local network address (example: 192.168.0.50).",
   "'{0}' = {1} fora da faixa em {2}": "'{0}' = {1} out of range in {2}",

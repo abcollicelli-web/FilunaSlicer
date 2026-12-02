@@ -1,0 +1,23 @@
+html.fl-noite:root{--tinta:#eef1f8;--tinta2:#9aa5bd;--magenta:#ff2d87;--magenta-esc:#ff2d87;--magenta-bg:#371523;--violeta-bg:#1d1537}
+html.fl-noite .rolagem::-webkit-scrollbar-thumb{background:#372915}
+html.fl-noite .topo{background:linear-gradient(125deg,var(--magenta) 0%,#ff2d87 48%,var(--violeta) 100%)}
+html.fl-noite .topo:before,html.fl-noite .topo:after{background:rgba(18,24,41,0.12)}
+html.fl-noite .topo:after{background:rgba(18,24,41,0.08)}
+html.fl-noite .selo{background:rgba(18,24,41,0.18)}
+html.fl-noite .experimentar:hover{background:#371523}
+html.fl-noite .botao.leve:hover{border-color:#263049}
+html.fl-noite [style$="background:#DDD4C8"]{background:#372915!important}
+html.fl-noite [style$="background:#F9D2E2"]{background:#371523!important}
+html.fl-noite [style$="border-color:#D9CFC2"]{border-color:#263049!important}
+html.fl-noite [style*="background:#DDD4C8;"]{background:#372915!important}
+html.fl-noite [style*="background:#F9D2E2;"]{background:#371523!important}
+html.fl-noite [style*="border-color:#D9CFC2;"]{border-color:#263049!important}
+/* acabamento comum do visual aprovado */
+html.fl-noite{color-scheme:dark}
+html.fl-noite,html.fl-noite body{background:#0b1020;color:#eef1f8}
+html.fl-noite .app,html.fl-noite .side,html.fl-noite #LeftBoard,html.fl-noite #ContentBoard,html.fl-noite #RightBoard,html.fl-noite .lateral{background:#0b1020}
+html.fl-noite .card,html.fl-noite .bloco,html.fl-noite .FiCard,html.fl-noite .kpi{background:#121829;border-color:#222a40;border-radius:16px;box-shadow:none}
+html.fl-noite input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.fl-noite select,html.fl-noite textarea{background:#171e31;color:#eef1f8;border-color:#2a3350}
+html.fl-noite .btn.primario,html.fl-noite .btn-mag,html.fl-noite .FiBtn.primario,html.fl-noite .FlBotao:not(.FlBotaoLinha){background:#ff2d87;border-color:#ff2d87;color:#fff}
+html.fl-noite .nav.on{background:#1b2440;color:#c7d0ff}
+html.fl-noite ::-webkit-scrollbar-thumb{background:#2a3350;border-color:#0b1020}

@@ -1,3 +1,6 @@
+// Tema azul-noite (visual aprovado em 02/12/2026): com o programa no modo escuro (o programa avisa no navegador e
+// recarrega as telas na troca) entra a folha noite/<tela>.css, gerada das cores claras de cada tela.
+(function (s) { if (!/\(dark\)/.test(navigator.userAgent)) return; var d = document.documentElement; if (d.className.indexOf("fl-noite") >= 0) return; d.className += " fl-noite"; var src = s && s.src ? s.src.replace(/[^\/]*$/, "") : ""; var m = location.pathname.match(/([^\/]+)\.html$/); if (!m) return; var nome = /homepage\//.test(location.pathname) ? "inicio" : m[1]; var por = function () { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = src + "noite/" + nome + ".css"; (document.body || d).appendChild(l); }; if (document.readyState == "loading") document.addEventListener("DOMContentLoaded", por); else por(); })(document.currentScript);
 /* Ponte das telas Filuna.
  * - Filuna.nativo(acao, dados): pede algo ao Filuna Slicer (C++). Mensagem {"filuna":1,"id","acao","dados"};
  *   o C++ responde chamando Filuna._resposta(id, ok, dados).
