@@ -54,6 +54,16 @@ std::string sanitize(std::string name)
     return name.empty() ? std::string("filuna.3mf") : name;
 }
 
+// Bambu Lab sem memória interna (eMMC): imprimem pelo LAN só com cartão. Códigos de modelo_pela_serie().
+bool sem_memoria_interna(const std::string& modelo)
+{
+    static const char* const lista[] = {"BL-P001", "BL-P002", "C11", "C12", "C13", "N1", "N2S"};
+    for (const char* m : lista)
+        if (modelo == m)
+            return true;
+    return false;
+}
+
 } // namespace
 
 AgentInfo FilunaBambuLanAgent::get_agent_info_static()
@@ -430,7 +440,9 @@ bool FilunaBambuLanAgent::enviar_arquivo(const PrintParams& params, OnUpdateStat
         embrulho  = local + ".filuna.3mf";
     } else if (!boost::iends_with(nome_emmc, ".gcode.3mf") && boost::iends_with(nome_emmc, ".3mf"))
         nome_emmc = nome_emmc.substr(0, nome_emmc.size() - 4) + ".gcode.3mf";
-    bool pode_emmc = boost::iends_with(nome_emmc, ".gcode.3mf");
+    // A1, A1 mini, P1 e X1 não têm memória interna: nelas a porta 6000 não responde e só confundia a mensagem de erro.
+    const bool tem_emmc  = !sem_memoria_interna(modelo_pela_serie(params.dev_id));
+    bool       pode_emmc = tem_emmc && boost::iends_with(nome_emmc, ".gcode.3mf");
     // Começa pelo que a impressora indicou: sem cartão (try_emmc_print, ou "sdcard": false nas mensagens dela) vai direto
     // para a memória interna; senão o cartão. Se falhar, tenta o outro (a Farm e o teste não sabem se há cartão).
     emmc = pode_emmc && (params.try_emmc_print || m_sem_cartao.load());
@@ -452,6 +464,12 @@ bool FilunaBambuLanAgent::enviar_arquivo(const PrintParams& params, OnUpdateStat
         ok   = emmc ? emmc_agora(outro) : upload_ftps(params, local, remote, update_fn, cancel_fn, outro);
         if (!ok)
             error += "; " + outro;
+    } else if (!ok && !tem_emmc && !(cancel_fn && cancel_fn())) {
+        // Sem memória interna, o cartão é o único caminho: uma queda no meio da transferência ganha mais uma tentativa.
+        BOOST_LOG_TRIVIAL(info) << "Filuna Bambu FTPS: nova tentativa depois de " << error;
+        ok = upload_ftps(params, local, remote, update_fn, cancel_fn, outro);
+        if (!ok)
+            error = outro + " (2 tentativas). Confira se o cartão microSD está colocado na impressora e tem espaço livre";
     }
     if (!embrulho.empty()) {
         boost::system::error_code ec;
