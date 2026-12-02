@@ -19,7 +19,7 @@ class wxMouseEvent;
 class wxWindow;
 
 // Filuna: height of the single navigation bar (logo, tabs, Exportar / Fatiar mesa, window buttons), in DIP.
-constexpr int FILUNA_NAVBAR_HEIGHT = 56;
+constexpr int FILUNA_NAVBAR_HEIGHT = 60;
 
 class CenteredTitle : public wxControl
 {

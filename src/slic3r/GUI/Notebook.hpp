@@ -48,7 +48,9 @@ public:
     void ShowPageButton(size_t n, bool show);
     // Filuna: main navigation bar of the approved Direção Visual C — text-only tabs, rose pill on the selected one,
     // no compact (icon-only) mode. Call before the pages are added.
-    void SetFilunaNavbar(bool on) { m_filuna_navbar = on; }
+    void SetFilunaNavbar(bool on);
+    // Filuna: o que fica no meio da barra (estado da conta e busca), entre as abas e as ações.
+    void SetFilunaCentro(wxWindow* centro);
     bool IsFilunaNavbar() const { return m_filuna_navbar; }
     // Filuna: aperta as abas quando a barra não cabe na janela.
     // 0 = desenho aprovado, 1 = menos margem entre as abas, 2 = margem pequena e letra um pouco menor, 3 = a mais apertada.

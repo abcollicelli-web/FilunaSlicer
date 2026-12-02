@@ -3,6 +3,10 @@
 //#ifdef _WIN32
 
 #include "GUI_App.hpp"
+#include "FilunaBarra.hpp"
+#include "I18N.hpp"
+#include "FilunaIdioma.hpp"
+#include <wx/dcclient.h>
 #include "wxExtensions.hpp"
 #include "Widgets/Button.hpp"
 #include "Widgets/Label.hpp"
@@ -65,6 +69,63 @@ ButtonsListCtrl::ButtonsListCtrl(wxWindow *parent, wxBoxSizer* side_tools) :
     //this->Bind(wxEVT_PAINT, &ButtonsListCtrl::OnPaint, this);
     Bind(wxEVT_SYS_COLOUR_CHANGED, [](auto& e){
     });
+}
+
+// Filuna: barra azul-noite; as abas ficam juntas dentro de uma caixa arredondada.
+void ButtonsListCtrl::SetFilunaNavbar(bool on)
+{
+    m_filuna_navbar = on;
+    if (!on)
+        return;
+    namespace Cor = Slic3r::GUI::FilunaCor;
+    SetBackgroundColour(Cor::barra());
+    if (wxSizerItem* abas = m_sizer->GetItem(size_t(0))) {
+        abas->SetFlag(wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT);
+        abas->SetBorder(FromDIP(4));
+    }
+    Bind(wxEVT_PAINT, [this](wxPaintEvent&) {
+        wxPaintDC dc(this);
+        wxRect    caixa;
+        for (Button* btn : m_pageButtons)
+            if (btn->IsShown())
+                caixa = caixa.IsEmpty() ? btn->GetRect() : caixa.Union(btn->GetRect());
+        if (caixa.IsEmpty())
+            return;
+        caixa.Inflate(FromDIP(3));
+        dc.SetPen(wxPen(Cor::grupo()));
+        dc.SetBrush(wxBrush(Cor::grupo()));
+        dc.DrawRoundedRectangle(caixa, FromDIP(12));
+    });
+}
+
+void ButtonsListCtrl::SetFilunaCentro(wxWindow* centro)
+{
+    if (centro == nullptr || m_sizer->GetItemCount() == 0)
+        return;
+    m_sizer->InsertStretchSpacer(1, 1);
+    m_sizer->Insert(2, centro, 0, wxALIGN_CENTER_VERTICAL);
+    m_sizer->Layout();
+}
+
+// Filuna: cores de uma aba na barra azul-noite
+static void filuna_pintar_aba(Button* btn, bool escolhida)
+{
+    namespace Cor = Slic3r::GUI::FilunaCor;
+    const wxColour fundo = escolhida ? Cor::escolhida_fundo() : Cor::grupo();
+    btn->SetBackgroundColor(StateColor(std::pair{escolhida ? fundo : Cor::borda(), (int) StateColor::Hovered},
+                                       std::pair{fundo, (int) StateColor::Normal}));
+    btn->SetTextColor(StateColor(std::pair{escolhida ? Cor::escolhida_texto() : Cor::apagado(), (int) StateColor::Normal}));
+    btn->SetBackgroundColour(Cor::grupo());
+}
+
+// Filuna: na barra, os nomes curtos do desenho aprovado ("Preparar" e "Visualizar")
+static wxString filuna_nome_da_aba(const wxString& texto)
+{
+    if (texto == _L_CONTEXT("Prepare", "Main tab"))
+        return Slic3r::Filuna::trw("Preparar");
+    if (texto == _L_CONTEXT("Preview", "Main tab"))
+        return Slic3r::Filuna::trw("Visualizar");
+    return texto;
 }
 
 void ButtonsListCtrl::OnPaint(wxPaintEvent&)
@@ -134,6 +195,13 @@ void ButtonsListCtrl::SetSelection(int sel)
 {
     if (m_selection == sel && sel >= 0 && sel < static_cast<int>(m_pageButtons.size()))
         return;
+    if (m_filuna_navbar) {
+        for (int i = 0; i < static_cast<int>(m_pageButtons.size()); ++i)
+            filuna_pintar_aba(m_pageButtons[i], i == sel);
+        m_selection = sel >= 0 && sel < static_cast<int>(m_pageButtons.size()) ? sel : -1;
+        Refresh();
+        return;
+    }
     // BBS: change button color
     wxColour selected_btn_bg("#C2185B");    // Gradient #C2185B
     if (m_selection >= 0 && m_selection < static_cast<int>(m_pageButtons.size())) {
@@ -168,7 +236,7 @@ void ButtonsListCtrl::SetSelection(int sel)
 
 bool ButtonsListCtrl::InsertPage(size_t n, const wxString &text, bool bSelect /* = false*/, const std::string &bmp_name /* = ""*/, const wxBitmap &bmp /* = wxNullBitmap */)
 {
-    Button * btn = new Button(this, text, m_filuna_navbar ? wxString() : wxString(bmp_name), wxNO_BORDER);
+    Button * btn = new Button(this, m_filuna_navbar ? filuna_nome_da_aba(text) : text, m_filuna_navbar ? wxString() : wxString(bmp_name), wxNO_BORDER);
     btn->SetCornerRadius(10); // Filuna: abas em pílula
 
     if (!m_filuna_navbar && bmp_name.empty() && bmp.IsOk())
@@ -214,7 +282,10 @@ bool ButtonsListCtrl::InsertPage(size_t n, const wxString &text, bool bSelect /*
             wxPostEvent(m_owner, evt);
         }
     });
-    Slic3r::GUI::wxGetApp().UpdateDarkUI(btn);
+    if (m_filuna_navbar)
+        filuna_pintar_aba(btn, false);
+    else
+        Slic3r::GUI::wxGetApp().UpdateDarkUI(btn);
     m_pageButtons.insert(m_pageButtons.begin() + n, btn);
     m_pageLabels.insert(m_pageLabels.begin() + n, text); // ORCA
     m_pageIcons.insert(m_pageIcons.begin() + n, bmp_name);
@@ -263,7 +334,7 @@ bool ButtonsListCtrl::SetPageImage(size_t n, const std::string& bmp_name) const
 void ButtonsListCtrl::SetPageText(size_t n, const wxString& strText)
 {
     Button* btn = m_pageButtons[n];
-    btn->SetLabel(strText);
+    btn->SetLabel(m_filuna_navbar ? filuna_nome_da_aba(strText) : strText);
     if(!strText.empty())  // ORCA
         m_pageLabels[n] = strText;
 }

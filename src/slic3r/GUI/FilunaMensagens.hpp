@@ -28,6 +28,9 @@ void local(const std::string& chave, const std::string& tipo, const std::string&
            const std::string& botao = std::string(), const std::string& link = std::string());
 void retirar(const std::string& chave);
 
+// Quantas mensagens ainda não foram lidas (o número do sino da barra).
+int total_nao_lidas();
+
 // Menu Ajuda › "Minhas mensagens": abre o histórico (mesmo com tudo lido).
 void abrir_caixa();
 std::string rotulo_menu();

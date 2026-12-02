@@ -523,6 +523,8 @@ set(SLIC3R_GUI_SOURCES
     GUI/FilunaAssistente.hpp
     GUI/FilunaMidia.cpp
     GUI/FilunaNovidades.cpp
+    GUI/FilunaBarra.cpp
+    GUI/FilunaBarra.hpp
     GUI/FilunaMensagens.cpp
     GUI/FilunaIALado.cpp
     GUI/FilunaIALado.hpp

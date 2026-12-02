@@ -622,6 +622,7 @@ Filuna.ouvir("assistente", function (d) {
 });
 Filuna.ouvir("fatiado", function () { lerTudo().then(function () { if (!st.ocupado) { if (st.estado.fatiado && st.etapa == 3 && st.aba == "etapas" && !st.sub) st.etapa = 4; desenhar(); } publicar(); }); });
 Filuna.ouvir("conta", function () { desenhar(); });
+Filuna.ouvir("assistente.aba", function (d) { if (d && d.aba) trocarAba(d.aba); });
 Filuna.iniciar().then(function () {
 	return Promise.all([nat("armazem.ler", { chave: "assistente.ia" }).then(function (r) { if (r && r.valor && IAS[r.valor]) st.ia = r.valor; }).catch(function () {}),
 		nat("armazem.ler", { chave: "assistente.ia_direto" }).then(function (r) { st.iaDireto = !(r && r.valor === false); }).catch(function () {}),

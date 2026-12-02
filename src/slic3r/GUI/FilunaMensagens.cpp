@@ -186,9 +186,10 @@ public:
         if (mf == nullptr)
             return;
         const wxRect area = mf->GetClientRect();
-        const wxPoint canto = mf->ClientToScreen(wxPoint(area.GetLeft(), area.GetBottom()));
+        // o cartão e a caixa abrem sob a barra, do lado do sino
+        const wxPoint canto = mf->ClientToScreen(wxPoint(area.GetRight(), area.GetTop()));
         const int     m     = FromDIP(16);
-        SetPosition(wxPoint(canto.x + m, canto.y - m - m_tam.y));
+        SetPosition(wxPoint(canto.x - m - m_tam.x, canto.y + FromDIP(64)));
     }
 
 private:
@@ -220,10 +221,15 @@ std::set<std::string> nao_lidas()
     return s;
 }
 
+void esconder();
+
 void mostrar(const std::string& modo, const std::string& destaque = std::string())
 {
     if (wxGetApp().mainframe == nullptr)
         return;
+    // o sino flutuante saiu: agora há um sino só, na barra de cima
+    if (modo == "sino")
+        return esconder();
     g_modo     = modo;
     g_destaque = destaque;
     if (g_janela == nullptr)
@@ -413,6 +419,8 @@ void retirar(const std::string& chave)
     cfg_gravar(CFG_LOCAIS, locais);
     recompor();
 }
+
+int total_nao_lidas() { return int(nao_lidas().size()); }
 
 void abrir_caixa()
 {

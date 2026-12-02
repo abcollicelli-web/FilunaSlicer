@@ -1,4 +1,5 @@
 #include "MainFrame.hpp"
+#include "FilunaBarra.hpp"
 #include "FilunaIdioma.hpp"
 #include "FilunaAbertos.hpp"
 #include "FilunaPanel.hpp"
@@ -1572,6 +1573,8 @@ void MainFrame::init_tabpanel() {
     // Filuna: one navigation bar, as in the approved Direção Visual C screens. The tabs are text-only pills and go up
     // into the window title bar, between the "Filuna 3D" logo (which opens the menus) and the window buttons.
     m_tabpanel->GetBtnsListCtrl()->SetFilunaNavbar(true);
+    m_filuna_centro = filuna_barra_centro(m_tabpanel->GetBtnsListCtrl());
+    m_tabpanel->GetBtnsListCtrl()->SetFilunaCentro(m_filuna_centro);
 #ifndef __APPLE__
     m_tabpanel->MoveTabsInto(m_topbar->GetTabsHost());
     // Filuna: o Windows só entrega a largura nova à barra depois que o tratamento de tamanho da janela termina. Medir
@@ -1950,6 +1953,13 @@ void MainFrame::fit_tab_labels()
     // (16/11/2026: com Novo e Salvar na barra, o botão Fatiar ficava escondido)
     // MakerWorld também abre pelo menu da tela inicial (ordem do dono, 17/11/2026)
     std::vector<int> fora; // páginas que não têm botão na barra
+    // Filuna (barra azul-noite): Dispositivo, Projeto, Calibração e Meu espaço abrem pelo menu do logo e pela busca;
+    // o botão de cada um aparece na barra enquanto a tela está aberta.
+    for (const char* id : {TAB_ID_FILUNA_DEVICE, TAB_ID_PROJECT, TAB_ID_FILUNA_CALIB, TAB_ID_FILUNA_SPACE})
+        if (const int idx = m_tabpanel->FindPageByName(id); idx != wxNOT_FOUND && idx != m_tabpanel->GetSelection()) {
+            m_tabpanel->GetBtnsListCtrl()->ShowPageButton(size_t(idx), false);
+            fora.push_back(idx);
+        }
     for (const char* id : {TAB_ID_MONITOR, TAB_ID_MONITOR_WEB, TAB_ID_MULTI_DEVICE, TAB_ID_CALIBRATION, TAB_ID_FILUNA_STORE, TAB_ID_FILUNA_PARAM,
                            TAB_ID_FILUNA_MODELOS, TAB_ID_FILUNA_FARM, TAB_ID_FILUNA_MAKERWORLD})
         if (const int idx = m_tabpanel->FindPageByName(id); idx != wxNOT_FOUND) {
@@ -1971,7 +1981,7 @@ void MainFrame::fit_tab_labels()
             if (int(i) != escolhida && std::find(fora.begin(), fora.end(), int(i)) == fora.end())
                 sobra.push_back(i);
         sobra.resize(sobra.size() > 3 ? sobra.size() - 3 : 0);
-        const int ultimo = 6 + int(sobra.size());
+        const int ultimo = 8 + int(sobra.size());
         // A largura é a da área que hospeda a barra (entre o logo e os botões da janela), não a da barra, que só é
         // ajustada depois deste ponto.
         const int largura = barra->GetParent()->GetClientSize().GetWidth();
@@ -1980,20 +1990,18 @@ void MainFrame::fit_tab_labels()
         for (size_t i = 0; i < m_tabpanel->GetPageCount(); ++i)
             if (std::find(fora.begin(), fora.end(), int(i)) == fora.end() && std::find(sobra.begin(), sobra.end(), i) == sobra.end())
                 barra->ShowPageButton(i, true);
+        // Aperto por etapas: 1 e 2 = abas mais juntas; 3 sai a hora; 4 conta curta; 5 conexão vira um ponto; 6 sai o
+        // tema; 7 saem Novo e Salvar (continuam no menu do logo); 8 = letra menor; busca, sino, Filuna, suporte remoto,
+        // Exportar e Fatiar ficam sempre.
         for (int nivel = 0; nivel <= ultimo; ++nivel) {
-            barra->SetFilunaDensidade(nivel >= 5 ? 3 : std::min(nivel, 2));
-            if (m_filuna_ajuda_btn != nullptr) {
-                m_filuna_ajuda_btn->Show(nivel < 3);
-                m_filuna_divisor->Show(nivel < 3);
-            }
+            barra->SetFilunaDensidade(nivel >= 8 ? 3 : std::min(nivel, 2));
+            filuna_barra_apertar(m_filuna_centro, m_filuna_direita, std::min(std::max(nivel - 2, 0), 4));
             if (m_novo_btn != nullptr) {
-                m_novo_btn->Show(acoes && nivel < 4);
-                m_salvar_btn->Show(acoes && nivel < 4);
+                m_novo_btn->Show(acoes && nivel < 7);
+                m_salvar_btn->Show(acoes && nivel < 7);
             }
-            if (m_filuna_engrenagem != nullptr)
-                m_filuna_engrenagem->Show(nivel < 6);
             for (size_t k = 0; k < sobra.size(); ++k)
-                barra->ShowPageButton(sobra[k], nivel < 7 + int(k));
+                barra->ShowPageButton(sobra[k], nivel < 9 + int(k));
             barra->Layout();
             if (barra->GetSizer()->GetMinSize().GetWidth() <= largura)
                 break;
@@ -2537,7 +2545,7 @@ wxBoxSizer* MainFrame::create_side_tools()
     m_slice_btn = new SideButton(slice_panel, _L("Slice plate"), "");
     m_slice_option_btn = new SideButton(slice_panel, "", "sidebutton_dropdown", 0, 14);
     m_print_btn = new SideButton(print_panel, _L("Print plate"), "");
-    m_print_option_btn = new SideButton(print_panel, "", "filuna_dropdown_dark", 0, 14); // Filuna: dark arrow on the outlined Exportar
+    m_print_option_btn = new SideButton(print_panel, "", "sidebutton_dropdown", 0, 14); // Filuna: seta clara sobre a barra azul-noite
     // Filuna: Novo trabalho e Salvar projeto ficam na barra (antes só no menu do logo)
     auto proj_panel = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize);
     m_novo_btn      = new SideButton(proj_panel, Filuna::trw("Novo"), "");
@@ -2579,15 +2587,8 @@ wxBoxSizer* MainFrame::create_side_tools()
     m_slice_option_btn->Enable();
     m_print_option_btn->Enable();
 
-    const StateColor nav_icon_bg(std::pair{wxColour(246, 239, 231), (int) StateColor::Hovered},
-                                 std::pair{wxColour(255, 253, 251), (int) StateColor::Normal});
-    auto* help_btn = new Button(this, "", "filuna_nav_help", wxNO_BORDER, 20);
-    help_btn->SetToolTip(Filuna::trw("Autoajuda"));
-    help_btn->SetBackgroundColor(nav_icon_bg);
-    help_btn->SetCornerRadius(FromDIP(18));
-    help_btn->SetMinSize(FromDIP(wxSize(36, 36)));
     // Filuna — Autoajuda: o "?" liga/desliga as explicações em português dos parâmetros e dá acesso aos atalhos
-    help_btn->Bind(wxEVT_BUTTON, [this, help_btn](wxCommandEvent&) {
+    m_filuna_autoajuda = [this]() {
         wxMenu menu;
         const int id_auto = wxWindow::NewControlId(), id_atalhos = wxWindow::NewControlId(), id_como = wxWindow::NewControlId();
         menu.AppendCheckItem(id_auto, Filuna::trw("Autoajuda: explicar cada parâmetro ao passar o mouse"))->Check(FilunaAutoajuda::ligada());
@@ -2597,7 +2598,7 @@ wxBoxSizer* MainFrame::create_side_tools()
             ->Check(wxGetApp().app_config->get("filuna_pref_limpeza_bico") != "false");
         menu.AppendSeparator();
         menu.Append(id_atalhos, Filuna::trw("Atalhos do teclado"));
-        const int escolha = help_btn->GetPopupMenuSelectionFromUser(menu, wxPoint(0, help_btn->GetSize().GetHeight()));
+        const int escolha = this->GetPopupMenuSelectionFromUser(menu, wxPoint(FromDIP(14), FromDIP(FILUNA_NAVBAR_HEIGHT)));
         if (escolha == id_auto) {
             const bool agora = !FilunaAutoajuda::ligada();
             FilunaAutoajuda::ligar(agora);
@@ -2624,38 +2625,20 @@ wxBoxSizer* MainFrame::create_side_tools()
             dlg.ShowModal();
         } else if (escolha == id_atalhos)
             wxGetApp().keyboard_shortcuts(ShortcutContext::Global);
-    });
+    };
 
-    auto* gear_btn = new Button(this, "", "filuna_nav_gear", wxNO_BORDER, 20);
-    gear_btn->SetToolTip(_L("Preferences"));
-    gear_btn->SetBackgroundColor(StateColor(std::pair{wxColour(236, 232, 226), (int) StateColor::Hovered},
-                                            std::pair{wxColour(242, 239, 234), (int) StateColor::Normal}));
-    gear_btn->SetCornerRadius(FromDIP(18));
-    gear_btn->SetMinSize(FromDIP(wxSize(36, 36)));
-    gear_btn->Bind(wxEVT_BUTTON, [](wxCommandEvent&) { wxGetApp().open_preferences(); });
-    // The round buttons are created with the frame's grey as their window colour, which shows as a grey
-    // square around the circle in the navbar; paint the corners with the navbar colour instead.
-    for (Button* round_btn : {help_btn, gear_btn})
-        round_btn->SetBackgroundColour(wxColour(255, 253, 251));
-
-    auto* divider = new wxPanel(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(1, 28)));
-    divider->SetBackgroundColour(wxColour(236, 232, 226));
-
-    m_filuna_ajuda_btn = help_btn;
-    m_filuna_divisor   = divider;
-    sizer->Add(help_btn, 0, wxALIGN_CENTER_VERTICAL);
-    sizer->Add(FromDIP(14), 0, 0, 0, 0);
-    sizer->Add(divider, 0, wxALIGN_CENTER_VERTICAL);
-    sizer->Add(FromDIP(14), 0, 0, 0, 0);
+    // Filuna (barra azul-noite): Novo · Salvar · Exportar ˅ · Fatiar mesa ˅ · sino · Filuna · suporte remoto · tema ·
+    // hora · conta. A Autoajuda e as Preferências ficam no menu do logo.
+    for (wxPanel* p : {proj_panel, print_panel, slice_panel})
+        p->SetBackgroundColour(FilunaCor::barra());
     sizer->Add(proj_panel, 0, wxALIGN_CENTER_VERTICAL);
-    sizer->Add(FromDIP(12), 0, 0, 0, 0);
-    sizer->Add(print_panel, 0, wxALIGN_CENTER_VERTICAL);
-    sizer->Add(FromDIP(12), 0, 0, 0, 0);
-    sizer->Add(slice_panel, 0, wxALIGN_CENTER_VERTICAL);
-    sizer->Add(FromDIP(18), 0, 0, 0, 0);
-    m_filuna_engrenagem = gear_btn;
-    sizer->Add(gear_btn, 0, wxALIGN_CENTER_VERTICAL);
     sizer->Add(FromDIP(8), 0, 0, 0, 0);
+    sizer->Add(print_panel, 0, wxALIGN_CENTER_VERTICAL);
+    sizer->Add(FromDIP(8), 0, 0, 0, 0);
+    sizer->Add(slice_panel, 0, wxALIGN_CENTER_VERTICAL);
+    m_filuna_direita = filuna_barra_direita(this);
+    sizer->Add(m_filuna_direita, 0, wxALIGN_CENTER_VERTICAL);
+    sizer->Add(FromDIP(4), 0, 0, 0, 0);
 
     sizer->Layout();
 
@@ -3024,32 +3007,32 @@ void MainFrame::update_side_button_style()
 
     // Filuna (Direção Visual C): Exportar is an outlined button, Fatiar mesa the filled magenta one; both sit on the
     // light navigation bar, so the corners and the panels use the bar colour.
-    const wxColour bar_bg(255, 253, 251);
+    const wxColour bar_bg = FilunaCor::barra();
     for (SideButton* b : {m_slice_btn, m_slice_option_btn, m_print_btn, m_print_option_btn}) {
         b->SetBottomColour(bar_bg);
-        b->SetCornerRadius(FromDIP(10));
+        b->SetCornerRadius(FromDIP(11));
     }
-    // Fatiar já fatiado fica rosa claro (não cinza): botão e seta continuam lendo como uma peça só
-    const StateColor fill(std::pair{wxColour(233, 184, 204), (int) StateColor::Disabled},
-                          std::pair{wxColour(142, 18, 67), (int) StateColor::Pressed},
-                          std::pair{wxColour(142, 18, 67), (int) StateColor::Hovered},
-                          std::pair{wxColour(194, 24, 91), (int) StateColor::Normal});
-    const StateColor white_text(std::pair{wxColour(255, 255, 255), (int) StateColor::Disabled},
-                                std::pair{wxColour(255, 255, 255), (int) StateColor::Normal});
+    // Fatiar já fatiado fica rosa apagado (não cinza): botão e seta continuam lendo como uma peça só
+    const StateColor fill(std::pair{wxColour(110, 40, 78), (int) StateColor::Disabled},
+                          std::pair{wxColour(194, 24, 91), (int) StateColor::Pressed},
+                          std::pair{wxColour(224, 30, 114), (int) StateColor::Hovered},
+                          std::pair{FilunaCor::rosa(), (int) StateColor::Normal});
+    const StateColor white_text(std::pair{wxColour(210, 200, 210), (int) StateColor::Disabled},
+                                std::pair{wxColour(254, 254, 255), (int) StateColor::Normal});
     for (SideButton* b : {m_slice_btn, m_slice_option_btn}) {
         b->SetBackgroundColor(fill);
         b->SetBorderColor(fill);
         b->SetForegroundColor(white_text);
     }
-    const StateColor outline_bg(std::pair{wxColour(246, 243, 239), (int) StateColor::Disabled},
-                                std::pair{wxColour(246, 239, 231), (int) StateColor::Pressed},
-                                std::pair{wxColour(246, 239, 231), (int) StateColor::Hovered},
-                                std::pair{wxColour(255, 255, 255), (int) StateColor::Normal});
-    const StateColor outline_border(std::pair{wxColour(231, 227, 221), (int) StateColor::Disabled},
-                                    std::pair{wxColour(194, 24, 91), (int) StateColor::Hovered},
-                                    std::pair{wxColour(231, 227, 221), (int) StateColor::Normal});
-    const StateColor dark_text(std::pair{wxColour(154, 148, 140), (int) StateColor::Disabled},
-                               std::pair{wxColour(44, 42, 40), (int) StateColor::Normal});
+    const StateColor outline_bg(std::pair{FilunaCor::caixa(), (int) StateColor::Disabled},
+                                std::pair{FilunaCor::grupo(), (int) StateColor::Pressed},
+                                std::pair{FilunaCor::grupo(), (int) StateColor::Hovered},
+                                std::pair{FilunaCor::caixa(), (int) StateColor::Normal});
+    const StateColor outline_border(std::pair{FilunaCor::borda(), (int) StateColor::Disabled},
+                                    std::pair{FilunaCor::rosa(), (int) StateColor::Hovered},
+                                    std::pair{FilunaCor::borda(), (int) StateColor::Normal});
+    const StateColor dark_text(std::pair{wxColour(100, 110, 134), (int) StateColor::Disabled},
+                               std::pair{FilunaCor::texto(), (int) StateColor::Normal});
     for (SideButton* b : {m_novo_btn, m_salvar_btn}) {
         if (b == nullptr)
             continue;
@@ -3987,6 +3970,20 @@ void MainFrame::init_menubar_as_editor()
         m_topbar->AddDropDownSubMenu(editMenu, _L_CONTEXT("Edit", "Menu"));
     if (viewMenu)
         m_topbar->AddDropDownSubMenu(viewMenu, _L("View"));
+    // Filuna (barra azul-noite): as telas que saíram da barra e a Autoajuda continuam aqui, no menu do logo
+    m_topbar->GetTopMenu()->AppendSeparator();
+    for (const auto& tela : {std::pair<const char*, const char*>{"Dispositivo", TAB_ID_FILUNA_DEVICE},
+                             {"Projeto", TAB_ID_PROJECT}, {"Calibração", TAB_ID_FILUNA_CALIB}, {"Meu espaço", TAB_ID_FILUNA_SPACE}}) {
+        const std::string aba = tela.second;
+        append_menu_item(m_topbar->GetTopMenu(), wxID_ANY, Filuna::trw(tela.first), "",
+                         [aba](wxCommandEvent&) { FilunaPanel::open_tab(aba); }, "", nullptr, []() { return true; }, this);
+    }
+    append_menu_item(m_topbar->GetTopMenu(), wxID_ANY, Filuna::trw("Autoajuda"), "",
+                     [this](wxCommandEvent&) {
+                         if (m_filuna_autoajuda)
+                             CallAfter([this] { m_filuna_autoajuda(); });
+                     }, "", nullptr, []() { return true; }, this);
+    m_topbar->GetTopMenu()->AppendSeparator();
     //BBS add Preference
 
     append_shortcut_item(
