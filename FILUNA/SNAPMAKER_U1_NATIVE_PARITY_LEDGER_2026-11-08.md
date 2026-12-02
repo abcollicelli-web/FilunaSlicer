@@ -567,3 +567,49 @@ Evidence directly inspected from artifacts of Filuna run `42431441498` and OEM r
 - Diferença Type2 reproduzida no primeiro acesso: Filuna X51.043 Y255.043; OEM A/B X20.543 Y225.543, deslocamento aproximado +30.5/+29.5 mm. O contexto G-code mostra Filuna entrando por 31 movimentos/segmentos extras no bloco da torre (diff local anterior) e caminhos distintos de travel/prime. No código Filuna, WipeTower2::generate() chama tool_change() e finish_layer(); no OEM 2.4.1, generate_new() chama plan_tower_new(), tool_change_new() e finish_layer_new() e usa WipeTowerBlock. Esta é a hipótese estrutural principal, mas ainda não prova que portar o caminho novo seja seguro.
 - A instrumentação anterior FILUNA_U1_TCR_MERGE tinha \\n literal, concatenando linhas. Próxima alteração diagnóstica, sem movimento/G-code: registrar antes do merge cada ToolChangeResult final (start/end, old/new tool, Z, elapsed, purge, bytes/extrusions/wipe points), o plano por toolchange (required depth, ramming depth, first wipe line, volumes), dimensões/posição/rotação/shift/rib da torre, e o TCR mesclado. Corrigir terminadores para newline real. Todo o diagnóstico permanece condicionado a FILUNA_U1_TRACE_FIRST_TCR; nenhum dado deve ser emitido quando a variável não está definida.
 - Nenhuma alteração OEM, preset oficial, G-code, ordem funcional, movimento, default genérico, rede, hardware ou firmware foi feita nesta reauditoria. Nenhuma diferença foi classificada como autorizada; full_edit_group_export=PENDING; paridade A/B NÃO certificada.
+
+
+## 2026-12-02 — reauditoria #46847997064, Type2 e build frio #46847997033
+
+- PR #6 OPEN/DRAFT; branch head auditado `f8401a46741d62353cfca8fe0519028a8dbee56a`. No momento da auditoria não havia workflows queued/in_progress.
+- Prova nativa #46847997064 concluiu SUCCESS. Artefatos baixados e hashes conferidos:
+  - proof ZIP, artifact 15592052628: `b55156a48be949c2e7d45dc6a462eed077cdb6f45e26727fa1a1b54243302533`;
+  - Windows executable ZIP, artifact 15592351139: `ad24e8a162c149c8b6d3b7aa5d436d93931cdd2cc39c18cd1ecb708cb468cf45`;
+  - C++ ZIP, artifact 15593445037: `ba9604c748caf9f53bad6ea7c9c3f18a8021a84c82e339710b01973637cd3bd3`;
+  - `orca-slicer.exe` extraído: `c70cace6e7a916f157e061c01345ba95fb47496eb1a3819abcfdbae484462f2a`, igual ao `proof.json`;
+  - referência OEM A/B, artifact 13583613457: `b6a695bd7cdbea9fe51b4e27fc808a5c2e09f76e5b9e27b84d0bfb7bdd8b82f2`.
+- G-code baseline: 2.694.798 bytes, SHA-256 `01ce9f93f9b82df7db71488f382a8557e9fd09d498a99f594177092cda4237c8`. Forecast-off: 2.696.675 bytes, SHA-256 `49d5838481777c46cfdcc696478bf08359f8969cd21b0025329d2e869176285a`.
+- Gates #46847997064:
+  - baseline e forecast-off: final purge `PASS_Z_LIFT_BEFORE_XY`; baseline Z20.05→20.65 nas linhas 106900–106901; forecast-off Z20.05→20.65 nas linhas 106949–106950;
+  - Python espacial: ambos PASS, `issues=[]`;
+  - C++17: ambos `NATIVE_STATUS=PASS`, `ERRORS=0`, `WARNINGS=0`, `OBJECT_EXTRUSIONS=14825`, `TOWER_EXTRUSIONS=46259`;
+  - as quatro `EXCLUDE_OBJECT_DEFINE` coincidem com OEM A/B.
+- Sequência de trocas: baseline tem 301 blocos, 297 diferentes do OEM; forecast-off tem 301/301 blocos idênticos a OEM A e 301/301 a OEM B. Isso comprova apenas a ordem das trocas, não a paridade do G-code.
+- Comparador oficial:
+  - baseline A `edit_groups=4552`, `similarity_ratio=0.143240`; B `4451`, `0.140469`;
+  - forecast-off A `6640`, `0.222118`; B `6383`, `0.208331`;
+  - first divergence da prova engine-only: linha funcional 219, Filuna `G1 X137.681 Y146.43 E.60683` vs OEM `G1 X137.681 Y146.43 E.60682`;
+  - gate reprovado: A/B não idênticas, classificação não exaustiva, nenhuma diferença autorizada, `full_edit_group_export=PENDING`.
+- Sequências térmicas:
+  - 1.217 comandos por arquivo; baseline tem 796 posições diferentes do OEM; forecast-off tem 12;
+  - no forecast-off, nove diferenças são reordenações M104 nos índices 31, 32, 34, 43, 44, 46, 55, 56 e 58; três diferenças de standby nos índices 1207, 1211 e 1215: Filuna `M104 S0 T2/T3/T1`, OEM `M104 S70 T2/T3/T1`;
+  - 300 comentários de preheat por arquivo; 57 estimativas temporais diferentes. Nenhuma autorizada.
+- Contagens independentes no G-code: Filuna emite `M220 S100` 301 vezes, mas zero `M220 B` e zero `M220 R`; OEM A/B emitem 301 de cada. Filuna emite `SET_PRESSURE_ADVANCE ADVANCE=0` 301 vezes; OEM A/B emitem uma vez. Diferenças funcionais ainda abertas.
+- Presets efetivos da prova engine-only são byte a byte idênticos aos OEM:
+  - machine `919717f1b957e66bc85d55d8f8b6fb4776811ff50dd3ca16069b51cf2749b16e`;
+  - process `9f5110597fb5ed81888ec4fc9f7fa147c280db9b195a815fb3a7b1c32af587ec`;
+  - filament `c98832af21b4be6017ee5776d3a16150a928b64ec84d909b44408e2c22868347`;
+  - profile derivation `30ba43b0a4e549b8fce6ecb9eace2c5ae8e89c3e1f51d506ba1a656149c55fc8`.
+  - `filuna_packaged_profile_exercised=false`: a macro antiga do perfil distribuído Filuna com M109 continua sem prova; a divergência histórica linha 99 não é a primeira divergência da prova engine-only atual.
+- Diagnóstico Type2, baseline e forecast-off equivalentes após normalizar ponteiros:
+  - plano Filuna: tower `(15,220)`, size `31.5×31.7`, rib offset `(4.793246,4.793022)`, internal rotation `180°`;
+  - `toolchange_entry_pos()` calcula local `(0.25,1.45)`; `WipeTowerWriter2::rotate()` aplica 180° e o TCR resultante começa em `(31.25,30.25)`;
+  - integração TCR2 soma tower + rib e produz `mapped_start=(51.043247,255.043030)`, igual ao primeiro acesso no G-code;
+  - OEM 2.4.1 `generate_new()` não incrementa `m_internal_rotation` (permanece 0); `tool_change_new()` usa `get_next_pos()`, baseado em `cleaning_box`, `wipe_length` e gap do bloco. A primeira entrada OEM é `G1 X20.543 Y225.543`; descontando tower + rib, corresponde a local `(0.75,0.75)`;
+  - há duas diferenças separáveis: (1) rotação interna legada de 180°, responsável pelo deslocamento de ~30 mm; (2) helper legado `toolchange_entry_pos()` vs OEM `get_next_pos()`, responsável pelo residual local de aproximadamente `(-0.5,+0.7)` mm depois de remover a rotação;
+  - `rotation_deg=0` em `FILUNA_U1_TCR2_TRACE` é rotação externa de integração; a rotação interna já está incorporada em `ToolChangeResult.start_pos`.
+- Caminhos confirmados: Filuna usa `generate()/plan_tower()/tool_change()/finish_layer()`; OEM 2.4.1 usa `generate_new()/plan_tower_new()/tool_change_new()/finish_layer_new()`, `WipeTowerBlock` e `get_next_pos()`. Suprimir a rotação é apenas o primeiro experimento isolado, não substitui portar o caminho novo.
+- Build Windows independente #46847997033 concluiu FAILURE durante a reconstrução fria. O workflow usava `lukka/get-cmake@latest` sem versão fixa; log: `cmake version:latest`. Falha fatal em Boost 1.84: `CMake Error at libs/locale/CMakeLists.txt:231 (source_group)`, seguida de MSB8066 e falha de `cmake --build deps`. `ModuleNotFoundError: No module named numpy` apareceu em um probe de configuração, mas o CMake continuou; não é a falha fatal observada.
+- Hipótese CI isolada preparada: fixar CMake 3.31.6, verificar a versão explicitamente e usar cache key distinta `windows-x64-msvc-deps-cad-cmake-3.31.6-cold-v1` para forçar uma primeira reconstrução fria sob essa versão. Resultado PENDING.
+- Próximo experimento funcional, em commit separado após o build: override QA somente para `printer_model == "Snapmaker U1"` que suprime o incremento legado de 180°, sem alterar default genérico; comparar entrada Type2, final purge, Python, C++ e OEM A/B. Depois testar separadamente a regra OEM `get_next_pos()`.
+- Nenhuma alteração OEM, preset oficial, G-code pós-processado, rede, firmware ou hardware. Nenhuma divergência autorizada; paridade A/B NÃO certificada.
