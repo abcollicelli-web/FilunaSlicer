@@ -2592,6 +2592,57 @@ void WipeTower2::generate(std::vector<std::vector<WipeTower::ToolChangeResult>> 
 
         const Vec2f pre_toolchange_start = layer_result.empty() ? Vec2f::Zero() : layer_result.front().start_pos;
         const Vec2f pre_finish_start = finish_layer_tcr.start_pos;
+        const bool trace_first_tcr = (&layer == &m_plan.front() &&
+            std::getenv("FILUNA_U1_TRACE_FIRST_TCR") != nullptr);
+
+        // QA-only: record the finalized first-layer Type2 plan and each ToolChangeResult
+        // before merge_tcr() mutates the vector. This is diagnostic stderr only; it does not
+        // alter the plan, extrusion data, result ordering or generated G-code.
+        if (trace_first_tcr) {
+            std::fprintf(stderr,
+                "FILUNA_U1_TCR_PLAN this=%p layer_z=%.6f layer_height=%.6f layer_depth=%.6f "
+                "toolchanges_depth=%.6f tower_pos=(%.6f,%.6f) tower_size=(%.6f,%.6f) "
+                "tower_rotation=%.6f internal_rotation=%.6f y_shift=%.6f "
+                "rib_offset=(%.6f,%.6f) rib_size=(%.6f,%.6f) wall_type=%d shape=%d "
+                "first_layer_idx=%zu current_tool=%zu finish_idx=%d toolchanges=%zu\n",
+                static_cast<const void*>(this), layer.z, layer.height, layer.depth,
+                layer.toolchanges_depth(), m_wipe_tower_pos.x(), m_wipe_tower_pos.y(),
+                m_wipe_tower_width, m_wipe_tower_depth, m_wipe_tower_rotation_angle,
+                m_internal_rotation, m_y_shift, m_rib_offset.x(), m_rib_offset.y(),
+                m_rib_width, m_rib_length, m_wall_type, int(m_current_shape),
+                m_first_layer_idx, m_current_tool, idx, layer.tool_changes.size());
+
+            for (size_t plan_idx = 0; plan_idx < layer.tool_changes.size(); ++plan_idx) {
+                const auto& tc = layer.tool_changes[plan_idx];
+                std::fprintf(stderr,
+                    "FILUNA_U1_TCR_PLAN_TOOL this=%p index=%zu old_tool=%zu new_tool=%zu "
+                    "required_depth=%.6f ramming_depth=%.6f first_wipe_line=%.6f "
+                    "wipe_volume=%.6f wipe_volume_total=%.6f\n",
+                    static_cast<const void*>(this), plan_idx, size_t(tc.old_tool), size_t(tc.new_tool),
+                    tc.required_depth, tc.ramming_depth, tc.first_wipe_line,
+                    tc.wipe_volume, tc.wipe_volume_total);
+            }
+
+            const auto trace_tcr = [this](const char* kind, size_t index,
+                                          const WipeTower::ToolChangeResult& tcr) {
+                std::fprintf(stderr,
+                    "FILUNA_U1_TCR_COMPONENT this=%p kind=%s index=%zu initial_tool=%d new_tool=%d "
+                    "print_z=%.6f layer_height=%.6f start=(%.6f,%.6f) end=(%.6f,%.6f) "
+                    "elapsed=%.6f purge_volume=%.6f gcode_bytes=%zu extrusions=%zu wipe_points=%zu "
+                    "priming=%d finish_first=%d contact=%d force_travel=%d\n",
+                    static_cast<const void*>(this), kind, index, tcr.initial_tool, tcr.new_tool,
+                    tcr.print_z, tcr.layer_height, tcr.start_pos.x(), tcr.start_pos.y(),
+                    tcr.end_pos.x(), tcr.end_pos.y(), tcr.elapsed_time, tcr.purge_volume,
+                    tcr.gcode.size(), tcr.extrusions.size(), tcr.wipe_path.size(),
+                    int(tcr.priming), int(tcr.is_finish_first), int(tcr.is_contact),
+                    int(tcr.force_travel));
+            };
+
+            for (size_t tcr_idx = 0; tcr_idx < layer_result.size(); ++tcr_idx)
+                trace_tcr("toolchange", tcr_idx, layer_result[tcr_idx]);
+            trace_tcr("finish_layer", size_t(-1), finish_layer_tcr);
+            std::fflush(stderr);
+        }
 
         if (layer_result.empty()) {
             // there is nothing to merge finish_layer with
@@ -2606,18 +2657,21 @@ void WipeTower2::generate(std::vector<std::vector<WipeTower::ToolChangeResult>> 
                 layer_result[idx] = merge_tcr(layer_result[idx], finish_layer_tcr);
         }
 
-        // QA-only: correlate the first emitted Type2 TCR with the exact WipeTower2 instance
-        // and the finish-layer/toolchange merge order. This writes stderr only.
-        if (&layer == &m_plan.front() && std::getenv("FILUNA_U1_TRACE_FIRST_TCR") != nullptr) {
+        // QA-only: record the merged first Type2 TCR and correlate it with the
+        // pre-merge toolchange/finish components above. Newlines are real log delimiters.
+        if (trace_first_tcr) {
             const WipeTower::ToolChangeResult& merged_tcr = layer_result.front();
             std::fprintf(stderr,
                 "FILUNA_U1_TCR_MERGE this=%p idx=%d forced_wipe_tower_filament=%d toolchanges=%zu "
-                "pre_toolchange_start=(%.6f,%.6f) finish_start=(%.6f,%.6f) merged_start=(%.6f,%.6f) "
-                "merged_initial=%d merged_new=%d force_travel=%d\\n",
+                "pre_toolchange_start=(%.6f,%.6f) finish_start=(%.6f,%.6f) "
+                "merged_start=(%.6f,%.6f) merged_end=(%.6f,%.6f) "
+                "merged_initial=%d merged_new=%d force_travel=%d gcode_bytes=%zu "
+                "extrusions=%zu wipe_points=%zu\n",
                 static_cast<const void*>(this), idx, m_wipe_tower_filament, layer.tool_changes.size(),
                 pre_toolchange_start.x(), pre_toolchange_start.y(), pre_finish_start.x(), pre_finish_start.y(),
-                merged_tcr.start_pos.x(), merged_tcr.start_pos.y(), merged_tcr.initial_tool, merged_tcr.new_tool,
-                int(merged_tcr.force_travel));
+                merged_tcr.start_pos.x(), merged_tcr.start_pos.y(), merged_tcr.end_pos.x(), merged_tcr.end_pos.y(),
+                merged_tcr.initial_tool, merged_tcr.new_tool, int(merged_tcr.force_travel),
+                merged_tcr.gcode.size(), merged_tcr.extrusions.size(), merged_tcr.wipe_path.size());
             for (size_t trace_idx = 0; trace_idx < layer.tool_changes.size(); ++trace_idx) {
                 const auto& tc = layer.tool_changes[trace_idx];
                 const int old_soluble = tc.old_tool < m_filpar.size() ? int(m_filpar[tc.old_tool].is_soluble) : -1;
@@ -2626,7 +2680,7 @@ void WipeTower2::generate(std::vector<std::vector<WipeTower::ToolChangeResult>> 
                 const int new_support = tc.new_tool < m_filpar.size() ? int(m_filpar[tc.new_tool].is_support) : -1;
                 std::fprintf(stderr,
                     "FILUNA_U1_TCR_MERGE_TOOL this=%p index=%zu old_tool=%zu new_tool=%zu "
-                    "old_soluble=%d old_support=%d new_soluble=%d new_support=%d\\n",
+                    "old_soluble=%d old_support=%d new_soluble=%d new_support=%d\n",
                     static_cast<const void*>(this), trace_idx, size_t(tc.old_tool), size_t(tc.new_tool),
                     old_soluble, old_support, new_soluble, new_support);
             }
