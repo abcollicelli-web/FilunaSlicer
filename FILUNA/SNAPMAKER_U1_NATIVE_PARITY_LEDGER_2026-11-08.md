@@ -613,3 +613,42 @@ Evidence directly inspected from artifacts of Filuna run `42431441498` and OEM r
 - Hipótese CI isolada preparada: fixar CMake 3.31.6, verificar a versão explicitamente e usar cache key distinta `windows-x64-msvc-deps-cad-cmake-3.31.6-cold-v1` para forçar uma primeira reconstrução fria sob essa versão. Resultado PENDING.
 - Próximo experimento funcional, em commit separado após o build: override QA somente para `printer_model == "Snapmaker U1"` que suprime o incremento legado de 180°, sem alterar default genérico; comparar entrada Type2, final purge, Python, C++ e OEM A/B. Depois testar separadamente a regra OEM `get_next_pos()`.
 - Nenhuma alteração OEM, preset oficial, G-code pós-processado, rede, firmware ou hardware. Nenhuma divergência autorizada; paridade A/B NÃO certificada.
+
+
+## 2026-12-02 — Native proof #46893089725 and U1 standby hypothesis
+
+- Branch head before this entry: `f4fa64a244152c17847d478de3d78498a2619d15`. PR #6 remained OPEN/DRAFT. All branch runs visible in the latest 20-run Actions listing were completed; no queued or in-progress workflow existed before this change.
+- Native proof #46893089725 completed SUCCESS at that head. Jobs: `slice-with-filuna` 143502132392 and `native-cxx-validator` 143543576264. Artifacts:
+  - proof ZIP artifact 15616127295, SHA-256 `3f834b9aada2215aac625de566204ded03474b5d37c60c296bb3990e990843c7`;
+  - C++ ZIP artifact 15617096789, SHA-256 `84cbf0c438b64edc9411098442b047ba86687d5fc05de2985900d15625c8cf46`;
+  - Windows executable ZIP artifact 15618365046, SHA-256 `a9f53dd49b6254828a165b839f943c5a7aac0ce840919ec3bc5c78c2605809ff`;
+  - extracted `orca-slicer.exe`: 60,416 bytes, SHA-256 `d3d1c4eb0804a6791323479a9ed4ecddc666263ff4b2ee13d09b559c2339385e`;
+  - extracted `OrcaSlicer.dll`: 119,352,320 bytes, SHA-256 `ab800dff4eb0210a30aea2e29608c501a70b64737104242b6d61aa60e8941fb5`.
+- G-code hashes from this run: baseline `48d2060324cc338381356ccc0326763503f1a32698820c2a8932629829471b86`; forecast-off `631294855233b96b6a916358691cac580f6eb352d9158273f36ab383644edb79`. The current proof executable is different from the prior cached-build executable; these hashes are the authoritative outputs for this run.
+- Gates on both G-codes:
+  - final purge `PASS_Z_LIFT_BEFORE_XY`; baseline first lift Z20.05→20.65 at lines 106900–106901, forecast-off at 106949–106950;
+  - Python spatial validator PASS, no issues;
+  - C++17 `NATIVE_STATUS=PASS`, `ERRORS=0`, `WARNINGS=0`, `OBJECT_EXTRUSIONS=14825`, `TOWER_EXTRUSIONS=46259`;
+  - four `EXCLUDE_OBJECT_DEFINE` records match both OEM variants.
+- Tool ordering: baseline 301 toolchange blocks, only 4/301 match OEM order; forecast-off 301/301 match OEM A and 301/301 match OEM B. This proves tool order only, not full G-code parity.
+- OEM A/B comparator:
+  - baseline A `edit_groups=4552`, `similarity_ratio=0.143240`; B `4451`, `0.140469`;
+  - forecast-off A `6640`, `0.222118`; B `6383`, `0.208331`;
+  - first functional divergence in this engine-only proof is line 219: Filuna `G1 X137.681 Y146.43 E.60683` vs OEM `G1 X137.681 Y146.43 E.60682`;
+  - parity gate remains false: A/B not identical, differences not exhaustively classified, no differences authorized, full edit-group export pending.
+- Full thermal sequence audit, 1,217 commands in each file:
+  - baseline sequence ratio vs OEM A/B is 0.057518488 (21 non-equal opcodes; 1,147 command positions on each side are in changed spans), consistent with the differing tool order;
+  - forecast-off sequence ratio is 0.995069844 with 9 non-equal opcodes: 3 deletes + 3 inserts + 3 replacements (6 items on each side). The three move-order edits are the same `M104 S220 T1` preheat event relocated in the stream: Filuna lines 5372, 6856, 8079; OEM A lines 2620, 4415, 6014; OEM B lines 2611, 4369, 5938. Raw G-code context shows Filuna inserts the preheat before the corresponding tower toolchange block, while OEM places it during the tower wipe. These commands carry the same 30s preheat target; the placement/time delta is coupled to the differing tower movement duration/path. Do not patch the preheat injector until the native tower path is aligned.
+  - the remaining 3 replacements are final-use standby commands: Filuna `M104 S0 T2/T3/T1`, OEM A/B `M104 S70 T2/T3/T1`;
+  - there are 300 preheat comments per file and 57 time estimates differ. Effective machine/process/filament/derivation presets are byte-identical between Filuna proof and OEM artifact, so those 57 are not caused by different effective preset bytes.
+- Source cause of the 3 final-use standby replacements:
+  - Filuna `src/libslic3r/GCode.cpp`, `OozePrevention::pre_toolchange()` lines 482–514 computes `is_last_use`; when true, `temp` remains 0 and the emitted command is `M104 S0`.
+  - OEM 2.4.1 `src/libslic3r/GCode.cpp`, `OozePrevention::pre_toolchange()` lines 258–282 has no last-use suppression; it always applies filament `idle_temperature` or `standby_temperature_delta`.
+  - Effective process has `standby_temperature_delta=-150`, effective filament has `idle_temperature=0`, and nozzle target is 220°C, so OEM's expected standby is 70°C.
+- **Hypothesis H-U1-STANDBY-01 (one isolated change):** bypass only the Filuna last-use standby optimization when `printer_model == "Snapmaker U1"`. Keep the existing last-use calculation and output unchanged for every other printer. A source-contract test guards the model-scoped condition. The expected measurable result is that the three final-use commands become `M104 S70 T2/T3/T1`; this remains pending the next native proof.
+- Packaged-profile issue remains separate and unproven in the engine-only run: the Filuna leaf profile blob is `08e33dea0c6c8a7dbecf9ff9b80188b5af284131` (58 keys; macro dated 20260607 with M109), while the OEM 2.4.1 leaf profile blob is `d9a6ab12cb872af25275fab6045b05cfc4531e2f` (64 keys; macro dated 20261003 with M104). The proof explicitly reports `filuna_packaged_profile_exercised=false`; the historical line-99 M109/M104 divergence is therefore not closed.
+- Additional native source deltas identified for later isolated hypotheses:
+  - Filuna `WipeTowerWriter2::speed_override_backup/restore()` emits M220 B/R only for Marlin; OEM 2.4.1 adds `is_snapmaker_u1()`, matching the observed 0 vs 301 backup/restore commands.
+  - Filuna legacy `toolchange_Unload()` calls `disable_linear_advance()` for Klipper ramming; OEM's U1 `toolchange_unload_new()` path does not emit that reset per change. This matches the observed 301 vs 1 `SET_PRESSURE_ADVANCE ADVANCE=0` commands and remains a separate hypothesis.
+  - Type2 geometry is still divergent: Filuna legacy `generate()` increments internal rotation by 180° and uses `toolchange_entry_pos()`; OEM 2.4.1 `generate_new()/tool_change_new()` keeps the internal rotation at zero and uses `get_next_pos()`. No geometry change is included in H-U1-STANDBY-01.
+- No OEM source/profile/G-code was modified. No G-code post-processing, LAN communication, physical print, merge, deploy or release occurred. No divergence has been authorized and parity remains NOT APPROVED.
