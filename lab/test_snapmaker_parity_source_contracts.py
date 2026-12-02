@@ -14,9 +14,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 class SnapmakerParitySourceContracts(unittest.TestCase):
     def test_toolchange_wait_default_and_native_branch(self):
-        h = (ROOT / "src/libslic3r/PrintConfig.hpp").read_text()
-        cpp = (ROOT / "src/libslic3r/PrintConfig.cpp").read_text()
-        g = (ROOT / "src/libslic3r/GCode.cpp").read_text()
+        h = (ROOT / "src/libslic3r/PrintConfig.hpp").read_text(encoding="utf-8")
+        cpp = (ROOT / "src/libslic3r/PrintConfig.cpp").read_text(encoding="utf-8")
+        g = (ROOT / "src/libslic3r/GCode.cpp").read_text(encoding="utf-8")
         self.assertIn("((ConfigOptionBool,               tool_change_temprature_wait))", h)
         section = cpp.split('this->add("tool_change_temprature_wait", coBool)',1)[1].split('this->add(',1)[0]
         self.assertIn("ConfigOptionBool(true)",section)
@@ -24,9 +24,9 @@ class SnapmakerParitySourceContracts(unittest.TestCase):
         self.assertIn("set_temperature(this->_get_temp(gcodegen), gcodegen.config().tool_change_temprature_wait.value",g)
 
     def test_inter_layer_forecast_override_is_u1_scoped_and_default_preserving(self):
-        header = (ROOT / "src/libslic3r/GCode/ToolOrderUtils.hpp").read_text()
-        cpp = (ROOT / "src/libslic3r/GCode/ToolOrderUtils.cpp").read_text()
-        ordering = (ROOT / "src/libslic3r/GCode/ToolOrdering.cpp").read_text()
+        header = (ROOT / "src/libslic3r/GCode/ToolOrderUtils.hpp").read_text(encoding="utf-8")
+        cpp = (ROOT / "src/libslic3r/GCode/ToolOrderUtils.cpp").read_text(encoding="utf-8")
+        ordering = (ROOT / "src/libslic3r/GCode/ToolOrdering.cpp").read_text(encoding="utf-8")
         self.assertIn("bool enable_inter_layer_forecast = true", header)
         self.assertIn("bool use_forcast = enable_inter_layer_forecast &&", cpp)
         self.assertIn('print_config->printer_model.value == "Snapmaker U1"', ordering)
@@ -34,15 +34,15 @@ class SnapmakerParitySourceContracts(unittest.TestCase):
         self.assertIn('std::string(qa_override) != "0"', ordering)
 
     def test_klipper_ratio_default_and_conditional(self):
-        h = (ROOT / "src/libslic3r/PrintConfig.hpp").read_text()
-        cpp = (ROOT / "src/libslic3r/PrintConfig.cpp").read_text()
-        writer = (ROOT / "src/libslic3r/GCodeWriter.cpp").read_text()
+        h = (ROOT / "src/libslic3r/PrintConfig.hpp").read_text(encoding="utf-8")
+        cpp = (ROOT / "src/libslic3r/PrintConfig.cpp").read_text(encoding="utf-8")
+        writer = (ROOT / "src/libslic3r/GCodeWriter.cpp").read_text(encoding="utf-8")
         self.assertIn("((ConfigOptionBool,                klipper_emit_minimum_cruise_ratio))",h)
         section = cpp.split('this->add("klipper_emit_minimum_cruise_ratio", coBool)',1)[1].split('this->add(',1)[0]
         self.assertIn("ConfigOptionBool(true)",section)
         self.assertIn("if (emit_minimum_cruise_ratio)",writer)
         self.assertIn("this->config.klipper_emit_minimum_cruise_ratio.value);",writer)
-        tower = (ROOT / "src/libslic3r/GCode/WipeTower.cpp").read_text()
+        tower = (ROOT / "src/libslic3r/GCode/WipeTower.cpp").read_text(encoding="utf-8")
         self.assertIn("m_klipper_emit_minimum_cruise_ratio",tower)
         self.assertIn('gcode += " MINIMUM_CRUISE_RATIO=";',writer)
 
