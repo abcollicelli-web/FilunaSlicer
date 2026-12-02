@@ -195,7 +195,7 @@ bool FilunaElegooCC2Agent::request(int method, const json& params)
     if (!m_mqtt || !m_mqtt->connected())
         return false;
     json r{{"id", m_next_id++}, {"method", method}, {"params", params}};
-    return m_mqtt->publish("elegoo/" + m_sn + "/" + m_client_id + "/api_request", r.dump());
+    return m_mqtt->publish("elegoo/" + m_topico + "/" + m_client_id + "/api_request", r.dump());
 }
 
 bool FilunaElegooCC2Agent::request_wait(int method, const json& params, int timeout_ms, json& result)
@@ -211,7 +211,7 @@ bool FilunaElegooCC2Agent::request_wait(int method, const json& params, int time
             m_wait[id] = json();
         }
         json r{{"id", id}, {"method", method}, {"params", params}};
-        if (!m_mqtt->publish("elegoo/" + m_sn + "/" + m_client_id + "/api_request", r.dump())) {
+        if (!m_mqtt->publish("elegoo/" + m_topico + "/" + m_client_id + "/api_request", r.dump())) {
             std::lock_guard<std::mutex> w(m_wait_mutex);
             m_wait.erase(id);
             return false;
@@ -259,7 +259,7 @@ void FilunaElegooCC2Agent::on_mqtt(const std::string& topic, const std::string& 
             const auto agora = std::chrono::steady_clock::now();
             if (m_mqtt && agora - m_ultimo_ping > std::chrono::seconds(25)) {
                 m_ultimo_ping = agora;
-                m_mqtt->publish("elegoo/" + m_sn + "/" + m_client_id + "/api_request", json{{"type", "PING"}}.dump());
+                m_mqtt->publish("elegoo/" + m_topico + "/" + m_client_id + "/api_request", json{{"type", "PING"}}.dump());
             }
         }
         // resposta do método 1042 (GetLivingVideoUrl): {"error_code":0,"url":"http://..."} — câmera ao vivo
@@ -380,6 +380,25 @@ int FilunaElegooCC2Agent::connect_printer(const PrinterConnectionParams& p)
             for (const auto& [sn, js] : m_seen)
                 if (json::parse(js, nullptr, false).value("dev_ip", "") == p.host)
                     m_sn = sn;
+        m_topico = m_sn;
+        // Cadastrada pelo IP ("ip-<endereço>"): com isso nos tópicos o login passava, mas a impressora não ouvia nada (sem
+        // estado, sem temperatura, sem resposta ao imprimir); só o envio do arquivo por HTTP, que não usa a série, ia.
+        if (boost::starts_with(m_topico, "ip-")) {
+            m_topico.clear();
+            for (const auto& [sn, js] : m_seen)
+                if (!boost::starts_with(sn, "ip-") && json::parse(js, nullptr, false).value("dev_ip", "") == p.host)
+                    m_topico = sn;
+        }
+    }
+    if (m_topico.empty() && !m_sn.empty()) {
+        const std::string sn = serie_pelo_ip(p.host);
+        std::lock_guard<std::recursive_mutex> l(m_mutex);
+        m_topico = sn;
+    }
+    if (m_topico.empty() && !m_sn.empty()) {
+        dispatch_connect(ConnectStatusFailed, "A impressora não informou o número de série. Confira se ela está ligada, na mesma rede "
+                                              "e com o Modo LAN ligado.");
+        return BAMBU_NETWORK_ERR_CONNECT_FAILED;
     }
     if (m_sn.empty() || m_ip.empty()) {
         dispatch_connect(ConnectStatusFailed, "Informe IP e número de série da impressora.");
@@ -396,7 +415,7 @@ int FilunaElegooCC2Agent::connect_printer(const PrinterConnectionParams& p)
     const std::string request_id = m_client_id; // o SDK usa um id próprio; qualquer um serve à impressora
     auto        c = std::make_unique<Filuna::MqttClient>();
     std::string err;
-    const std::string base = "elegoo/" + m_sn + "/";
+    const std::string base = "elegoo/" + m_topico + "/";
     const bool ok = c->connect(o, {base + m_client_id + "/api_response", base + "api_status", base + request_id + "/register_response"},
                                [this](const std::string& t, const std::string& pl) { on_mqtt(t, pl); },
                                [this](const std::string& why) { dispatch_connect(ConnectStatusLost, why); }, err);
@@ -557,6 +576,47 @@ bool FilunaElegooCC2Agent::start_discovery(bool start, bool)
         }
     });
     return true;
+}
+
+std::string FilunaElegooCC2Agent::serie_pelo_ip(const std::string& ip)
+{
+    using udp = net::ip::udp;
+    try {
+        net::io_context ioc;
+        udp::socket     s(ioc, udp::endpoint(udp::v4(), 0));
+        s.non_blocking(true);
+        const udp::endpoint alvo(net::ip::make_address_v4(ip), m_ports.discovery);
+        const std::string   probe = R"({"id":0,"method":7000})";
+        char                buf[2048];
+        const auto          fim   = std::chrono::steady_clock::now() + std::chrono::seconds(4);
+        auto                envio = std::chrono::steady_clock::time_point{};
+        while (std::chrono::steady_clock::now() < fim) {
+            boost::system::error_code ec;
+            if (std::chrono::steady_clock::now() - envio > std::chrono::seconds(1)) {
+                s.send_to(net::buffer(probe), alvo, 0, ec);
+                envio = std::chrono::steady_clock::now();
+            }
+            udp::endpoint     from;
+            const std::size_t n = s.receive_from(net::buffer(buf), from, 0, ec);
+            if (ec == net::error::would_block) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                continue;
+            }
+            if (ec || from.address().to_string() != ip)
+                continue;
+            const std::string js = discovery_reply_to_json(std::string(buf, n), ip);
+            if (js.empty())
+                continue;
+            const std::string sn = json::parse(js).value("dev_id", "");
+            std::lock_guard<std::recursive_mutex> l(m_mutex);
+            m_seen[sn] = js;
+            return sn;
+        }
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(warning) << "FilunaElegooCC2Agent: série pelo IP " << ip << ": " << e.what();
+    }
+    BOOST_LOG_TRIVIAL(warning) << "FilunaElegooCC2Agent: a impressora em " << ip << " não informou o número de série";
+    return {};
 }
 
 int FilunaElegooCC2Agent::bind_detect(std::string dev_ip, std::string, detectResult& d)
@@ -731,8 +791,8 @@ int FilunaElegooCC2Agent::start_local_print(PrintParams p, OnUpdateStatusFn upda
         {
             std::lock_guard<std::recursive_mutex> l(m_mutex);
             if (m_mqtt) {
-                m_mqtt->publish("elegoo/" + m_sn + "/api_register", json{{"client_id", m_client_id}, {"request_id", m_client_id}}.dump());
-                m_mqtt->publish("elegoo/" + m_sn + "/" + m_client_id + "/api_request", json{{"type", "PING"}}.dump());
+                m_mqtt->publish("elegoo/" + m_topico + "/api_register", json{{"client_id", m_client_id}, {"request_id", m_client_id}}.dump());
+                m_mqtt->publish("elegoo/" + m_topico + "/" + m_client_id + "/api_request", json{{"type", "PING"}}.dump());
             }
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(1500));

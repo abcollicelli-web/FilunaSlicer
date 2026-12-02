@@ -87,6 +87,8 @@ private:
     bool upload_http(const std::string& local_path, const std::string& remote_name, OnUpdateStatusFn update_fn,
                      WasCancelledFn cancel_fn, std::string& error);
     bool request(int method, const nlohmann::json& params);
+    // Série da impressora no IP, perguntada só a ela (descoberta {"method":7000} direto para esse IP). Vazio se não responder.
+    std::string serie_pelo_ip(const std::string& ip);
     // Envia e espera a resposta da impressora (api_response com o mesmo id). false = sem conexão ou sem resposta.
     bool request_wait(int method, const nlohmann::json& params, int timeout_ms, nlohmann::json& result);
     void on_mqtt(const std::string& topic, const std::string& payload);
@@ -96,6 +98,9 @@ private:
     std::recursive_mutex                m_mutex;
     std::unique_ptr<Filuna::MqttClient> m_mqtt;
     std::string                         m_sn, m_ip, m_code, m_client_id, m_selected;
+    // Número de série nos tópicos MQTT (elegoo/<série>/...). Igual a m_sn, menos na impressora cadastrada pelo IP: o programa
+    // a conhece por "ip-<endereço>" (m_sn, usado no estado e na tela) e a série vem da própria impressora.
+    std::string                         m_topico;
     int                                 m_next_id = 1;
     std::atomic<bool>                   m_pediu_arquivos{false};
     std::chrono::steady_clock::time_point m_pediu_camera{};
