@@ -23,6 +23,16 @@ class SnapmakerParitySourceContracts(unittest.TestCase):
         self.assertIn("gcodegen.config().tool_change_temprature_wait.value",g)
         self.assertIn("set_temperature(this->_get_temp(gcodegen), gcodegen.config().tool_change_temprature_wait.value",g)
 
+    def test_inter_layer_forecast_override_is_u1_scoped_and_default_preserving(self):
+        header = (ROOT / "src/libslic3r/GCode/ToolOrderUtils.hpp").read_text()
+        cpp = (ROOT / "src/libslic3r/GCode/ToolOrderUtils.cpp").read_text()
+        ordering = (ROOT / "src/libslic3r/GCode/ToolOrdering.cpp").read_text()
+        self.assertIn("bool enable_inter_layer_forecast = true", header)
+        self.assertIn("bool use_forcast = enable_inter_layer_forecast &&", cpp)
+        self.assertIn('print_config->printer_model.value == "Snapmaker U1"', ordering)
+        self.assertIn("FILUNA_QA_SNAPMAKER_U1_TOOL_ORDER_FORECAST", ordering)
+        self.assertIn('std::string(qa_override) != "0"', ordering)
+
     def test_klipper_ratio_default_and_conditional(self):
         h = (ROOT / "src/libslic3r/PrintConfig.hpp").read_text()
         cpp = (ROOT / "src/libslic3r/PrintConfig.cpp").read_text()

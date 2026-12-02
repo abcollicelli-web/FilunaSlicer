@@ -6,6 +6,7 @@ on:
       - ".github/workflows/filuna-u1-native-fourtool-proof.yml"
       - "lab/filuna_u1_native_fourtool_proof.py"
       - "lab/filuna_u1_parity_gate.py"
+      - "lab/test_snapmaker_parity_source_contracts.py"
       - "lab/snapmaker_runtime_nozzle_guard_qa.py"
       - "lab/snapmaker_u1_inherit.py"
       - "lab/snapmaker_u1_guard_probe.py"
@@ -37,6 +38,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Run Snapmaker parity source contracts
+        shell: pwsh
+        run: |
+          python lab/test_snapmaker_parity_source_contracts.py
+          if ($LASTEXITCODE -ne 0) { throw "FILUNA_SNAPMAKER_PARITY_SOURCE_CONTRACTS_FAILED" }
       - uses: lukka/get-cmake@latest
         with:
           cmakeVersion: "3.31.6"
@@ -137,13 +143,13 @@ jobs:
         with:
           name: filuna-u1-native-fourtool-proof
           path: proof
-      - name: C++17 safety scanner on baseline and Type1 experiment G-code (must not BLOCK)
+      - name: C++17 safety scanner on baseline and forecast-off experiment G-code (must not BLOCK)
         shell: bash
         run: |
           set -euo pipefail
           g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -o /tmp/u1safe lab/test_snapmaker_native_gcode_safety.cpp
           gcodes=()
-          for root in proof/filuna proof/filuna-type1; do
+          for root in proof/filuna proof/filuna-forecast-off; do
             if [[ -d "$root" ]]; then
               while IFS= read -r -d ''; do gcodes+=("$REPLY"); done < <(find "$root" -name '*.gcode' -print0)
             fi
@@ -158,3 +164,11 @@ jobs:
             test "$code" -eq 0
             grep -q "NATIVE_STATUS=PASS" "$log"
           done
+      - name: Archive C++17 native safety results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: filuna-u1-native-cxx-safety-${{ github.sha }}
+          path: native-*.log
+          if-no-files-found: warn
+          retention-days: 30

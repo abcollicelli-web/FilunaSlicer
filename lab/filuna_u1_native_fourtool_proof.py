@@ -11,7 +11,7 @@ Outputs (read-only analysis, G-code never rewritten):
 NOT network/ACK, NOT firmware, NOT physical, NOT release.
 """
 from __future__ import annotations
-import argparse, difflib, hashlib, json, re, shutil, subprocess, sys
+import argparse, difflib, hashlib, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 from filuna_u1_parity_gate import evaluate_parity_gate
@@ -104,7 +104,8 @@ def compare(filuna: list[bytes], oem: list[bytes]) -> dict:
 
 def run_filuna_arrange0(exe: Path, machine: Path, process: Path,
                         filament: Path, cube: Path, out: Path, label: str,
-                        timeout: int = 600) -> dict:
+                        timeout: int = 600,
+                        extra_env: dict[str, str] | None = None) -> dict:
     """Local copy of run_cli, adding --arrange 0; shared OEM helper untouched."""
     target = out / label
     if target.exists():
@@ -121,9 +122,12 @@ def run_filuna_arrange0(exe: Path, machine: Path, process: Path,
         fp.write("COMMAND_JSON=" + json.dumps(command, ensure_ascii=False) + "\n")
         fp.flush()
         try:
+            env = os.environ.copy()
+            if extra_env:
+                env.update(extra_env)
             code = subprocess.run(command, cwd=exe.parent, stdout=fp,
                                   stderr=subprocess.STDOUT, timeout=timeout,
-                                  check=False).returncode
+                                  env=env, check=False).returncode
         except subprocess.TimeoutExpired:
             code = 124
             fp.write("TIMEOUT\n")
@@ -228,7 +232,7 @@ def main() -> int:
     rep = {"scope": "FILUNA executable, Snapmaker U1 0.4, synthetic 4-tool Core 3MF",
            "exe_sha256": hashlib.sha256(a.exe.read_bytes()).hexdigest(),
            "network_ack": "NOT_RUN", "physical_beta": "NOT_RUN", "status": "NOT_RUN"}
-    sequence_analysis = {"baseline": None, "type1_experiment": None}
+    sequence_analysis = {"baseline": None, "forecast_off_experiment": None}
     try:
         for label, p, want in (("A", a.oem_a, OEM_A), ("B", a.oem_b, OEM_B)):
             got = header_date_only_normalization(p.read_bytes())["normalized_sha256"]
@@ -347,68 +351,124 @@ def main() -> int:
         }
         rep["first_tower_context"] = baseline_sequences["first_tower_context"]
 
-        # Isolated hypothesis: Type 1 selects the legacy wipe-tower implementation;
-        # OEM 2.4.1 uses the legacy WipeTower path. This is a QA-only preset overlay,
-        # not a product profile change and not a G-code post-process.
-        type1_process = a.out / "qa-process-type1-wipe-tower.json"
-        type1_cfg = json.loads(proc.read_text(encoding="utf-8"))
-        type1_cfg["wipe_tower_type"] = "type1"
-        type1_process.write_text(json.dumps(type1_cfg, indent=2) + "\n", encoding="utf-8")
-        type1_overlay_sha = hashlib.sha256(type1_process.read_bytes()).hexdigest()
-        type1_exp = {
-            "hypothesis": "Snapmaker U1 Type1 path may more closely match the OEM 2.4.1 legacy WipeTower implementation",
+        # Controlled QA-only hypothesis: disable inter-layer forecast for the exact U1 model.
+        # The unset default remains unchanged; no G-code is rewritten or post-processed.
+        forecast_off_env = {"FILUNA_QA_SNAPMAKER_U1_TOOL_ORDER_FORECAST": "0"}
+        forecast_off_exp = {
+            "hypothesis": "Filuna inter-layer forecast changes current-layer tool order; OEM 2.4.1 optimizes the current layer only",
             "status": "NOT_RUN",
-            "overlay": {"file": type1_process.name, "sha256": type1_overlay_sha,
-                        "changed_keys": {"wipe_tower_type": "type1"},
-                        "base_process_sha256": hashlib.sha256(proc.read_bytes()).hexdigest()},
+            "environment_override": forecast_off_env,
+            "scope": "exact printer_model == Snapmaker U1; unset environment preserves the current default",
             "oem_files_modified": False,
             "gcode_postprocessed": False,
-            "generic_engine_modified": False
+            "generic_default_changed": False,
+            "native_cxx_status": "PENDING_SEPARATE_JOB",
+            "packaged_filuna_profile_exercised": False,
         }
-        rep["wipe_tower_type_experiment"] = type1_exp
+        rep["forecast_off_experiment"] = forecast_off_exp
         try:
-            type1_run = run_filuna_arrange0(a.exe, filuna_machine, type1_process, prof["filament"],
-                                            four, a.out, "filuna-type1", timeout=600)
-            type1_exp["cli"] = type1_run
-            if type1_run["exit_code"] == 0 and len(type1_run["gcodes"]) == 1:
-                type1_data = (a.out / type1_run["gcodes"][0]["path"]).read_bytes()
-                type1_exp["status"] = "GENERATED_FOR_COMPARISON"
-                type1_exp["gcode_sha256"] = hashlib.sha256(type1_data).hexdigest()
-                type1_exp["gcode_bytes"] = len(type1_data)
-                type1_exp["tools"] = sorted({int(m.group(1)) for m in re.finditer(rb"(?m)^\s*T([0-3])(?:\s|;|$)", type1_data)})
-                type1_exp["toolchange_blocks"] = len(re.findall(rb"(?m)^;\s*CP TOOLCHANGE START", type1_data))
-                type1_exp["final_purge"] = final_purge_lift(type1_data)
-                type1_risk = validate_gcode(type1_data, policy_from_yaml(ROOT / "FILUNA/fabricantes/snapmaker/vendor.yaml"),
-                                            source="filuna-type1")
-                type1_exp["python_validator"] = {"status": type1_risk["status"], "issues": type1_risk["issues"][:5]}
-                type1_defines = object_defines(type1_data)
-                type1_exp["exclude_object_define_equal_A"] = type1_defines == oem_a_defines
-                type1_exp["exclude_object_define_equal_B"] = type1_defines == oem_b_defines
-                type1_exp["vs_oem_A"] = compare(functional_lines(type1_data), functional_lines(oem_a_data))
-                type1_exp["vs_oem_B"] = compare(functional_lines(type1_data), functional_lines(oem_b_data))
-                sequence_analysis["type1_experiment"] = sequence_bundle(type1_data, oem_a_data, oem_b_data)
-                type1_sequences = sequence_analysis["type1_experiment"]
-                type1_exp["thermal_sequence_summary"] = {
-                    "filuna_count": len(type1_sequences["thermal"]["filuna_commands"]),
-                    "oem_A_count": len(type1_sequences["thermal"]["oem_A_commands"]),
-                    "oem_B_count": len(type1_sequences["thermal"]["oem_B_commands"]),
-                    "first_semantic_difference_A": type1_sequences["thermal"]["first_semantic_difference_A"],
-                    "first_semantic_difference_B": type1_sequences["thermal"]["first_semantic_difference_B"]
+            forecast_run = run_filuna_arrange0(
+                a.exe, filuna_machine, proc, prof["filament"], four, a.out,
+                "filuna-forecast-off", timeout=600, extra_env=forecast_off_env
+            )
+            forecast_off_exp["cli"] = forecast_run
+            if forecast_run["exit_code"] == 0 and len(forecast_run["gcodes"]) == 1:
+                forecast_data = (a.out / forecast_run["gcodes"][0]["path"]).read_bytes()
+                forecast_off_exp["status"] = "GENERATED_FOR_COMPARISON"
+                forecast_off_exp["gcode_sha256"] = hashlib.sha256(forecast_data).hexdigest()
+                forecast_off_exp["gcode_bytes"] = len(forecast_data)
+                forecast_off_exp["tools"] = sorted({
+                    int(m.group(1)) for m in re.finditer(rb"(?m)^\s*T([0-3])(?:\s|;|$)", forecast_data)
+                })
+                forecast_off_exp["toolchange_blocks"] = len(
+                    re.findall(rb"(?m)^;\s*CP TOOLCHANGE START", forecast_data)
+                )
+                forecast_off_exp["final_purge"] = final_purge_lift(forecast_data)
+                forecast_risk = validate_gcode(
+                    forecast_data, policy_from_yaml(ROOT / "FILUNA/fabricantes/snapmaker/vendor.yaml"),
+                    source="filuna-forecast-off"
+                )
+                forecast_off_exp["python_validator"] = {
+                    "status": forecast_risk["status"],
+                    "issues": forecast_risk["issues"][:5],
+                    "issue_count": len(forecast_risk["issues"]),
                 }
-                type1_exp["toolchange_sequence_summary"] = {
-                    "filuna_count": len(type1_sequences["toolchange"]["filuna"]),
-                    "oem_A_count": len(type1_sequences["toolchange"]["oem_A"]),
-                    "oem_B_count": len(type1_sequences["toolchange"]["oem_B"]),
-                    "filuna_first_12": type1_sequences["toolchange"]["filuna"][:12],
-                    "oem_A_first_12": type1_sequences["toolchange"]["oem_A"][:12],
-                    "oem_B_first_12": type1_sequences["toolchange"]["oem_B"][:12]
+                forecast_defines = object_defines(forecast_data)
+                forecast_off_exp["exclude_object_define_equal_A"] = forecast_defines == oem_a_defines
+                forecast_off_exp["exclude_object_define_equal_B"] = forecast_defines == oem_b_defines
+                forecast_off_exp["vs_oem_A"] = compare(functional_lines(forecast_data), functional_lines(oem_a_data))
+                forecast_off_exp["vs_oem_B"] = compare(functional_lines(forecast_data), functional_lines(oem_b_data))
+                forecast_off_exp["vs_baseline"] = compare(functional_lines(forecast_data), functional_lines(data))
+
+                forecast_sequences = sequence_bundle(forecast_data, oem_a_data, oem_b_data)
+                sequence_analysis["forecast_off_experiment"] = forecast_sequences
+                forecast_thermal = forecast_sequences["thermal"]
+                forecast_toolchanges = forecast_sequences["toolchange"]
+                forecast_off_exp["thermal_sequence_summary"] = {
+                    "filuna_count": len(forecast_thermal["filuna_commands"]),
+                    "oem_A_count": len(forecast_thermal["oem_A_commands"]),
+                    "oem_B_count": len(forecast_thermal["oem_B_commands"]),
+                    "first_semantic_difference_A": forecast_thermal["first_semantic_difference_A"],
+                    "first_semantic_difference_B": forecast_thermal["first_semantic_difference_B"],
                 }
-                type1_exp["first_tower_context"] = type1_sequences["first_tower_context"]
+                forecast_off_exp["toolchange_sequence_summary"] = {
+                    "filuna_count": len(forecast_toolchanges["filuna"]),
+                    "oem_A_count": len(forecast_toolchanges["oem_A"]),
+                    "oem_B_count": len(forecast_toolchanges["oem_B"]),
+                    "filuna_first_12": forecast_toolchanges["filuna"][:12],
+                    "oem_A_first_12": forecast_toolchanges["oem_A"][:12],
+                    "oem_B_first_12": forecast_toolchanges["oem_B"][:12],
+                }
+                forecast_off_exp["first_tower_context"] = forecast_sequences["first_tower_context"]
+
+                forecast_log_path = a.out / "filuna-forecast-off.log"
+                forecast_log = forecast_log_path.read_text(encoding="utf-8", errors="replace") if forecast_log_path.exists() else ""
+                forecast_off_exp["tool_order_override_trace"] = [
+                    line for line in forecast_log.splitlines()
+                    if "FILUNA_QA_SNAPMAKER_U1_TOOL_ORDER_FORECAST" in line
+                ]
+                forecast_off_exp["override_applied"] = any(
+                    "enabled=0" in line for line in forecast_off_exp["tool_order_override_trace"]
+                )
+
+                forecast_four_ok = forecast_off_exp["tools"] == [0, 1, 2, 3]
+                forecast_defines_match = forecast_defines == oem_a_defines == oem_b_defines
+                forecast_differences_present = (
+                    forecast_off_exp["vs_oem_A"]["edit_groups"] > 0 or
+                    forecast_off_exp["vs_oem_B"]["edit_groups"] > 0
+                )
+                forecast_off_exp["difference_review"] = {
+                    "status": "NOT_CLASSIFIED_OR_AUTHORIZED" if forecast_differences_present else "NO_DIFFERENCES",
+                    "edit_groups_A": forecast_off_exp["vs_oem_A"]["edit_groups"],
+                    "edit_groups_B": forecast_off_exp["vs_oem_B"]["edit_groups"],
+                    "classification": "NOT_EXHAUSTIVE" if forecast_differences_present else "COMPLETE_NO_DIFFERENCES",
+                    "authorization": "NONE_AUTHORIZED" if forecast_differences_present else "NOT_REQUIRED",
+                    "full_edit_group_export": "PENDING" if forecast_differences_present else "NOT_REQUIRED",
+                }
+                forecast_off_exp["parity_gate"] = evaluate_parity_gate(
+                    forecast_off_exp["vs_oem_A"],
+                    forecast_off_exp["vs_oem_B"],
+                    forecast_defines_match,
+                    not forecast_differences_present,
+                    not forecast_differences_present,
+                )
+                forecast_safe = (
+                    forecast_off_exp["python_validator"]["status"] == "PASS" and
+                    forecast_off_exp["final_purge"]["status"].startswith("PASS")
+                )
+                if not forecast_off_exp["override_applied"]:
+                    forecast_off_exp["candidate_status"] = "NOT_VALIDATED_OVERRIDE_NOT_OBSERVED"
+                elif forecast_safe and forecast_four_ok and forecast_off_exp["parity_gate"]["passed"]:
+                    forecast_off_exp["candidate_status"] = "CANDIDATE_IDENTICAL_PENDING_NATIVE_CXX_AND_PROFILE_PROOF"
+                elif forecast_safe and forecast_four_ok:
+                    forecast_off_exp["candidate_status"] = "SAFE_BUT_DIVERGES_FROM_OEM"
+                else:
+                    forecast_off_exp["candidate_status"] = "FAIL_UNSAFE_OR_INCOMPLETE"
             else:
-                type1_exp["status"] = "FAIL_TYPE1_CLI_NO_GCODE"
-        except Exception as type1_exc:
-            type1_exp["status"] = "FAIL_TYPE1_" + type(type1_exc).__name__
-            type1_exp["error"] = str(type1_exc)
+                forecast_off_exp["status"] = "FAIL_FORECAST_OFF_CLI_NO_GCODE"
+        except Exception as forecast_exc:
+            forecast_off_exp["status"] = "FAIL_FORECAST_OFF_" + type(forecast_exc).__name__
+            forecast_off_exp["error"] = str(forecast_exc)
 
         safe = rep["python_validator"]["status"] == "PASS" and rep["final_purge"]["status"].startswith("PASS")
         four_ok = rep["tools"] == [0, 1, 2, 3]
@@ -455,11 +515,11 @@ def main() -> int:
             rep["sequence_analysis"] = {"file": sequence_path.name,
                                         "sha256": hashlib.sha256(sequence_path.read_bytes()).hexdigest(),
                                         "baseline_present": sequence_analysis.get("baseline") is not None,
-                                        "type1_present": sequence_analysis.get("type1_experiment") is not None}
+                                        "forecast_off_present": sequence_analysis.get("forecast_off_experiment") is not None}
         (a.out / "proof.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n")
         print(json.dumps({k: rep.get(k) for k in ("status", "gcode_sha256", "tools", "final_purge",
                                                     "python_validator", "parity_gate", "difference_review",
-                                                    "wipe_tower_type_experiment")}, indent=2, default=str))
+                                                    "forecast_off_experiment")}, indent=2, default=str))
 
 
 if __name__ == "__main__":

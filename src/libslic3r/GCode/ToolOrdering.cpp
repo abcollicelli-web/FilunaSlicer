@@ -3159,6 +3159,17 @@ void ToolOrdering::reorder_extruders_for_minimum_flush_volume(bool reorder_first
     for (auto& item : maps_without_group)
         item = 0;
 
+    // QA-only override: the unset default remains unchanged for every printer, including U1.
+    bool enable_inter_layer_forecast = true;
+    if (print_config != nullptr && print_config->printer_model.value == "Snapmaker U1") {
+        if (const char* qa_override = std::getenv("FILUNA_QA_SNAPMAKER_U1_TOOL_ORDER_FORECAST")) {
+            enable_inter_layer_forecast = std::string(qa_override) != "0";
+            std::fprintf(stderr,
+                "FILUNA_QA_SNAPMAKER_U1_TOOL_ORDER_FORECAST enabled=%d model=%s\n",
+                int(enable_inter_layer_forecast), print_config->printer_model.value.c_str());
+        }
+    }
+
     // The dynamic branch produced filament_sequences itself (per-layer selector plan); only the static
     // path needs the extruder-map flush reorder here.
     if (!dynamic_reorder) {
@@ -3168,7 +3179,9 @@ void ToolOrdering::reorder_extruders_for_minimum_flush_volume(bool reorder_first
             layer_filaments,
             nozzle_flush_mtx,
             get_custom_seq,
-            &filament_sequences
+            &filament_sequences,
+            {},
+            enable_inter_layer_forecast
         );
     }
 
@@ -3197,7 +3210,9 @@ void ToolOrdering::reorder_extruders_for_minimum_flush_volume(bool reorder_first
                 layer_filaments,
                 nozzle_flush_mtx,
                 get_custom_seq,
-                &single_extruder_sequences
+                &single_extruder_sequences,
+                {},
+                enable_inter_layer_forecast
             );
             // One logical nozzle (extruder 0, nozzle 0); every filament resolves to it.
             // diameter/volume_type are unused by the stat calc.
@@ -3247,7 +3262,9 @@ void ToolOrdering::reorder_extruders_for_minimum_flush_volume(bool reorder_first
                     layer_filaments,
                     nozzle_flush_mtx,
                     get_custom_seq,
-                    &best_sequences
+                    &best_sequences,
+                    {},
+                    enable_inter_layer_forecast
                 );
                 m_stats_by_multi_extruder_best = calc_filament_change_info_by_toolorder(print_config, best_group_result, nozzle_flush_mtx, best_sequences);
             }
