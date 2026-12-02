@@ -278,9 +278,9 @@ def main() -> int:
         if native_defaults.get("preserve_standby_temperature_after_last_use") is not True:
             raise ValueError("SNAPMAKER_U1_STANDBY_PROFILE_DEFAULT_NOT_TRUE")
         filuna_machine = a.out / "filuna-snapmaker-machine.json"
-        # Apply only the packaged U1 leaf's wait option to the pinned OEM effective
-        # machine preset. This deliberately does not claim that the full Filuna leaf
-        # (notably change_filament_gcode) has been exercised.
+        # Apply the packaged U1 leaf's wait option AND its exact change-tool macro
+        # to the pinned OEM effective machine preset. Other machine settings remain
+        # pinned OEM values; this is a leaf-macro proof, not a full-profile proof.
         leaf_profile_path = ROOT / "resources/profiles/Snapmaker/machine/Snapmaker U1 (0.4 nozzle).json"
         leaf_profile_cfg = json.loads(leaf_profile_path.read_text(encoding="utf-8"))
         leaf_wait = leaf_profile_cfg.get("tool_change_temprature_wait")
@@ -289,7 +289,13 @@ def main() -> int:
         machine_cfg = json.loads(prof["machine"].read_text(encoding="utf-8"))
         if machine_cfg.get("tool_change_temprature_wait") not in ("0", 0, False):
             raise ValueError("OEM_U1_TOOLCHANGE_WAIT_NOT_ZERO")
+        leaf_macro = leaf_profile_cfg.get("change_filament_gcode")
+        if not isinstance(leaf_macro, str) or "date: 20261003" not in leaf_macro or "M104 S" not in leaf_macro:
+            raise ValueError("FILUNA_PACKAGED_U1_OEM_20261003_MACRO_MISSING_OR_STALE")
+        if 'if print_sequence == "by object" then' not in leaf_macro or "G1 Z" not in leaf_macro:
+            raise ValueError("FILUNA_PACKAGED_U1_MACRO_OBJECT_Z_BRANCH_MISSING")
         machine_cfg["tool_change_temprature_wait"] = str(leaf_wait)
+        machine_cfg["change_filament_gcode"] = leaf_macro
         machine_cfg["klipper_emit_minimum_cruise_ratio"] = "0"
         machine_cfg["preserve_standby_temperature_after_last_use"] = "1"
         filuna_machine.write_text(json.dumps(machine_cfg, indent=2) + "\n", encoding="utf-8")
@@ -314,9 +320,11 @@ def main() -> int:
         rep["profile_provenance"] = {
             "machine_source": "pinned OEM 2.4.1 effective machine preset plus the Filuna U1 leaf wait-option overlay",
             "filuna_packaged_profile_exercised": False,
+            "packaged_leaf_macro_exercised": True,
             "filuna_leaf_wait_setting_applied": True,
+            "filuna_leaf_macro_applied": True,
             "filuna_leaf_profile_sha256": hashlib.sha256(leaf_profile_path.read_bytes()).hexdigest(),
-            "note": "Only tool_change_temprature_wait is overlaid from the packaged leaf; the full leaf profile and change_filament_gcode remain unexercised.",
+            "note": "The packaged leaf change_filament_gcode and wait option are applied to the pinned OEM effective machine preset; other leaf settings remain OEM-derived, so this is not a full packaged-profile proof.",
         }
         single, four = a.out / "seed-core.3mf", a.out / "four-tools.3mf"
         build_minimal_core_3mf(single)
@@ -384,6 +392,7 @@ def main() -> int:
             "generic_default_changed": False,
             "native_cxx_status": "PENDING_SEPARATE_JOB",
             "packaged_filuna_profile_exercised": False,
+            "packaged_leaf_macro_exercised": True,
         }
         rep["forecast_off_experiment"] = forecast_off_exp
         try:

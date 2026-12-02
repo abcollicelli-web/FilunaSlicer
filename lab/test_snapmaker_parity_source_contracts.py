@@ -29,6 +29,20 @@ class SnapmakerParitySourceContracts(unittest.TestCase):
         self.assertIn('leaf_profile_cfg.get("tool_change_temprature_wait")', proof)
         self.assertIn('machine_cfg["tool_change_temprature_wait"] = str(leaf_wait)', proof)
 
+    def test_packaged_u1_change_tool_macro_matches_oem_241_contract(self):
+        profile = json.loads((ROOT / "resources/profiles/Snapmaker/machine/Snapmaker U1 (0.4 nozzle).json").read_text(encoding="utf-8"))
+        macro = profile.get("change_filament_gcode", "")
+        self.assertIn("date: 20261003", macro)
+        self.assertIn('if print_sequence == "by object" then', macro)
+        self.assertIn('move_z = max_print_height;', macro)
+        self.assertIn('G90\\nG1 Z', macro)
+        self.assertIn('G91\\nG1 Z', macro)
+        self.assertIn('"M104 S"', macro)
+        self.assertNotIn('"M109 S"', macro)
+        proof = (ROOT / "lab/filuna_u1_native_fourtool_proof.py").read_text(encoding="utf-8")
+        self.assertIn('machine_cfg["change_filament_gcode"] = leaf_macro', proof)
+        self.assertIn('"packaged_leaf_macro_exercised": True', proof)
+
     def test_standby_policy_is_profile_opt_in_and_default_preserving(self):
         h = (ROOT / "src/libslic3r/PrintConfig.hpp").read_text(encoding="utf-8")
         cpp = (ROOT / "src/libslic3r/PrintConfig.cpp").read_text(encoding="utf-8")
