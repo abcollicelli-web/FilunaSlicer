@@ -1021,7 +1021,7 @@ namespace {
 // Portas das marcas no IP da impressora (e a página web, que quase todas têm).
 const std::vector<std::pair<unsigned short, std::string>> PORTAS_MARCAS = {
     {8883, "Bambu Lab (MQTT)"},  {990, "Bambu Lab (arquivos)"},  {8898, "Flashforge (API local)"}, {8899, "Flashforge (G-code)"},
-    {7125, "Klipper/Moonraker (Creality, Qidi, Snapmaker)"},      {3030, "Elegoo Centauri Carbon 2"},
+    {7125, "Klipper/Moonraker (Creality, Qidi, Snapmaker)"},      {1883, "Elegoo Centauri Carbon 2 (MQTT)"},
     {18910, "Anycubic (Modo LAN)"}, {80, "página web da impressora"}};
 
 // Portas abertas num IP, todas testadas ao mesmo tempo.
