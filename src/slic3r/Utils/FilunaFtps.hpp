@@ -29,6 +29,7 @@ struct Envio
     std::string    senha;
     std::string    arquivo_local;
     std::string    nome_remoto;
+    bool           so_apagar = false; // em vez de enviar, apaga nome_remoto do cartão (DELE) pela mesma conexão e login
     std::chrono::seconds limite_resposta{20}; // cada resposta do canal de controle
     std::chrono::seconds limite_dados{30};    // cada bloco de 256 KiB enviado
     std::chrono::seconds limite_fim{90};      // a impressora confirmar o arquivo gravado no cartão
@@ -46,12 +47,18 @@ inline std::string enviar(const Envio& e)
     using Erro    = boost::system::error_code;
     using Stream  = ssl::stream<tcp::socket>;
 
-    std::ifstream in(e.arquivo_local, std::ios::binary);
-    if (!in)
-        return "não foi possível abrir " + e.arquivo_local;
-    in.seekg(0, std::ios::end);
-    const std::uint64_t total = std::uint64_t(in.tellg());
-    in.seekg(0);
+    std::ifstream in;
+    if (!e.so_apagar) {
+        in.open(e.arquivo_local, std::ios::binary);
+        if (!in)
+            return "não foi possível abrir " + e.arquivo_local;
+    }
+    std::uint64_t total = 0;
+    if (in) {
+        in.seekg(0, std::ios::end);
+        total = std::uint64_t(in.tellg());
+        in.seekg(0);
+    }
 
     net::io_context ioc;
     ssl::context    ctx(ssl::context::tls_client);
@@ -164,6 +171,15 @@ inline std::string enviar(const Envio& e)
             anotar("PBSZ e PROT");
             esperar_codigo(comando("PBSZ 0"), '2');
             esperar_codigo(comando("PROT P"), '2');
+        }
+        if (e.so_apagar) {
+            anotar("DELE " + e.nome_remoto);
+            esperar_codigo(comando("DELE " + e.nome_remoto), '2');
+            try {
+                comando("QUIT");
+            } catch (const std::exception&) {}
+            fechar();
+            return {};
         }
         anotar("TYPE e PASV");
         esperar_codigo(comando("TYPE I"), '2');

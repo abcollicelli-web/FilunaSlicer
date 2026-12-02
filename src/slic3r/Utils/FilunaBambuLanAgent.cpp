@@ -20,6 +20,11 @@
 #include "FilunaFtps.hpp"
 #include "FilunaRede.hpp"
 #include "FilunaCameraUrls.hpp"
+#include "libslic3r/Utils.hpp"
+#include <atomic>
+#include <thread>
+#include <utility>
+#include <vector>
 #include <map>
 #include <mutex>
 
@@ -457,6 +462,18 @@ bool FilunaBambuLanAgent::enviar_arquivo(const PrintParams& params, OnUpdateStat
         boost::system::error_code ec;
         boost::filesystem::remove(embrulho, ec);
     }
+    if (ok) {
+        std::string dev;
+        {
+            std::lock_guard<std::recursive_mutex> lock(m_mutex);
+            dev = params.dev_id.empty() ? m_dev_id : params.dev_id;
+            if (!emmc) { // memória interna não entra: só o cartão enche com o que o Filuna manda
+                m_apagar_depois  = remote;
+                m_viu_imprimindo = false;
+            }
+        }
+        guardar_copia(dev, local, emmc ? nome_emmc : remote);
+    }
     BOOST_LOG_TRIVIAL(info) << "Filuna Bambu envio " << (ok ? "ok" : "falhou") << " por " << (emmc ? "memória interna (" + nome_emmc + ")" : "cartão")
                             << (error.empty() ? std::string() : ": " + error);
     return ok;
@@ -593,6 +610,22 @@ void FilunaBambuLanAgent::dispatch_message(const std::string& dev_id, const std:
                 r = nlohmann::json::object();
             r.merge_patch(j["print"]);
             Filuna::set_bruto(dev_id, r.dump());
+            const std::string estado = r.value("gcode_state", std::string());
+            std::string       apagar;
+            {
+                std::lock_guard<std::recursive_mutex> lock(m_mutex);
+                if (!m_apagar_depois.empty()) {
+                    if (estado == "RUNNING" || estado == "PREPARE" || estado == "PAUSE")
+                        m_viu_imprimindo = true;
+                    else if (m_viu_imprimindo && (estado == "FINISH" || estado == "FAILED")) {
+                        apagar = m_apagar_depois;
+                        m_apagar_depois.clear();
+                        m_viu_imprimindo = false;
+                    }
+                }
+            }
+            if (!apagar.empty())
+                apagar_do_cartao(apagar);
         } else if (j.is_object() && j.contains("info") && j["info"].is_object() && j["info"].value("command", std::string()) == "get_version") {
             nlohmann::json d = nlohmann::json::parse(Filuna::diag(dev_id), nullptr, false);
             if (!d.is_object())
@@ -624,6 +657,57 @@ void FilunaBambuLanAgent::dispatch_message(const std::string& dev_id, const std:
             cloud(dev_id, payload);
     };
     q ? q(call) : call();
+}
+
+namespace {
+std::atomic<bool> s_apagar_apos_imprimir{true};
+}
+
+void FilunaBambuLanAgent::set_apagar_apos_imprimir(bool ligar) { s_apagar_apos_imprimir = ligar; }
+
+void FilunaBambuLanAgent::apagar_do_cartao(const std::string& nome)
+{
+    if (!s_apagar_apos_imprimir || nome.empty())
+        return;
+    FilunaFtps::Envio e;
+    {
+        std::lock_guard<std::recursive_mutex> lock(m_mutex);
+        e.ip    = m_dev_ip;
+        e.senha = m_access_code;
+    }
+    e.porta       = m_ports.ftps;
+    e.tls         = m_ports.tls;
+    e.nome_remoto = nome;
+    e.so_apagar   = true;
+    // Fora da linha das mensagens: o FTPS leva alguns segundos. Se falhar, o arquivo só fica no cartão (nada quebra).
+    std::thread([e] {
+        const std::string erro = FilunaFtps::enviar(e);
+        BOOST_LOG_TRIVIAL(info) << "Filuna Bambu cartão " << e.ip << ": " << e.nome_remoto
+                                << (erro.empty() ? " apagado depois da impressão" : " não apagado: " + erro);
+    }).detach();
+}
+
+std::string FilunaBambuLanAgent::guardar_copia(const std::string& dev_id, const std::string& local, const std::string& nome)
+{
+    namespace fs = boost::filesystem;
+    boost::system::error_code ec;
+    const fs::path pasta = fs::path(data_dir()) / "filuna_impressos" / (dev_id.empty() ? std::string("impressora") : dev_id);
+    fs::create_directories(pasta, ec);
+    const fs::path destino = pasta / fs::path(nome).filename();
+    fs::copy_file(local, destino, fs::copy_options::overwrite_existing, ec);
+    if (ec) {
+        BOOST_LOG_TRIVIAL(warning) << "Filuna: cópia de " << local << " não guardada: " << ec.message();
+        return {};
+    }
+    // Guarda as 30 mais novas de cada impressora.
+    std::vector<std::pair<std::time_t, fs::path>> todas;
+    for (fs::directory_iterator it(pasta, ec), fim; !ec && it != fim; it.increment(ec))
+        if (fs::is_regular_file(it->path(), ec))
+            todas.emplace_back(fs::last_write_time(it->path(), ec), it->path());
+    std::sort(todas.begin(), todas.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    for (std::size_t i = 30; i < todas.size(); ++i)
+        fs::remove(todas[i].second, ec);
+    return destino.string();
 }
 
 int FilunaBambuLanAgent::set_on_ssdp_msg_fn(OnMsgArrivedFn fn) { std::lock_guard<std::recursive_mutex> l(m_mutex); m_on_ssdp = std::move(fn); return 0; }
