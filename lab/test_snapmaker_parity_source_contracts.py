@@ -8,6 +8,8 @@ fresh Windows executable's native proof before parity approval.
 import pathlib
 import unittest
 
+from filuna_u1_parity_gate import evaluate_parity_gate
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 class SnapmakerParitySourceContracts(unittest.TestCase):
@@ -33,6 +35,33 @@ class SnapmakerParitySourceContracts(unittest.TestCase):
         tower = (ROOT / "src/libslic3r/GCode/WipeTower.cpp").read_text()
         self.assertIn("m_klipper_emit_minimum_cruise_ratio",tower)
         self.assertIn('gcode += " MINIMUM_CRUISE_RATIO=";',writer)
+
+class NativeParityGateContracts(unittest.TestCase):
+    def test_both_oem_variants_are_required(self):
+        result = evaluate_parity_gate(
+            {"identical": True}, {"identical": False}, True, True, True
+        )
+        self.assertFalse(result["passed"])
+
+    def test_all_four_object_definitions_must_match(self):
+        result = evaluate_parity_gate(
+            {"identical": True}, {"identical": True}, False, True, True
+        )
+        self.assertFalse(result["passed"])
+
+    def test_differences_must_be_exhaustively_classified_and_authorized(self):
+        for classified, authorized in ((False, False), (True, False), (False, True)):
+            result = evaluate_parity_gate(
+                {"identical": False}, {"identical": False}, True, classified, authorized
+            )
+            self.assertFalse(result["passed"])
+
+    def test_pass_requires_every_gate(self):
+        result = evaluate_parity_gate(
+            {"identical": True}, {"identical": True}, True, True, True
+        )
+        self.assertTrue(result["passed"])
+
 
 if __name__ == "__main__":
     unittest.main()

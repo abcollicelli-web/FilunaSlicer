@@ -14,6 +14,8 @@ from __future__ import annotations
 import argparse, difflib, hashlib, json, re, shutil, subprocess, sys
 from pathlib import Path
 
+from filuna_u1_parity_gate import evaluate_parity_gate
+
 from snapmaker_u1_inherit import build_effective_original_presets
 from snapmaker_runtime_nozzle_guard_qa import guarded_runtime_process
 from snapmaker_u1_guard_probe import list_gcodes
@@ -275,10 +277,23 @@ def main() -> int:
             raise ValueError("OEM_U1_TOOLCHANGE_WAIT_NOT_ZERO")
         machine_cfg["klipper_emit_minimum_cruise_ratio"] = "0"
         filuna_machine.write_text(json.dumps(machine_cfg, indent=2) + "\n", encoding="utf-8")
-        rep["snapmaker_vendor_defaults"] = {"tool_change_temprature_wait": machine_cfg["tool_change_temprature_wait"],
-                                              "klipper_emit_minimum_cruise_ratio": "0",
-                                              "source": "FILUNA/fabricantes/snapmaker/vendor.yaml",
-                                              "official_preset_modified": False}
+        rep["snapmaker_vendor_defaults"] = {
+            "tool_change_temprature_wait": {
+                "value": machine_cfg["tool_change_temprature_wait"],
+                "source": "Snapmaker/OrcaSlicer OEM 2.4.1 effective machine preset",
+            },
+            "klipper_emit_minimum_cruise_ratio": {
+                "value": "0",
+                "source": "FILUNA/fabricantes/snapmaker/vendor.yaml",
+                "overlay_applied": True,
+            },
+            "official_preset_modified": False,
+        }
+        rep["profile_provenance"] = {
+            "machine_source": "pinned Snapmaker OEM 2.4.1 effective machine preset",
+            "filuna_packaged_profile_exercised": False,
+            "note": "This engine-only proof does not exercise the packaged Filuna U1 leaf profile.",
+        }
         single, four = a.out / "seed-core.3mf", a.out / "four-tools.3mf"
         build_minimal_core_3mf(single)
         build_four_from_core_3mf(single, four)
@@ -397,13 +412,36 @@ def main() -> int:
 
         safe = rep["python_validator"]["status"] == "PASS" and rep["final_purge"]["status"].startswith("PASS")
         four_ok = rep["tools"] == [0, 1, 2, 3]
-        parity = rep["vs_oem_A"]["identical"] or rep["vs_oem_B"]["identical"]
+        exclude_defines_match = (
+            rep["exclude_object_define"]["filuna"] ==
+            rep["exclude_object_define"]["oem_A"] ==
+            rep["exclude_object_define"]["oem_B"]
+        )
+        differences_present = (
+            rep["vs_oem_A"]["edit_groups"] > 0 or
+            rep["vs_oem_B"]["edit_groups"] > 0
+        )
+        rep["difference_review"] = {
+            "status": "NOT_CLASSIFIED_OR_AUTHORIZED" if differences_present else "NO_DIFFERENCES",
+            "edit_groups_A": rep["vs_oem_A"]["edit_groups"],
+            "edit_groups_B": rep["vs_oem_B"]["edit_groups"],
+            "classification": "NOT_EXHAUSTIVE" if differences_present else "COMPLETE_NO_DIFFERENCES",
+            "authorization": "NONE_AUTHORIZED" if differences_present else "NOT_REQUIRED",
+            "full_edit_group_export": "PENDING",
+        }
+        rep["parity_gate"] = evaluate_parity_gate(
+            rep["vs_oem_A"],
+            rep["vs_oem_B"],
+            exclude_defines_match,
+            not differences_present,
+            not differences_present,
+        )
+        parity = rep["parity_gate"]["passed"]
         rep["status"] = ("PASS_SAFE_AND_IDENTICAL" if safe and four_ok and parity else
                          "SAFE_BUT_DIVERGES_FROM_OEM" if safe and four_ok else
                          "FAIL_UNSAFE_OR_INCOMPLETE")
-        # Note: identical is not expected - the Z-lift deviation alone changes lines.
-        # SAFE_BUT_DIVERGES -> read first_divergence: if it is only at the final purge, the
-        # authorized deviation is the only difference; otherwise OEM engine deltas remain.
+        # No edit group is implicitly accepted. A future authorized-deviation allowlist
+        # must fingerprint and approve every A and B difference before this gate can pass.
         return 0
     except Exception as exc:
         rep["status"] = "FAIL_" + type(exc).__name__
@@ -420,7 +458,8 @@ def main() -> int:
                                         "type1_present": sequence_analysis.get("type1_experiment") is not None}
         (a.out / "proof.json").write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n")
         print(json.dumps({k: rep.get(k) for k in ("status", "gcode_sha256", "tools", "final_purge",
-                                                    "python_validator", "wipe_tower_type_experiment")}, indent=2, default=str))
+                                                    "python_validator", "parity_gate", "difference_review",
+                                                    "wipe_tower_type_experiment")}, indent=2, default=str))
 
 
 if __name__ == "__main__":

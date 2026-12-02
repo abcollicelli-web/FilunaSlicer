@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/filuna-u1-native-fourtool-proof.yml"
       - "lab/filuna_u1_native_fourtool_proof.py"
+      - "lab/filuna_u1_parity_gate.py"
       - "lab/snapmaker_runtime_nozzle_guard_qa.py"
       - "lab/snapmaker_u1_inherit.py"
       - "lab/snapmaker_u1_guard_probe.py"
