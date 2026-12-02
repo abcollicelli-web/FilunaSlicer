@@ -498,3 +498,56 @@ Evidence directly inspected from artifacts of Filuna run `42431441498` and OEM r
 - Isolated next correction: use the accepted validator source label `filuna` for the forecast-off candidate, add a source-contract regression test, and make the C++ workflow require exactly one G-code in each of `proof/filuna` and `proof/filuna-forecast-off` (rather than accepting one file total). No C++ engine behavior or G-code generation changes are included.
 - Overall status remains `SAFE_BUT_DIVERGES_FROM_OEM`; no edit group is classified or authorized. The packaged Filuna U1 machine profile is still not exercised by this engine-only proof. The OEM CLI proof still uses the temporary process copy adding only `nozzle_diameter`; the unmodified OEM process A/B previously crashed with `0xC0000005`.
 - No OEM source/profile/binary was changed; no G-code was post-processed; no generic default was changed; no merge, deploy, release, physical print or LAN communication.
+
+## 2026-12-02 — Run #46825707112 / commit 2037fcf2
+
+### CI e integridade dos artefatos
+
+- PR #6 permaneceu OPEN/DRAFT; branch `filuna/oem-portable-first-qa-20261106`; nenhum workflow estava ativo antes deste registro.
+- Prova nativa #46825707112: SUCCESS. Build Windows do executável concluído; SHA-256 do executável registrado em `proof.json`: `5987465497f297f9a2e1d0018f366cb7405b8d248a27bea585964859900a1a7d`.
+- ZIP do executável: 207.950.067 bytes; digest do artefato `c69f89a9352758bd8dc2855864fa166ea7fd68b015f8b014ebb9e2fa3ef17432`.
+- ZIP de prova: digest verificado `558ae281494bdc926e6ef8454a8c950349f10126075e6c2d21dcd5184bae4346`; G-code baseline SHA-256 `65997db9ff1fca5bb2da64084b4ab6f636d15f43a6df42c6c289892453fd0fc4`; G-code forecast-off SHA-256 `b89be7618f875b329fb8e84c0f97094c2144dafdf52439c665f0cf3c045cb9b7`.
+- Source contracts #46825706963: 18 contratos OEM + 9 contratos Snapmaker = 27/27 PASS.
+- C++17 #46825707112: baseline e forecast-off, ambos `NATIVE_STATUS=PASS`, `ERRORS=0`, `WARNINGS=0`, `OBJECT_EXTRUSIONS=14825`, `TOWER_EXTRUSIONS=46259`. Escopo é análise estática delimitada; não é certificação física.
+- Python: baseline e forecast-off PASS, zero issues.
+- Final purge: baseline Z20,05 → Z20,65 antes do primeiro XY (linhas 106900/106901); forecast-off Z20,05 → Z20,65 antes do primeiro XY (linhas 106949/106950). Ambos `PASS_Z_LIFT_BEFORE_XY`.
+- As quatro `EXCLUDE_OBJECT_DEFINE` são idênticas entre Filuna, OEM A e OEM B.
+- Referências OEM A/B vieram do run #42396616586, artefato 13583613457; variantes continuam comparadas separadamente.
+
+### Resultado do experimento forecast-off
+
+- Override de QA aplicado somente a `printer_model == Snapmaker U1`; default genérico preservado; nenhum arquivo OEM alterado; nenhum pós-processamento G-code.
+- Sequência integral de toolchanges: 301/301 blocos coincidem com OEM A e 301/301 com OEM B. Primeiros blocos e sequência completa coincidem.
+- Baseline: OEM A `edit_groups=4552`, `similarity_ratio=0.143240`; OEM B `edit_groups=4451`, `similarity_ratio=0.140469`.
+- Forecast-off: OEM A `edit_groups=6640`, `similarity_ratio=0.222118`; OEM B `edit_groups=6383`, `similarity_ratio=0.208331`.
+- `similarity_ratio` é o `SequenceMatcher.ratio()` do comparador (maior é mais semelhante). A razão melhorou, mas permanece em apenas ~21–22%; o número de grupos de edição aumentou e não significa aprovação.
+- First divergence baseline e forecast-off, A e B: linha funcional 219, Filuna `G1 X137.681 Y146.43 E.60683` vs OEM `G1 X137.681 Y146.43 E.60682`.
+- Gate continua reprovado: variantes A/B não idênticas; diferenças não classificadas exaustivamente; nenhuma diferença autorizada; `full_edit_group_export=PENDING`.
+
+### Aquecimento: sequência completa e origem em código
+
+- 1.217 comandos térmicos por arquivo. Forecast-off e OEM A/B têm prefixo igual de 30 comandos; primeira diferença no índice 31.
+- 12 posições térmicas diferentes: 9 são reordenação de comandos M104 em índices 31, 32, 34, 43, 44, 46, 55, 56 e 58; a multiconjunto de comandos permanece igual nessas posições.
+- As 3 diferenças semânticas finais são Filuna `M104 S0 T2/T3/T1` vs OEM `M104 S70 T2/T3/T1` nos índices 1207, 1211 e 1215.
+- Há 300 comentários de preheat por arquivo; 57/300 estimativas de tempo diferem entre Filuna e OEM. Delta Filuna−OEM: −2 s (44), +3 s (5), +1 s (3), −1 s (2), −5 s (2), +2 s (1). Os comandos são assíncronos, mas o instante de emissão ainda precisa ser classificado; não autorizado.
+- Presets efetivos de máquina, processo e filamento comparados entre a prova Filuna e a referência OEM: zero diferenças de conteúdo. Valores relevantes: `preheat_time=30`, `ooze_prevention=1`, `standby_temperature_delta=-150`, `idle_temperature=0`, `tool_change_temprature_wait=0`.
+- `enable_pre_heating` tem default false no Filuna; G-code não contém M632/M633 nem comentários do novo injector. Portanto, a segunda passagem `PreCoolingInjector` não foi ativada nesta prova; os 300 comentários vêm do backtrace M104 legado.
+- No backtrace, Filuna acompanha `current_layer_id` e mapeia extrusor físico; OEM 2.4.1 usa `m_layer_id` e `m_delta_temperature`. As diferenças de tempo devem ser correlacionadas com o tempo de movimento/torre antes de qualquer ajuste.
+- Causa das três temperaturas finais localizada: Filuna `OozePrevention::pre_toolchange()` verifica `is_last_use` e escolhe 0 °C no último uso; OEM 2.4.1 não tem essa condição e aplica o delta de standby (220−150=70 °C). É diferença de código, não de preset. Ainda não corrigida.
+- A divergência histórica linha 99 `M109 S220 T0` vs `M104 S220 T0` não é a primeira divergência desta prova: com preset OEM efetivo, a primeira diferença atual é linha 219. O perfil Filuna empacotado continua não exercitado (`packaged_filuna_profile_exercised=false`) e sua macro antiga 20260607 com M109 permanece pendente de prova separada.
+
+### Torre de purga: diferença estrutural ainda aberta
+
+- Primeiro acesso Filuna forecast-off: `X51.043 Y255.043`; OEM A/B: `X20.543 Y225.543` (delta +30,5 / +29,5 mm).
+- Diff local GNU (diagnóstico, não o métrico oficial): primeiro grande bloco da torre substitui 31 movimentos OEM por 333 movimentos Filuna; há milhares de grupos de diferenças de movimentos no arquivo inteiro.
+- Diferença de caminho em código confirmada: Filuna `WipeTower2::generate()` usa `tool_change()` + `finish_layer()`; OEM 2.4.1 usa `tool_change_new()` + `finish_layer_new()` e estrutura `WipeTowerBlock`. É a principal hipótese para a geometria e segmentação distintas, ainda não isolada experimentalmente.
+- A instrumentação antiga `FILUNA_U1_TOWER_ENTRY` registra a primeira chamada do objeto durante planejamento, não a chamada final de geração. O registro final `FILUNA_U1_TCR_MERGE` mostra `idx=0`, `pre_toolchange_start=(31.25,30.25)`, `finish_start=(31.0,0.5)`, `merged_start=(31.25,30.25)`. Corrigir a instrumentação para registrar a chamada da geração final, com largura/profundidade/rotação/posição de entrada, antes de alterar geometria.
+
+### Próximos passos
+
+1. Próximo commit deve ser diagnóstico isolado: correlacionar a chamada final de `tool_change()` com o `ToolChangeResult` efetivamente mesclado e registrar largura/profundidade/rotação e posição local.
+2. Em experiência separada, testar o standby no último uso apenas para Snapmaker U1; não alterar default genérico.
+3. Depois, decidir se é necessário portar seletivamente o caminho OEM `tool_change_new/finish_layer_new` para U1. Não aplicar deslocamento fixo para mascarar a diferença.
+4. Exportar todos os grupos de edição no artefato de QA e classificar cada grupo antes de qualquer autorização.
+
+**Estado:** paridade funcional A/B NÃO certificada; nenhuma diferença autorizada. Sem alteração OEM, pós-processamento G-code, merge, deploy, release, impressão física ou comunicação LAN.
