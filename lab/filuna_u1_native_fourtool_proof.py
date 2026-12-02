@@ -386,7 +386,7 @@ def main() -> int:
                 forecast_off_exp["final_purge"] = final_purge_lift(forecast_data)
                 forecast_risk = validate_gcode(
                     forecast_data, policy_from_yaml(ROOT / "FILUNA/fabricantes/snapmaker/vendor.yaml"),
-                    source="filuna-forecast-off"
+                    source="filuna"
                 )
                 forecast_off_exp["python_validator"] = {
                     "status": forecast_risk["status"],

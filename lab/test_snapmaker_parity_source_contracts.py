@@ -46,6 +46,19 @@ class SnapmakerParitySourceContracts(unittest.TestCase):
         self.assertIn("m_klipper_emit_minimum_cruise_ratio",tower)
         self.assertIn('gcode += " MINIMUM_CRUISE_RATIO=";',writer)
 
+    def test_forecast_off_validator_uses_supported_filuna_source_label(self):
+        proof = (ROOT / "lab/filuna_u1_native_fourtool_proof.py").read_text(encoding="utf-8")
+        validator = (ROOT / "lab/snapmaker_spatial_gcode_validator.py").read_text(encoding="utf-8")
+        self.assertIn('if source not in ("official", "filuna", "synthetic"):', validator)
+        forecast_call = proof.split("forecast_risk = validate_gcode(", 1)[1].split("\n                )", 1)[0]
+        self.assertIn('source="filuna"', forecast_call)
+        self.assertNotIn('source="filuna-forecast-off"', proof)
+
+    def test_native_cxx_job_requires_one_gcode_for_each_experiment(self):
+        workflow = (ROOT / ".github/workflows/filuna-u1-native-fourtool-proof.yml").read_text(encoding="utf-8")
+        self.assertIn('test "${#case_files[@]}" -eq 1', workflow)
+        self.assertIn('test "${#gcodes[@]}" -eq 2', workflow)
+
 class NativeParityGateContracts(unittest.TestCase):
     def test_both_oem_variants_are_required(self):
         result = evaluate_parity_gate(

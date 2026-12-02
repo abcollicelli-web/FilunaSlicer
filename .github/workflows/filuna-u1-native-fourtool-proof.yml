@@ -150,11 +150,13 @@ jobs:
           g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -o /tmp/u1safe lab/test_snapmaker_native_gcode_safety.cpp
           gcodes=()
           for root in proof/filuna proof/filuna-forecast-off; do
-            if [[ -d "$root" ]]; then
-              while IFS= read -r -d ''; do gcodes+=("$REPLY"); done < <(find "$root" -name '*.gcode' -print0)
-            fi
+            test -d "$root"
+            case_files=()
+            while IFS= read -r -d ''; do case_files+=("$REPLY"); done < <(find "$root" -maxdepth 1 -type f -name '*.gcode' -print0)
+            test "${#case_files[@]}" -eq 1
+            gcodes+=("${case_files[0]}")
           done
-          test "${#gcodes[@]}" -ge 1
+          test "${#gcodes[@]}" -eq 2
           for g in "${gcodes[@]}"; do
             label=$(basename "$(dirname "$g")")
             log="native-${label}.log"
