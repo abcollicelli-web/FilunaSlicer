@@ -6,6 +6,7 @@
 	"setting_id": "UeTP4RqAd7xAMHVE",
 	"instantiation": "true",
 	"printer_model": "Snapmaker U1",
+	"tool_change_temprature_wait": "0",
 	"preserve_standby_temperature_after_last_use": "1",
 	"printer_variant": "0.4",
 	"auxiliary_fan": "1",

@@ -278,16 +278,26 @@ def main() -> int:
         if native_defaults.get("preserve_standby_temperature_after_last_use") is not True:
             raise ValueError("SNAPMAKER_U1_STANDBY_PROFILE_DEFAULT_NOT_TRUE")
         filuna_machine = a.out / "filuna-snapmaker-machine.json"
+        # Apply only the packaged U1 leaf's wait option to the pinned OEM effective
+        # machine preset. This deliberately does not claim that the full Filuna leaf
+        # (notably change_filament_gcode) has been exercised.
+        leaf_profile_path = ROOT / "resources/profiles/Snapmaker/machine/Snapmaker U1 (0.4 nozzle).json"
+        leaf_profile_cfg = json.loads(leaf_profile_path.read_text(encoding="utf-8"))
+        leaf_wait = leaf_profile_cfg.get("tool_change_temprature_wait")
+        if leaf_wait not in ("0", 0, False):
+            raise ValueError("FILUNA_PACKAGED_U1_TOOLCHANGE_WAIT_NOT_ZERO")
         machine_cfg = json.loads(prof["machine"].read_text(encoding="utf-8"))
         if machine_cfg.get("tool_change_temprature_wait") not in ("0", 0, False):
             raise ValueError("OEM_U1_TOOLCHANGE_WAIT_NOT_ZERO")
+        machine_cfg["tool_change_temprature_wait"] = str(leaf_wait)
         machine_cfg["klipper_emit_minimum_cruise_ratio"] = "0"
         machine_cfg["preserve_standby_temperature_after_last_use"] = "1"
         filuna_machine.write_text(json.dumps(machine_cfg, indent=2) + "\n", encoding="utf-8")
         rep["snapmaker_vendor_defaults"] = {
             "tool_change_temprature_wait": {
-                "value": machine_cfg["tool_change_temprature_wait"],
-                "source": "Snapmaker/OrcaSlicer OEM 2.4.1 effective machine preset",
+                "value": str(leaf_wait),
+                "source": "Filuna packaged Snapmaker U1 leaf profile",
+                "overlay_applied": True,
             },
             "klipper_emit_minimum_cruise_ratio": {
                 "value": "0",
@@ -302,9 +312,11 @@ def main() -> int:
             "official_preset_modified": False,
         }
         rep["profile_provenance"] = {
-            "machine_source": "pinned Snapmaker OEM 2.4.1 effective machine preset",
+            "machine_source": "pinned OEM 2.4.1 effective machine preset plus the Filuna U1 leaf wait-option overlay",
             "filuna_packaged_profile_exercised": False,
-            "note": "This engine-only proof does not exercise the packaged Filuna U1 leaf profile.",
+            "filuna_leaf_wait_setting_applied": True,
+            "filuna_leaf_profile_sha256": hashlib.sha256(leaf_profile_path.read_bytes()).hexdigest(),
+            "note": "Only tool_change_temprature_wait is overlaid from the packaged leaf; the full leaf profile and change_filament_gcode remain unexercised.",
         }
         single, four = a.out / "seed-core.3mf", a.out / "four-tools.3mf"
         build_minimal_core_3mf(single)

@@ -5,6 +5,7 @@ These guard option spelling, defaults, and native emission branches.
 Actual M104/M109 and Klipper G-code behavior must also be checked in the
 fresh Windows executable's native proof before parity approval.
 """
+import json
 import pathlib
 import unittest
 
@@ -22,6 +23,11 @@ class SnapmakerParitySourceContracts(unittest.TestCase):
         self.assertIn("ConfigOptionBool(true)",section)
         self.assertIn("gcodegen.config().tool_change_temprature_wait.value",g)
         self.assertIn("set_temperature(this->_get_temp(gcodegen), gcodegen.config().tool_change_temprature_wait.value",g)
+        profile = json.loads((ROOT / "resources/profiles/Snapmaker/machine/Snapmaker U1 (0.4 nozzle).json").read_text(encoding="utf-8"))
+        proof = (ROOT / "lab/filuna_u1_native_fourtool_proof.py").read_text(encoding="utf-8")
+        self.assertEqual(profile.get("tool_change_temprature_wait"), "0")
+        self.assertIn('leaf_profile_cfg.get("tool_change_temprature_wait")', proof)
+        self.assertIn('machine_cfg["tool_change_temprature_wait"] = str(leaf_wait)', proof)
 
     def test_standby_policy_is_profile_opt_in_and_default_preserving(self):
         h = (ROOT / "src/libslic3r/PrintConfig.hpp").read_text(encoding="utf-8")

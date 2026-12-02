@@ -685,3 +685,52 @@ Evidence directly inspected from artifacts of Filuna run `42431441498` and OEM r
 - Packaged Filuna leaf profile remains unexercised by the engine-only proof (`filuna_packaged_profile_exercised=false`). Its legacy 20260607 `change_filament_gcode` still contains M109; the historical line-99 M109/M104 divergence remains OPEN and must be tested separately.
 - New isolated architecture correction H-U1-STANDBY-02: replace the model-name condition with a generic, profile-controlled boolean `preserve_standby_temperature_after_last_use`, default false. Only the U1 profile and QA vendor overlay opt in. This preserves existing generic defaults/behavior for profiles that do not opt in and removes the manufacturer identity from `GCode.cpp`; it is a configuration gate, not a new toolchange algorithm. This commit is pending CI and a fresh native proof.
 - No OEM source/profile/G-code was changed. No G-code post-processing, LAN communication, physical print, merge, deploy or release occurred. No divergence has been authorized; parity remains NOT APPROVED.
+
+
+## 2026-12-02 — Native proof #46934424074 (d2c9a86) and H-U1-WAIT-PROFILE
+
+- Branch head inspected before this entry: `d2c9a86ecf15fe1e5a92674ec573ae62fefb0925`; PR #6 OPEN/DRAFT. The latest branch workflow run was #46934638521 (workflow_dispatch, source compatibility only), completed SUCCESS. Its log records 18 OEM source-guard tests and 10 Snapmaker parity source/gate tests, all passing. The push runs for this head were: native proof #46934424074 SUCCESS, spatial QA #46934424063 SUCCESS, source compatibility #46934424059 SUCCESS, Windows QA executable #46934424161 SUCCESS, and GUI/dependency QA #46934424072 FAILURE. The workflow_dispatch runs for this head were completed (two source-contract successes and three redundant manual runs cancelled); no push/dispatch run remained queued or in progress before this change.
+- Native proof #46934424074 completed SUCCESS at `d2c9a86ecf15fe1e5a92674ec573ae62fefb0925`. Jobs: `slice-with-filuna` 143652018444 and `native-cxx-validator` 143694973699. The proof result is `SAFE_BUT_DIVERGES_FROM_OEM`, not parity.
+- Artifacts downloaded and SHA-256 verified:
+  - proof ZIP artifact 15642715364: `1e1b7209932b5a156187efad3a848fee57a9c23490525834a34f2eee52e193fd`;
+  - C++ safety ZIP artifact 15641483627: `cce8595fc4c39f1e26c7333d60febc5aa5efb4a3f370a853c6e074a5053b72a6`;
+  - Windows executable ZIP artifact 15638144511: `88eebf42b9d8319882ccdd4c75d3f6806a79c418f5ff9bdc12404ea952138450`;
+  - extracted `orca-slicer.exe`: 60,416 bytes, SHA-256 `af34f9a748f7ba3e81d12b39f091db50d177306eb1095bf8c91968b916dbf841`;
+  - extracted `OrcaSlicer.dll`: 119,353,344 bytes, SHA-256 `0feedc4c90617f46f10f010e253e141b50f618ffb5cd264bc0444418516e4e20`;
+  - OEM A/B reference artifact 13583613457: SHA-256 `b6a695bd7cdbea9fe51b4e27fc808a5c2e09f76e5b9e27b84d0bfb7bdd8b82f2`.
+- G-code outputs:
+  - baseline: 2,694,851 bytes, SHA-256 `6fdb6504529d2007850c94c1638cf0e69d74cd4e1f88594f61a1128f20512f98`;
+  - forecast-off: 2,696,728 bytes, SHA-256 `e228358463aeca009b29678174c43fb9f30820a37b91a36a606bc1427fbaa014`.
+- Safety gates:
+  - baseline final purge `PASS_Z_LIFT_BEFORE_XY`: layer Z20.05; first lift Z20.65 at line 106900, followed by XY travel at line 106901;
+  - forecast-off final purge `PASS_Z_LIFT_BEFORE_XY`: layer Z20.05; first lift Z20.65 at line 106949, followed by XY travel at line 106950;
+  - Python spatial validator PASS for both, `issues=[]`;
+  - C++17 logs for both: `NATIVE_STATUS=PASS ERRORS=0 WARNINGS=0 OBJECT_EXTRUSIONS=14825 TOWER_EXTRUSIONS=46259`;
+  - all four `EXCLUDE_OBJECT_DEFINE` records match OEM A and OEM B exactly.
+- Tool ordering:
+  - baseline has 301 toolchange blocks but diverges from OEM order at block 4;
+  - forecast-off has 301/301 toolchange commands in OEM order for A and 301/301 for B. This does not imply equality of the remaining toolchange block G-code.
+- OEM A/B functional comparator:
+  - baseline A `edit_groups=4552`, `similarity_ratio=0.143240`; B `4451`, `0.140469`;
+  - forecast-off A `edit_groups=6643`, `similarity_ratio=0.222151`; B `6386`, `0.208365`;
+  - first functional divergence for baseline and forecast-off, both A and B: functional line 219, Filuna `G1 X137.681 Y146.43 E.60683` vs OEM `G1 X137.681 Y146.43 E.60682`;
+  - parity gate false for both variants; `difference_review=NOT_CLASSIFIED_OR_AUTHORIZED`, classification not exhaustive, no deviations authorized, full edit-group export pending.
+- Complete thermal-sequence comparison:
+  - 1,217 thermal commands in Filuna, OEM A and OEM B;
+  - baseline first semantic mismatch is at index 29 after a 28-command equal prefix, caused by the different tool order;
+  - forecast-off SequenceMatcher ratio is `0.9975349219391948`; six non-equal opcodes are three deletions and three insertions of `M104 S220 T1` at sequence indices 30/34, 42/46 and 54/58. The same preheat event is positioned differently relative to tower work; do not move the preheat injector before the native tower path is aligned;
+  - both baseline and forecast-off contain 300 `M104 S70 Tn` standby commands and five M109 commands; no final-use `M104 S0 T0..T3` remains. The four startup `M104 S0 Tn A0` commands are the explicit startup heater-off commands and are not the final-use standby discrepancy;
+  - first 28 thermal commands match OEM A/B, including startup M109 commands. Thus the historical line-99 M109/M104 divergence is not the first divergence in this engine-only run.
+- Other remaining native differences confirmed in the generated G-code:
+  - Filuna emits `M220 S100` 301 times but no `M220 B` or `M220 R`; OEM A/B emit backup, set and restore 301 times each;
+  - Filuna emits `SET_PRESSURE_ADVANCE ADVANCE=0` 301 times; OEM emits it once;
+  - Type2 tower path remains divergent and the first functional G-code difference is the tiny extrusion delta above. Full edit-group classification remains pending.
+- Profile provenance and source evidence:
+  - the engine-only proof uses the pinned OEM 2.4.1 effective machine/process/filament presets; `filuna_packaged_profile_exercised=false`;
+  - Filuna U1 leaf profile blob before this change: `db956e8b3c4018d71d425ab4e045827995fe06b1`. It lacks `tool_change_temprature_wait`; the generic option default in `PrintConfig.cpp` is true and `GCode.cpp` already reads `gcodegen.config().tool_change_temprature_wait.value`;
+  - official Snapmaker/OrcaSlicer tag `v2.4.1`, commit `bac6fd5c1e1c23ddf057cf6471ba4ed7ed621c4c`, leaf blob `d9a6ab12cb872af25275fab6045b05cfc4531e2f`, explicitly sets `"tool_change_temprature_wait": "0"` (line 198). The OEM leaf macro is dated 20261003 and uses M104; Filuna's leaf macro is dated 20260607 and still uses M109. These are separate issues: H-U1-WAIT-PROFILE addresses the missing wait option only; the macro port remains a later isolated hypothesis.
+- Windows build evidence:
+  - Windows QA executable workflow #46934424161 SUCCESS; artifact ZIP above, executable SHA above;
+  - GUI/dependency workflow #46934424072 FAILURE in Boost configuration: CMake `source_group` at `libs/locale/CMakeLists.txt:231` reports `.../include/boost/locale` is not a prefix of `.../include/boost/locale.hpp`, then MSB8066 and `FILUNA_QA_WINDOWS_DEPENDENCIES_FAILED`. A separate `ModuleNotFoundError: No module named 'numpy'` appeared in a probe, but the recorded fatal build error is the Boost source_group configuration. This remains a separate CI infrastructure blocker.
+- Isolated hypothesis H-U1-WAIT-PROFILE included in this commit: add `tool_change_temprature_wait="0"` to the Filuna U1 leaf; source-contract test requires the exact profile value; the QA proof explicitly overlays only this leaf option onto the pinned OEM effective machine copy and records its leaf-profile SHA. It deliberately continues to report `filuna_packaged_profile_exercised=false`: the full leaf and its legacy `change_filament_gcode` macro are not exercised by this one-key overlay. New native proof and all gates are PENDING.
+- No OEM source/profile/G-code was changed. No G-code post-processing, LAN communication, physical print, merge, deploy or release occurred. No divergence is authorized; parity remains NOT APPROVED.
