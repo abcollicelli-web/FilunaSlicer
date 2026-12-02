@@ -9,6 +9,7 @@
 #include "Plater.hpp"
 #include "WebViewDialog.hpp"
 #include "Widgets/Label.hpp"
+#include "wxExtensions.hpp"
 #include "libslic3r/AppConfig.hpp"
 #include "libslic3r/Utils.hpp"
 #include "slic3r/Utils/Http.hpp"
@@ -36,6 +37,12 @@
 #include <wx/utils.h>
 
 namespace Slic3r { namespace GUI {
+
+namespace FilunaCor {
+bool noite() { return wxGetApp().dark_mode(); }
+} // namespace FilunaCor
+
+wxBitmap filuna_icone(wxWindow* win, const std::string& nome, int altura) { return create_scaled_bitmap(nome, win, altura); }
 
 namespace {
 
@@ -211,7 +218,7 @@ public:
     {
         SetBackgroundColour(FilunaCor::barra());
         auto* linha = new wxBoxSizer(wxHORIZONTAL);
-        m_conta     = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Nenhum, wxEmptyString, Filuna::trw("Meu espaço"));
+        m_conta     = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Conexao, wxEmptyString, Filuna::trw("Meu espaço"));
         m_conta->ao_clicar([] { ir_para(TAB_ID_FILUNA_SPACE); });
         auto* lupa = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Lupa, wxEmptyString, Filuna::trw("Buscar"));
         lupa->ao_clicar([lupa] { abrir_busca(lupa); });
@@ -232,17 +239,21 @@ public:
         m_curto = curto;
         atualizar();
     }
+    void tema()
+    {
+        SetBackgroundColour(FilunaCor::barra());
+        Refresh();
+        for (wxWindow* w : GetChildren())
+            w->Refresh();
+    }
 
 private:
     void atualizar()
     {
         const FilunaSync::Estado e  = FilunaSync::instancia().estado();
         const bool               ok = e.ligado && e.ultimo_erro.empty();
-        m_conta->definir_texto(m_curto ? u("●") : Filuna::trw(ok ? "Filuna conectado" : "Filuna desconectado"));
-        if (ok)
-            m_conta->definir_cores(wxColour(15, 46, 34), wxColour(20, 83, 45), wxColour(74, 222, 128));
-        else
-            m_conta->definir_cores(wxColour(58, 20, 20), wxColour(127, 29, 29), wxColour(254, 202, 202));
+        m_conta->definir_ligado(ok);
+        m_conta->definir_texto(m_curto ? wxString() : Filuna::trw(ok ? "Filuna conectado" : "Filuna desconectado"));
     }
 
     FilunaBotaoBarra* m_conta{nullptr};
@@ -267,7 +278,7 @@ public:
         m_tema = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Lua, wxEmptyString, Filuna::trw("Tema claro ou escuro"));
         m_tema->ao_clicar([] { wxGetApp().CallAfter([] { alternar_tema(); }); });
         m_hora = new wxStaticText(this, wxID_ANY, wxDateTime::Now().Format("%H:%M"));
-        m_hora->SetFont(Label::Head_13);
+        m_hora->SetFont(filuna_fonte(this, 14));
         m_hora->SetForegroundColour(FilunaCor::texto());
         m_conta = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Nenhum, Filuna::trw("Entrar"), Filuna::trw("Meu espaço"));
         m_conta->ao_clicar([] { ir_para(TAB_ID_FILUNA_SPACE); });
@@ -275,7 +286,10 @@ public:
         por(filuna);
         por(remoto);
         por(m_tema);
+        m_antes_hora = filuna_divisor(this);
+        por(m_antes_hora);
         por(m_hora);
+        por(filuna_divisor(this));
         por(m_conta);
         SetSizer(linha);
         Bind(wxEVT_TIMER, [this](wxTimerEvent&) { atualizar(); });
@@ -283,10 +297,21 @@ public:
         atualizar();
     }
 
+    void tema()
+    {
+        SetBackgroundColour(FilunaCor::barra());
+        m_hora->SetForegroundColour(FilunaCor::texto());
+        m_hora->SetBackgroundColour(FilunaCor::barra());
+        Refresh();
+        for (wxWindow* w : GetChildren())
+            w->Refresh();
+    }
+
     void apertar(int nivel)
     {
         m_nivel = nivel;
         m_hora->Show(nivel < 1);
+        m_antes_hora->Show(nivel < 1);
         m_tema->Show(nivel < 4);
         mostrar_conta();
         Layout();
@@ -295,6 +320,7 @@ public:
 private:
     void mostrar_conta()
     {
+        m_conta->definir_icone(m_token.empty() || m_nivel >= 2 ? FilunaBotaoBarra::Icone::Nenhum : FilunaBotaoBarra::Icone::Conta);
         wxString nome = m_nome.empty() ? Filuna::trw(m_token.empty() ? "Entrar" : "Conta") : m_nome.BeforeFirst(' ');
         if (m_nivel >= 2)
             nome = nome.Left(1).Upper();
@@ -350,6 +376,7 @@ private:
     FilunaBotaoBarra*     m_tema{nullptr};
     FilunaBotaoBarra*     m_conta{nullptr};
     wxStaticText*         m_hora{nullptr};
+    wxWindow*             m_antes_hora{nullptr};
     wxTimer               m_relogio;
     std::string           m_token;
     wxString              m_nome;
@@ -360,159 +387,6 @@ private:
 
 } // namespace
 
-// ---------------------------------------------------------------- botão desenhado
-FilunaBotaoBarra::FilunaBotaoBarra(wxWindow* parent, Icone icone, const wxString& texto, const wxString& dica)
-    : wxControl(), m_icone(icone), m_texto(texto), m_fundo(FilunaCor::caixa()), m_borda(FilunaCor::borda()), m_cor(FilunaCor::texto())
-{
-    SetBackgroundStyle(wxBG_STYLE_PAINT);
-    Create(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE);
-    SetFont(Label::Body_13);
-    SetCursor(wxCursor(wxCURSOR_HAND));
-    if (!dica.empty())
-        SetToolTip(dica);
-    if (icone == Icone::Avatar) {
-        wxImage img;
-        const auto arq = boost::filesystem::path(Slic3r::resources_dir()) / "images" / "Filuna_mascote.png";
-        if (img.LoadFile(wxString::FromUTF8(arq.string()), wxBITMAP_TYPE_PNG))
-            m_avatar = wxBitmap(img.Scale(FromDIP(30), FromDIP(30), wxIMAGE_QUALITY_HIGH));
-    }
-    Bind(wxEVT_PAINT, [this](wxPaintEvent&) { pintar(); });
-    Bind(wxEVT_ENTER_WINDOW, [this](wxMouseEvent& e) { m_sobre = true; Refresh(); e.Skip(); });
-    Bind(wxEVT_LEAVE_WINDOW, [this](wxMouseEvent& e) { m_sobre = false; Refresh(); e.Skip(); });
-    Bind(wxEVT_LEFT_UP, [this](wxMouseEvent&) {
-        if (m_acao && GetClientRect().Contains(ScreenToClient(wxGetMousePosition())))
-            m_acao();
-    });
-    InvalidateBestSize();
-    SetMinSize(DoGetBestSize());
-}
-
-void FilunaBotaoBarra::definir_texto(const wxString& texto)
-{
-    if (texto == m_texto)
-        return;
-    m_texto = texto;
-    InvalidateBestSize();
-    SetMinSize(DoGetBestSize());
-    if (GetParent() != nullptr)
-        GetParent()->Layout();
-    Refresh();
-}
-
-void FilunaBotaoBarra::definir_selo(int numero)
-{
-    if (numero == m_selo)
-        return;
-    m_selo = numero;
-    Refresh();
-}
-
-void FilunaBotaoBarra::definir_cores(const wxColour& fundo, const wxColour& borda, const wxColour& texto)
-{
-    if (fundo == m_fundo && borda == m_borda && texto == m_cor)
-        return;
-    m_fundo = fundo;
-    m_borda = borda;
-    m_cor   = texto;
-    Refresh();
-}
-
-wxSize FilunaBotaoBarra::DoGetBestSize() const
-{
-    int largura = FromDIP(40);
-    if (!m_texto.empty()) {
-        int w = 0, h = 0;
-        GetTextExtent(m_texto, &w, &h);
-        largura = std::max(largura, w + FromDIP(24));
-    }
-    return wxSize(largura, FromDIP(40));
-}
-
-void FilunaBotaoBarra::pintar()
-{
-    wxAutoBufferedPaintDC dc(this);
-    dc.SetBackground(wxBrush(GetParent()->GetBackgroundColour()));
-    dc.Clear();
-    std::unique_ptr<wxGraphicsContext> g(wxGraphicsContext::Create(dc));
-    if (!g)
-        return;
-    const wxSize s = GetClientSize();
-    const double k = FromDIP(100) / 100.0; // escala da tela
-    g->SetBrush(wxBrush(m_sobre ? m_fundo.ChangeLightness(118) : m_fundo));
-    g->SetPen(wxPen(m_borda, 1));
-    g->DrawRoundedRectangle(0.5, 0.5, s.x - 1, s.y - 1, 11 * k);
-
-    const double cx = s.x / 2.0, cy = s.y / 2.0;
-    g->SetPen(wxPen(m_cor, std::max(1, FromDIP(2))));
-    g->SetBrush(*wxTRANSPARENT_BRUSH);
-    wxGraphicsPath p = g->CreatePath();
-    switch (m_icone) {
-    case Icone::Lupa:
-        p.AddCircle(cx - 2 * k, cy - 2 * k, 6 * k);
-        p.MoveToPoint(cx + 2.5 * k, cy + 2.5 * k);
-        p.AddLineToPoint(cx + 7 * k, cy + 7 * k);
-        break;
-    case Icone::Sino:
-        p.MoveToPoint(cx - 8 * k, cy + 5 * k);
-        p.AddLineToPoint(cx - 6 * k, cy + 2 * k);
-        p.AddLineToPoint(cx - 6 * k, cy - 2 * k);
-        p.AddCurveToPoint(cx - 6 * k, cy - 10 * k, cx + 6 * k, cy - 10 * k, cx + 6 * k, cy - 2 * k);
-        p.AddLineToPoint(cx + 6 * k, cy + 2 * k);
-        p.AddLineToPoint(cx + 8 * k, cy + 5 * k);
-        p.CloseSubpath();
-        p.MoveToPoint(cx - 2 * k, cy + 8 * k);
-        p.AddLineToPoint(cx + 2 * k, cy + 8 * k);
-        break;
-    case Icone::Remoto:
-        p.AddRoundedRectangle(cx - 9 * k, cy - 8 * k, 18 * k, 12 * k, 2 * k);
-        p.MoveToPoint(cx - 4 * k, cy + 8 * k);
-        p.AddLineToPoint(cx + 4 * k, cy + 8 * k);
-        p.MoveToPoint(cx, cy + 4 * k);
-        p.AddLineToPoint(cx, cy + 8 * k);
-        p.MoveToPoint(cx - 3 * k, cy - 5 * k);
-        p.AddLineToPoint(cx + 4 * k, cy - 2 * k);
-        p.AddLineToPoint(cx + 1 * k, cy - 1 * k);
-        p.AddLineToPoint(cx, cy + 2 * k);
-        p.CloseSubpath();
-        break;
-    case Icone::Lua:
-        p.MoveToPoint(cx + 6 * k, cy + 4 * k);
-        p.AddCurveToPoint(cx - 3 * k, cy + 6 * k, cx - 7 * k, cy - 3 * k, cx - 1 * k, cy - 8 * k);
-        p.AddCurveToPoint(cx - 12 * k, cy - 7 * k, cx - 10 * k, cy + 9 * k, cx, cy + 8 * k);
-        p.AddCurveToPoint(cx + 3 * k, cy + 8 * k, cx + 5 * k, cy + 6 * k, cx + 6 * k, cy + 4 * k);
-        break;
-    default: break;
-    }
-    if (m_icone == Icone::Avatar) {
-        if (m_avatar.IsOk())
-            g->DrawBitmap(m_avatar, cx - m_avatar.GetWidth() / 2.0, cy - m_avatar.GetHeight() / 2.0, m_avatar.GetWidth(), m_avatar.GetHeight());
-        g->SetPen(wxPen(FilunaCor::rosa(), std::max(1, FromDIP(2))));
-        g->DrawEllipse(cx - 17 * k, cy - 17 * k, 34 * k, 34 * k);
-        g->SetPen(wxPen(FilunaCor::barra(), 1));
-        g->SetBrush(wxBrush(wxColour(34, 197, 94)));
-        g->DrawEllipse(cx + 8 * k, cy + 8 * k, 10 * k, 10 * k);
-    } else
-        g->StrokePath(p);
-
-    if (!m_texto.empty()) {
-        g->SetFont(GetFont(), m_cor);
-        double w = 0, h = 0;
-        g->GetTextExtent(m_texto, &w, &h);
-        g->DrawText(m_texto, cx - w / 2, cy - h / 2);
-    }
-    if (m_selo > 0) {
-        const wxString n = m_selo > 9 ? wxString("9+") : wxString::Format("%d", m_selo);
-        g->SetPen(wxPen(FilunaCor::barra(), 1));
-        g->SetBrush(wxBrush(FilunaCor::rosa()));
-        const double d = 16 * k;
-        g->DrawEllipse(s.x - d - 1, 1, d, d);
-        g->SetFont(Label::Body_10, *wxWHITE);
-        double w = 0, h = 0;
-        g->GetTextExtent(n, &w, &h);
-        g->DrawText(n, s.x - 1 - d / 2 - w / 2, 1 + d / 2 - h / 2);
-    }
-}
-
 wxWindow* filuna_barra_centro(wxWindow* parent) { return new Centro(parent); }
 wxPanel*  filuna_barra_direita(wxWindow* parent) { return new Direita(parent); }
 
@@ -522,6 +396,14 @@ void filuna_barra_apertar(wxWindow* centro, wxWindow* direita, int nivel)
         c->apertar(nivel >= 3);
     if (auto* d = dynamic_cast<Direita*>(direita))
         d->apertar(nivel);
+}
+
+void filuna_barra_tema(wxWindow* centro, wxWindow* direita)
+{
+    if (auto* c = dynamic_cast<Centro*>(centro))
+        c->tema();
+    if (auto* d = dynamic_cast<Direita*>(direita))
+        d->tema();
 }
 
 }} // namespace Slic3r::GUI

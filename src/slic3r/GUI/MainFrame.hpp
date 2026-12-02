@@ -341,6 +341,9 @@ class MainFrame : public DPIFrame
 protected:
     virtual void on_dpi_changed(const wxRect &suggested_rect) override;
     virtual void on_sys_color_changed() override;
+public:
+    void         filuna_aplicar_tema(); // Filuna: barra e menu lateral seguem o modo claro ou escuro
+protected:
 
 #ifdef __WXMSW__
     WXLRESULT MSWWindowProc(WXUINT nMsg, WXWPARAM wParam, WXLPARAM lParam) override;

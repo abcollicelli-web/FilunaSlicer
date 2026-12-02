@@ -1,6 +1,5 @@
 #include "BBLTopbar.hpp"
 #include "FilunaBarra.hpp"
-#include <wx/dcmemory.h>
 #include <algorithm>
 #include <wx/sizer.h>
 #include <wx/control.h>
@@ -243,48 +242,19 @@ BBLTopbar::BBLTopbar(wxWindow* pwin, wxFrame* parent)
     Init(parent);
 }
 
-// Filuna: a caixa "Filuna ▾" da barra azul-noite; é ela que abre os menus.
-static wxBitmap filuna_logo_bitmap(wxWindow* win)
+// Filuna: nome do botão de janela conforme o tema
+static std::string filuna_win(const char* nome) { return filuna_do_tema(nome); }
+
+void BBLTopbar::FilunaTema()
 {
-    wxImage marca;
-    const wxString path = wxString::FromUTF8(
-        (boost::filesystem::path(Slic3r::resources_dir()) / "images" / "Filuna_brand_mark.png").string());
-    if (!marca.LoadFile(path, wxBITMAP_TYPE_PNG) || marca.GetHeight() <= 0)
-        return create_scaled_bitmap("topbar_dropdown", win, TOPBAR_ICON_SIZE);
-    const int lado = win->FromDIP(28);
-    marca.Rescale(lado, lado, wxIMAGE_QUALITY_HIGH);
-    const wxString nome = wxString::FromUTF8("Filuna");
-    wxMemoryDC dc;
-    wxBitmap   medida(1, 1);
-    dc.SelectObject(medida);
-    dc.SetFont(Label::Head_18);
-    const wxSize t = dc.GetTextExtent(nome);
-    const wxSize v(win->FromDIP(10), win->FromDIP(5));
-    dc.SelectObject(wxNullBitmap);
-    const int w = win->FromDIP(10) + lado + win->FromDIP(8) + t.x + win->FromDIP(6) + v.x + win->FromDIP(10);
-    const int h = win->FromDIP(42);
-    wxBitmap bmp(w, h, 24);
-    dc.SelectObject(bmp);
-    dc.SetBackground(wxBrush(FilunaCor::barra()));
-    dc.Clear();
-    dc.SetPen(wxPen(FilunaCor::borda()));
-    dc.SetBrush(wxBrush(FilunaCor::barra()));
-    dc.DrawRoundedRectangle(0, 0, w, h, win->FromDIP(12));
-    int x = win->FromDIP(10);
-    dc.DrawBitmap(wxBitmap(marca), x, (h - lado) / 2, true);
-    x += lado + win->FromDIP(8);
-    dc.SetFont(Label::Head_18);
-    dc.SetTextForeground(FilunaCor::texto());
-    dc.DrawText(nome, x, (h - t.y) / 2);
-    x += t.x + win->FromDIP(6);
-    // a setinha é desenhada: a fonte do programa não tem o sinal "▾"
-    dc.SetPen(wxPen(FilunaCor::apagado()));
-    dc.SetBrush(wxBrush(FilunaCor::apagado()));
-    const int     ly     = h / 2 - win->FromDIP(2);
-    const wxPoint tri[3] = {wxPoint(x, ly), wxPoint(x + v.x, ly), wxPoint(x + v.x / 2, ly + win->FromDIP(5))};
-    dc.DrawPolygon(3, tri);
-    dc.SelectObject(wxNullBitmap);
-    return bmp;
+    SetForegroundColour(FilunaCor::texto());
+    SetBackgroundColour(FilunaCor::barra());
+    if (m_tabs_host != nullptr)
+        m_tabs_host->SetBackgroundColour(FilunaCor::barra());
+    if (m_dropdown_menu_item != nullptr)
+        m_dropdown_menu_item->SetBitmap(filuna_marca_da_barra(this));
+    Rescale();
+    Refresh();
 }
 
 void BBLTopbar::Init(wxFrame* parent) 
@@ -305,13 +275,13 @@ void BBLTopbar::Init(wxFrame* parent)
     window_btns_on_left = wxGetApp().app_config->get("window_buttons_on_left")  == "true";
 
     if(window_btns_on_left){
-        wxBitmap close_bitmap = create_scaled_bitmap("filuna_win_close", nullptr, TOPBAR_ICON_SIZE);
+        wxBitmap close_bitmap = create_scaled_bitmap(filuna_win("filuna_win_close"), nullptr, TOPBAR_ICON_SIZE);
         wxAuiToolBarItem* close_btn = this->AddTool(wxID_CLOSE_FRAME, "", close_bitmap);
 
         this->AddSpacer(FromDIP(4));
 
-        maximize_bitmap = create_scaled_bitmap("filuna_win_max", nullptr, TOPBAR_ICON_SIZE);
-        window_bitmap = create_scaled_bitmap("filuna_win_win", nullptr, TOPBAR_ICON_SIZE);
+        maximize_bitmap = create_scaled_bitmap(filuna_win("filuna_win_max"), nullptr, TOPBAR_ICON_SIZE);
+        window_bitmap = create_scaled_bitmap(filuna_win("filuna_win_win"), nullptr, TOPBAR_ICON_SIZE);
         if (m_frame->IsMaximized()) {
             maximize_btn = this->AddTool(wxID_MAXIMIZE_FRAME, "", window_bitmap);
         }
@@ -321,7 +291,7 @@ void BBLTopbar::Init(wxFrame* parent)
 
         this->AddSpacer(FromDIP(4));
 
-        wxBitmap iconize_bitmap = create_scaled_bitmap("filuna_win_min", nullptr, TOPBAR_ICON_SIZE);
+        wxBitmap iconize_bitmap = create_scaled_bitmap(filuna_win("filuna_win_min"), nullptr, TOPBAR_ICON_SIZE);
         wxAuiToolBarItem* iconize_btn = this->AddTool(wxID_ICONIZE_FRAME, "", iconize_bitmap);
 
         this->AddSpacer(15);
@@ -339,7 +309,7 @@ void BBLTopbar::Init(wxFrame* parent)
     this->SetBackgroundColour(FilunaCor::barra());
     m_file_menu_item = nullptr;
     this->AddSpacer(FromDIP(14));
-    m_dropdown_menu_item = this->AddTool(ID_TOP_DROPDOWN_MENU, "", filuna_logo_bitmap(this), _L("Menu"));
+    m_dropdown_menu_item = this->AddTool(ID_TOP_DROPDOWN_MENU, "", filuna_marca_da_barra(this), _L("Menu"));
     this->AddSpacer(FromDIP(10));
 
     // wxAuiToolBar only hosts wxControl items; a borderless control holding a sizer works as the panel.
@@ -353,13 +323,13 @@ void BBLTopbar::Init(wxFrame* parent)
     this->AddSpacer(FromDIP(12));
 
     if(!window_btns_on_left){
-    wxBitmap iconize_bitmap = create_scaled_bitmap("filuna_win_min", nullptr, TOPBAR_ICON_SIZE);
+    wxBitmap iconize_bitmap = create_scaled_bitmap(filuna_win("filuna_win_min"), nullptr, TOPBAR_ICON_SIZE);
     wxAuiToolBarItem* iconize_btn = this->AddTool(wxID_ICONIZE_FRAME, "", iconize_bitmap);
 
     this->AddSpacer(FromDIP(4));
 
-    maximize_bitmap = create_scaled_bitmap("filuna_win_max", nullptr, TOPBAR_ICON_SIZE);
-    window_bitmap = create_scaled_bitmap("filuna_win_win", nullptr, TOPBAR_ICON_SIZE);
+    maximize_bitmap = create_scaled_bitmap(filuna_win("filuna_win_max"), nullptr, TOPBAR_ICON_SIZE);
+    window_bitmap = create_scaled_bitmap(filuna_win("filuna_win_win"), nullptr, TOPBAR_ICON_SIZE);
     if (m_frame->IsMaximized()) {
         maximize_btn = this->AddTool(wxID_MAXIMIZE_FRAME, "", window_bitmap);
     }
@@ -369,7 +339,7 @@ void BBLTopbar::Init(wxFrame* parent)
 
     this->AddSpacer(FromDIP(4));
 
-    wxBitmap close_bitmap = create_scaled_bitmap("filuna_win_close", nullptr, TOPBAR_ICON_SIZE);
+    wxBitmap close_bitmap = create_scaled_bitmap(filuna_win("filuna_win_close"), nullptr, TOPBAR_ICON_SIZE);
     wxAuiToolBarItem* close_btn = this->AddTool(wxID_CLOSE_FRAME, "", close_bitmap);
     }
 
@@ -545,7 +515,7 @@ void BBLTopbar::Rescale() {
 
     // Filuna: the logo is the only tool before the tabs (see Init).
     if ((item = this->FindTool(ID_TOP_DROPDOWN_MENU)) != nullptr)
-        item->SetBitmap(filuna_logo_bitmap(this));
+        item->SetBitmap(filuna_marca_da_barra(this));
     if (m_tabs_host)
         m_tabs_host->SetMinSize(wxSize(FromDIP(320), FromDIP(FILUNA_NAVBAR_HEIGHT - 4)));
     m_toolbar_h = FromDIP(FILUNA_NAVBAR_HEIGHT);
@@ -554,11 +524,11 @@ void BBLTopbar::Rescale() {
         m_title_ctrl->SetTitle(m_titleText);
 
     item = this->FindTool(wxID_ICONIZE_FRAME);
-    item->SetBitmap(create_scaled_bitmap("filuna_win_min", this, TOPBAR_ICON_SIZE));
+    item->SetBitmap(create_scaled_bitmap(filuna_win("filuna_win_min"), this, TOPBAR_ICON_SIZE));
 
     item = this->FindTool(wxID_MAXIMIZE_FRAME);
-    maximize_bitmap = create_scaled_bitmap("filuna_win_max", this, TOPBAR_ICON_SIZE);
-    window_bitmap   = create_scaled_bitmap("filuna_win_win", this, TOPBAR_ICON_SIZE);
+    maximize_bitmap = create_scaled_bitmap(filuna_win("filuna_win_max"), this, TOPBAR_ICON_SIZE);
+    window_bitmap   = create_scaled_bitmap(filuna_win("filuna_win_win"), this, TOPBAR_ICON_SIZE);
     if (m_frame->IsMaximized()) {
         item->SetBitmap(window_bitmap);
     }
@@ -567,7 +537,7 @@ void BBLTopbar::Rescale() {
     }
 
     item = this->FindTool(wxID_CLOSE_FRAME);
-    item->SetBitmap(create_scaled_bitmap("filuna_win_close", this, TOPBAR_ICON_SIZE));
+    item->SetBitmap(create_scaled_bitmap(filuna_win("filuna_win_close"), this, TOPBAR_ICON_SIZE));
 
     Realize();
 }

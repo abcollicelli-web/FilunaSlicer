@@ -51,6 +51,7 @@ public:
     void SetFilunaNavbar(bool on);
     // Filuna: o que fica no meio da barra (estado da conta e busca), entre as abas e as ações.
     void SetFilunaCentro(wxWindow* centro);
+    void FilunaTema(); // repinta as abas quando o tema muda
     bool IsFilunaNavbar() const { return m_filuna_navbar; }
     // Filuna: aperta as abas quando a barra não cabe na janela.
     // 0 = desenho aprovado, 1 = menos margem entre as abas, 2 = margem pequena e letra um pouco menor, 3 = a mais apertada.

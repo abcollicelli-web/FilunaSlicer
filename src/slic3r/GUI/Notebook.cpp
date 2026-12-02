@@ -118,6 +118,16 @@ static void filuna_pintar_aba(Button* btn, bool escolhida)
     btn->SetBackgroundColour(Cor::grupo());
 }
 
+void ButtonsListCtrl::FilunaTema()
+{
+    if (!m_filuna_navbar)
+        return;
+    SetBackgroundColour(Slic3r::GUI::FilunaCor::barra());
+    for (int i = 0; i < static_cast<int>(m_pageButtons.size()); ++i)
+        filuna_pintar_aba(m_pageButtons[i], i == m_selection);
+    Refresh();
+}
+
 // Filuna: na barra, os nomes curtos do desenho aprovado ("Preparar" e "Visualizar")
 static wxString filuna_nome_da_aba(const wxString& texto)
 {

@@ -8,8 +8,7 @@
 #include "GUI_App.hpp"
 #include "MainFrame.hpp"
 #include "Notebook.hpp"
-#include "Widgets/Label.hpp"
-#include "wxExtensions.hpp"
+#include "Plater.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -60,9 +59,10 @@ class Trilho : public wxPanel
 public:
     explicit Trilho(wxWindow* parent) : wxPanel(), m_relogio(this)
     {
+        m_noite = wxGetApp().dark_mode();
         SetBackgroundStyle(wxBG_STYLE_PAINT);
         Create(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE);
-        SetMinSize(wxSize(FromDIP(216), -1));
+        SetMinSize(wxSize(FromDIP(390), -1));
         Bind(wxEVT_PAINT, [this](wxPaintEvent&) { pintar(); });
         Bind(wxEVT_SIZE, [this](wxSizeEvent& e) { Refresh(); e.Skip(); });
         Bind(wxEVT_MOTION, [this](wxMouseEvent& e) { sobre(item_em(e.GetY())); });
@@ -75,6 +75,7 @@ public:
 
     void tela(const std::string& aba)
     {
+        medir();
         const bool mostrar = aba != TAB_ID_DESIGN && aba != TAB_ID_PREPARE && aba != TAB_ID_PREVIEW;
         if (aba != m_aba) {
             m_aba = aba;
@@ -98,16 +99,7 @@ public:
     }
 
 private:
-    int altura_item() const
-    {
-        const int cabe = (GetClientSize().y - FromDIP(24) - FromDIP(76)) / int(itens().size());
-        return std::max(FromDIP(30), std::min(FromDIP(46), cabe));
-    }
-    int item_em(int y) const
-    {
-        const int i = (y - FromDIP(12)) / altura_item();
-        return y >= FromDIP(12) && i < int(itens().size()) ? i : -1;
-    }
+    int item_em(int y) const { return filuna_menu_item_em(this, y, GetClientSize().y, int(itens().size())); }
     void sobre(int i)
     {
         SetCursor(wxCursor(i >= 0 ? wxCURSOR_HAND : wxCURSOR_ARROW));
@@ -144,77 +136,44 @@ private:
         const FilunaSync::Estado e      = FilunaSync::instancia().estado();
         const bool               online = e.ligado && e.ultimo_erro.empty();
         const bool               noite  = wxGetApp().dark_mode();
-        if (online != m_online || noite != m_noite) {
+        medir();
+        if (noite != m_noite) {
+            m_noite = noite;
+            Refresh();
+            if (frame != nullptr)
+                frame->filuna_aplicar_tema();
+        }
+        if (online != m_online) {
             m_online = online;
-            m_noite  = noite;
             Refresh();
         }
     }
 
     void pintar()
     {
-        wxAutoBufferedPaintDC dc(this);
-        const bool     noite = wxGetApp().dark_mode();
-        const wxColour fundo = noite ? FilunaCor::barra() : wxColour(255, 255, 255);
-        const wxColour borda = noite ? FilunaCor::borda() : wxColour(228, 231, 240);
-        const wxColour texto = noite ? FilunaCor::texto() : wxColour(20, 26, 43);
-        const wxColour sub   = noite ? FilunaCor::apagado() : wxColour(100, 112, 137);
-        dc.SetBackground(wxBrush(fundo));
-        dc.Clear();
-        std::unique_ptr<wxGraphicsContext> g(wxGraphicsContext::Create(dc));
-        if (!g)
+        wxAutoBufferedPaintDC       dc(this);
+        std::vector<FilunaItemMenu> linhas;
+        for (const Item& i : itens())
+            linhas.push_back({i.icone, Filuna::trw(i.nome), std::string(i.icone) == "conta" ? FilunaMensagens::total_nao_lidas() : 0});
+        filuna_desenhar_menu(this, dc, GetClientSize(), linhas, m_escolhido, m_sobre, m_online,
+                             Filuna::trw(m_online ? "Farm Online" : "Farm sem conexão"),
+                             Filuna::trw(m_online ? "Sincronizado" : "Sem sincronizar"));
+    }
+    // A mesma largura da coluna da Preparação, para a troca de tela não mudar o tamanho do menu.
+    void medir()
+    {
+        int largura = 0;
+        if (wxGetApp().plater() != nullptr)
+            largura = wxGetApp().sidebar().ToDIP(wxGetApp().sidebar().GetSize()).GetWidth();
+        if (largura < 280 || largura > 560)
+            largura = m_largura;
+        if (largura == m_largura && GetMinSize().x == FromDIP(largura))
             return;
-        const wxSize s = GetClientSize();
-        const double k = FromDIP(100) / 100.0;
-        const int    h = altura_item();
-        for (size_t i = 0; i < itens().size(); ++i) {
-            const double y        = FromDIP(12) + double(i) * h;
-            const bool   marcado  = int(i) == m_escolhido;
-            wxColour     cor      = texto;
-            if (marcado || int(i) == m_sobre) {
-                g->SetPen(*wxTRANSPARENT_PEN);
-                g->SetBrush(wxBrush(marcado ? (noite ? wxColour(27, 36, 64) : wxColour(238, 240, 255))
-                                            : (noite ? FilunaCor::grupo() : wxColour(241, 243, 249))));
-                g->DrawRoundedRectangle(10 * k, y + 1, s.x - 20 * k, h - 2, 12 * k);
-                if (marcado)
-                    cor = noite ? wxColour(199, 208, 255) : wxColour(67, 56, 202);
-            }
-            const wxBitmap icone = create_scaled_bitmap(std::string("filuna_trilho_") + itens()[i].icone + (noite ? "" : "_dia"), this, 22);
-            if (icone.IsOk())
-                g->DrawBitmap(icone, 22 * k, y + (h - icone.GetHeight()) / 2.0, icone.GetWidth(), icone.GetHeight());
-            g->SetFont(Label::Head_14, cor);
-            const wxString nome = Filuna::trw(itens()[i].nome);
-            double         w = 0, a = 0;
-            g->GetTextExtent(nome, &w, &a);
-            g->DrawText(nome, 58 * k, y + (h - a) / 2.0);
-            const int selo = std::string(itens()[i].icone) == "conta" ? FilunaMensagens::total_nao_lidas() : 0;
-            if (selo > 0) {
-                const wxString n = selo > 9 ? wxString("9+") : wxString::Format("%d", selo);
-                g->SetPen(*wxTRANSPARENT_PEN);
-                g->SetBrush(wxBrush(FilunaCor::rosa()));
-                const double d = 20 * k;
-                g->DrawEllipse(s.x - 22 * k - d, y + (h - d) / 2.0, d, d);
-                g->SetFont(Label::Body_11, *wxWHITE);
-                g->GetTextExtent(n, &w, &a);
-                g->DrawText(n, s.x - 22 * k - d / 2 - w / 2, y + (h - a) / 2.0);
-            }
-        }
-        // quadro do pé: estado da ligação com o site (Farm e sincronização)
-        const double topo = s.y - 70 * k;
-        if (topo > FromDIP(12) + double(itens().size()) * h) {
-            g->SetPen(wxPen(borda, 1));
-            g->SetBrush(wxBrush(noite ? FilunaCor::caixa() : wxColour(247, 248, 252)));
-            g->DrawRoundedRectangle(12 * k, topo, s.x - 24 * k, 58 * k, 14 * k);
-            g->SetFont(Label::Head_14, texto);
-            g->DrawText(Filuna::trw(m_online ? "Farm Online" : "Farm sem conexão"), 26 * k, topo + 9 * k);
-            g->SetPen(*wxTRANSPARENT_PEN);
-            g->SetBrush(wxBrush(m_online ? wxColour(34, 197, 94) : wxColour(239, 68, 68)));
-            g->DrawEllipse(26 * k, topo + 37 * k, 9 * k, 9 * k);
-            g->SetFont(Label::Body_12, sub);
-            g->DrawText(Filuna::trw(m_online ? "Sincronizado" : "Sem sincronizar"), 42 * k, topo + 33 * k);
-        }
-        g->SetPen(wxPen(borda, 1));
-        g->StrokeLine(s.x - 1, 0, s.x - 1, s.y);
+        m_largura = largura;
+        SetMinSize(wxSize(FromDIP(largura), -1));
+        if (GetParent() != nullptr)
+            GetParent()->Layout();
+        Refresh();
     }
 
     wxTimer     m_relogio;
@@ -223,6 +182,7 @@ private:
     int         m_sobre{-1};
     bool        m_online{false};
     bool        m_noite{false};
+    int         m_largura{390};
 };
 
 } // namespace

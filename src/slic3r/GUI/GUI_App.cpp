@@ -3435,6 +3435,17 @@ bool GUI_App::on_init_inner()
 #endif // __APPLE__
 
 
+#ifdef __WINDOWS__
+    // Filuna: o visual aprovado é o azul-noite. Liga uma única vez nesta versão; depois vale a escolha da pessoa.
+    if (app_config->get("filuna_visual_noite") != "1") {
+        app_config->set("filuna_visual_noite", "1");
+        app_config->set("dark_color_mode", "1");
+        app_config->save();
+        init_label_colours();
+        Update_dark_mode_flag();
+    }
+#endif
+
     bool init_dark_color_mode = dark_mode();
     bool init_sys_menu_enabled = app_config->get("sys_menu_enabled") == "1";
 #ifdef __WINDOWS__

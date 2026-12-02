@@ -47,6 +47,7 @@ public:
     ~BBLTopbar();
     void UpdateToolbarWidth(int width);
     void Rescale();
+    void FilunaTema();
     void OnIconize(wxAuiToolBarEvent& event);
     void OnFullScreen(wxAuiToolBarEvent& event);
     void OnCloseFrame(wxAuiToolBarEvent& event);

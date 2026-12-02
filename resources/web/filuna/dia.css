@@ -1,0 +1,8 @@
+/* Visual aprovado em 02/12/2026, modo claro: as cores do protótipo sobre as telas do programa. */
+html.fl-dia:root{--bg:#f5f6fa;--fundo:#f5f6fa;--panel:#ffffff;--side:#ffffff;--line:#e4e7f0;--muted:#647089;--ink:#141a2b;--ink2:#647089;
+--pill:#f1f3f9;--rose:#ffe3ef;--magenta-deep:#ff2d87;--cream:#f5f6fa;--mag:#ff2d87;--mag-deep:#d6176b;--mag-soft:#ffe3ef;--paper:#f5f6fa;
+--main-color:#ff2d87;--bg-color:#f5f6fa;--bg-color-sidebar:#ffffff;--border-color:#e4e7f0;--fg-color-text:#141a2b;--fg-color-label:#647089}
+html.fl-dia,html.fl-dia body{background:#f5f6fa}
+html.fl-dia .nav.on{background:#eef0ff;color:#4338ca}
+html.fl-dia .card,html.fl-dia .bloco,html.fl-dia .FiCard{border-color:#e4e7f0;border-radius:16px;background-color:#ffffff}
+html.fl-dia .btn.primario,html.fl-dia .FiBtn.primario{background:#ff2d87;border-color:#ff2d87;color:#fff}

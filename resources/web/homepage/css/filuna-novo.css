@@ -6,6 +6,9 @@ body.fn-ligado #LeftBoard { display: none !important; }
 #FlInicio { height: auto !important; min-height: 0 !important; padding: 22px 28px !important; gap: 16px; }
 .FiTopo { height: auto !important; flex-wrap: wrap; row-gap: 10px; }
 .FiTopo #FiOla { font-size: 32px; }
+.FiTopo .FiOla h1 { line-height: 1.25 !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
+.FiTopo .FiOla { flex: 1 1 300px !important; min-width: 300px !important; }
+.FiTopo .FiOla p { white-space: normal !important; overflow: visible !important; }
 #FnData { margin: 2px 0 0; }
 .FiAcoes { flex-wrap: wrap; }
 .FnKpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }

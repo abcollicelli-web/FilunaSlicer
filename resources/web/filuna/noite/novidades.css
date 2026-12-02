@@ -20,4 +20,6 @@ html.fl-noite .card,html.fl-noite .bloco,html.fl-noite .FiCard,html.fl-noite .kp
 html.fl-noite input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html.fl-noite select,html.fl-noite textarea{background:#171e31;color:#eef1f8;border-color:#2a3350}
 html.fl-noite .btn.primario,html.fl-noite .btn-mag,html.fl-noite .FiBtn.primario,html.fl-noite .FlBotao:not(.FlBotaoLinha){background:#ff2d87;border-color:#ff2d87;color:#fff}
 html.fl-noite .nav.on{background:#1b2440;color:#c7d0ff}
+html.fl-noite .fl-voltar{background:#121829!important;border-color:#222a40!important;color:#eef1f8!important}
+html.fl-noite .login .btn.primario{background:#ff2d87;color:#fff}
 html.fl-noite ::-webkit-scrollbar-thumb{background:#2a3350;border-color:#0b1020}

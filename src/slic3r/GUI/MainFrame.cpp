@@ -3177,6 +3177,23 @@ void MainFrame::on_dpi_changed(const wxRect& suggested_rect)
     fit_tab_labels(); // ORCA
 }
 
+void MainFrame::filuna_aplicar_tema()
+{
+#ifndef __APPLE__
+    if (m_topbar != nullptr)
+        m_topbar->FilunaTema();
+#endif
+    if (m_tabpanel != nullptr)
+        m_tabpanel->GetBtnsListCtrl()->FilunaTema();
+    for (SideButton* b : {m_novo_btn, m_print_btn, m_slice_btn})
+        if (b != nullptr && b->GetParent() != nullptr)
+            b->GetParent()->SetBackgroundColour(FilunaCor::barra());
+    if (m_slice_btn != nullptr)
+        update_side_button_style();
+    filuna_barra_tema(m_filuna_centro, m_filuna_direita);
+    Refresh();
+}
+
 void MainFrame::on_sys_color_changed()
 {
     wxBusyCursor wait;
