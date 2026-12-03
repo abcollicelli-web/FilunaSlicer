@@ -33,7 +33,7 @@ class SnapmakerParitySourceContracts(unittest.TestCase):
         profile = json.loads((ROOT / "resources/profiles/Snapmaker/machine/Snapmaker U1 (0.4 nozzle).json").read_text(encoding="utf-8"))
         macro = profile.get("change_filament_gcode", "")
         self.assertIn("date: 20261003", macro)
-        self.assertIn('if print_sequence == "by object" then', macro)
+        self.assertIn('if print_sequence == \\"by object\\" then', macro)
         self.assertIn('move_z = max_print_height;', macro)
         self.assertIn('G90\\nG1 Z', macro)
         self.assertIn('G91\\nG1 Z', macro)
