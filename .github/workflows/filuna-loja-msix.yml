@@ -51,6 +51,9 @@ on:
       submissao:
         description: "com todos=true: só pedir a certificação desta submissão pública já montada (visibilidade e pacote prontos)"
         default: ""
+      criar_voo_grupo:
+        description: "sem voo: id do grupo de teste (só o dono); cria o voo 'Teste do dono' pela API, se não existir, e envia para ele"
+        default: ""
       apagar_rascunho_voo:
         description: "antes de enviar ao voo, apagar o rascunho parado desse voo (só rascunho ainda não enviado; só com a ordem do dono)"
         type: boolean
@@ -210,6 +213,23 @@ jobs:
               $global:LASTEXITCODE = 0
             } catch { Write-Host "erro no envio pela API: $($_.Exception.Message) $($_.ErrorDetails.Message)"; $global:LASTEXITCODE = 1 }
           } else {
+            $grupo = '${{ inputs.criar_voo_grupo }}'.Trim(); $criado = $false
+            if (-not $voo -and $grupo -match '^\d{10,25}$') {
+              # Voo criado pela API (o do Partner Center a API não deixa mexer). Só para o grupo informado; nunca público.
+              $tok = (Invoke-RestMethod -Method Post -Uri "https://login.microsoftonline.com/$env:T/oauth2/token" -Body @{ grant_type = 'client_credentials'; client_id = $env:C; client_secret = $env:CS; resource = 'https://manage.devcenter.microsoft.com' }).access_token
+              $h = @{ Authorization = "Bearer $tok" }; $ba = "https://manage.devcenter.microsoft.com/v1.0/my/applications/$env:APP_ID"
+              $ja = (Invoke-RestMethod -Uri "$ba/listflights" -Headers $h).value | Where-Object { $_.friendlyName -eq 'Teste do dono' } | Select-Object -First 1
+              if ($ja) { $voo = "$($ja.flightId)"; Write-Host "o voo 'Teste do dono' já existe: $voo" }
+              else {
+                $corpo = @{ friendlyName = 'Teste do dono'; groupIds = @($grupo); rankHigherThan = 'Non-flighted submission' } | ConvertTo-Json -Compress
+                $r = Invoke-WebRequest -Method Post -Uri "$ba/flights" -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($corpo)) -SkipHttpErrorCheck
+                if ($r.StatusCode -ge 300) { throw "criar o voo: HTTP $($r.StatusCode) $($r.Content)" }
+                $nv = $r.Content | ConvertFrom-Json; $voo = "$($nv.flightId)"
+                if ((@($nv.groupIds) -join ',') -ne $grupo) { throw "o voo criado não ficou só com o grupo $grupo: $(@($nv.groupIds) -join ',') (nada enviado)" }
+                Write-Host ("FILUNA_ESTADO " + (@{ etapa = 'voo'; estado = 'VooCriado'; voo = $voo; grupo = $grupo } | ConvertTo-Json -Compress))
+              }
+              $criado = $true; $lista = msstore flights list $env:APP_ID 2>&1 | Out-String; Write-Host $lista
+            }
             if ($voo -notmatch '^[0-9a-fA-F-]{36}$') { throw "voo ausente ou inválido: nada enviado (sem -f todos=true o envio é só para voo de pacote)" }
             # a tabela do msstore quebra o id em várias linhas: junta só a coluna FlightId e procura o id inteiro nela
             $ids = ($lista -split "`n" | ForEach-Object { $c = $_ -split '│'; if ($c.Count -gt 3) { $c[2].Trim() } }) -join ''
