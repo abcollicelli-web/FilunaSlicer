@@ -225,7 +225,7 @@ jobs:
                 $r = Invoke-WebRequest -Method Post -Uri "$ba/flights" -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($corpo)) -SkipHttpErrorCheck
                 if ($r.StatusCode -ge 300) { throw "criar o voo: HTTP $($r.StatusCode) $($r.Content)" }
                 $nv = $r.Content | ConvertFrom-Json; $voo = "$($nv.flightId)"
-                if ((@($nv.groupIds) -join ',') -ne $grupo) { throw "o voo criado não ficou só com o grupo $grupo: $(@($nv.groupIds) -join ',') (nada enviado)" }
+                if ((@($nv.groupIds) -join ',') -ne $grupo) { throw "o voo criado não ficou só com o grupo ${grupo}: $(@($nv.groupIds) -join ',') (nada enviado)" }
                 Write-Host ("FILUNA_ESTADO " + (@{ etapa = 'voo'; estado = 'VooCriado'; voo = $voo; grupo = $grupo } | ConvertTo-Json -Compress))
               }
               $criado = $true; $lista = msstore flights list $env:APP_ID 2>&1 | Out-String; Write-Host $lista
