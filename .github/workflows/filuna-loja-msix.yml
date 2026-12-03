@@ -51,6 +51,10 @@ on:
       submissao:
         description: "com todos=true: só pedir a certificação desta submissão pública já montada (visibilidade e pacote prontos)"
         default: ""
+      apagar_rascunho_voo:
+        description: "antes de enviar ao voo, apagar o rascunho parado desse voo (só rascunho ainda não enviado; só com a ordem do dono)"
+        type: boolean
+        default: false
       ramo:
         description: "branch com o manifesto e os ícones (FILUNA/loja-msix)"
         default: "filuna/v1-teste-fisico"
@@ -210,6 +214,22 @@ jobs:
             # a tabela do msstore quebra o id em várias linhas: junta só a coluna FlightId e procura o id inteiro nela
             $ids = ($lista -split "`n" | ForEach-Object { $c = $_ -split '│'; if ($c.Count -gt 3) { $c[2].Trim() } }) -join ''
             if (-not $ids.Contains($voo)) { throw "o voo $voo não aparece na lista da Store: nada enviado" }
+            if ('${{ inputs.apagar_rascunho_voo }}' -eq 'true') {
+              # O msstore não envia por cima de um rascunho criado no Partner Center. Apaga só o rascunho DESTE voo e só
+              # se ele ainda não foi enviado (PendingCommit); em certificação ou publicação, para sem apagar.
+              $tok = (Invoke-RestMethod -Method Post -Uri "https://login.microsoftonline.com/$env:T/oauth2/token" -Body @{ grant_type = 'client_credentials'; client_id = $env:C; client_secret = $env:CS; resource = 'https://manage.devcenter.microsoft.com' }).access_token
+              $h = @{ Authorization = "Bearer $tok" }; $bv = "https://manage.devcenter.microsoft.com/v1.0/my/applications/$env:APP_ID/flights/$voo"
+              $f = Invoke-RestMethod -Uri $bv -Headers $h
+              $pend = $f.pendingFlightSubmission.id
+              if ($pend) {
+                $st = (Invoke-RestMethod -Uri "$bv/submissions/$pend/status" -Headers $h).status
+                Write-Host "rascunho do voo: $pend ($st)"
+                if ($st -ne 'PendingCommit') { throw "o rascunho $pend está em '$st' (não é rascunho parado): nada apagado, nada enviado" }
+                $r = Invoke-WebRequest -Method Delete -Uri "$bv/submissions/$pend" -Headers $h -SkipHttpErrorCheck
+                if ($r.StatusCode -ge 300) { throw "a Store não deixou apagar o rascunho $pend pela API: HTTP $($r.StatusCode) $($r.Content). Apague no Partner Center (voo > Excluir envio) e dispare de novo." }
+                Write-Host ("FILUNA_ESTADO " + (@{ etapa = 'rascunho'; estado = 'RascunhoApagado'; voo = $voo; submissao = "$pend" } | ConvertTo-Json -Compress))
+              } else { Write-Host "o voo não tem rascunho parado: nada a apagar" }
+            }
             msstore publish $env:MSIX -id $env:APP_ID -f $voo
           }
           if ($LASTEXITCODE -ne 0) {
