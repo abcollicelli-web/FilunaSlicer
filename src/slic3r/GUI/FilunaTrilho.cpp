@@ -38,7 +38,6 @@ const std::vector<Item>& itens()
         {"inicio", "Início", TAB_ID_HOME, ""},
         {"design", "Design", TAB_ID_DESIGN, ""},
         {"projeto", "Projeto", TAB_ID_PROJECT, ""},
-        {"calibracao", "Calibração", TAB_ID_FILUNA_CALIB, ""},
         {"dispositivo", "Dispositivo", TAB_ID_FILUNA_DEVICE, ""},
         {"farm", "Farm", TAB_ID_FILUNA_FARM, ""},
         {"estoque", "Estoque", TAB_ID_FILUNA_SPACE, "estoque"},
@@ -47,9 +46,7 @@ const std::vector<Item>& itens()
         {"parametricos", "Paramétricos", TAB_ID_FILUNA_PARAM, "parametricos"},
         {"ferramentas", "Ferramentas", TAB_ID_FILUNA_PARAM, "ferramentas"},
         {"loja", "Loja", TAB_ID_FILUNA_STORE, ""},
-        {"novidades", "Novidades", "novidades", ""},
         {"conta", "Meu espaço", TAB_ID_FILUNA_SPACE, ""},
-        {"ajustes", "Ajustes", "ajustes", ""},
     };
     return lista;
 }
@@ -114,14 +111,10 @@ private:
             return;
         const Item        item = itens()[i];
         const std::string aba = item.aba, secao = item.secao;
-        if (aba != "novidades" && aba != "ajustes") {
-            m_escolhido = i;
-            Refresh();
-        }
+        m_escolhido = i;
+        Refresh();
         wxGetApp().CallAfter([aba, secao] {
-            if (aba == "ajustes")
-                wxGetApp().open_preferences();
-            else if (aba == TAB_ID_HOME || aba == TAB_ID_DESIGN) {
+            if (aba == TAB_ID_HOME || aba == TAB_ID_DESIGN) {
                 if (wxGetApp().mainframe != nullptr)
                     wxGetApp().mainframe->select_tab(wxString::FromUTF8(aba));
             } else

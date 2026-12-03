@@ -2000,8 +2000,8 @@ void MainFrame::fit_tab_labels()
         for (size_t i = 0; i < m_tabpanel->GetPageCount(); ++i)
             if (std::find(fora.begin(), fora.end(), int(i)) == fora.end() && std::find(sobra.begin(), sobra.end(), i) == sobra.end())
                 barra->ShowPageButton(i, true);
-        // Aperto por etapas: 1 e 2 = abas mais juntas; 3 sai a hora; 4 conta curta; 5 conexão vira um ponto; 6 sai o
-        // tema; 7 saem Novo e Salvar (continuam no menu do logo); 8 = letra menor; busca, sino, Filuna, suporte remoto,
+        // Aperto por etapas: 1 e 2 = abas mais juntas; 3 sai a hora; 4 conta curta; 5 conexão vira um ponto; 6 saem o
+        // tema e a engrenagem; 7 saem Novo e Salvar (continuam no menu do logo); 8 = letra menor; busca, sino, Filuna, suporte remoto,
         // Exportar e Fatiar ficam sempre.
         for (int nivel = 0; nivel <= ultimo; ++nivel) {
             barra->SetFilunaDensidade(nivel >= 8 ? 3 : std::min(nivel, 2));

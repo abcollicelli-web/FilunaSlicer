@@ -125,30 +125,53 @@ protected:
     }
 };
 
-void abrir_ajuda(wxWindow* dono)
+struct Opcao
+{
+    wxString              texto;
+    std::function<void()> acao;
+};
+
+void abrir_opcoes(wxWindow* dono, const wxString& cabecalho, const std::vector<Opcao>& opcoes)
 {
     auto* caixa = new Caixinha(dono);
     auto* coluna = new wxBoxSizer(wxVERTICAL);
-    auto* titulo = new wxStaticText(caixa, wxID_ANY, Filuna::trw("Como a Filuna pode ajudar?"));
+    auto* titulo = new wxStaticText(caixa, wxID_ANY, cabecalho);
     titulo->SetFont(Label::Head_14);
     titulo->SetForegroundColour(FilunaCor::texto());
     coluna->Add(titulo, 0, wxALL, caixa->FromDIP(12));
-    auto opcao = [&](const char* nome, const char* sobre, void (*acao)()) {
-        auto* b = new FilunaBotaoBarra(caixa, FilunaBotaoBarra::Icone::Nenhum,
-                                       Filuna::trw(nome) + u("  ·  ") + Filuna::trw(sobre), wxEmptyString);
+    for (const Opcao& o : opcoes) {
+        auto* b = new FilunaBotaoBarra(caixa, FilunaBotaoBarra::Icone::Nenhum, o.texto, wxEmptyString);
         b->definir_cores(FilunaCor::grupo(), FilunaCor::borda(), FilunaCor::texto());
         b->SetMinSize(caixa->FromDIP(wxSize(320, 46)));
+        const std::function<void()> acao = o.acao;
         b->ao_clicar([caixa, acao] {
             caixa->Dismiss();
             wxPendingDelete.Append(caixa);
-            wxGetApp().CallAfter([acao] { acao(); });
+            wxGetApp().CallAfter(acao);
         });
         coluna->Add(b, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, caixa->FromDIP(8));
-    };
-    opcao("Conversar com o suporte", "equipe Filuna", &abrir_suporte);
-    opcao("Ajuda da IA", "resposta na hora", &abrir_ajuda_ia);
+    }
     caixa->SetSizerAndFit(coluna);
     caixa->abrir_sob(dono);
+}
+
+void abrir_ajuda(wxWindow* dono)
+{
+    auto rotulo = [](const char* nome, const char* sobre) { return Filuna::trw(nome) + u("  ·  ") + Filuna::trw(sobre); };
+    abrir_opcoes(dono, Filuna::trw("Como a Filuna pode ajudar?"),
+                 {{rotulo("Conversar com o suporte", "equipe Filuna"), &abrir_suporte},
+                  {rotulo("Ajuda da IA", "resposta na hora"), &abrir_ajuda_ia}});
+}
+
+// Um sino só para os avisos: as mensagens da conta e as novidades do programa.
+void abrir_notificacoes(wxWindow* dono)
+{
+    wxString  mensagens = wxString::FromUTF8(FilunaMensagens::rotulo_menu());
+    const int novas     = FilunaMensagens::total_nao_lidas();
+    if (novas > 0)
+        mensagens += wxString::Format("  (%d)", novas);
+    abrir_opcoes(dono, Filuna::trw("Notificações"),
+                 {{mensagens, [] { FilunaMensagens::abrir_caixa(); }}, {Filuna::trw("Novidades"), [] { ir_para("novidades"); }}});
 }
 
 // Busca da barra: leva às telas do programa.
@@ -269,14 +292,16 @@ public:
         SetBackgroundColour(FilunaCor::barra());
         auto* linha = new wxBoxSizer(wxHORIZONTAL);
         auto  por   = [&](wxWindow* w) { linha->Add(w, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(6)); };
-        m_sino      = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Sino, wxEmptyString, wxString::FromUTF8(FilunaMensagens::rotulo_menu()));
-        m_sino->ao_clicar([] { FilunaMensagens::abrir_caixa(); });
+        m_sino      = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Sino, wxEmptyString, Filuna::trw("Notificações"));
+        m_sino->ao_clicar([this] { abrir_notificacoes(m_sino); });
         auto* filuna = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Avatar, wxEmptyString, Filuna::trw("Falar com a Filuna"));
         filuna->ao_clicar([filuna] { abrir_ajuda(filuna); });
         auto* remoto = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Remoto, wxEmptyString, Filuna::trw("Suporte remoto"));
         remoto->ao_clicar([] { abrir_suporte_remoto(); });
         m_tema = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Lua, wxEmptyString, Filuna::trw("Tema claro ou escuro"));
         m_tema->ao_clicar([] { wxGetApp().CallAfter([] { alternar_tema(); }); });
+        m_ajustes = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Engrenagem, wxEmptyString, Filuna::trw("Ajustes"));
+        m_ajustes->ao_clicar([] { wxGetApp().CallAfter([] { wxGetApp().open_preferences(); }); });
         m_hora = new wxStaticText(this, wxID_ANY, wxDateTime::Now().Format("%H:%M"));
         m_hora->SetFont(filuna_fonte(this, 14));
         m_hora->SetForegroundColour(FilunaCor::texto());
@@ -286,6 +311,7 @@ public:
         por(filuna);
         por(remoto);
         por(m_tema);
+        por(m_ajustes);
         m_antes_hora = filuna_divisor(this);
         por(m_antes_hora);
         por(m_hora);
@@ -313,6 +339,7 @@ public:
         m_hora->Show(nivel < 1);
         m_antes_hora->Show(nivel < 1);
         m_tema->Show(nivel < 4);
+        m_ajustes->Show(nivel < 4); // as Preferências continuam no menu do logo
         mostrar_conta();
         Layout();
     }
@@ -374,6 +401,7 @@ private:
 
     FilunaBotaoBarra*     m_sino{nullptr};
     FilunaBotaoBarra*     m_tema{nullptr};
+    FilunaBotaoBarra*     m_ajustes{nullptr};
     FilunaBotaoBarra*     m_conta{nullptr};
     wxStaticText*         m_hora{nullptr};
     wxWindow*             m_antes_hora{nullptr};

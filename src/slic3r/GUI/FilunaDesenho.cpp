@@ -156,6 +156,7 @@ void FilunaBotaoBarra::pintar()
     case Icone::Sino: centro("filuna_barra_sino"); break;
     case Icone::Remoto: centro("filuna_barra_remoto"); break;
     case Icone::Lua: centro("filuna_barra_lua"); break;
+    case Icone::Engrenagem: centro("filuna_barra_ajustes"); break;
     case Icone::Avatar:
         desenhar("filuna_barra_avatar", 38, cx - 19 * k, cy - 19 * k);
         g->SetBrush(*wxTRANSPARENT_BRUSH);
