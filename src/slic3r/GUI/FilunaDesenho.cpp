@@ -220,7 +220,7 @@ wxWindow* filuna_divisor(wxWindow* parent) { return new Divisor(parent); }
 
 wxBitmap filuna_marca_da_barra(wxWindow* win)
 {
-    const wxBitmap marca = filuna_icone(win, "filuna_barra_logo", 30);
+    const wxBitmap marca = filuna_imagem(win, "Filuna_brand_mark", 30); // a marca das camadas, a mesma do ícone do programa
     const wxString nome  = "Filuna";
     const wxFont   fonte = filuna_fonte(win, 22, true).Bold();
     wxMemoryDC     dc;
@@ -334,6 +334,42 @@ void filuna_desenhar_menu(wxWindow* win, wxDC& dc, const wxSize& s, const std::v
         g->DrawEllipse(26 * k, topo + 46 * k, 9 * k, 9 * k);
         g->SetFont(filuna_fonte(win, 13, false), FilunaCor::apagado());
         g->DrawText(estado, 43 * k, topo + 41 * k);
+    }
+    g->SetPen(wxPen(FilunaCor::borda(), 1));
+    g->StrokeLine(s.x - 1, 0, s.x - 1, s.y);
+}
+
+// ---------------------------------------------------------------- faixa do botão do menu
+int filuna_alca_largura(const wxWindow* win) { return win->FromDIP(56); }
+
+wxRect filuna_alca_botao(const wxWindow* win) { return wxRect(win->FromDIP(8), win->FromDIP(14), win->FromDIP(40), win->FromDIP(40)); }
+
+void filuna_desenhar_alca(wxWindow* win, wxDC& dc, const wxSize& s, bool menu_aberto, bool sobre)
+{
+    dc.SetPen(*wxTRANSPARENT_PEN);
+    dc.SetBrush(wxBrush(FilunaCor::barra()));
+    dc.DrawRectangle(0, 0, s.x, s.y);
+    std::unique_ptr<wxGraphicsContext> g(wxGraphicsContext::CreateFromUnknownDC(dc));
+    if (!g)
+        return;
+    const double k = win->FromDIP(100) / 100.0;
+    const wxRect b = filuna_alca_botao(win);
+    g->SetPen(wxPen(FilunaCor::borda(), 1));
+    g->SetBrush(wxBrush(sobre || menu_aberto ? FilunaCor::grupo() : FilunaCor::caixa()));
+    g->DrawRoundedRectangle(b.x + 0.5, b.y + 0.5, b.width - 1, b.height - 1, 12 * k);
+    const double cx = b.x + b.width / 2.0, cy = b.y + b.height / 2.0;
+    g->SetPen(wxPen(FilunaCor::texto(), std::max(1, win->FromDIP(2))));
+    if (menu_aberto) {
+        // seta para a esquerda: esconder o menu
+        wxGraphicsPath p = g->CreatePath();
+        p.MoveToPoint(cx + 3 * k, cy - 6 * k);
+        p.AddLineToPoint(cx - 3 * k, cy);
+        p.AddLineToPoint(cx + 3 * k, cy + 6 * k);
+        g->StrokePath(p);
+    } else {
+        // três linhas: mostrar o menu
+        for (int i = -1; i <= 1; ++i)
+            g->StrokeLine(cx - 8 * k, cy + i * 6 * k, cx + 8 * k, cy + i * 6 * k);
     }
     g->SetPen(wxPen(FilunaCor::borda(), 1));
     g->StrokeLine(s.x - 1, 0, s.x - 1, s.y);

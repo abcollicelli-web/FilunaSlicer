@@ -51,6 +51,15 @@ const std::vector<Item>& itens()
     return lista;
 }
 
+// Telas de catálogo (Modelos 3D, MakerWorld, Paramétricos e Ferramentas) e telas com menu próprio (Meu espaço e
+// Estoque, Loja, Calibração): o menu do programa recolhe e a tela ocupa o lugar; um botão numa faixa à esquerda, que
+// não cobre nada, mostra o menu de novo (a tela diminui) e o esconde outra vez.
+bool recolhe(const std::string& aba)
+{
+    return aba == TAB_ID_FILUNA_MODELOS || aba == TAB_ID_FILUNA_MAKERWORLD || aba == TAB_ID_FILUNA_PARAM ||
+           aba == TAB_ID_FILUNA_SPACE || aba == TAB_ID_FILUNA_STORE || aba == TAB_ID_FILUNA_CALIB;
+}
+
 class Trilho : public wxPanel
 {
 public:
@@ -62,9 +71,15 @@ public:
         SetMinSize(wxSize(FromDIP(390), -1));
         Bind(wxEVT_PAINT, [this](wxPaintEvent&) { pintar(); });
         Bind(wxEVT_SIZE, [this](wxSizeEvent& e) { Refresh(); e.Skip(); });
-        Bind(wxEVT_MOTION, [this](wxMouseEvent& e) { sobre(item_em(e.GetY())); });
+        Bind(wxEVT_MOTION, [this](wxMouseEvent& e) { sobre(item_em(e.GetPosition())); });
         Bind(wxEVT_LEAVE_WINDOW, [this](wxMouseEvent&) { sobre(-1); });
-        Bind(wxEVT_LEFT_UP, [this](wxMouseEvent& e) { clicar(item_em(e.GetY())); });
+        Bind(wxEVT_LEFT_UP, [this](wxMouseEvent& e) {
+            const int i = item_em(e.GetPosition());
+            if (i == BOTAO)
+                alternar();
+            else
+                clicar(i);
+        });
         // a tela também muda por atalhos e botões fora do menu; o tema muda pelas Preferências
         Bind(wxEVT_TIMER, [this](wxTimerEvent&) { conferir(); });
         m_relogio.Start(500);
@@ -76,6 +91,10 @@ public:
         const bool mostrar = aba != TAB_ID_DESIGN && aba != TAB_ID_PREPARE && aba != TAB_ID_PREVIEW;
         if (aba != m_aba) {
             m_aba = aba;
+            // cada vez que entra numa tela que recolhe, o menu começa escondido
+            m_recolhe = recolhe(aba);
+            m_aberto  = false;
+            medir(true);
             // abas divididas por dois itens (Estoque/Meu espaço, Paramétricos/Ferramentas): vale o último clicado
             if (m_escolhido < 0 || itens()[m_escolhido].aba != aba) {
                 m_escolhido = -1;
@@ -96,10 +115,31 @@ public:
     }
 
 private:
-    int item_em(int y) const { return filuna_menu_item_em(this, y, GetClientSize().y, int(itens().size())); }
+    static constexpr int BOTAO = -2; // o botão da faixa
+
+    int  faixa() const { return m_recolhe ? filuna_alca_largura(this) : 0; }
+    bool menu_visivel() const { return !m_recolhe || m_aberto; }
+    int  item_em(const wxPoint& p) const
+    {
+        if (p.x < faixa())
+            return filuna_alca_botao(this).Contains(p) ? BOTAO : -1;
+        if (!menu_visivel())
+            return -1;
+        return filuna_menu_item_em(this, p.y, GetClientSize().y, int(itens().size()));
+    }
+    void alternar()
+    {
+        m_aberto = !m_aberto;
+        m_sobre  = -1;
+        medir(true);
+    }
     void sobre(int i)
     {
-        SetCursor(wxCursor(i >= 0 ? wxCURSOR_HAND : wxCURSOR_ARROW));
+        SetCursor(wxCursor(i != -1 ? wxCURSOR_HAND : wxCURSOR_ARROW));
+        if (i == BOTAO)
+            SetToolTip(Filuna::trw(m_aberto ? "Esconder o menu" : "Mostrar o menu"));
+        else if (GetToolTip() != nullptr)
+            UnsetToolTip();
         if (i != m_sobre) {
             m_sobre = i;
             Refresh();
@@ -112,6 +152,12 @@ private:
         const Item        item = itens()[i];
         const std::string aba = item.aba, secao = item.secao;
         m_escolhido = i;
+        if (m_recolhe && m_aberto) {
+            // escolhida a tela, o menu volta a se esconder e a tela ocupa o lugar de novo
+            m_aberto = false;
+            m_sobre  = -1;
+            medir(true);
+        }
         Refresh();
         wxGetApp().CallAfter([aba, secao] {
             if (aba == TAB_ID_HOME || aba == TAB_ID_DESIGN) {
@@ -144,26 +190,45 @@ private:
 
     void pintar()
     {
-        wxAutoBufferedPaintDC       dc(this);
+        wxAutoBufferedPaintDC dc(this);
+        const wxSize          s = GetClientSize();
+        const int             f = faixa();
+        if (f > 0)
+            filuna_desenhar_alca(this, dc, wxSize(std::min(f, s.x), s.y), m_aberto, m_sobre == BOTAO);
+        if (!menu_visivel() || s.x - f <= 0 || s.y <= 0)
+            return;
         std::vector<FilunaItemMenu> linhas;
         for (const Item& i : itens())
             linhas.push_back({i.icone, Filuna::trw(i.nome), std::string(i.icone) == "conta" ? FilunaMensagens::total_nao_lidas() : 0});
-        filuna_desenhar_menu(this, dc, GetClientSize(), linhas, m_escolhido, m_sobre, m_online,
-                             Filuna::trw(m_online ? "Farm Online" : "Farm sem conexão"),
+        const wxSize m(s.x - f, s.y);
+        if (f == 0) {
+            filuna_desenhar_menu(this, dc, m, linhas, m_escolhido, m_sobre, m_online, Filuna::trw(m_online ? "Farm Online" : "Farm sem conexão"),
+                                 Filuna::trw(m_online ? "Sincronizado" : "Sem sincronizar"));
+            return;
+        }
+        // com a faixa, o menu é desenhado à parte e colado ao lado dela
+        wxBitmap   bmp(m.x, m.y, 24);
+        wxMemoryDC mem(bmp);
+        filuna_desenhar_menu(this, mem, m, linhas, m_escolhido, m_sobre, m_online, Filuna::trw(m_online ? "Farm Online" : "Farm sem conexão"),
                              Filuna::trw(m_online ? "Sincronizado" : "Sem sincronizar"));
+        mem.SelectObject(wxNullBitmap);
+        dc.DrawBitmap(bmp, f, 0);
     }
     // A mesma largura da coluna da Preparação, para a troca de tela não mudar o tamanho do menu.
-    void medir()
+    void medir(bool forcar = false)
     {
         int largura = 0;
         if (wxGetApp().plater() != nullptr)
             largura = wxGetApp().sidebar().ToDIP(wxGetApp().sidebar().GetSize()).GetWidth();
         if (largura < 280 || largura > 560)
             largura = m_largura;
-        if (largura == m_largura && GetMinSize().x == FromDIP(largura))
+        // o menu tem sempre a largura da coluna da Preparação; a faixa do botão fica ao lado dele
+        const int total = faixa() + (menu_visivel() ? FromDIP(largura) : 0);
+        if (!forcar && largura == m_largura && GetMinSize().x == total)
             return;
         m_largura = largura;
-        SetMinSize(wxSize(FromDIP(largura), -1));
+        SetMinSize(wxSize(total, -1));
+        SetSize(wxSize(total, GetSize().y));
         if (GetParent() != nullptr)
             GetParent()->Layout();
         Refresh();
@@ -176,6 +241,8 @@ private:
     bool        m_online{false};
     bool        m_noite{false};
     int         m_largura{390};
+    bool        m_recolhe{false}; // a tela aberta recolhe o menu
+    bool        m_aberto{false};  // o menu foi mostrado pelo botão
 };
 
 } // namespace

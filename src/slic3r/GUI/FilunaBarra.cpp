@@ -44,6 +44,18 @@ bool noite() { return wxGetApp().dark_mode(); }
 
 wxBitmap filuna_icone(wxWindow* win, const std::string& nome, int altura) { return create_scaled_bitmap(nome, win, altura); }
 
+wxBitmap filuna_imagem(wxWindow* win, const std::string& nome, int altura)
+{
+    wxImage        img;
+    const wxString caminho = wxString::FromUTF8(
+        (boost::filesystem::path(Slic3r::resources_dir()) / "images" / (nome + ".png")).string());
+    if (!img.LoadFile(caminho, wxBITMAP_TYPE_PNG) || img.GetHeight() <= 0)
+        return wxNullBitmap;
+    const int h = win->FromDIP(altura);
+    img.Rescale(std::max(1, img.GetWidth() * h / img.GetHeight()), h, wxIMAGE_QUALITY_HIGH);
+    return wxBitmap(img);
+}
+
 namespace {
 
 wxString u(const char* s) { return wxString::FromUTF8(s); }

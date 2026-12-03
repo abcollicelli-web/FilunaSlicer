@@ -33,6 +33,8 @@ inline wxColour escolhida_texto() { return par(255, 92, 165, 214, 23, 107); }
 
 // Ícone dos recursos do programa, na altura pedida (DIP). Também fornecido por quem usa o desenho.
 wxBitmap filuna_icone(wxWindow* win, const std::string& nome, int altura);
+// Imagem PNG dos recursos (resources/images/<nome>.png), na altura pedida (DIP). Também fornecida por quem usa.
+wxBitmap filuna_imagem(wxWindow* win, const std::string& nome, int altura);
 // nome do ícone conforme o tema ("..." no escuro, "..._dia" no claro)
 inline std::string filuna_do_tema(const std::string& nome) { return FilunaCor::noite() ? nome : nome + "_dia"; }
 wxFont filuna_fonte(const wxWindow* win, int altura, bool forte = true);
@@ -84,6 +86,10 @@ int  filuna_menu_passo(const wxWindow* win, int altura, int itens);
 int  filuna_menu_item_em(const wxWindow* win, int y, int altura, int itens);
 void filuna_desenhar_menu(wxWindow* win, wxDC& dc, const wxSize& tamanho, const std::vector<FilunaItemMenu>& itens, int escolhido,
                           int sobre, bool online, const wxString& titulo, const wxString& estado);
+// Faixa estreita à esquerda das telas de catálogo e das que têm menu próprio: só o botão que mostra ou esconde o menu.
+int      filuna_alca_largura(const wxWindow* win);
+wxRect   filuna_alca_botao(const wxWindow* win);
+void     filuna_desenhar_alca(wxWindow* win, wxDC& dc, const wxSize& tamanho, bool menu_aberto, bool sobre);
 
 }} // namespace Slic3r::GUI
 
