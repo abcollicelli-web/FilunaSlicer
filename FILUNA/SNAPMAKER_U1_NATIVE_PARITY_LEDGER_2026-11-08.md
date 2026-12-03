@@ -818,3 +818,37 @@ Evidence directly inspected from artifacts of Filuna run `42431441498` and OEM r
 - Workflow definitions use path filters that include the test and harness files but do not include the machine-profile JSON itself. The test/harness commits were intended to trigger source and native validation; however, the branch run listing and commit-scoped workflow lookup have not yet returned any runs for the corrected head. Treat CI as NOT STARTED/NOT VERIFIED, not as passing. Do not push another change until the corrected head's Actions state is checked again.
 - No new executable, G-code, final-purge result, Python report, C++ `NATIVE_STATUS`, thermal sequence, A/B edit-group/ratio/first-divergence or artifact SHA exists for the corrected macro. Previous successful #46949854297 remains a one-key/leaf-macro overlay proof and is not evidence for this corrected packaged macro.
 - Current branch head was observed as `e57940e40a599141d123ee680eb73552e02af6f4`; PR #6 remains OPEN/DRAFT. No OEM repository content changed, no postprocessing, LAN, physical print, merge, deploy or release. No differences authorized; parity remains NOT APPROVED.
+
+
+## 2026-12-03 05:24 Europe/Rome — H-U1-MACRO-20261003 native proof #47015250745
+
+- Re-read this ledger before checking the branch's latest runs. The latest validated commit is `99944fe3555c1b4c5b2dd5530462836fba689676`. Commit-scoped push runs #47015250783 (source contracts) and #47015250745 (native four-tool proof) both completed SUCCESS; no queued or in-progress run remained at inspection. The source-contract job ran 11 tests and all passed.
+- Native proof jobs:
+  - `slice-with-filuna` job 143942999773 SUCCESS; checkout explicitly records commit `99944fe3555c1b4c5b2dd5530462836fba689676`;
+  - `native-cxx-validator` job 143977512974 SUCCESS;
+  - Windows executable artifact ID 15680995406, ZIP digest `4ea6307243f22b52a745a399d70befbe61e54f087c3126e364921615a0974637`;
+  - proof artifact ID 15680888768, ZIP digest `d7ff0371deca514004240cd8811b3dfa1f636c404b390fd0ea0a4bb3c35b8d90`;
+  - C++ safety artifact ID 15680173744, ZIP digest `6198cda50c259754466c5ec4bf7b394a322ed4f05c51fdb2e0371ce97bcb00cd`;
+  - executable SHA-256 `6a22d232727ff89911b28816e92051457bf5b6263f8ea94e35a7edd9d5693fca`;
+  - baseline G-code: 2,694,851 bytes, SHA-256 `168c94fc4d2b02e1a8b24728dee74f279cf46828f4d85ff5658336743ac9e5b1`;
+  - forecast-off G-code: 2,696,728 bytes, SHA-256 `da883881a3540c248adb71b4f87f536d207e59b32545ef2621a96abbff2853e3`.
+- The corrected source contract now passes, and the actual proof metadata records `packaged_leaf_macro_exercised=true`, `filuna_leaf_macro_applied=true`, `filuna_leaf_wait_setting_applied=true`; leaf SHA-256 `e338b63e9c2b2fcca03183105f39f2cd755d8b4ae0e0f5de65b01db57ed15cf6`. The proof explicitly keeps `filuna_packaged_profile_exercised=false`: only the packaged leaf macro and wait option are applied over the pinned OEM effective machine preset; other leaf machine settings remain OEM-derived. Do not describe this as a full packaged-profile proof.
+- Inspected the actual generated G-code around the first toolchange: macro date marker `20261003`, `print_sequence by layer`, relative `G91 / G1 Z1.5 / G90`, and the toolchange's `M104 S220 T1` are present. The macro path is therefore exercised in this proof. The five M109 commands in the complete file belong to startup/initial heating (not evidence that the macro still emits M109). The historical first functional mismatch at line 99 (macro M109 vs OEM M104) is superseded for this macro-exercised proof; first remaining functional mismatch is now line 219.
+- Safety gates, both baseline and forecast-off:
+  - final purge `PASS_Z_LIFT_BEFORE_XY`; baseline layer Z 20.05, lift to 20.65 at line 106900, first XY travel line 106901 at Z20.65; forecast-off lift line 106949, first XY line 106950 at Z20.65;
+  - Python spatial validator PASS, `issues=[]` for both outputs;
+  - C++17 native validator artifact contains two explicit results, each `NATIVE_STATUS=PASS ERRORS=0 WARNINGS=0 OBJECT_EXTRUSIONS=14825 TOWER_EXTRUSIONS=46259 REASON=NO_DETECTED_RISK_WITHIN_SCOPED_ANALYSIS`;
+  - all four `EXCLUDE_OBJECT_DEFINE` lines match OEM A and OEM B byte-for-byte in both outputs.
+- OEM A/B comparison (baseline):
+  - A: `edit_groups=4552`, `similarity_ratio=0.143240`, Filuna/OEM moves 81,378/79,629;
+  - B: `edit_groups=4451`, `similarity_ratio=0.140469`, Filuna/OEM moves 81,378/79,477;
+  - first divergence A and B at functional line 219: Filuna `G1 X137.681 Y146.43 E.60683`, OEM `G1 X137.681 Y146.43 E.60682`.
+- Forecast-off experiment (manufacturer-scoped QA override; generic default unchanged):
+  - A: `edit_groups=6643`, `similarity_ratio=0.222151`;
+  - B: `edit_groups=6386`, `similarity_ratio=0.208365`;
+  - first divergence remains functional line 219 with the same E delta.
+- Full thermal sequence comparison: 1,217 commands in Filuna, OEM A and OEM B. Baseline first semantic mismatch at index 29 after 28 equal commands: Filuna `M104 S220 T0` vs OEM `M104 S220 T2`; this is the tool-order/preheat sequence, not the old macro M109 issue. Forecast-off improves the common prefix to 30 commands; first mismatch at index 31 is Filuna `M104 S220 T1` vs OEM `M104 S70 T3`. SequenceMatcher ratio for forecast-off thermal streams is 0.9975349219, with three deletions and three insertions of `M104 S220 T1` (preheat placement); do not treat this ratio as thermal parity.
+- Toolchange sequence count is 301 in all streams. Baseline Filuna's first 12 tool selections diverge from OEM at block 4 (Filuna T0 vs OEM T2 after the first three selections); forecast-off improves the ordering but still does not make the complete toolchange blocks or G-code identical.
+- The proof's own gates remain explicit: `difference_review=NOT_CLASSIFIED_OR_AUTHORIZED`, classification `NOT_EXHAUSTIVE`, authorization `NONE_AUTHORIZED`, parity gate false for A and B, candidate status `SAFE_BUT_DIVERGES_FROM_OEM`. Large remaining movement/tower differences, M220 backup/restore (Filuna lacks OEM B/R), repeated Pressure Advance resets, and the tower path remain unresolved.
+- The old first-divergence statement at line 99 is historical and no longer describes the first mismatch in this macro-exercised artifact. Current first functional divergence is line 219. The packaged leaf macro is tested, but the complete packaged Filuna machine profile is not.
+- No new source or profile change was made in this validation. No OEM source/profile/binary, G-code, firmware or device was modified. No G-code post-processing, LAN communication, physical print, merge, deploy or release occurred. No differences are authorized; parity remains NOT APPROVED.
