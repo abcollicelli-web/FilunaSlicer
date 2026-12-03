@@ -120,12 +120,17 @@ def write_edit_group_export(out: Path, label: str, comparison: dict) -> None:
     groups = comparison.pop("edit_groups_detail", [])
     payload = {"schema": 1, "comparison": label,
                "group_count": len(groups), "groups": groups}
-    encoded = (json.dumps(payload, indent=2, ensure_ascii=False) + "\\n").encode("utf-8")
+    encoded = (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     path = out / (label + ".edit-groups.json")
     path.write_bytes(encoded)
+    # Validate the persisted artifact with the standard parser before claiming export.
+    parsed = json.loads(path.read_text(encoding="utf-8"))
+    if parsed.get("comparison") != label or parsed.get("group_count") != len(groups) or len(parsed.get("groups", [])) != len(groups):
+        raise ValueError(f"EDIT_GROUP_EXPORT_VALIDATION_FAILED:{label}")
     comparison["edit_group_export"] = {
         "file": path.name, "group_count": len(groups),
         "bytes": len(encoded), "sha256": hashlib.sha256(encoded).hexdigest(),
+        "json_parse_valid": True,
         "scope": "all SequenceMatcher non-equal opcodes; exact functional commands; no G-code modification",
     }
 
@@ -458,6 +463,9 @@ def main() -> int:
                 forecast_off_exp["vs_oem_A"] = compare(functional_lines(forecast_data), functional_lines(oem_a_data))
                 forecast_off_exp["vs_oem_B"] = compare(functional_lines(forecast_data), functional_lines(oem_b_data))
                 forecast_off_exp["vs_baseline"] = compare(functional_lines(forecast_data), functional_lines(data))
+                # This diagnostic comparison is not part of the four OEM A/B exports.
+                # Drop its potentially huge opcode payload from proof.json and job summary.
+                forecast_off_exp["vs_baseline"].pop("edit_groups_detail", None)
                 write_edit_group_export(a.out, "forecast-off-oem-A", forecast_off_exp["vs_oem_A"])
                 write_edit_group_export(a.out, "forecast-off-oem-B", forecast_off_exp["vs_oem_B"])
 
@@ -504,7 +512,7 @@ def main() -> int:
                     "edit_groups_B": forecast_off_exp["vs_oem_B"]["edit_groups"],
                     "classification": "NOT_EXHAUSTIVE" if forecast_differences_present else "COMPLETE_NO_DIFFERENCES",
                     "authorization": "NONE_AUTHORIZED" if forecast_differences_present else "NOT_REQUIRED",
-                    "full_edit_group_export": "PENDING" if forecast_differences_present else "NOT_REQUIRED",
+                    "full_edit_group_export": "EXPORTED_NOT_CLASSIFIED" if (forecast_off_exp["vs_oem_A"].get("edit_group_export", {}).get("json_parse_valid") and forecast_off_exp["vs_oem_B"].get("edit_group_export", {}).get("json_parse_valid")) else "EXPORT_VALIDATION_FAILED",
                 }
                 forecast_off_exp["parity_gate"] = evaluate_parity_gate(
                     forecast_off_exp["vs_oem_A"],
@@ -548,7 +556,7 @@ def main() -> int:
             "edit_groups_B": rep["vs_oem_B"]["edit_groups"],
             "classification": "NOT_EXHAUSTIVE" if differences_present else "COMPLETE_NO_DIFFERENCES",
             "authorization": "NONE_AUTHORIZED" if differences_present else "NOT_REQUIRED",
-            "full_edit_group_export": "PENDING",
+            "full_edit_group_export": "EXPORTED_NOT_CLASSIFIED" if (rep["vs_oem_A"].get("edit_group_export", {}).get("json_parse_valid") and rep["vs_oem_B"].get("edit_group_export", {}).get("json_parse_valid")) else "EXPORT_VALIDATION_FAILED",
         }
         rep["parity_gate"] = evaluate_parity_gate(
             rep["vs_oem_A"],
