@@ -91,6 +91,21 @@ class SnapmakerParitySourceContracts(unittest.TestCase):
         self.assertIn('source="filuna"', forecast_call)
         self.assertNotIn('source="filuna-forecast-off"', proof)
 
+
+    def test_snapmaker_u1_klipper_speed_override_backup_restore_is_scoped(self):
+        header = (ROOT / "src/libslic3r/GCode/WipeTower2.hpp").read_text(encoding="utf-8")
+        tower = (ROOT / "src/libslic3r/GCode/WipeTower2.cpp").read_text(encoding="utf-8")
+        self.assertIn("std::string      m_printer_model", header)
+        self.assertIn("m_printer_model(config.printer_model.value)", tower)
+        self.assertIn("const std::string& printer_model", tower)
+        self.assertIn("m_printer_model(printer_model)", tower)
+        self.assertIn('boost::icontains(m_printer_model, "Snapmaker")', tower)
+        self.assertIn('boost::icontains(m_printer_model, "U1")', tower)
+        self.assertIn("gcfMarlinFirmware || is_snapmaker_u1()", tower)
+        self.assertIn('m_gcode += "M220 B\\\\n";', tower)
+        self.assertIn('m_gcode += "M220 R\\\\n";', tower)
+        self.assertIn("m_enable_arc_fitting, m_printer_model)", tower)
+
     def test_native_cxx_job_requires_one_gcode_for_each_experiment(self):
         workflow = (ROOT / ".github/workflows/filuna-u1-native-fourtool-proof.yml").read_text(encoding="utf-8")
         self.assertIn('test "${#case_files[@]}" -eq 1', workflow)
