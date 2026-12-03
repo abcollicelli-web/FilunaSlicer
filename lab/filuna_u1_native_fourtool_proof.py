@@ -97,9 +97,37 @@ def compare(filuna: list[bytes], oem: list[bytes]) -> dict:
                  "filuna": [l.decode(errors="replace") for l in filuna[i1:min(i2, i1 + 5)]],
                  "oem": [l.decode(errors="replace") for l in oem[j1:min(j2, j1 + 5)]]}
     moves = lambda ls: sum(1 for l in ls if MOVE.match(l))
+    detail = []
+    for tag, i1, i2, j1, j2 in groups:
+        detail.append({
+            "tag": tag,
+            "filuna_functional_lines": [i1 + 1, i2],
+            "oem_functional_lines": [j1 + 1, j2],
+            "filuna_commands": [line.decode(errors="replace") for line in filuna[i1:i2]],
+            "oem_commands": [line.decode(errors="replace") for line in oem[j1:j2]],
+        })
     return {"identical": not groups, "edit_groups": len(groups),
             "filuna_moves": moves(filuna), "oem_moves": moves(oem),
-            "similarity_ratio": round(sm.ratio(), 6), "first_divergence": first}
+            "similarity_ratio": round(sm.ratio(), 6), "first_divergence": first,
+            "edit_groups_detail": detail}
+
+
+def write_edit_group_export(out: Path, label: str, comparison: dict) -> None:
+    """Persist every non-equal opcode and exact functional command payload.
+    Functional line ranges are 1-based and inclusive; an insertion/deletion has
+    an empty range represented by start > end. This is diagnostic only.
+    """
+    groups = comparison.pop("edit_groups_detail", [])
+    payload = {"schema": 1, "comparison": label,
+               "group_count": len(groups), "groups": groups}
+    encoded = (json.dumps(payload, indent=2, ensure_ascii=False) + "\\n").encode("utf-8")
+    path = out / (label + ".edit-groups.json")
+    path.write_bytes(encoded)
+    comparison["edit_group_export"] = {
+        "file": path.name, "group_count": len(groups),
+        "bytes": len(encoded), "sha256": hashlib.sha256(encoded).hexdigest(),
+        "scope": "all SequenceMatcher non-equal opcodes; exact functional commands; no G-code modification",
+    }
 
 
 def run_filuna_arrange0(exe: Path, machine: Path, process: Path,
@@ -360,6 +388,8 @@ def main() -> int:
         oem_a_data, oem_b_data = a.oem_a.read_bytes(), a.oem_b.read_bytes()
         rep["vs_oem_A"] = compare(fl, functional_lines(oem_a_data))
         rep["vs_oem_B"] = compare(fl, functional_lines(oem_b_data))
+        write_edit_group_export(a.out, "baseline-oem-A", rep["vs_oem_A"])
+        write_edit_group_export(a.out, "baseline-oem-B", rep["vs_oem_B"])
         sequence_analysis["baseline"] = sequence_bundle(data, oem_a_data, oem_b_data)
         baseline_sequences = sequence_analysis["baseline"]
         rep["thermal_sequence_summary"] = {
@@ -428,6 +458,8 @@ def main() -> int:
                 forecast_off_exp["vs_oem_A"] = compare(functional_lines(forecast_data), functional_lines(oem_a_data))
                 forecast_off_exp["vs_oem_B"] = compare(functional_lines(forecast_data), functional_lines(oem_b_data))
                 forecast_off_exp["vs_baseline"] = compare(functional_lines(forecast_data), functional_lines(data))
+                write_edit_group_export(a.out, "forecast-off-oem-A", forecast_off_exp["vs_oem_A"])
+                write_edit_group_export(a.out, "forecast-off-oem-B", forecast_off_exp["vs_oem_B"])
 
                 forecast_sequences = sequence_bundle(forecast_data, oem_a_data, oem_b_data)
                 sequence_analysis["forecast_off_experiment"] = forecast_sequences
