@@ -292,7 +292,7 @@ def main() -> int:
         leaf_macro = leaf_profile_cfg.get("change_filament_gcode")
         if not isinstance(leaf_macro, str) or "date: 20261003" not in leaf_macro or "M104 S" not in leaf_macro:
             raise ValueError("FILUNA_PACKAGED_U1_OEM_20261003_MACRO_MISSING_OR_STALE")
-        if 'if print_sequence == "by object" then' not in leaf_macro or "G1 Z" not in leaf_macro:
+        if 'if print_sequence == \\"by object\\" then' not in leaf_macro or "G1 Z" not in leaf_macro:
             raise ValueError("FILUNA_PACKAGED_U1_MACRO_OBJECT_Z_BRANCH_MISSING")
         machine_cfg["tool_change_temprature_wait"] = str(leaf_wait)
         machine_cfg["change_filament_gcode"] = leaf_macro
