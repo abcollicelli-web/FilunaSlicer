@@ -102,8 +102,8 @@ class SnapmakerParitySourceContracts(unittest.TestCase):
         self.assertIn('boost::icontains(m_printer_model, "Snapmaker")', tower)
         self.assertIn('boost::icontains(m_printer_model, "U1")', tower)
         self.assertIn("gcfMarlinFirmware || is_snapmaker_u1()", tower)
-        self.assertIn('m_gcode += "M220 B\\\\n";', tower)
-        self.assertIn('m_gcode += "M220 R\\\\n";', tower)
+        self.assertIn('m_gcode += "M220 B\\n";', tower)
+        self.assertIn('m_gcode += "M220 R\\n";', tower)
         self.assertIn("m_enable_arc_fitting, m_printer_model)", tower)
 
     def test_native_cxx_job_requires_one_gcode_for_each_experiment(self):
