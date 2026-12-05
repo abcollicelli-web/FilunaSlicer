@@ -1,0 +1,176 @@
+name: Filuna U1 native four-tool proof with Filuna executable (NO print, NO network)
+on:
+  push:
+    branches: [filuna/oem-portable-first-qa-20261106]
+    paths:
+      - ".github/workflows/filuna-u1-native-fourtool-proof.yml"
+      - "lab/filuna_u1_native_fourtool_proof.py"
+      - "lab/filuna_u1_parity_gate.py"
+      - "lab/test_snapmaker_parity_source_contracts.py"
+      - "lab/snapmaker_runtime_nozzle_guard_qa.py"
+      - "lab/snapmaker_u1_inherit.py"
+      - "lab/snapmaker_u1_guard_probe.py"
+      - "lab/snapmaker_u1_fourtool_original_qa.py"
+      - "lab/snapmaker_u1_temporal_ab_qa.py"
+      - "lab/snapmaker_spatial_gcode_validator.py"
+      - "lab/test_snapmaker_native_gcode_safety.cpp"
+      - "FILUNA/fabricantes/snapmaker/vendor.yaml"
+      - "src/libslic3r/**"
+      - "CMakeLists.txt"
+      - "build_win.bat"
+      - "deps/CMakeLists.txt"
+      - "deps/**/*.cmake"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: filuna-u1-native-proof
+  cancel-in-progress: false
+jobs:
+  slice-with-filuna:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Snapmaker parity source contracts
+        shell: pwsh
+        run: |
+          python lab/test_snapmaker_parity_source_contracts.py
+          if ($LASTEXITCODE -ne 0) { throw "FILUNA_SNAPMAKER_PARITY_SOURCE_CONTRACTS_FAILED" }
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "3.31.6"
+      - name: Verify pinned CMake for Boost 1.84
+        shell: pwsh
+        run: |
+          $version = (cmake --version | Select-Object -First 1)
+          Write-Host $version
+          if ($version -notmatch '3\.31\.6') { throw "FILUNA_QA_CMAKE_VERSION_MISMATCH: $version" }
+      - uses: microsoft/setup-msbuild@v2
+      - name: Install pinned uv for offline-safe CMake configuration
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.21"
+      - name: Enable pinned CI uv for CMake
+        shell: pwsh
+        run: |
+          "FILUNA_QA_USE_PATH_UV=1" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Restore exact native Windows MSVC dependencies
+        id: deps
+        uses: actions/cache/restore@v4
+        with:
+          path: deps/build/OrcaSlicer_dep
+          key: windows-x64-msvc-deps-cad-cmake-3.31.6-cold-v1-${{ hashFiles('deps/CMakeLists.txt', 'deps/*.cmake', 'deps/*/CMakeLists.txt', 'build_win.bat') }}
+          fail-on-cache-miss: false
+      - name: Build pinned Orca Windows deps on this QA branch when the cache is unavailable
+        if: steps.deps.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference="Stop"
+          $deps=(Join-Path $env:GITHUB_WORKSPACE "deps/build").Replace("\","/")
+          .\build_win.bat -d --arch x64 --deps-dir $deps --msvc --msbuild --jobs 4
+          if ($LASTEXITCODE -ne 0) {
+            throw "FILUNA_QA_WINDOWS_DEPENDENCIES_FAILED exit=$LASTEXITCODE"
+          }
+      - name: Cache exact dependencies for repeatable QA (optional; never blocks compilation)
+        if: steps.deps.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: deps/build/OrcaSlicer_dep
+          key: windows-x64-msvc-deps-cad-cmake-3.31.6-cold-v1-${{ hashFiles('deps/CMakeLists.txt', 'deps/*.cmake', 'deps/*/CMakeLists.txt', 'build_win.bat') }}
+      - name: Build full Filuna QA executable from current branch (no installer)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference="Stop"
+          $deps=(Join-Path $env:GITHUB_WORKSPACE "deps/build").Replace("\\","/")
+          .\build_win.bat -s -i --arch x64 --deps-dir $deps --msvc --msbuild --no-gettext --jobs 4
+          if ($LASTEXITCODE -ne 0) { throw "FILUNA_QA_EXE_BUILD_FAILED exit=$LASTEXITCODE" }
+          Get-ChildItem -Recurse build/OrcaSlicer -Filter *.exe | Select-Object FullName
+      - name: Archive current Filuna QA executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: filuna-qa-windows-exe-${{ github.sha }}
+          path: build/OrcaSlicer/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Download OEM 20-run stress reference (run 42396616586)
+        uses: actions/download-artifact@v4
+        with:
+          name: filuna-snapmaker-u1-core4-20-official-sha-proof
+          repository: abcollicelli-web/FilunaSlicer
+          run-id: 42396616586
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: .oem-stress
+      - name: Slice with current Filuna build, check final-purge Z-lift, Python validator, compare OEM A/B
+        shell: pwsh
+        run: |
+          $ErrorActionPreference="Stop"
+          $exe=(Get-ChildItem -Recurse build/OrcaSlicer -Filter orca-slicer.exe | Select-Object -First 1).FullName
+          if (-not $exe) { throw "FILUNA_EXE_NOT_FOUND" }
+          $a=(Get-ChildItem -Recurse .oem-stress -Filter *.gcode | Where-Object { $_.FullName -match 'stress-00' } | Select-Object -First 1).FullName
+          $b=(Get-ChildItem -Recurse .oem-stress -Filter *.gcode | Where-Object { $_.FullName -match 'stress-09' } | Select-Object -First 1).FullName
+          Write-Host "EXE=$exe"; Write-Host "OEM_A=$a"; Write-Host "OEM_B=$b"
+          if (-not $a -or -not $b) { Get-ChildItem -Recurse .oem-stress | Select-Object FullName; throw "OEM_REFERENCE_NOT_FOUND" }
+          $env:FILUNA_U1_TRACE_FIRST_TCR="1" 
+          python lab/filuna_u1_native_fourtool_proof.py --exe "$exe" --oem-a "$a" --oem-b "$b" --out qa-u1-filuna-native
+          $code=$LASTEXITCODE
+          Get-Content qa-u1-filuna-native/proof.json | Out-File -Append -FilePath $env:GITHUB_STEP_SUMMARY
+          if ($code -ne 0) { Get-Content qa-u1-filuna-native/filuna.log -Tail 80 -ErrorAction SilentlyContinue; exit $code }
+      - name: Archive Filuna G-code and proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: filuna-u1-native-fourtool-proof
+          path: qa-u1-filuna-native/
+          retention-days: 30
+          if-no-files-found: warn
+  native-cxx-validator:
+    needs: slice-with-filuna
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: filuna-u1-native-fourtool-proof
+          path: proof
+      - name: C++17 safety scanner on baseline and forecast-off experiment G-code (must not BLOCK)
+        shell: bash
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Werror -o /tmp/u1safe lab/test_snapmaker_native_gcode_safety.cpp
+          gcodes=()
+          for root in proof/filuna proof/filuna-forecast-off; do
+            test -d "$root"
+            case_files=()
+            while IFS= read -r -d ''; do case_files+=("$REPLY"); done < <(find "$root" -maxdepth 1 -type f -name '*.gcode' -print0)
+            test "${#case_files[@]}" -eq 1
+            gcodes+=("${case_files[0]}")
+          done
+          test "${#gcodes[@]}" -eq 2
+          for g in "${gcodes[@]}"; do
+            label=$(basename "$(dirname "$g")")
+            log="native-${label}.log"
+            set +e; /tmp/u1safe "$g" | tee "$log"; code=${PIPESTATUS[0]}; set -e
+            echo "NATIVE_${label}_EXIT=$code" >> "$GITHUB_STEP_SUMMARY"
+            grep -E 'NATIVE_STATUS|NATIVE_COLLISION' "$log" >> "$GITHUB_STEP_SUMMARY" || true
+            test "$code" -eq 0
+            grep -q "NATIVE_STATUS=PASS" "$log"
+          done
+      - name: Archive C++17 native safety results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: filuna-u1-native-cxx-safety-${{ github.sha }}
+          path: native-*.log
+          if-no-files-found: warn
+          retention-days: 30

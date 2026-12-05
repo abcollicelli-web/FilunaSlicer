@@ -1146,7 +1146,8 @@ namespace Slic3r
         const std::vector<FlushMatrix>& flush_matrix,
         std::optional<std::function<bool(int, std::vector<int>&)>> get_custom_seq,
         std::vector<std::vector<unsigned int>>* filament_sequences,
-        const std::unordered_map<int, int>& nozzle_status)
+        const std::unordered_map<int, int>& nozzle_status,
+        bool enable_inter_layer_forecast)
     {
         //only when layer filament num <= 5,we do forcast
         constexpr int max_n_with_forcast = 5;
@@ -1248,7 +1249,8 @@ namespace Slic3r
                     next_lf = layer_filaments[layer + 1];
                 std::vector<unsigned int>filament_used_in_group_next_layer = collect_filaments_in_groups<unsigned int>(groups[idx], next_lf);
 
-                bool use_forcast = (filament_used_in_group.size() <= max_n_with_forcast && filament_used_in_group_next_layer.size() <= max_n_with_forcast);
+                bool use_forcast = enable_inter_layer_forecast &&
+                    (filament_used_in_group.size() <= max_n_with_forcast && filament_used_in_group_next_layer.size() <= max_n_with_forcast);
                 float tmp_cost = 0;
                 std::vector<unsigned int>sequence;
                 uint128_t hash_key = extruders_to_hash_key(filament_used_in_group, filament_used_in_group_next_layer, current_extruder_id, use_forcast);

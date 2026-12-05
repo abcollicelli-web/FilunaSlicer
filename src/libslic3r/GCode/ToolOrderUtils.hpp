@@ -193,13 +193,15 @@ std::vector<unsigned int> get_extruders_order(const std::vector<std::vector<floa
                                               bool use_forcast = false,
                                               float *cost = nullptr);
 
+// Defaults to the existing forecast behavior; manufacturer-scoped callers may disable it when matching an OEM order.
 int reorder_filaments_for_minimum_flush_volume(const std::vector<unsigned int> &filament_lists,
                                                const std::vector<int> &filament_maps,
                                                const std::vector<std::vector<unsigned int>> &layer_filaments,
                                                const std::vector<FlushMatrix> &flush_matrix,
                                                std::optional<std::function<bool(int, std::vector<int> &)>> get_custom_seq,
                                                std::vector<std::vector<unsigned int>> *filament_sequences,
-                                               const std::unordered_map<int, int>& nozzle_status = {});
+                                               const std::unordered_map<int, int>& nozzle_status = {},
+                                               bool enable_inter_layer_forecast = true);
 
 // Order filaments within a per-nozzle grouping result (multi-nozzle extruders). Threads a
 // NozzleStatusRecorder describing the initial physical nozzle occupancy so the reorder can reward
