@@ -52,6 +52,7 @@
 #include <mutex>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <thread>
 #include <vector>
 
@@ -1575,12 +1576,238 @@ json troca_vista(const std::string& dev_id)
     return json{{"ok", true}};
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Câmera ao vivo no site e no app (pedido do dono, 06/12/2026). O site marca quando alguém abre a câmera; este
+// computador pergunta a cada 3 s (GET /camera/pedidos) e, para cada câmera pedida, lê o vídeo do repasse local (o
+// mesmo que a tela Dispositivos toca) e manda em pedaços ao site: FLV a cada meio segundo, ou até 5 fotos por segundo
+// quando a câmera manda JPEG (Bambu A1). Ninguém assistindo: para sozinho. Nada é gravado aqui nem no servidor.
+namespace camsite {
+
+const char* const BASE = "https://filuna3d.com/api/slicer/v1/camera/";
+
+std::mutex& mtx()
+{
+    static std::mutex m;
+    return m;
+}
+std::set<std::string>& pedidas()
+{
+    static std::set<std::string> s;
+    return s;
+}
+std::set<std::string>& ativas()
+{
+    static std::set<std::string> s;
+    return s;
+}
+std::string& token()
+{
+    static std::string t;
+    return t;
+}
+
+bool enviar(const std::string& tk, const std::string& chave, const std::string& tipo, const std::string& dados, bool inicio, bool& assistindo)
+{
+    bool ok    = false;
+    assistindo = false;
+    Http::post(std::string(BASE) + Http::url_encode(chave) + "/fluxo" + (inicio ? "?inicio=1" : ""))
+        .header("Authorization", "Bearer " + tk)
+        .header("X-Tipo", tipo)
+        .header("Content-Type", "application/octet-stream")
+        .set_post_body(dados)
+        .timeout_connect(5)
+        .timeout_max(15)
+        .on_complete([&](std::string b, unsigned) {
+            ok           = true;
+            const json r = json::parse(b, nullptr, false);
+            assistindo   = r.is_object() && r.value("assistindo", false);
+        })
+        .perform_sync();
+    return ok;
+}
+
+// Lê o repasse local ("http://127.0.0.1:<porta>/...") e manda ao site enquanto alguém assiste.
+void transmitir(const std::string tk, const std::string chave, const std::string url)
+{
+    namespace asio = boost::asio;
+    using tcp      = asio::ip::tcp;
+    using relogio  = std::chrono::steady_clock;
+    try {
+        const std::size_t p0    = url.find("//");
+        const std::size_t barra = p0 == std::string::npos ? std::string::npos : url.find('/', p0 + 2);
+        if (barra == std::string::npos)
+            throw std::runtime_error("endereço do repasse");
+        const std::string hp      = url.substr(p0 + 2, barra - p0 - 2);
+        const std::string caminho = url.substr(barra);
+        const std::size_t dp      = hp.find(':');
+        const std::string host    = hp.substr(0, dp);
+        const std::string porta   = dp == std::string::npos ? "80" : hp.substr(dp + 1);
+        if (host != "127.0.0.1") // só o repasse deste computador
+            throw std::runtime_error("repasse fora do computador");
+        asio::io_context io;
+        tcp::socket      s(io);
+        tcp::resolver    r(io);
+        asio::connect(s, r.resolve(host, porta));
+        const std::string pedido = "GET " + caminho + " HTTP/1.0\r\nHost: " + hp + "\r\n\r\n";
+        asio::write(s, asio::buffer(pedido));
+        std::string               buf;
+        char                      tmp[65536];
+        boost::system::error_code ec;
+        while (buf.find("\r\n\r\n") == std::string::npos) {
+            const std::size_t n = s.read_some(asio::buffer(tmp), ec);
+            if (ec || buf.size() > 65536)
+                throw std::runtime_error("cabeçalho do repasse");
+            buf.append(tmp, n);
+        }
+        const std::size_t fim_cab = buf.find("\r\n\r\n");
+        std::string       cab     = buf.substr(0, fim_cab);
+        buf.erase(0, fim_cab + 4);
+        std::transform(cab.begin(), cab.end(), cab.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+        const bool jpeg = cab.find("multipart") != std::string::npos || cab.find("image/jpeg") != std::string::npos;
+        if (!jpeg && cab.find("x-flv") == std::string::npos)
+            throw std::runtime_error("o repasse não mandou vídeo");
+        const auto comeco = relogio::now();
+        auto       envio  = relogio::now();
+        auto       quadro = relogio::time_point{};
+        bool       inicio = true, parar = false;
+        int        falhas = 0;
+        while (!parar) {
+            const std::size_t n = s.read_some(asio::buffer(tmp), ec);
+            if (ec)
+                break;
+            buf.append(tmp, n);
+            const auto agora      = relogio::now();
+            bool       assistindo = true;
+            if (!jpeg) {
+                if (agora - envio >= std::chrono::milliseconds(500) || buf.size() >= 512 * 1024) {
+                    if (enviar(tk, chave, "flv", buf, inicio, assistindo))
+                        falhas = 0;
+                    else if (++falhas >= 3)
+                        parar = true;
+                    inicio = false;
+                    buf.clear();
+                    envio = agora;
+                }
+            } else {
+                for (;;) { // um JPEG inteiro: do início (FF D8) ao fim (FF D9)
+                    const std::size_t a = buf.find("\xff\xd8");
+                    if (a == std::string::npos) {
+                        if (buf.size() > 4 * 1024 * 1024)
+                            buf.clear();
+                        break;
+                    }
+                    const std::size_t b = buf.find("\xff\xd9", a + 2);
+                    if (b == std::string::npos) {
+                        buf.erase(0, a);
+                        break;
+                    }
+                    const std::string foto = buf.substr(a, b + 2 - a);
+                    buf.erase(0, b + 2);
+                    if (agora - quadro < std::chrono::milliseconds(200))
+                        continue;
+                    quadro = agora;
+                    if (enviar(tk, chave, "jpeg", foto, false, assistindo))
+                        falhas = 0;
+                    else if (++falhas >= 3)
+                        parar = true;
+                }
+            }
+            // o site diz quando ninguém está mais assistindo (folga de 10 s no começo)
+            if (!assistindo && agora - comeco > std::chrono::seconds(10))
+                parar = true;
+            if (agora - comeco > std::chrono::minutes(16))
+                parar = true;
+        }
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(warning) << "Filuna câmera no site (" << chave << "): " << e.what();
+    }
+    std::lock_guard<std::mutex> l(mtx());
+    ativas().erase(chave);
+}
+
+void iniciar()
+{
+    static wxTimer* relogio_tela = nullptr;
+    if (relogio_tela != nullptr)
+        return;
+    // pergunta ao site em segundo plano (a internet nunca trava a tela)
+    std::thread([] {
+        for (;;) {
+            std::this_thread::sleep_for(std::chrono::seconds(3));
+            std::string tk;
+            {
+                std::lock_guard<std::mutex> l(mtx());
+                tk = token();
+            }
+            if (tk.empty())
+                continue;
+            std::set<std::string> lista;
+            Http::get(std::string(BASE) + "pedidos")
+                .header("Authorization", "Bearer " + tk)
+                .timeout_connect(5)
+                .timeout_max(10)
+                .on_complete([&](std::string b, unsigned) {
+                    const json r = json::parse(b, nullptr, false);
+                    if (r.is_object() && r.contains("cameras") && r["cameras"].is_array())
+                        for (const auto& c : r["cameras"])
+                            if (c.is_string())
+                                lista.insert(c.get<std::string>());
+                })
+                .perform_sync();
+            std::lock_guard<std::mutex> l(mtx());
+            pedidas() = lista;
+        }
+    }).detach();
+    // na linha da tela: guarda o token e, para câmera pedida que ainda não está indo, pega o endereço e começa
+    relogio_tela = new wxTimer();
+    relogio_tela->Bind(wxEVT_TIMER, [](wxTimerEvent&) {
+        AppConfig*        cfg = wxGetApp().app_config;
+        const std::string tk  = cfg != nullptr ? cfg->get("filuna_token") : std::string();
+        std::set<std::string> novas;
+        {
+            std::lock_guard<std::mutex> l(mtx());
+            token() = tk;
+            for (const auto& c : pedidas())
+                if (!ativas().count(c))
+                    novas.insert(c);
+        }
+        if (novas.empty() || tk.empty())
+            return;
+        json e;
+        try {
+            e = estado();
+        } catch (const std::exception&) {
+            return;
+        }
+        for (const auto& i : e.value("impressoras", json::array())) {
+            const std::string dev = i.value("dev_id", std::string());
+            if (dev.empty() || !novas.count(dev))
+                continue;
+            std::string url = i.value("camera_flv", std::string());
+            if (url.empty())
+                url = i.value("camera_repasse", std::string());
+            if (url.empty())
+                continue;
+            {
+                std::lock_guard<std::mutex> l(mtx());
+                if (!ativas().insert(dev).second)
+                    continue;
+            }
+            std::thread(transmitir, tk, dev, url).detach();
+        }
+    });
+    relogio_tela->Start(2000);
+}
+
+} // namespace camsite
+
 void monitor_iniciar()
 {
     static wxTimer* vigia = nullptr;
     if (vigia != nullptr)
         return;
     FilunaAoVivo::iniciar();
+    camsite::iniciar(); // câmera ao vivo no site e no app, só quando alguém assiste
     vigia = new wxTimer();
     vigia->Bind(wxEVT_TIMER, [](wxTimerEvent&) {
         static std::map<std::string, std::string> antes;
