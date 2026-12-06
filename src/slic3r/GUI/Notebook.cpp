@@ -85,6 +85,10 @@ void ButtonsListCtrl::SetFilunaNavbar(bool on)
     }
     Bind(wxEVT_PAINT, [this](wxPaintEvent&) {
         wxPaintDC dc(this);
+        // Filuna: pinta o fundo da barra sempre. Sem isso, nas telas abertas pelo menu (sem abas visíveis) a área
+        // ficava sem pintar e aparecia preta no tema claro.
+        dc.SetBackground(wxBrush(GetBackgroundColour()));
+        dc.Clear();
         wxRect    caixa;
         for (Button* btn : m_pageButtons)
             if (btn->IsShown())
