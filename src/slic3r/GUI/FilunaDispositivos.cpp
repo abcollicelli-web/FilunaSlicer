@@ -1250,9 +1250,40 @@ json estado()
         if (const int n = filuna_db().religar_bobinas_de_cadastros_excluidos(); n > 0)
             BOOST_LOG_TRIVIAL(info) << "Filuna Dispositivos: " << n << " bobina(s) religadas ao cadastro ativo da impressora";
     }
+    // A mesma impressora entra duas vezes: pelo IP ("ip-192.168.1.42", conectar pelo IP) e pelo número de série
+    // (achada na busca). Com o mesmo endereço, fica só a do número de série; o cadastro feito pelo IP passa a usar o
+    // número de série verdadeiro e a junção de repetidos leva horas, trabalhos e bobinas para um cadastro só.
+    // Caso: conta do dono com 2 impressoras conectadas aparecendo várias vezes (CC2 e Anycubic, 06/12).
+    std::map<std::string, std::string> serie_no_ip;
+    for (auto& [id, o] : todas)
+        if (o != nullptr && !o->get_dev_ip().empty() && o->get_dev_id().rfind("ip-", 0) != 0)
+            serie_no_ip.emplace(o->get_dev_ip(), o->get_dev_id());
+    bool adotou = false;
+    for (auto& [id, o] : todas) {
+        if (o == nullptr || o->get_dev_id().rfind("ip-", 0) != 0)
+            continue;
+        const auto achou = serie_no_ip.find(o->get_dev_id().substr(3));
+        if (achou == serie_no_ip.end())
+            continue;
+        const std::string pelo_ip = cadastro_de(o->get_dev_id());
+        if (!pelo_ip.empty() && cadastro_de(achou->second).empty()) {
+            filuna_db().atualizar_impressora(pelo_ip, "", "", "", achou->second, "");
+            if (cfg != nullptr)
+                cfg->set(chave_vinculo(achou->second), pelo_ip);
+            adotou = true;
+        }
+    }
+    if (adotou)
+        for (const auto& [velho, fica] : filuna_db().juntar_impressoras_repetidas())
+            BOOST_LOG_TRIVIAL(info) << "Filuna Dispositivos: cadastro pelo IP " << velho << " juntado em " << fica;
+    std::map<std::string, std::string> modelo_do_cadastro;
+    for (const auto& imp : filuna_db().impressoras())
+        modelo_do_cadastro[imp.id] = imp.modelo;
     for (auto& [id, o] : todas) {
         if (o == nullptr)
             continue;
+        if (o->get_dev_id().rfind("ip-", 0) == 0 && serie_no_ip.count(o->get_dev_id().substr(3)))
+            continue; // a mesma impressora já aparece pelo número de série
         json c = card(o);
         // não selecionada: o estado vem do acompanhamento em segundo plano (várias impressoras ao vivo)
         if (sel == nullptr || sel->get_dev_id() != o->get_dev_id()) {
@@ -1262,6 +1293,12 @@ json estado()
         }
         c["selecionada"] = (sel != nullptr && sel->get_dev_id() == o->get_dev_id());
         c["cadastro_id"] = cadastro_de(o->get_dev_id());
+        // CC2 achada pela busca vinha como "Desconhecido": usa o modelo do cadastro
+        if (const auto m = modelo_do_cadastro.find(c["cadastro_id"].get<std::string>());
+            m != modelo_do_cadastro.end() && !m->second.empty() &&
+            (c.value("modelo_nome", std::string()).empty() || c.value("modelo_nome", std::string()) == "Desconhecido" ||
+             c.value("modelo_nome", std::string()) == "Unknown"))
+            c["modelo_nome"] = m->second;
         // Conectada de verdade e ainda sem cadastro (ex.: aberta pelo cartão, sem passar pelo assistente): cadastra
         // uma vez, para aparecer no site e no app como as do assistente.
         if (c["selecionada"].get<bool>() && o->is_connected())
