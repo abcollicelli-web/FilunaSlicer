@@ -3,6 +3,69 @@
  "sobre": "Novidades do Filuna Slicer mostradas ao cliente uma vez, na primeira abertura depois de uma atualização. Cada versão (três números, como 2.5.93) tem seus itens; cada item tem o texto em português (pt) e em inglês (en), um ícone (ia, cores, atualizar, mundo, inicio, impressora, loja, estrela) e, se quiser, \"abrir\" com a aba do botão Experimentar (home, design, prepare, filuna.dispositivo, filuna.espaco, filuna.loja, filuna.farm, filuna.parametricos, filuna.modelos) e a seção. O site (Admin › Novidades) pode trocar os textos de uma versão sem lançar outra.",
  "versoes": [
   {
+   "versao": "2.5.100",
+   "itens": [
+    {
+     "icone": "estrela",
+     "pt": {
+      "titulo": "Visual novo do Filuna",
+      "texto": "Barra de cima azul-noite, menu lateral com as telas do Filuna e uma tela Início nova, para achar tudo mais rápido."
+     },
+     "en": {
+      "titulo": "Filuna's new look",
+      "texto": "Night-blue top bar, a side menu with Filuna's screens and a new Home screen, so you find everything faster."
+     },
+     "abrir": {
+      "aba": "home"
+     }
+    },
+    {
+     "icone": "estrela",
+     "pt": {
+      "titulo": "Modo escuro sem barra preta",
+      "texto": "Ao trocar de tela no modo escuro, a barra e o menu não ficam mais pretos: as cores do Filuna voltam sozinhas."
+     },
+     "en": {
+      "titulo": "Dark mode without a black bar",
+      "texto": "When you switch screens in dark mode, the bar and menu no longer turn black: Filuna's colors come back on their own."
+     }
+    }
+   ]
+  },
+  {
+   "versao": "2.5.98",
+   "itens": [
+    {
+     "icone": "impressora",
+     "pt": {
+      "titulo": "Bambu A1 sem memória interna",
+      "texto": "Nas impressoras sem memória interna o envio vai direto pelo cartão. No fim da impressão o arquivo sai do cartão e fica uma cópia guardada no Filuna."
+     },
+     "en": {
+      "titulo": "Bambu A1 without internal storage",
+      "texto": "On printers without internal storage, sending goes straight through the SD card. When the print ends, the file leaves the card and a copy stays in Filuna."
+     },
+     "abrir": {
+      "aba": "filuna.dispositivo"
+     }
+    },
+    {
+     "icone": "impressora",
+     "pt": {
+      "titulo": "Elegoo Centauri Carbon 2 pelo IP",
+      "texto": "Cadastrou a CC2 pelo IP? Agora o Filuna conversa com ela pelo número de série certo, e o status e o envio funcionam."
+     },
+     "en": {
+      "titulo": "Elegoo Centauri Carbon 2 by IP",
+      "texto": "Added your CC2 by IP? Filuna now talks to it with the right serial number, so status and sending work."
+     },
+     "abrir": {
+      "aba": "filuna.dispositivo"
+     }
+    }
+   ]
+  },
+  {
    "versao": "2.5.97",
    "itens": [
     {
