@@ -95,6 +95,8 @@ public:
             m_recolhe = recolhe(aba);
             m_aberto  = false;
             medir(true);
+            // a tela nova pode repintar a barra com as cores do Orca depois de abrir; o tema do Filuna volta em seguida
+            m_reaplicar_tema = 2;
             // abas divididas por dois itens (Estoque/Meu espaço, Paramétricos/Ferramentas): vale o último clicado
             if (m_escolhido < 0 || itens()[m_escolhido].aba != aba) {
                 m_escolhido = -1;
@@ -176,6 +178,11 @@ private:
         const bool               online = e.ligado && e.ultimo_erro.empty();
         const bool               noite  = wxGetApp().dark_mode();
         medir();
+        if (m_reaplicar_tema > 0) {
+            --m_reaplicar_tema;
+            if (frame != nullptr)
+                frame->filuna_aplicar_tema();
+        }
         if (noite != m_noite) {
             m_noite = noite;
             Refresh();
@@ -243,6 +250,7 @@ private:
     int         m_largura{390};
     bool        m_recolhe{false}; // a tela aberta recolhe o menu
     bool        m_aberto{false};  // o menu foi mostrado pelo botão
+    int         m_reaplicar_tema{0}; // quantas conferências ainda repõem o tema depois de trocar de tela
 };
 
 } // namespace

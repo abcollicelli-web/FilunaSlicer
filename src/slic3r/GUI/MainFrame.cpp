@@ -1626,6 +1626,9 @@ void MainFrame::init_tabpanel() {
         //wxString page_text = m_tabpanel->GetPageText(sel);
         m_last_selected_tab = m_tabpanel->GetSelectedPageName();
         filuna_trilho_tela(m_filuna_trilho, m_last_selected_tab.ToStdString());
+        // Filuna: a troca de tela repinta partes da janela com as cores padrão do Orca (no modo escuro, preto);
+        // depois que a tela nova termina de abrir, as cores da barra e do menu voltam ao tema do Filuna.
+        CallAfter([this] { filuna_aplicar_tema(); });
         if (panel == m_plater) {
             if (m_last_selected_tab == TAB_ID_PREPARE) {
                 wxPostEvent(m_plater, SimpleEvent(EVT_GLVIEWTOOLBAR_3D));
@@ -1877,6 +1880,7 @@ void MainFrame::show_device(bool should_use_native) {
 
 #ifdef _MSW_DARK_MODE
         wxGetApp().UpdateDarkUIWin(this);
+        filuna_aplicar_tema(); // Filuna: UpdateDarkUIWin pinta a barra com as cores do Orca; volta o tema do Filuna
 #endif // _MSW_DARK_MODE
 
         fit_tab_labels(); // ORCA on printer change
@@ -1916,6 +1920,7 @@ void MainFrame::show_device(bool should_use_native) {
 
 #ifdef _MSW_DARK_MODE
         wxGetApp().UpdateDarkUIWin(this);
+        filuna_aplicar_tema(); // Filuna: UpdateDarkUIWin pinta a barra com as cores do Orca; volta o tema do Filuna
 #endif // _MSW_DARK_MODE
 
     } else {
@@ -3191,6 +3196,8 @@ void MainFrame::filuna_aplicar_tema()
     if (m_slice_btn != nullptr)
         update_side_button_style();
     filuna_barra_tema(m_filuna_centro, m_filuna_direita);
+    if (m_filuna_trilho != nullptr)
+        m_filuna_trilho->Refresh();
     Refresh();
 }
 
