@@ -25,10 +25,12 @@
 #include "slic3r/Filuna/FilunaRecursos.hpp"
 #include "slic3r/Filuna/FilunaVersoes.hpp"
 #include "libslic3r_version.h"
+#include "slic3r/Utils/Http.hpp"
 
 #include <boost/filesystem/operations.hpp>
 #include <boost/filesystem/path.hpp>
 #include <boost/log/trivial.hpp>
+#include <boost/nowide/fstream.hpp>
 
 #include <wx/button.h>
 #include <wx/choice.h>
@@ -46,6 +48,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <thread>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -784,6 +787,158 @@ bool filuna_entrada_tem_mesma_bobina(const std::string& dev_id, int entrada, con
     return false;
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Homologação automática (regra do dono, 06/12/2026): cada impressão que sai do Filuna guarda as medidas do
+// fatiamento; quando termina, o Filuna manda ao site SÓ se o cliente ligou "Ajudar a homologar impressoras" na conta
+// (desligado de fábrica). O servidor só observa; nada aqui comanda a impressora. Sem resposta do site, fica guardado e
+// vai na próxima impressão que terminar. Arquivo: <dados>/filuna/homologacao-pendentes.json.
+namespace homolog {
+
+std::mutex& mtx()
+{
+    static std::mutex m;
+    return m;
+}
+
+boost::filesystem::path arquivo()
+{
+    return boost::filesystem::path(data_dir()) / "filuna" / "homologacao-pendentes.json";
+}
+
+json ler()
+{
+    boost::nowide::ifstream f(arquivo().string());
+    if (!f)
+        return json::object();
+    const json j = json::parse(f, nullptr, false);
+    return j.is_object() ? j : json::object();
+}
+
+void gravar(const json& j)
+{
+    boost::system::error_code ec;
+    boost::filesystem::create_directories(arquivo().parent_path(), ec);
+    boost::nowide::ofstream f(arquivo().string());
+    if (f)
+        f << j.dump();
+}
+
+// Medidas da mesa fatiada agora (as mesmas do G-code que vai para a impressora).
+json medidas(const std::vector<FilamentoUsado>& usados)
+{
+    json m = json::object();
+    PresetBundle* bundle = wxGetApp().preset_bundle;
+    Plater*       plater = wxGetApp().plater();
+    if (bundle == nullptr || plater == nullptr)
+        return m;
+    const Preset& impressora = bundle->printers.get_edited_preset();
+    m["modelo"]        = impressora.config.has("printer_model") ? impressora.config.opt_string("printer_model") : impressora.name;
+    m["perfil"]        = impressora.name;
+    m["perfil_versao"] = impressora.vendor != nullptr ? impressora.vendor->config_version.to_string() : std::string();
+    const DynamicPrintConfig& proc = bundle->prints.get_edited_preset().config;
+    const double altura = proc.has("layer_height") ? proc.opt_float("layer_height") : 0.;
+    int    cores = 0, bico = 0;
+    double gramas = 0.;
+    for (const auto& f : usados) {
+        ++cores;
+        gramas += f.gramas;
+        if (const Preset* p = bundle->filaments.find_preset(f.preset))
+            if (const auto* o = p->config.option<ConfigOptionInts>("nozzle_temperature"); o != nullptr && !o->values.empty())
+                bico = std::max(bico, o->values.front());
+    }
+    bool suporte = false;
+    if (PartPlate* plate = plater->get_partplate_list().get_curr_plate();
+        plate != nullptr && plate->is_slice_result_valid() && plate->get_slice_result() != nullptr)
+        for (const auto& [id, v] : plate->get_slice_result()->print_statistics.support_volumes_per_extruder)
+            if (v > 0.)
+                suporte = true;
+    m["suporte"]       = suporte;                   // suporte de verdade no G-code, não só a opção ligada
+    m["trocas"]        = cores > 1 ? cores - 1 : 0; // pelo menos uma troca por cor a mais
+    m["metricas"]      = {{"altura_camada", altura}, {"temp_bico", bico}, {"filamento_g", gramas}, {"cores", cores}};
+    m["filuna_versao"] = std::string(SLIC3R_VERSION);
+    return m;
+}
+
+void guardar(const std::string& trabalho, const std::string& dev_id, const std::vector<FilamentoUsado>& usados)
+{
+    json m = medidas(usados);
+    if (m.empty())
+        return;
+    m["registro_id"] = trabalho;
+    m["serial"]      = dev_id;
+    m["maquina"]     = filuna_db().id_do_computador(); // o servidor guarda só o resumo (hash), nunca o id
+    std::lock_guard<std::mutex> l(mtx());
+    json j      = ler();
+    j[trabalho] = m;
+    gravar(j);
+}
+
+// Impressão terminou: marca o resultado e manda (em segundo plano) tudo o que já terminou, se o cliente deixou.
+void terminou(const std::string& trabalho, bool concluida)
+{
+    {
+        std::lock_guard<std::mutex> l(mtx());
+        json j = ler();
+        if (!j.contains(trabalho))
+            return;
+        j[trabalho]["resultado"] = concluida ? "concluida" : "cancelada";
+        gravar(j);
+    }
+    AppConfig*        cfg = wxGetApp().app_config;
+    const std::string tk  = cfg != nullptr ? cfg->get("filuna_token") : std::string();
+    if (tk.empty())
+        return;
+    std::thread([tk] {
+        const std::string base   = "https://filuna3d.com/api/slicer/v1";
+        bool              deixou = false;
+        Http::get(base + "/homologacao/permissao")
+            .header("Authorization", "Bearer " + tk)
+            .timeout_connect(5)
+            .timeout_max(15)
+            .on_complete([&](std::string b, unsigned) {
+                const json r = json::parse(b, nullptr, false);
+                deixou       = r.is_object() && r.value("ligada", false) && r.value("servico", false);
+            })
+            .perform_sync();
+        std::lock_guard<std::mutex> l(mtx());
+        json j = ler();
+        if (!deixou) { // sem permissão: nada sai do computador e o que terminou não fica guardado
+            json resto = json::object();
+            for (auto& [id, m] : j.items())
+                if (!m.contains("resultado"))
+                    resto[id] = m;
+            gravar(resto);
+            return;
+        }
+        json resto = json::object();
+        int  n     = 0;
+        for (auto& [id, m] : j.items()) {
+            if (!m.contains("resultado")) {
+                resto[id] = m; // ainda imprimindo
+                continue;
+            }
+            bool ok = false;
+            Http::post(base + "/impressoes")
+                .header("Authorization", "Bearer " + tk)
+                .header("Content-Type", "application/json")
+                .set_post_body(m.dump())
+                .timeout_connect(5)
+                .timeout_max(20)
+                .on_complete([&](std::string, unsigned) { ok = true; })
+                .on_error([&](std::string, std::string, unsigned st) { ok = st == 400 || st == 403; }) // recusado: não insiste
+                .perform_sync();
+            if (ok)
+                ++n;
+            else
+                resto[id] = m;
+        }
+        gravar(resto);
+        BOOST_LOG_TRIVIAL(info) << "Filuna homologação: " << n << " impressão(ões) enviadas";
+    }).detach();
+}
+
+} // namespace homolog
+
 void filuna_estoque_envio(const std::string& dev_id, const std::map<int, int>& entrada_por_filamento)
 {
     try {
@@ -830,6 +985,7 @@ void filuna_estoque_envio(const std::string& dev_id, const std::map<int, int>& e
             ++ligadas;
         }
         db.marcar_estado(trabalho, "enviado");
+        homolog::guardar(trabalho, dev_id, usados);
         BOOST_LOG_TRIVIAL(info) << "Filuna estoque: envio registrado (" << usados.size() << " filamento(s), " << ligadas
                                 << " com bobina) na impressora " << cad;
         avisar_telas();
@@ -869,6 +1025,7 @@ void filuna_estoque_fim(const std::string& dev_id, bool concluida, double progre
             fracao = *f;
         }
         db.finalizar_trabalho(aberto->id, fim, fracao);
+        homolog::terminou(aberto->id, concluida);
         BOOST_LOG_TRIVIAL(info) << "Filuna estoque: baixa automática do trabalho " << aberto->id << (concluida ? " (concluído)" : " (parado em ")
                                 << (concluida ? "" : std::to_string(int(progresso)) + "%)");
         avisar_telas();
