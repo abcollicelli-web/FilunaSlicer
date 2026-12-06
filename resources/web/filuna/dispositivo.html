@@ -339,9 +339,40 @@ function galeriaResina(app) {
 	poeCats(app);
 }
 
+// A tela se redesenha sozinha (impressora ao vivo, rodadas da busca); o campo voltava vazio enquanto o cliente
+// digitava o código LAN e ele tinha de digitar em outro lugar e colar. Guarda o que foi digitado, o campo com o
+// cursor e a posição dele, e devolve depois de redesenhar (só quando a tela nova trouxe o campo vazio ou no padrão).
+function guardarCampos(app) {
+	var g = { valores: {}, foco: null, ini: 0, fim: 0 };
+	app.querySelectorAll("input[id], textarea[id]").forEach(function (c) {
+		if (c.type == "checkbox" || c.type == "radio" || c.type == "file") return;
+		if (c.value !== c.defaultValue) g.valores[c.id] = c.value;
+	});
+	var f = document.activeElement;
+	if (f && f.id && app.contains(f) && (f.tagName == "INPUT" || f.tagName == "TEXTAREA")) {
+		g.foco = f.id;
+		try { g.ini = f.selectionStart; g.fim = f.selectionEnd; } catch (e) {}
+	}
+	return g;
+}
+function devolverCampos(app, g) {
+	Object.keys(g.valores).forEach(function (id) {
+		var c = document.getElementById(id);
+		if (c && app.contains(c) && c.value === c.defaultValue) c.value = g.valores[id];
+	});
+	if (g.foco) {
+		var f = document.getElementById(g.foco);
+		if (f && app.contains(f) && document.activeElement !== f) {
+			f.focus();
+			try { f.setSelectionRange(g.ini, g.fim); } catch (e) {}
+		}
+	}
+}
 function desenhar() {
 	var app = document.getElementById("app");
+	var campos = guardarCampos(app);
 	desenharVista(app);
+	devolverCampos(app, campos);
 	if (!app.querySelector("[data-camslot]")) CamCartoes.parar(); // fora da lista de filamento: nenhuma câmera de cartão
 }
 function desenharVista(app) {
