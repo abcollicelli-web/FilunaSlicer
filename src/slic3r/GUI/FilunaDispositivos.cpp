@@ -33,6 +33,7 @@
 #include "slic3r/Utils/FilunaCameraUrls.hpp"
 #include "slic3r/Utils/FilunaCameraRelay.hpp"
 #include "slic3r/Utils/FilunaRede.hpp"
+#include "slic3r/Utils/FilunaIp.hpp"
 #include "slic3r/Utils/FilunaFlashforgeAgent.hpp"
 
 #include <boost/algorithm/string.hpp>
@@ -949,10 +950,8 @@ std::string serie_anycubic(const std::string& ip)
 json conectar_ip(const std::string& modulo_id, const std::string& modelo, const std::string& ip_digitado, const std::string& codigo,
                  const std::string& nome, const std::string& serie_informada)
 {
-    // "10.0.0.43." (ponto no fim, copiado da tela) ou espaços: limpa antes de conferir (Luara, 19/11)
-    std::string ip = boost::trim_copy(ip_digitado);
-    while (!ip.empty() && (ip.back() == '.' || ip.back() == ','))
-        ip.pop_back();
+    // "10.0.0.43." (Luara, 19/11), "192168100114" sem pontos (beta 164), vírgulas, espaços: arruma antes de conferir
+    std::string ip = Filuna::ip_arrumado(ip_digitado, Filuna::redes_locais());
     DeviceManager* dev = wxGetApp().getDeviceManager();
     if (dev == nullptr)
         return {{"erro", "Gerenciador de dispositivos indisponível."}};
