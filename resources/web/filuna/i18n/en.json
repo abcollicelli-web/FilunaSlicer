@@ -3377,7 +3377,8 @@
   "TPU 64D": "TPU 64D",
   "Trocar o filamento da peça": "Change the part's filament",
   "o escolhido": "the chosen one",
-  "Qual material?": "Which material?"
+  "Qual material?": "Which material?",
+  "Não deu para gravar o arquivo na impressora. Confira se o cartão de memória está colocado e tem espaço livre, e envie de novo.": "Couldn't save the file on the printer. Check that the memory card is inserted and has free space, then send it again."
  },
  "padroes": {
   "{0} para limpar": "{0} to clean",
