@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Minha loja</title>
 <link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="topo-abas.css">
 <style>
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:16px 0}
 .kpi{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--side)}.kpi b{display:block;font-size:26px;margin-top:4px}
@@ -48,9 +49,9 @@ table.l input{width:86px;padding:6px 8px}
 <body>
 <div class="tela"><div class="app"><div class="corpo">
 	<div class="side">
-		<div id="voltarLugar" style="margin-bottom:14px"></div>
-		<div class="lbl" style="padding:0 6px 8px">Minha loja</div>
+		<div class="lbl">Loja</div>
 		<div id="menu"></div>
+		<div id="voltarLugar" style="margin-left:auto"></div>
 		<div style="margin-top:auto" class="ajuda">Anúncios, vendas, envios, perguntas e mensagens das suas lojas direto da sua conta. Para anunciar uma peça, use a aba Projeto.</div>
 	</div>
 	<div class="principal" id="tela"><div class="carregando">Carregando…</div></div>
@@ -86,13 +87,36 @@ function contagem(s) {
 	if (s == "mf_pedidos") return r.a_enviar || 0;
 	return 0;
 }
+// Abas da tela (modelo aprovado em 07/12/2026): as seções das lojas ficam juntas por assunto. Em cada aba, um botão
+// por seção diz de qual loja ela é. As seções e o que cada uma faz são os mesmos de antes.
+var ABAS = [["Visão geral", ["mf_visao", "visao"]], ["Pedidos", ["mf_pedidos", "enviar", "vendas"]], ["Anúncios", ["mf_anuncios", "anuncios"]],
+	["Conversas", ["mf_mensagens", "perguntas", "mensagens"]], ["Reputação e avisos", ["reputacao", "avisos"]], ["Lojas conectadas", ["lojas"]]];
+var ROTULO = { mf_visao: "Mercado Filuna", visao: "Mercado Livre", mf_pedidos: "Mercado Filuna", enviar: "Mercado Livre · A enviar", vendas: "Mercado Livre · Vendas",
+	mf_anuncios: "Mercado Filuna", anuncios: "Mercado Livre", mf_mensagens: "Mercado Filuna", perguntas: "Mercado Livre · Perguntas", mensagens: "Mercado Livre · Mensagens",
+	reputacao: "Reputação", avisos: "Avisos", lojas: "Lojas conectadas" };
+// Mercado Filuna fechado para a conta: fica só a seção "em breve", na Visão geral (como no menu antigo).
+function secoesDaAba(a) { return a[1].filter(function (s) { return s.indexOf("mf_") != 0 || mfAberto() || s == "mf_visao"; }); }
+function abaDe(s) { return ABAS.filter(function (a) { return a[1].indexOf(s) >= 0; })[0] || ABAS[0]; }
 function menu() {
-	document.getElementById("menu").innerHTML = grupos().map(function (g) {
-		return (g[0] ? '<div class="grupoM">' + E(g[0]) + "</div>" : '<div style="height:10px"></div>') + g[1].map(function (s) {
-			var n = contagem(s[0]);
-			return '<button class="nav' + (s[0] == st.secao ? " on" : "") + '" data-s="' + s[0] + '">' + E(s[1]) + (n ? '<span class="bolinha">' + n + "</span>" : "") + "</button>"; }).join("");
-	}).join("");
-	document.querySelectorAll("#menu [data-s]").forEach(function (b) { b.onclick = function () { ir(b.dataset.s); }; });
+	var atual = abaDe(st.secao);
+	document.getElementById("menu").innerHTML = ABAS.map(function (a, k) {
+		var n = secoesDaAba(a).reduce(function (t, s) { return t + contagem(s); }, 0);
+		return '<button class="nav' + (a == atual ? " on" : "") + '" data-aba="' + k + '">' + E(a[0]) + (n ? '<span class="bolinha">' + n + "</span>" : "") + "</button>"; }).join("");
+	document.querySelectorAll("#menu [data-aba]").forEach(function (b) {
+		b.onclick = function () {
+			var l = secoesDaAba(ABAS[+b.dataset.aba]);
+			// abre na primeira seção com algo esperando; sem nada esperando, na primeira
+			ir(l.filter(function (s) { return contagem(s) > 0; })[0] || l[0]);
+		};
+	});
+}
+function botoesDaAba() {
+	var l = secoesDaAba(abaDe(st.secao));
+	if (l.length < 2 || !el().firstChild || el().querySelector(".abas-g")) return;
+	el().insertAdjacentHTML("afterbegin", '<nav class="abas-g" aria-label="' + E(abaDe(st.secao)[0]) + '">' + l.map(function (s) {
+		var n = contagem(s);
+		return '<button data-s="' + s + '" class="' + (s == st.secao ? "on" : "") + '">' + E(s == "mf_visao" && !mfAberto() ? "Mercado Filuna · em breve" : ROTULO[s]) +
+			(n ? '<span class="bolinha">' + n + "</span>" : "") + "</button>"; }).join("") + "</nav>");
 }
 function ir(s) { st.secao = s; st.escolhida = true; st.mfConversa = null; st.msg = st.erro = ""; if (s == "avisos" && st.ml && st.ml.avisos_novos) marcarAvisos(); desenhar(); }
 function cab(l, t, s) {
@@ -165,6 +189,7 @@ function desenhar() {
 		else ({ mf_visao: mfVisao, mf_pedidos: mfPedidos, mf_mensagens: mfMensagens, mf_anuncios: mfAnuncios }[st.secao] || mfVisao)();
 	} else if (!st.ml.conectada && st.secao != "lojas") semLoja();
 	else ({ visao: visao, anuncios: anuncios, vendas: vendas, enviar: enviar, perguntas: perguntas, mensagens: mensagens, reputacao: reputacao, avisos: avisos, lojas: lojas }[st.secao])();
+	botoesDaAba();
 	ligarTela();
 }
 function ligarTela() {

@@ -1,6 +1,13 @@
 {
  "_leia": "Dicionário pt -> en das telas Filuna e do C++ da Filuna. frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Para achar o que falta: python3 scripts/filuna-i18n/extrair.py --faltando",
  "frases": {
+  "Conversas": "Conversations",
+  "Reputação e avisos": "Reputation and alerts",
+  "Mercado Livre · A enviar": "Mercado Livre · To ship",
+  "Mercado Livre · Vendas": "Mercado Livre · Sales",
+  "Mercado Livre · Perguntas": "Mercado Livre · Questions",
+  "Mercado Livre · Mensagens": "Mercado Livre · Messages",
+  "Mercado Filuna · em breve": "Mercado Filuna · coming soon",
   "Minhas impressoras": "My printers",
   "Resumo": "Summary",
   "Vendas hoje": "Sales today",

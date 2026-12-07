@@ -1,0 +1,26 @@
+/* Meu espaço e Loja sem o segundo menu lateral (modelo aprovado em 07/12/2026): o menu da tela vira uma fileira de
+   abas no alto e as seções de cada aba ficam em botões logo abaixo. As funções de cada seção são as mesmas. */
+.corpo{flex-direction:column}
+.side{width:100%;flex-direction:row;align-items:center;flex-wrap:wrap;gap:12px;padding:22px 32px 0;border-right:0;background:none}
+.side>.lbl{font-size:28px;font-weight:800;letter-spacing:-.02em;text-transform:none;color:var(--ink);padding:0!important;margin-right:6px;flex:none}
+#menu{display:flex;gap:4px;padding:4px;background:var(--line);border-radius:14px;flex-wrap:wrap}
+#menu .nav{width:auto;padding:8px 14px;border-radius:10px;font-size:14px;gap:8px;white-space:nowrap}
+#menu .nav:hover{background:rgba(255,255,255,.55)}
+#menu .nav.on{background:var(--panel,#fff);color:var(--ink);font-weight:700;box-shadow:0 2px 8px -4px rgba(40,20,30,.3)}
+#menu .nav-g .ic{width:16px;height:16px}
+#menu .nav-n,#menu .bolinha{margin-left:2px}
+#topo{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+#topo .selcard{width:auto;margin:0;padding:6px 12px 6px 8px;border-radius:12px;max-width:240px}
+#topo .selcard .n{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#topo .selcard .s{font-size:11.5px}
+#conta{margin-top:0!important;display:flex;align-items:center;gap:8px;order:8}
+#conta .status,#conta .status b{display:inline-flex;align-items:center;gap:8px}#conta .status span{display:inline;margin:0}
+#conta .status{padding:0}#conta .nav{width:auto;margin-top:0!important;padding:6px 10px}
+#versoes{order:9;width:100%;margin-top:0!important}
+#voltarLugar{margin-bottom:0!important}
+.side>.ajuda{order:9;width:100%;margin-top:0!important}
+.principal{padding-top:20px}
+.principal .abas-g{border-bottom:0;gap:8px;margin:0 0 20px;flex-wrap:wrap;overflow:visible}
+.principal .abas-g button{border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;background:var(--panel,#fff);color:var(--ink2);display:inline-flex;align-items:center;gap:6px}
+.principal .abas-g button.on{background:var(--ink);color:var(--fundo,#fff);border:1px solid var(--ink)}
+.principal .abas-g button:not(.on):hover{border-color:var(--ink2);color:var(--ink)}
+.abas-g .bolinha{margin-left:2px}
