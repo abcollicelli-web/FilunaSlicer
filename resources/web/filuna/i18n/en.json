@@ -1,6 +1,8 @@
 {
  "_leia": "Dicionário pt -> en das telas Filuna e do C++ da Filuna. frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Para achar o que falta: python3 scripts/filuna-i18n/extrair.py --faltando",
  "frases": {
+  "Não achei sozinho. Conecte pelo endereço IP e o código da impressora.": "I couldn't find it on my own. Connect with the printer's IP address and code.",
+  "Conectar pelo IP e código": "Connect by IP and code",
   "Para enviar · todas as lojas": "To ship · all stores",
   "Todas as lojas": "All stores",
   "Para enviar": "To ship",

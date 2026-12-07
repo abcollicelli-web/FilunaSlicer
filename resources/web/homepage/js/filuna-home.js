@@ -253,7 +253,11 @@ function FlLojaJanela() {
 	if (!$("#FlUpdJanela").is(":visible")) return;
 	var pub = m_FlLoja.dados && m_FlLoja.dados.publicada ? String(m_FlLoja.dados.publicada).replace(/\.0$/, "") : "";
 	$("#FlUpdTitulo").text("Filuna Slicer " + pub);
-	$("#FlUpdNotas").html("<li>Versão nova do Filuna pela Microsoft Store.</li>");
+	// As novidades da versão publicada vêm do site (as mesmas da janela "Novidades"); sem elas fica a frase curta.
+	var notas = m_FlLoja.notasDe == pub ? m_FlLoja.notas : null, hn = "";
+	(notas || []).forEach(function (n) { hn += "<li>" + FlEsc(n) + "</li>"; });
+	$("#FlUpdNotas").html(hn || "<li>Versão nova do Filuna pela Microsoft Store.</li>");
+	FlLojaNotas(pub);
 	$("#FlUpdInternos").hide(); $("#FlUpdTam").text("");
 	$("#FlUpdBarra").toggle(ocupado); $("#FlUpdBarra i").css("width", (st == "instalando" ? 100 : (e.feito || 0)) + "%");
 	$("#FlUpdMsg").text(st == "baixando" ? "Baixando pela Microsoft Store… " + (e.feito || 0) + "%" : st == "instalando" ? "Instalando. O Filuna fecha e abre de novo sozinho." :
@@ -261,6 +265,16 @@ function FlLojaJanela() {
 		"A Microsoft Store baixa e instala agora. O Filuna fecha e abre de novo sozinho: salve o seu projeto antes.").toggleClass("erro", st == "erro");
 	$("#FlUpdAgora").prop("disabled", ocupado).text(st == "erro" ? "Abrir na Microsoft Store" : "Atualizar agora");
 	$("#FlUpdDepois").prop("disabled", ocupado);
+}
+function FlLojaNotas(pub) {
+	if (!pub || m_FlLoja.notasDe == pub || m_FlLoja.notasPedindo == pub) return;
+	m_FlLoja.notasPedindo = pub;
+	fetch(FL_API + "/novidades?versao=" + encodeURIComponent(pub)).then(function (r) { return r.json(); }).then(function (d) {
+		var v = ((d && d.versoes) || []).filter(function (x) { return x.versao == pub; })[0], en = /^en/i.test(String(window.FILUNA_IDIOMA || ""));
+		m_FlLoja.notas = v ? (v.itens || []).map(function (i) { var t = (en && i.en) || i.pt || {}; return (t.titulo || "") + (t.texto ? ": " + t.texto : ""); }).filter(Boolean) : [];
+		m_FlLoja.notasDe = pub; m_FlLoja.notasPedindo = "";
+		if (m_FlLoja.notas.length) FlLojaJanela();
+	}).catch(function () { m_FlLoja.notasPedindo = ""; });
 }
 function FlLojaConferir(build, versao) {
 	if (!build || Date.now() - m_FlLoja.em < 1800000) return FlLojaDesenhar();
