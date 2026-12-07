@@ -223,7 +223,7 @@ function fatiar() {
 // ---------------------------------------------------------------- desenho
 function desenharTabs() {
 	var n = st.sugestoes.length;
-	document.getElementById("tabs").innerHTML = [["etapas", "Etapas" + (n ? " ●" : "")], ["ia", "✦ Minha IA"], ["filuna", "Filuna"]].map(function (t) {
+	document.getElementById("tabs").innerHTML = [["etapas", "Etapas" + (n ? " ●" : "")], ["ia", "✦ Minha IA"], ["filuna", "Filuna IA"]].map(function (t) {
 		return '<button data-aba="' + t[0] + '" class="' + (st.aba == t[0] ? "on" : "") + '">' + E(t[1]) + "</button>"; }).join("") +
 		'<button class="x" id="fechar" title="Fechar o Assistente">×</button>';
 	document.querySelectorAll("[data-aba]").forEach(function (b) { b.onclick = function () { trocarAba(b.dataset.aba); }; });
@@ -593,8 +593,27 @@ function telaIA(c) {
 	on("dir", function () { st.iaDireto = !st.iaDireto; nat("armazem.gravar", { chave: "assistente.ia_direto", valor: st.iaDireto }).catch(function () {}); desenhar(); });
 }
 
-// ---------------------------------------------------------------- Pergunte à Filuna (ajuda da Filuna, grátis)
+// ---------------------------------------------------------------- Filuna IA
+// A conversa com a Filuna IA (preparar, paramétricos, ferramentas, CAD e impressão) mora no servidor, e a TELA também:
+// o programa busca o JavaScript da tela em /ia/tela e roda aqui dentro. Assim, corrigir a IA ou a tela é publicar o
+// site, sem versão nova do fatiador. Sem internet, conta fora do teste ou servidor antigo: fica a ajuda de sempre.
 function telaFiluna(c) {
+	if (st.telaFia && st.telaFia.f) {
+		try { return st.telaFia.f(c, st, Filuna, nat, desenhar, E); } catch (e) { st.telaFia = { falhou: 1 }; }
+	}
+	if (!st.telaFia && Filuna.temToken()) {
+		st.telaFia = { buscando: 1 };
+		Filuna.api("GET", "/ia/tela").then(function (r) {
+			try { st.telaFia = r && r.js ? { f: new Function("c", "st", "Filuna", "nat", "desenhar", "E", r.js) } : { falhou: 1 }; }
+			catch (e) { st.telaFia = { falhou: 1 }; }
+			if (st.aba == "filuna") { document.getElementById("corpo").innerHTML = ""; desenhar(); }
+		}, function () { st.telaFia = { falhou: 1 }; if (st.aba == "filuna") desenhar(); });
+	}
+	return telaFilunaAjuda(c);
+}
+
+// ---------------------------------------------------------------- Pergunte à Filuna (ajuda da Filuna, grátis)
+function telaFilunaAjuda(c) {
 	c.innerHTML = '<div class="ph"><div class="t">✦ Pergunte à Filuna</div><div class="s">Respostas da ajuda da Filuna · grátis</div></div>' +
 		'<div class="pc" id="chat">' + (st.conversa.length ? st.conversa.map(function (m) {
 			return '<div class="m ' + (m.de == "eu" ? "eu" : "f") + '">' + E(m.t) + (m.fonte ? "<small>" + E(m.fonte) + "</small>" : "") + "</div>"; }).join("")
