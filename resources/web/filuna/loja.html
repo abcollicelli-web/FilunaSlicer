@@ -89,13 +89,15 @@ function contagem(s) {
 }
 // Abas da tela (modelo aprovado em 07/12/2026): as seções das lojas ficam juntas por assunto. Em cada aba, um botão
 // por seção diz de qual loja ela é. As seções e o que cada uma faz são os mesmos de antes.
-var ABAS = [["Visão geral", ["mf_visao", "visao"]], ["Pedidos", ["mf_pedidos", "enviar", "vendas"]], ["Anúncios", ["mf_anuncios", "anuncios"]],
+var ABAS = [["Visão geral", ["mf_visao", "visao"]], ["Pedidos", ["todas_enviar", "mf_pedidos", "enviar", "vendas"]], ["Anúncios", ["mf_anuncios", "anuncios"]],
 	["Conversas", ["mf_mensagens", "perguntas", "mensagens"]], ["Reputação e avisos", ["reputacao", "avisos"]], ["Lojas conectadas", ["lojas"]]];
-var ROTULO = { mf_visao: "Mercado Filuna", visao: "Mercado Livre", mf_pedidos: "Mercado Filuna", enviar: "Mercado Livre · A enviar", vendas: "Mercado Livre · Vendas",
+var ROTULO = { todas_enviar: "Para enviar · todas as lojas", mf_visao: "Mercado Filuna", visao: "Mercado Livre", mf_pedidos: "Mercado Filuna", enviar: "Mercado Livre · A enviar", vendas: "Mercado Livre · Vendas",
 	mf_anuncios: "Mercado Filuna", anuncios: "Mercado Livre", mf_mensagens: "Mercado Filuna", perguntas: "Mercado Livre · Perguntas", mensagens: "Mercado Livre · Mensagens",
 	reputacao: "Reputação", avisos: "Avisos", lojas: "Lojas conectadas" };
 // Mercado Filuna fechado para a conta: fica só a seção "em breve", na Visão geral (como no menu antigo).
-function secoesDaAba(a) { return a[1].filter(function (s) { return s.indexOf("mf_") != 0 || mfAberto() || s == "mf_visao"; }); }
+// "Para enviar · todas as lojas" só existe com as duas lojas ligadas (com uma só, é a própria lista dela).
+function duasLojas() { return !!(mfAberto() && st.mf.conectada && st.ml && st.ml.conectada); }
+function secoesDaAba(a) { return a[1].filter(function (s) { return s == "todas_enviar" ? duasLojas() : s.indexOf("mf_") != 0 || mfAberto() || s == "mf_visao"; }); }
 function abaDe(s) { return ABAS.filter(function (a) { return a[1].indexOf(s) >= 0; })[0] || ABAS[0]; }
 function menu() {
 	var atual = abaDe(st.secao);
@@ -106,7 +108,7 @@ function menu() {
 		b.onclick = function () {
 			var l = secoesDaAba(ABAS[+b.dataset.aba]);
 			// abre na primeira seção com algo esperando; sem nada esperando, na primeira
-			ir(l.filter(function (s) { return contagem(s) > 0; })[0] || l[0]);
+			ir(l[0] == "todas_enviar" ? l[0] : l.filter(function (s) { return contagem(s) > 0; })[0] || l[0]);
 		};
 	});
 }
@@ -187,7 +189,9 @@ function desenhar() {
 		else if (st.mf.indisponivel) mfFora();
 		else if (!st.mf.conectada) mfAbrir();
 		else ({ mf_visao: mfVisao, mf_pedidos: mfPedidos, mf_mensagens: mfMensagens, mf_anuncios: mfAnuncios }[st.secao] || mfVisao)();
-	} else if (!st.ml.conectada && st.secao != "lojas") semLoja();
+	} else if (st.secao == "todas_enviar" && duasLojas()) paraEnviar();
+	else if (st.secao == "todas_enviar") { st.secao = "enviar"; desenhar(); return; }
+	else if (!st.ml.conectada && st.secao != "lojas") semLoja();
 	else ({ visao: visao, anuncios: anuncios, vendas: vendas, enviar: enviar, perguntas: perguntas, mensagens: mensagens, reputacao: reputacao, avisos: avisos, lojas: lojas }[st.secao])();
 	botoesDaAba();
 	ligarTela();
@@ -267,6 +271,16 @@ function mfPedidos() {
 	el().innerHTML = cab("Mercado Filuna", "Pedidos", "Pagos aparecem para produzir. A etiqueta é comprada com a carteira do seu Melhor Envio.") +
 		'<div class="card" style="padding:6px 8px;margin-top:14px">' + mfTabela(st.mf.pedidos || []) + "</div>";
 	mfLigarPedidos();
+}
+// Pedidos › Para enviar: o que falta despachar nas duas lojas, numa tela só. Cada bloco usa a lista e os botões da
+// própria loja (os mesmos das seções "Mercado Filuna" e "Mercado Livre · A enviar").
+function paraEnviar() {
+	var mf = (st.mf.pedidos || []).filter(function (p) { return p.status == "pago" || p.status == "producao"; }), ml = st.ml.a_enviar || [];
+	el().innerHTML = cab("Todas as lojas", "Para enviar", "O que está pago e falta despachar, no Mercado Filuna e no Mercado Livre.") +
+		(mf.length ? '<div class="lbl" style="margin-top:18px">Mercado Filuna · ' + mf.length + '</div><div class="card" style="padding:6px 8px;margin-top:8px">' + mfTabela(mf) + "</div>" : "") +
+		(ml.length ? '<div class="lbl" style="margin-top:18px">Mercado Livre · ' + ml.length + '</div><div class="card" style="margin-top:8px">' + ml.map(linhaEnvio).join("") + filamento() + "</div>" : "") +
+		(!mf.length && !ml.length ? '<div class="card" style="margin-top:14px">' + vazio("Tudo enviado. Nenhum pedido esperando despacho em nenhuma loja.") + "</div>" : "");
+	mfLigarPedidos(); ligarAcoesEnvio();
 }
 function mfLigarPedidos() {
 	el().querySelectorAll("[data-mfest]").forEach(function (b) { b.onclick = function () { b.disabled = true;
