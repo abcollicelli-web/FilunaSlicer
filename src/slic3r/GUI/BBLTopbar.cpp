@@ -540,6 +540,11 @@ void BBLTopbar::Rescale() {
     item->SetBitmap(create_scaled_bitmap(filuna_win("filuna_win_close"), this, TOPBAR_ICON_SIZE));
 
     Realize();
+    // Filuna: Realize() encolhe a barra para a largura mínima (logo + botões da janela) e o resto da linha ficava cinza,
+    // sem abas, busca nem sino. A troca de tela e a troca de tema passam por aqui (FilunaTema), então a barra volta
+    // sempre para a largura da janela.
+    if (m_frame != nullptr)
+        this->SetSize(m_frame->GetClientSize().GetWidth(), m_toolbar_h);
 }
 
 void BBLTopbar::OnIconize(wxAuiToolBarEvent& event)
