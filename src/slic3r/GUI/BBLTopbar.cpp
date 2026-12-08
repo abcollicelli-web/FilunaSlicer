@@ -251,9 +251,18 @@ void BBLTopbar::FilunaTema()
     SetBackgroundColour(FilunaCor::barra());
     if (m_tabs_host != nullptr)
         m_tabs_host->SetBackgroundColour(FilunaCor::barra());
+    // Filuna: só troca cores e ícones (mesmo tamanho). Sem Rescale()/Realize(): o Realize encolhe e estica a barra,
+    // e como o tema é reaplicado a cada troca de tela a barra piscava (ou sumia, antes da 2.5.104).
     if (m_dropdown_menu_item != nullptr)
         m_dropdown_menu_item->SetBitmap(filuna_marca_da_barra(this));
-    Rescale();
+    if (wxAuiToolBarItem* item = this->FindTool(wxID_ICONIZE_FRAME))
+        item->SetBitmap(create_scaled_bitmap(filuna_win("filuna_win_min"), this, TOPBAR_ICON_SIZE));
+    maximize_bitmap = create_scaled_bitmap(filuna_win("filuna_win_max"), this, TOPBAR_ICON_SIZE);
+    window_bitmap   = create_scaled_bitmap(filuna_win("filuna_win_win"), this, TOPBAR_ICON_SIZE);
+    if (wxAuiToolBarItem* item = this->FindTool(wxID_MAXIMIZE_FRAME))
+        item->SetBitmap(m_frame != nullptr && m_frame->IsMaximized() ? window_bitmap : maximize_bitmap);
+    if (wxAuiToolBarItem* item = this->FindTool(wxID_CLOSE_FRAME))
+        item->SetBitmap(create_scaled_bitmap(filuna_win("filuna_win_close"), this, TOPBAR_ICON_SIZE));
     Refresh();
 }
 
