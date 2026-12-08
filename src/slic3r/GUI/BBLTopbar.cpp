@@ -12,6 +12,7 @@
 #include <wx/event.h>
 #include <wx/dcbuffer.h>
 #include <wx/dc.h>
+#include <wx/wupdlock.h>
 #include <wx/aui/auibar.h>
 #include "slic3r/GUI/Widgets/StateColor.hpp"
 #include <wx/settings.h>
@@ -247,23 +248,22 @@ static std::string filuna_win(const char* nome) { return filuna_do_tema(nome); }
 
 void BBLTopbar::FilunaTema()
 {
+    // Filuna: a troca de tela também passa por aqui (três vezes). Se o tema não mudou, só repinta: nada de medir de novo
+    // (era o que fazia a barra piscar). Se o tema mudou, troca cores e ícones com a barra congelada (sem piscar) e
+    // devolve a largura da janela (Rescale).
+    const wxColour cor = FilunaCor::barra();
     SetForegroundColour(FilunaCor::texto());
-    SetBackgroundColour(FilunaCor::barra());
+    SetBackgroundColour(cor);
     if (m_tabs_host != nullptr)
-        m_tabs_host->SetBackgroundColour(FilunaCor::barra());
-    // Filuna: só troca cores e ícones (mesmo tamanho). Sem Rescale()/Realize(): o Realize encolhe e estica a barra,
-    // e como o tema é reaplicado a cada troca de tela a barra piscava (ou sumia, antes da 2.5.104).
-    if (m_dropdown_menu_item != nullptr)
-        m_dropdown_menu_item->SetBitmap(filuna_marca_da_barra(this));
-    if (wxAuiToolBarItem* item = this->FindTool(wxID_ICONIZE_FRAME))
-        item->SetBitmap(create_scaled_bitmap(filuna_win("filuna_win_min"), this, TOPBAR_ICON_SIZE));
-    maximize_bitmap = create_scaled_bitmap(filuna_win("filuna_win_max"), this, TOPBAR_ICON_SIZE);
-    window_bitmap   = create_scaled_bitmap(filuna_win("filuna_win_win"), this, TOPBAR_ICON_SIZE);
-    if (wxAuiToolBarItem* item = this->FindTool(wxID_MAXIMIZE_FRAME))
-        item->SetBitmap(m_frame != nullptr && m_frame->IsMaximized() ? window_bitmap : maximize_bitmap);
-    if (wxAuiToolBarItem* item = this->FindTool(wxID_CLOSE_FRAME))
-        item->SetBitmap(create_scaled_bitmap(filuna_win("filuna_win_close"), this, TOPBAR_ICON_SIZE));
+        m_tabs_host->SetBackgroundColour(cor);
+    if (cor != m_cor_aplicada) {
+        wxWindowUpdateLocker trava(this);
+        m_cor_aplicada = cor;
+        Rescale();
+    }
     Refresh();
+    if (m_tabs_host != nullptr)
+        m_tabs_host->Refresh();
 }
 
 void BBLTopbar::Init(wxFrame* parent) 

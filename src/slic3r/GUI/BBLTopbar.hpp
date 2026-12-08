@@ -115,6 +115,7 @@ private:
     wxWindow*         m_tabs_host { nullptr };
 
 
+    wxColour m_cor_aplicada; // Filuna: cor da barra do último tema aplicado (só refaz a barra quando o tema muda)
     wxBitmap maximize_bitmap;
     wxBitmap window_bitmap;
 
