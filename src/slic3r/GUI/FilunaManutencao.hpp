@@ -16,6 +16,8 @@
 namespace Slic3r { namespace GUI { namespace FilunaManutencao {
 
 void iniciar();                        // uma vez, na abertura
+void verificar_na_abertura();          // a tela de carregamento pergunta ao site se há versão nova
+std::string estado_da_abertura();      // texto do verificador para a tela de carregamento (vazio = nada)
 void conta(const std::string& token);  // entrou/saiu da conta: verifica de novo
 std::string build_local();             // id do build instalado (filuna-build.json ao lado do executável)
 std::string versao_do_pacote();        // versão do pacote da Microsoft Store ("2.5.93.0"); vazio fora da Store

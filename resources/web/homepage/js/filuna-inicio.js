@@ -52,7 +52,15 @@ function fiSaudacao() {
 	var partes = [];
 	if (FI.estado) partes.push(imps.length ? imps.length + (imps.length == 1 ? " impressora conectada" : " impressoras conectadas") + (imp ? " · " + imp + " imprimindo" : "") : "Nenhuma impressora conectada");
 	if (ativas.length) partes.push(ativas.length + (ativas.length == 1 ? " bobina" : " bobinas") + " no estoque (" + Filuna.gramas(kg) + ")");
-	$("#FiResumo").text(partes.length ? partes.join(" · ") : "Abra um modelo, fatie e envie para a impressora.");
+	var txt = FlEsc(partes.length ? partes.join(" · ") : "Abra um modelo, fatie e envie para a impressora.");
+	// vencimento do plano (pedido do dono, 09/12/2026), na mesma linha
+	var c = FlToken() && window.FL_CONTA, plano = "";
+	if (c && c.plano) {
+		var v = c.vence_em ? new Date(c.vence_em) : null, ok = v && !isNaN(v), dias = ok ? Math.ceil((v - new Date()) / 864e5) : 99;
+		plano = '<span class="FiPlano' + (dias <= 15 ? " perto" : "") + '">Plano ' + FlEsc(c.plano) + (ok ? (dias < 0 ? " · venceu em " : " · vence em ") +
+			("0" + v.getDate()).slice(-2) + "/" + ("0" + (v.getMonth() + 1)).slice(-2) + "/" + v.getFullYear() : "") + "</span>";
+	}
+	$("#FiResumo").html("<span>" + txt + "</span>" + plano);
 }
 
 /* ---------- impressoras ao vivo ---------- */

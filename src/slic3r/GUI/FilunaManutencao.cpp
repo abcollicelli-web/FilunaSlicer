@@ -1119,6 +1119,46 @@ void conta(const std::string& token)
         verificar_agora();
 }
 
+// Verificador da abertura (pedido do dono, 09/12/2026): a tela de carregamento já pergunta ao site se há versão nova e
+// mostra o resultado; havendo, a procura na Microsoft Store começa logo, sem esperar os 20 s de sempre.
+namespace {
+std::mutex        g_abertura_trava;
+std::string       g_abertura_texto;
+std::atomic<bool> g_procurar_logo{false};
+} // namespace
+
+void verificar_na_abertura()
+{
+    {
+        std::lock_guard<std::mutex> g(g_abertura_trava);
+        g_abertura_texto = "Procurando atualização…";
+    }
+    std::thread([] {
+        std::string texto;
+        try {
+            const json        site      = loja_no_site();
+            const std::string publicada = site.value("publicada", std::string());
+            if (!site.is_object() || site.empty())
+                texto = "Sem internet agora: confiro a atualização depois";
+            else if (site.value("atualizar", false) && !publicada.empty()) {
+                texto = "Versão nova " + publicada + " encontrada: vou baixar sozinho";
+                g_procurar_logo = true;
+            } else
+                texto = "Você está na versão mais nova";
+        } catch (...) {
+            texto = "Não consegui conferir a atualização agora";
+        }
+        std::lock_guard<std::mutex> g(g_abertura_trava);
+        g_abertura_texto = texto;
+    }).detach();
+}
+
+std::string estado_da_abertura()
+{
+    std::lock_guard<std::mutex> g(g_abertura_trava);
+    return g_abertura_texto;
+}
+
 void iniciar()
 {
     if (g_iniciado.exchange(true))
@@ -1133,7 +1173,8 @@ void iniciar()
         correcao_da_loja_iniciar();
 #endif
         std::thread([] {
-            std::this_thread::sleep_for(std::chrono::seconds(20));
+            for (int i = 0; i < 20 && !g_procurar_logo; ++i)
+                std::this_thread::sleep_for(std::chrono::seconds(1));
             for (;;) {
                 loja_procurar();
                 std::this_thread::sleep_for(std::chrono::minutes(60));

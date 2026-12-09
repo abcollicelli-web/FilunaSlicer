@@ -3,6 +3,61 @@
  "sobre": "Novidades do Filuna Slicer mostradas ao cliente uma vez, na primeira abertura depois de uma atualização. Cada versão (três números, como 2.5.93) tem seus itens; cada item tem o texto em português (pt) e em inglês (en), um ícone (ia, cores, atualizar, mundo, inicio, impressora, loja, estrela) e, se quiser, \"abrir\" com a aba do botão Experimentar (home, design, prepare, filuna.dispositivo, filuna.espaco, filuna.loja, filuna.farm, filuna.parametricos, filuna.modelos) e a seção. O site (Admin › Novidades) pode trocar os textos de uma versão sem lançar outra.",
  "versoes": [
   {
+   "versao": "2.5.105",
+   "itens": [
+    {
+     "icone": "ia",
+     "pt": {
+      "titulo": "Converse com a Filuna",
+      "texto": "Clique na Filuna da barra de cima: ela acha o paramétrico ou o modelo certo e abre direto no fatiador."
+     },
+     "en": {
+      "titulo": "Chat with Filuna",
+      "texto": "Click Filuna on the top bar: she finds the right parametric or model and opens it right in the slicer."
+     }
+    },
+    {
+     "icone": "inicio",
+     "pt": {
+      "titulo": "Início com hora e clima",
+      "texto": "A saudação mostra a hora, o clima da sua cidade e até quando vai o seu plano."
+     },
+     "en": {
+      "titulo": "Home with time and weather",
+      "texto": "The greeting shows the time, your city's weather and when your plan renews."
+     },
+     "abrir": {
+      "aba": "home"
+     }
+    },
+    {
+     "icone": "estrela",
+     "pt": {
+      "titulo": "Busca em todo lugar",
+      "texto": "Modelos 3D, Ferramentas e Paramétricos ganharam caixa de busca, e a busca da barra de cima agora acha tudo."
+     },
+     "en": {
+      "titulo": "Search everywhere",
+      "texto": "3D Models, Tools and Parametrics got a search box, and the top bar search now finds everything."
+     },
+     "abrir": {
+      "aba": "filuna.parametricos"
+     }
+    },
+    {
+     "icone": "atualizar",
+     "pt": {
+      "titulo": "Abertura e janela mais práticas",
+      "texto": "A abertura confere atualizações sozinha; ao fechar você escolhe deixar o Filuna na bandeja; a janela não diminui mais por clique errado na barra."
+     },
+     "en": {
+      "titulo": "Smoother start and window",
+      "texto": "Startup checks for updates by itself; when closing you can keep Filuna in the tray; the window no longer shrinks from a stray click on the title bar."
+     }
+    }
+   ]
+  },
+  {
    "versao": "2.5.100",
    "itens": [
     {

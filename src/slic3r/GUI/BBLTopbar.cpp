@@ -604,8 +604,7 @@ void BBLTopbar::OnMouseLeftDClock(wxMouseEvent& mouse)
     return;
 #endif //  __WXMSW__
 
-    wxAuiToolBarEvent evt;
-    OnFullScreen(evt);
+    // Filuna (09/12/2026): duplo clique na barra não maximiza nem restaura; só os botões da janela mudam o tamanho.
 }
 
 void BBLTopbar::OnFileToolItem(wxAuiToolBarEvent& evt)

@@ -1,4 +1,6 @@
 #include "FilunaMakerWorld.hpp"
+
+#include <memory>
 #include "FilunaIdioma.hpp"
 
 #include "FilunaLateral.hpp"
@@ -253,9 +255,24 @@ FilunaMakerWorld::FilunaMakerWorld(wxWindow* parent) : wxPanel(parent, wxID_ANY)
     SetBackgroundColour(*wxWHITE);
     auto* topo = new BarraNavegador(this);
     topo->definir_navegador(wxGetApp().app_config->get("filuna_makerworld_navegador") == "1");
-    m_browser = WebView::CreateWebView(this, wxString::FromUTF8(INICIO));
-    if (m_browser)
+    // Filuna (09/12/2026, "sumiu o login e a barra"): o WebView nasce com a marca BBL-Slicer e a 1ª página já saía com
+    // ela, então o MakerWorld escondia o próprio cabeçalho. Agora nasce em branco; quando o motor fica pronto, troca a
+    // identificação para a de um navegador comum e só então abre o MakerWorld.
+    m_browser = WebView::CreateWebView(this, "about:blank");
+    if (m_browser) {
         m_browser->SetUserAgent(wxString::FromUTF8(NAVEGADOR_COMUM));
+        auto primeira = std::make_shared<bool>(true);
+        m_browser->Bind(wxEVT_WEBVIEW_LOADED, [this, primeira](wxWebViewEvent& e) {
+            e.Skip();
+            if (!*primeira)
+                return;
+            if (!e.GetURL().StartsWith("about:"))
+                return;
+            *primeira = false;
+            m_browser->SetUserAgent(wxString::FromUTF8(NAVEGADOR_COMUM));
+            m_browser->LoadURL(wxString::FromUTF8(INICIO));
+        });
+    }
     topo->ao_clicar = [this, topo](int i) {
         if (i == BarraNavegador::NAVEGADOR) {
             usar_navegador();

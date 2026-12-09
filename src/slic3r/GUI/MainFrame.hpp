@@ -607,6 +607,14 @@ public:
 #ifdef __APPLE__
     std::unique_ptr<wxTaskBarIcon> m_taskbar_icon;
 #endif // __APPLE__
+    // Filuna: ícone perto do relógio quando o cliente escolhe "Deixar na bandeja" ao fechar
+    std::unique_ptr<wxTaskBarIcon> m_filuna_bandeja;
+    bool                           m_filuna_sair_de_vez{false};
+public:
+    void filuna_ir_para_bandeja();
+    void filuna_voltar_da_bandeja();
+    void filuna_fechar_de_vez();
+private:
 
 #ifdef _WIN32
     void*				m_hDeviceNotify { nullptr };

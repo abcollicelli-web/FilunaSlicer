@@ -1,0 +1,34 @@
+/* Filuna — widget da saudação da Início (09/12/2026, prévia aprovada). */
+.FiTopo .FcWidget { position: relative; overflow: hidden; flex: 1 1 100% !important; display: flex; gap: 28px; align-items: center;
+	min-height: 168px; padding: 24px 28px; border-radius: 20px; color: #fff; background: linear-gradient(160deg, #55607A, #6E7895 55%, #8C80B0);
+	box-shadow: 0 10px 30px rgba(40, 30, 70, .18); transition: background .8s; }
+.FcWidget .FcCeu { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.FcWidget .FcCeu i.gota { position: absolute; top: -30px; width: 2px; height: 22px; border-radius: 2px;
+	background: linear-gradient(transparent, rgba(255, 255, 255, .75)); animation: fcCai linear infinite; }
+.FcWidget .FcCeu i.floco { position: absolute; top: -10px; width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .85);
+	animation: fcNeve linear infinite; }
+.FcWidget .FcCeu .raio { position: absolute; inset: 0; background: #fff; opacity: 0; animation: fcRaio 7s infinite; }
+@keyframes fcCai { to { transform: translateY(260px); } }
+@keyframes fcNeve { to { transform: translate(20px, 220px); } }
+@keyframes fcRaio { 0%, 92%, 96%, 100% { opacity: 0; } 93%, 95% { opacity: .35; } }
+.FcWidget .FcEsq { position: relative; flex: 1; min-width: 0; }
+.FcWidget .FiOla { min-width: 0 !important; }
+.FcWidget .FiOla h1, .FcWidget #FiOla { color: #fff !important; font-size: 32px; }
+.FcWidget .FiOla p, .FcWidget #FnData, .FcWidget #FiResumo { color: rgba(255, 255, 255, .9) !important; }
+.FcWidget #FiResumo { margin-top: 12px !important; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.FcWidget .FiPlano { background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; padding: 3px 12px;
+	font-weight: 600; white-space: nowrap; }
+.FcWidget .FiPlano.perto { background: rgba(255, 214, 165, .3); border-color: rgba(255, 214, 165, .7); }
+.FcWidget .FcDir { position: relative; text-align: right; min-width: 260px; }
+.FcWidget .FcRelogio { font-size: 54px; font-weight: 300; letter-spacing: 1px; line-height: 1; font-variant-numeric: tabular-nums; }
+.FcWidget .FcRelogio small { font-size: 22px; opacity: .75; }
+.FcWidget .FcTemp { display: flex; gap: 12px; justify-content: flex-end; align-items: center; margin-top: 10px; }
+.FcWidget .FcTemp .ic svg { width: 46px; height: 46px; display: block; }
+.FcWidget .FcTemp b { font-size: 38px; font-weight: 700; }
+.FcWidget .FcTemp .cond { text-align: left; font-size: 13.5px; opacity: .92; line-height: 1.35; }
+.FcWidget .FcProx { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.FcWidget .FcProx span { background: rgba(255, 255, 255, .14); border-radius: 10px; padding: 6px 10px; font-size: 12px; text-align: center; min-width: 54px; }
+.FcWidget .FcProx em { display: block; font-style: normal; font-weight: 700; font-size: 14px; }
+@media (max-width: 760px) { .FiTopo .FcWidget { flex-direction: column; align-items: stretch; } .FcWidget .FcDir { text-align: left; min-width: 0; }
+	.FcWidget .FcTemp, .FcWidget .FcProx { justify-content: flex-start; } }
+@media (prefers-reduced-motion: reduce) { .FcWidget .FcCeu { display: none; } }

@@ -89,6 +89,8 @@ function FlAtualizar() {
 		$("#FlEmailLigado").text(r.conta.email);
 		$("#FlInicial").text((r.conta.nome || r.conta.email || "F").trim().charAt(0).toUpperCase());
 		$("#FlPlano").text("Plano " + r.conta.plano);
+		window.FL_CONTA = r.conta; // a saudação da Início mostra o plano e quando vence (2.5.105)
+		if (window.fiSaudacao) fiSaudacao();
 		var f = r.farm;
 		$("#FlFarmSub").text(f.liberada ? (f.impressoras + " de " + f.limite + " impressoras no plano " + r.conta.plano)
 			: "A Farm faz parte dos planos Maker e Negócio.");

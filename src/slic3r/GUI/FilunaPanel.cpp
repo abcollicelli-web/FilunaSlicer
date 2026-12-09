@@ -580,13 +580,33 @@ const char* const ROTEIRO_PARAMETRICO = R"JS((function () {
     var a = document.getElementById("flAviso"); if (!a) return;
     a.textContent = t; a.style.display = "block"; clearTimeout(a._t); a._t = setTimeout(function () { a.style.display = "none"; }, 5000);
   }
+  // Botão Voltar (pedido do dono, 09/12/2026: o antigo "← Paramétricos" pequeno à direita não era achado). Fica no alto
+  // à esquerda, grande, no mesmo estilo do FilunaVoltar das telas; Esc e o botão "voltar" do mouse também voltam.
   document.addEventListener("DOMContentLoaded", function () {
-    var b = document.createElement("div");
-    b.style.cssText = "position:fixed;top:10px;right:12px;z-index:2147483647;display:flex;gap:8px;align-items:center;font-family:Inter,Segoe UI,sans-serif";
-    b.innerHTML = '<span id="flAviso" style="display:none;background:#1F8F5F;color:#fff;border-radius:10px;padding:9px 14px;font-size:13.5px;font-weight:600"></span>' +
-      '<button id="flVoltar" style="height:38px;padding:0 14px;border-radius:10px;border:1px solid #E7E3DD;background:#fff;color:#2C2A28;font:600 14px Inter,Segoe UI,sans-serif;cursor:pointer">← Paramétricos</button>';
-    document.body.appendChild(b);
-    document.getElementById("flVoltar").onclick = function () { env("parametrico.voltar"); };
+    var st = document.createElement("style");
+    st.textContent = "#flVoltar{position:fixed;top:12px;left:12px;z-index:2147483647;display:inline-flex;align-items:center;gap:9px;height:42px;" +
+      "padding:0 18px 0 12px;border-radius:999px;border:1px solid #E4E7EE;background:rgba(255,255,255,.96);color:#141824;" +
+      "font:700 15px Inter,'Segoe UI',system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(20,24,36,.14);backdrop-filter:blur(6px);" +
+      "transition:border-color .15s,color .15s,transform .15s}" +
+      "#flVoltar svg{width:20px;height:20px;fill:none;stroke:#FF2E8A;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}" +
+      "#flVoltar:hover{border-color:#FF2E8A;color:#C2185B}#flVoltar:hover svg{transform:translateX(-2px)}" +
+      "#flVoltar:focus-visible{outline:3px solid rgba(255,46,138,.35);outline-offset:2px}" +
+      "#flAviso{position:fixed;top:14px;right:14px;z-index:2147483647;display:none;background:#1F8F5F;color:#fff;border-radius:10px;" +
+      "padding:9px 14px;font:600 13.5px Inter,'Segoe UI',sans-serif;box-shadow:0 4px 14px rgba(20,24,36,.18)}";
+    document.head.appendChild(st);
+    var b = document.createElement("button");
+    b.id = "flVoltar"; b.type = "button"; b.title = "Voltar à lista (Esc)";
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg><span>Voltar</span>';
+    b.onclick = function () { env("parametrico.voltar"); };
+    var a = document.createElement("span"); a.id = "flAviso";
+    document.body.appendChild(b); document.body.appendChild(a);
+    document.addEventListener("keydown", function (e) {
+      var el = document.activeElement;
+      if (e.key != "Escape" || e.defaultPrevented || (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable))) return;
+      if (document.querySelector("dialog[open],[aria-modal=true]")) return;
+      e.preventDefault(); env("parametrico.voltar");
+    });
+    document.addEventListener("mouseup", function (e) { if (e.button == 3) { e.preventDefault(); env("parametrico.voltar"); } }, true);
   });
   function mandar(href, nome) {
     fetch(href).then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
@@ -947,6 +967,47 @@ json FilunaPanel::handle(const std::string& action, const json& d)
                     WebView::LoadUrl(eu->m_browser, file_url_from_path(pagina));
             });
         }).detach();
+        return json::object();
+    }
+    // Chat flutuante da Filuna (pedido do dono, 09/12/2026): fechar esconde a janela; a conversa continua guardada.
+    if (action == "chat.fechar") {
+        CallAfter([this] {
+            if (wxWindow* top = wxGetTopLevelParent(this); top != nullptr && top != wxGetApp().mainframe)
+                top->Hide();
+        });
+        return json::object();
+    }
+    // Arrastar o chat pelo cabeçalho (a janela não tem barra de título do Windows).
+    if (action == "chat.arrastar") {
+#ifdef __WXMSW__
+        if (wxWindow* top = wxGetTopLevelParent(this); top != nullptr && top != wxGetApp().mainframe) {
+            ::ReleaseCapture();
+            ::PostMessage((HWND) top->GetHWND(), WM_NCLBUTTONDOWN, HTCAPTION, 0);
+        }
+#endif
+        return json::object();
+    }
+    // O chat (e a busca da barra) abre um paramétrico, uma ferramenta ou um modelo 3D direto na tela certa.
+    if (action == "catalogo.abrir") {
+        const std::string tipo = d.value("tipo", std::string()), id = d.value("id", std::string());
+        if (!std::regex_match(id, std::regex("^[a-z0-9][a-z0-9-]{1,79}$")))
+            throw std::runtime_error("Item inválido.");
+        if (tipo == "modelo")
+            CallAfter([id] { open_tab(TAB_ID_FILUNA_MODELOS, "modelo:" + id); });
+        else if (tipo == "parametrico" || tipo == "ferramenta")
+            CallAfter([id] {
+                // a tela pode estar com outro paramétrico aberto: volta à lista, que lê o pedido ao carregar
+                for (FilunaPanel* p : panels())
+                    if (p->m_browser != nullptr && p->m_url.EndsWith("parametricos.html") && url_de_parametrico(p->m_browser->GetCurrentURL()))
+                        WebView::LoadUrl(p->m_browser, p->m_url);
+                open_tab(TAB_ID_FILUNA_PARAM, "abrir:" + id);
+            });
+        else
+            throw std::runtime_error("Item inválido.");
+        if (MainFrame* f = wxGetApp().mainframe) {
+            f->Raise();
+            f->SetFocus();
+        }
         return json::object();
     }
     if (action == "parametrico.voltar") {

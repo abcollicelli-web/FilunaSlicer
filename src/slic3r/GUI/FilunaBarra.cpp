@@ -15,6 +15,10 @@
 #include "slic3r/Utils/Http.hpp"
 
 #include <algorithm>
+#include <map>
+#include <mutex>
+#include <functional>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <thread>
@@ -28,6 +32,7 @@
 #include <wx/graphics.h>
 #include <wx/image.h>
 #include <wx/listbox.h>
+#include <wx/mstream.h>
 #include <wx/popupwin.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
@@ -35,6 +40,8 @@
 #include <wx/time.h>
 #include <wx/timer.h>
 #include <wx/utils.h>
+#include <wx/weakref.h>
+#include <wx/frame.h>
 
 namespace Slic3r { namespace GUI {
 
@@ -66,20 +73,6 @@ void ir_para(const std::string& aba)
 {
     if (janela() != nullptr)
         FilunaPanel::open_tab(aba);
-}
-
-// ---------------------------------------------------------------- Conversar com o suporte / Ajuda da IA
-void abrir_suporte() { wxLaunchDefaultBrowser(wxString::FromUTF8(filuna_site_base() + "/conta/suporte")); }
-
-void abrir_ajuda_ia()
-{
-    if (janela() == nullptr)
-        return;
-    janela()->select_tab(wxString(TAB_ID_PREPARE));
-    if (Plater* plater = wxGetApp().plater()) {
-        plater->mostrar_assistente(true);
-        FilunaPanel::broadcast("assistente.aba", nlohmann::json{{"aba", "filuna"}});
-    }
 }
 
 // Suporte remoto: a autorização (o que liberar e por quanto tempo) continua na tela Início, onde sempre esteve.
@@ -167,12 +160,58 @@ void abrir_opcoes(wxWindow* dono, const wxString& cabecalho, const std::vector<O
     caixa->abrir_sob(dono);
 }
 
-void abrir_ajuda(wxWindow* dono)
+// Chat flutuante da Filuna (pedido do dono, 09/12/2026, prévia aprovada): clicar na Filuna abre direto a conversa, sem
+// a escolha "falar com a equipe" — quem aciona a equipe é a IA, quando precisa. Uma janela só, que flutua sobre o
+// programa no canto de baixo à direita; fechar só esconde (a conversa fica).
+class ChatFlutuante : public wxFrame
 {
-    auto rotulo = [](const char* nome, const char* sobre) { return Filuna::trw(nome) + u("  ·  ") + Filuna::trw(sobre); };
-    abrir_opcoes(dono, Filuna::trw("Como a Filuna pode ajudar?"),
-                 {{rotulo("Conversar com o suporte", "equipe Filuna"), &abrir_suporte},
-                  {rotulo("Ajuda da IA", "resposta na hora"), &abrir_ajuda_ia}});
+public:
+    explicit ChatFlutuante(wxWindow* dono)
+        : wxFrame(dono, wxID_ANY, "Filuna", wxDefaultPosition, wxDefaultSize,
+                  wxFRAME_FLOAT_ON_PARENT | wxFRAME_NO_TASKBAR | wxRESIZE_BORDER | wxBORDER_SIMPLE)
+    {
+        SetBackgroundColour(*wxWHITE);
+        auto* s = new wxBoxSizer(wxVERTICAL);
+        s->Add(new FilunaPanel(this, "chat.html"), 1, wxEXPAND);
+        SetSizer(s);
+        SetMinSize(FromDIP(wxSize(340, 420)));
+        SetSize(FromDIP(wxSize(400, 580)));
+        Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent& e) {
+            if (e.CanVeto()) {
+                e.Veto();
+                Hide();
+            } else
+                e.Skip();
+        });
+    }
+    void mostrar_no_canto()
+    {
+        if (wxWindow* p = GetParent()) {
+            const wxRect r = p->GetScreenRect();
+            const wxSize t = GetSize();
+            const int    m = FromDIP(18);
+            SetPosition(wxPoint(std::max(r.x, r.GetRight() - t.x - m), std::max(r.y, r.GetBottom() - t.y - m)));
+        }
+        Show();
+        Raise();
+    }
+};
+
+wxWeakRef<ChatFlutuante> g_chat;
+
+void abrir_ajuda(wxWindow*)
+{
+    if (janela() == nullptr)
+        return;
+    if (g_chat && g_chat->IsShown()) {
+        g_chat->Hide();
+        return;
+    }
+    const bool novo = !g_chat;
+    if (novo)
+        g_chat = new ChatFlutuante(janela());
+    if (novo || !g_chat->IsShown())
+        g_chat->mostrar_no_canto();
 }
 
 // Um sino só para os avisos: as mensagens da conta e as novidades do programa.
@@ -186,7 +225,82 @@ void abrir_notificacoes(wxWindow* dono)
                  {{mensagens, [] { FilunaMensagens::abrir_caixa(); }}, {Filuna::trw("Novidades"), [] { ir_para("novidades"); }}});
 }
 
-// Busca da barra: leva às telas do programa.
+// Busca da barra (pedido do dono, 09/12/2026: "porta alho" não achava nada, só procurava nome de tela): acha também os
+// paramétricos, as ferramentas e os modelos 3D do catálogo e abre direto; telas continuam no fim da lista.
+struct ItemBusca
+{
+    std::string tipo; // "parametrico", "ferramenta", "modelo", "tela", "procurar"
+    std::string id;   // id do recurso, slug do modelo, aba da tela ou o termo procurado
+    wxString    nome;
+    wxString    alvo; // texto sem acento onde a busca procura
+};
+
+wxString sem_acento(const wxString& t)
+{
+    static const wxString com = wxString::FromUTF8("áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ");
+    static const wxString sem = "aaaaaeeeeiiiiooooouuuucnAAAAAEEEEIIIIOOOOOUUUUCN";
+    wxString r = t;
+    for (size_t k = 0; k < com.size(); ++k)
+        r.Replace(com[k], sem[k]);
+    return r.Lower();
+}
+
+std::mutex&             trava_catalogo() { static std::mutex m; return m; }
+std::vector<ItemBusca>& catalogo_busca() { static std::vector<ItemBusca> v; return v; }
+
+// Uma leitura por abertura do programa (e de novo se a conta mudar): recursos da conta e modelos 3D do site.
+void carregar_catalogo(std::function<void()> pronto)
+{
+    static std::string lido_com = "-";
+    AppConfig*        cfg   = wxGetApp().app_config;
+    const std::string token = cfg != nullptr ? cfg->get("filuna_token") : std::string();
+    if (lido_com == token)
+        return;
+    lido_com              = token;
+    const std::string base = filuna_site_base();
+    std::thread([base, token, pronto] {
+        std::vector<ItemBusca> l;
+        auto ler = [&](const std::string& rota, bool com_token, auto&& cada) {
+            Http http = Http::get(base + rota);
+            http.tls_verify(true);
+            http.timeout_connect(8);
+            http.timeout_max(25);
+            if (com_token)
+                http.header("Authorization", "Bearer " + token);
+            http.on_complete([&](std::string corpo, unsigned status) {
+                    const auto doc = nlohmann::json::parse(corpo, nullptr, false);
+                    if (status == 200 && doc.is_object())
+                        cada(doc);
+                })
+                .on_error([](std::string, std::string, unsigned) {})
+                .perform_sync();
+        };
+        auto txt = [](const nlohmann::json& j, const char* k) { return j.contains(k) && j[k].is_string() ? j[k].get<std::string>() : std::string(); };
+        if (!token.empty())
+            ler("/api/slicer/v1/recursos", true, [&](const nlohmann::json& doc) {
+                if (doc.contains("itens") && doc["itens"].is_array())
+                    for (const auto& i : doc["itens"]) {
+                        const std::string tipo = txt(i, "tipo") == "ferramenta" ? "ferramenta" : "parametrico";
+                        const wxString nome = wxString::FromUTF8(txt(i, "nome"));
+                        l.push_back({tipo, txt(i, "id"), nome,
+                                     sem_acento(nome + " " + wxString::FromUTF8(txt(i, "categoria") + " " + txt(i, "descricao") + " " + txt(i, "id")))});
+                    }
+            });
+        ler("/api/slicer/v1/modelos3d", false, [&](const nlohmann::json& doc) {
+            if (doc.contains("modelos") && doc["modelos"].is_array())
+                for (const auto& m : doc["modelos"]) {
+                    const wxString nome = wxString::FromUTF8(txt(m, "titulo"));
+                    l.push_back({"modelo", txt(m, "slug"), nome, sem_acento(nome + " " + wxString::FromUTF8(txt(m, "categoria") + " " + txt(m, "slug")))});
+                }
+        });
+        {
+            std::lock_guard<std::mutex> g(trava_catalogo());
+            catalogo_busca() = std::move(l);
+        }
+        wxGetApp().CallAfter(pronto);
+    }).detach();
+}
+
 void abrir_busca(wxWindow* dono)
 {
     static const std::vector<std::pair<const char*, const char*>> telas = {
@@ -197,23 +311,46 @@ void abrir_busca(wxWindow* dono)
         {"Novidades", "novidades"}};
     auto* caixa  = new Caixinha(dono);
     auto* coluna = new wxBoxSizer(wxVERTICAL);
-    auto* campo  = new wxTextCtrl(caixa, wxID_ANY, wxEmptyString, wxDefaultPosition, caixa->FromDIP(wxSize(360, -1)),
+    auto* campo  = new wxTextCtrl(caixa, wxID_ANY, wxEmptyString, wxDefaultPosition, caixa->FromDIP(wxSize(420, -1)),
                                   wxTE_PROCESS_ENTER);
-    campo->SetHint(Filuna::trw("Buscar tela"));
-    auto* lista = new wxListBox(caixa, wxID_ANY, wxDefaultPosition, caixa->FromDIP(wxSize(360, 260)));
+    campo->SetHint(Filuna::trw("Buscar modelo, paramétrico, ferramenta ou tela"));
+    auto* lista = new wxListBox(caixa, wxID_ANY, wxDefaultPosition, caixa->FromDIP(wxSize(420, 300)));
     lista->SetBackgroundColour(FilunaCor::caixa());
     lista->SetForegroundColour(FilunaCor::texto());
-    auto achadas = std::make_shared<std::vector<std::string>>();
+    auto achadas = std::make_shared<std::vector<ItemBusca>>();
     auto filtrar = [campo, lista, achadas] {
-        const wxString q = campo->GetValue().Lower();
+        const wxString         q = sem_acento(campo->GetValue().Trim().Trim(false));
+        const wxArrayString    palavras = wxSplit(q, ' ');
+        auto bate = [&](const wxString& alvo) {
+            for (const wxString& p : palavras)
+                if (!p.empty() && !alvo.Contains(p.length() > 4 ? p.Left(p.length() - 1) : p))
+                    return false;
+            return true;
+        };
         lista->Clear();
         achadas->clear();
+        if (!q.empty()) {
+            std::lock_guard<std::mutex> g(trava_catalogo());
+            static const std::map<std::string, const char*> rotulo = {{"parametrico", "Paramétrico"}, {"ferramenta", "Ferramenta"}, {"modelo", "Modelo 3D"}};
+            for (const ItemBusca& i : catalogo_busca())
+                if (achadas->size() < 12 && bate(i.alvo)) {
+                    achadas->push_back(i);
+                    lista->Append(Filuna::trw(rotulo.at(i.tipo)) + wxString::FromUTF8("  ·  ") + i.nome);
+                }
+        }
         for (const auto& t : telas) {
             const wxString nome = Filuna::trw(t.first);
-            if (q.empty() || nome.Lower().Contains(q)) {
-                lista->Append(nome);
-                achadas->push_back(t.second);
+            if (q.empty() || bate(sem_acento(nome))) {
+                achadas->push_back({"tela", t.second, nome, wxString()});
+                lista->Append(Filuna::trw("Tela") + wxString::FromUTF8("  ·  ") + nome);
             }
+        }
+        if (!q.empty()) {
+            const wxString termo = campo->GetValue().Trim().Trim(false);
+            achadas->push_back({"procurar", std::string(termo.ToUTF8()), termo, wxString()});
+            lista->Append(wxString::Format(Filuna::trw("Procurar \"%s\" em Paramétricos e ferramentas"), termo));
+            achadas->push_back({"procurar_modelo", std::string(termo.ToUTF8()), termo, wxString()});
+            lista->Append(wxString::Format(Filuna::trw("Procurar \"%s\" em Modelos 3D"), termo));
         }
         if (!achadas->empty())
             lista->SetSelection(0);
@@ -222,13 +359,35 @@ void abrir_busca(wxWindow* dono)
         const int i = lista->GetSelection();
         if (i < 0 || i >= int(achadas->size()))
             return;
-        const std::string aba = (*achadas)[i];
+        const ItemBusca it = (*achadas)[i];
         caixa->Dismiss();
         wxPendingDelete.Append(caixa);
-        wxGetApp().CallAfter([aba] { ir_para(aba); });
+        wxGetApp().CallAfter([it] {
+            if (janela() == nullptr)
+                return;
+            if (it.tipo == "tela")
+                ir_para(it.id);
+            else if (it.tipo == "modelo")
+                FilunaPanel::open_tab(TAB_ID_FILUNA_MODELOS, "modelo:" + it.id);
+            else if (it.tipo == "parametrico" || it.tipo == "ferramenta")
+                FilunaPanel::open_tab(TAB_ID_FILUNA_PARAM, "abrir:" + it.id);
+            else if (it.tipo == "procurar")
+                FilunaPanel::open_tab(TAB_ID_FILUNA_PARAM, "busca:" + it.id);
+            else if (it.tipo == "procurar_modelo")
+                FilunaPanel::open_tab(TAB_ID_FILUNA_MODELOS, "busca:" + it.id);
+        });
     };
     campo->Bind(wxEVT_TEXT, [filtrar](wxCommandEvent&) { filtrar(); });
     campo->Bind(wxEVT_TEXT_ENTER, [escolher](wxCommandEvent&) { escolher(); });
+    campo->Bind(wxEVT_KEY_DOWN, [lista](wxKeyEvent& e) { // setas descem e sobem na lista sem sair do campo
+        const int n = int(lista->GetCount()), i = lista->GetSelection();
+        if (e.GetKeyCode() == WXK_DOWN && n > 0)
+            lista->SetSelection(std::min(n - 1, i + 1));
+        else if (e.GetKeyCode() == WXK_UP && n > 0)
+            lista->SetSelection(std::max(0, i - 1));
+        else
+            e.Skip();
+    });
     lista->Bind(wxEVT_LISTBOX, [escolher](wxCommandEvent&) { escolher(); });
     coluna->Add(campo, 0, wxEXPAND | wxALL, caixa->FromDIP(8));
     coluna->Add(lista, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, caixa->FromDIP(8));
@@ -236,6 +395,8 @@ void abrir_busca(wxWindow* dono)
     filtrar();
     caixa->abrir_sob(dono);
     campo->SetFocus();
+    wxWeakRef<wxTextCtrl> vivo(campo);
+    carregar_catalogo([vivo, filtrar] { if (vivo) filtrar(); });
 }
 
 // ---------------------------------------------------------------- painéis
@@ -295,6 +456,25 @@ private:
     wxTimer           m_relogio;
     bool              m_curto{false};
 };
+
+// Foto quadrada e redonda (canal alfa), a partir dos bytes da imagem do Google; vazia se não abrir.
+wxImage foto_redonda(const std::string& bytes)
+{
+    wxMemoryInputStream in(bytes.data(), bytes.size());
+    wxImage             img;
+    if (!img.LoadFile(in, wxBITMAP_TYPE_ANY) || !img.IsOk())
+        return wxImage();
+    const int l = std::min(img.GetWidth(), img.GetHeight());
+    img         = img.GetSubImage(wxRect((img.GetWidth() - l) / 2, (img.GetHeight() - l) / 2, l, l)).Scale(128, 128, wxIMAGE_QUALITY_HIGH);
+    if (!img.HasAlpha())
+        img.InitAlpha();
+    for (int y = 0; y < 128; ++y)
+        for (int x = 0; x < 128; ++x) {
+            const double d = std::hypot(x + 0.5 - 64.0, y + 0.5 - 64.0);
+            img.SetAlpha(x, y, d >= 64.0 ? 0 : d > 63.0 ? (unsigned char) (255 * (64.0 - d)) : img.GetAlpha(x, y));
+        }
+    return img;
+}
 
 class Direita : public wxPanel
 {
@@ -377,6 +557,7 @@ private:
         if (token != m_token) {
             m_token = token;
             m_nome.clear();
+            m_conta->definir_foto(wxImage());
             m_perguntou = 0;
         }
         mostrar_conta();
@@ -388,7 +569,7 @@ private:
         auto              vivo  = std::weak_ptr<bool>(m_vivo);
         Direita*          self  = this;
         std::thread([base, token, vivo, self] {
-            std::string nome;
+            std::string nome, foto_url, foto;
             Http        http = Http::get(base + "/api/slicer/v1/conta");
             http.tls_verify(true);
             http.timeout_connect(8);
@@ -396,15 +577,34 @@ private:
             http.header("Authorization", "Bearer " + token)
                 .on_complete([&](std::string corpo, unsigned status) {
                     const auto doc = nlohmann::json::parse(corpo, nullptr, false);
-                    if (status == 200 && doc.is_object() && doc.contains("nome") && doc["nome"].is_string())
-                        nome = doc["nome"].get<std::string>();
+                    if (status == 200 && doc.is_object()) {
+                        if (doc.contains("nome") && doc["nome"].is_string())
+                            nome = doc["nome"].get<std::string>();
+                        if (doc.contains("foto") && doc["foto"].is_string())
+                            foto_url = doc["foto"].get<std::string>();
+                    }
                 })
                 .on_error([](std::string, std::string, unsigned) {})
                 .perform_sync();
-            wxGetApp().CallAfter([nome, token, vivo, self] {
+            // foto da conta Google (pedido do dono, 09/12/2026): só https e no máximo 2 MB
+            if (foto_url.rfind("https://", 0) == 0) {
+                Http img = Http::get(foto_url);
+                img.tls_verify(true);
+                img.timeout_connect(8);
+                img.timeout_max(20);
+                img.on_complete([&](std::string corpo, unsigned status) {
+                        if (status == 200 && corpo.size() < 2u * 1024u * 1024u)
+                            foto = std::move(corpo);
+                    })
+                    .on_error([](std::string, std::string, unsigned) {})
+                    .perform_sync();
+            }
+            wxGetApp().CallAfter([nome, foto, token, vivo, self] {
                 if (vivo.expired() || nome.empty() || self->m_token != token)
                     return;
                 self->m_nome = wxString::FromUTF8(nome);
+                if (!foto.empty())
+                    self->m_conta->definir_foto(foto_redonda(foto));
                 self->mostrar_conta();
                 medir_de_novo(self);
             });

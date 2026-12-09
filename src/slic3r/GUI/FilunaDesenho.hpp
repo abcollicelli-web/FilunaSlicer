@@ -5,6 +5,7 @@
 // wxWidgets: o programa diz o tema e carrega os ícones, e o mesmo código pode ser desenhado fora dele para conferir.
 
 #include <functional>
+#include <wx/image.h>
 #include <string>
 #include <vector>
 
@@ -52,6 +53,7 @@ public:
     void definir_ligado(bool ligado); // conexão: verde ou vermelha
     void definir_selo(int numero);
     void definir_cores(const wxColour& fundo, const wxColour& borda, const wxColour& texto);
+    void definir_foto(const wxImage& foto); // conta: foto do Google (vazia = a inicial do nome)
     void ao_clicar(std::function<void()> acao) { m_acao = std::move(acao); }
 
 protected:
@@ -68,6 +70,7 @@ private:
     bool                  m_sobre{false};
     bool                  m_ligado{false};
     std::function<void()> m_acao;
+    wxImage               m_foto;
 };
 
 // Linha vertical que separa a hora e a conta.

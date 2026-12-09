@@ -93,6 +93,12 @@ void FilunaBotaoBarra::definir_cores(const wxColour& fundo, const wxColour& bord
     Refresh();
 }
 
+void FilunaBotaoBarra::definir_foto(const wxImage& foto)
+{
+    m_foto = foto;
+    Refresh();
+}
+
 wxSize FilunaBotaoBarra::DoGetBestSize() const
 {
     if (m_icone == Icone::Avatar)
@@ -158,7 +164,11 @@ void FilunaBotaoBarra::pintar()
     case Icone::Lua: centro("filuna_barra_lua"); break;
     case Icone::Engrenagem: centro("filuna_barra_ajustes"); break;
     case Icone::Avatar:
-        desenhar("filuna_barra_avatar", 38, cx - 19 * k, cy - 19 * k);
+        // rosto da mascote oficial (pedido do dono, 09/12/2026); sem o arquivo, o desenho antigo
+        if (const wxBitmap rosto = filuna_imagem(this, "filuna_barra_mascote", 38); rosto.IsOk())
+            g->DrawBitmap(rosto, cx - rosto.GetWidth() / 2.0, cy - rosto.GetHeight() / 2.0, rosto.GetWidth(), rosto.GetHeight());
+        else
+            desenhar("filuna_barra_avatar", 38, cx - 19 * k, cy - 19 * k);
         g->SetBrush(*wxTRANSPARENT_BRUSH);
         g->SetPen(wxPen(FilunaCor::rosa(), std::max(1, FromDIP(2))));
         g->DrawEllipse(cx - 20 * k, cy - 20 * k, 40 * k, 40 * k);
@@ -175,7 +185,20 @@ void FilunaBotaoBarra::pintar()
         }
         break;
     case Icone::Conta:
-        desenhar("filuna_barra_usuario", 38, 0, cy - 19 * k);
+        if (m_foto.IsOk()) { // foto da conta Google, já redonda
+            const int     l = int(38 * k);
+            const wxImage f = m_foto.Scale(l, l, wxIMAGE_QUALITY_HIGH);
+            g->DrawBitmap(wxBitmap(f), 0, cy - l / 2.0, l, l);
+        } else { // sem foto: a inicial do nome num círculo
+            g->SetPen(*wxTRANSPARENT_PEN);
+            g->SetBrush(wxBrush(wxColour(74, 111, 216)));
+            g->DrawEllipse(1, cy - 18 * k, 36 * k, 36 * k);
+            const wxString ini = m_texto.Left(1).Upper();
+            g->SetFont(filuna_fonte(this, 16), *wxWHITE);
+            double iw = 0, ih = 0;
+            g->GetTextExtent(ini, &iw, &ih);
+            g->DrawText(ini, 1 + 18 * k - iw / 2, cy - ih / 2);
+        }
         g->SetFont(GetFont(), cor);
         g->DrawText(m_texto, 46 * k, cy - th / 2);
         desenhar(filuna_do_tema("filuna_barra_seta"), 16, 46 * k + tw + 8 * k, cy - 8 * k);

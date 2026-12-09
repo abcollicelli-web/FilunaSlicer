@@ -2,6 +2,12 @@
 #include "FilunaBarra.hpp"
 #include "FilunaTrilho.hpp"
 #include "FilunaIdioma.hpp"
+#include "FilunaDesenho.hpp"
+#include <wx/button.h>
+#include <wx/checkbox.h>
+#include <wx/dialog.h>
+#include <wx/statbmp.h>
+#include <wx/stattext.h>
 #include "FilunaAbertos.hpp"
 #include "FilunaPanel.hpp"
 #include "FilunaMakerWorld.hpp"
@@ -346,6 +352,123 @@ private:
     const char*   m_last_cursor_name{nullptr};
 };
 #endif // __WXGTK__
+
+// ---------------------------------------------------------------- Filuna: fechar ou deixar na bandeja
+namespace {
+// Pergunta ao fechar. Devolve 1 = bandeja, 2 = fechar, 0 = cancelou. Com "Lembrar", grava filuna_ao_fechar.
+int filuna_perguntar_ao_fechar(wxWindow* dono)
+{
+    wxDialog dlg(dono, wxID_ANY, Filuna::trw("Vai sair do Filuna?"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE);
+    dlg.SetBackgroundColour(*wxWHITE);
+    auto* col   = new wxBoxSizer(wxVERTICAL);
+    auto* topo  = new wxBoxSizer(wxHORIZONTAL);
+    const wxBitmap rosto = filuna_imagem(&dlg, "filuna_barra_mascote", 48);
+    if (rosto.IsOk())
+        topo->Add(new wxStaticBitmap(&dlg, wxID_ANY, rosto), 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, dlg.FromDIP(12));
+    auto* textos = new wxBoxSizer(wxVERTICAL);
+    auto* titulo = new wxStaticText(&dlg, wxID_ANY, Filuna::trw("Vai sair do Filuna?"));
+    titulo->SetFont(dlg.GetFont().Bold().Scaled(1.35f));
+    titulo->SetForegroundColour(wxColour(20, 24, 36));
+    auto* sub = new wxStaticText(&dlg, wxID_ANY, Filuna::trw("Escolha o que fazer com o programa."));
+    sub->SetForegroundColour(wxColour(90, 97, 114));
+    textos->Add(titulo);
+    textos->Add(sub, 0, wxTOP, dlg.FromDIP(2));
+    topo->Add(textos, 1, wxALIGN_CENTER_VERTICAL);
+    col->Add(topo, 0, wxALL | wxEXPAND, dlg.FromDIP(18));
+    int  resposta = 0;
+    auto opcao = [&](const char* nome, const char* sobre, int valor, bool destaque) {
+        auto* b = new wxButton(&dlg, wxID_ANY, Filuna::trw(nome) + "\n" + Filuna::trw(sobre), wxDefaultPosition, dlg.FromDIP(wxSize(400, 58)),
+                               wxBU_LEFT | wxBORDER_NONE);
+        b->SetBackgroundColour(destaque ? wxColour(255, 245, 250) : wxColour(246, 247, 250));
+        b->SetForegroundColour(wxColour(20, 24, 36));
+        b->Bind(wxEVT_BUTTON, [&dlg, &resposta, valor](wxCommandEvent&) { resposta = valor; dlg.EndModal(wxID_OK); });
+        col->Add(b, 0, wxLEFT | wxRIGHT | wxBOTTOM | wxEXPAND, dlg.FromDIP(12));
+        return b;
+    };
+    wxButton* bandeja = opcao("Deixar na bandeja", "Fica perto do relógio, acompanhando impressões e avisos", 1, true);
+    opcao("Fechar o Filuna", "Encerra o programa", 2, false);
+    auto* lembrar = new wxCheckBox(&dlg, wxID_ANY, Filuna::trw("Lembrar minha escolha"));
+    lembrar->SetToolTip(Filuna::trw("Para ver esta pergunta de novo, segure Shift ao fechar."));
+    col->Add(lembrar, 0, wxLEFT | wxRIGHT | wxTOP, dlg.FromDIP(16));
+    auto* rodape = new wxBoxSizer(wxHORIZONTAL);
+    rodape->AddStretchSpacer();
+    auto* cancelar = new wxButton(&dlg, wxID_CANCEL, Filuna::trw("Cancelar"));
+    rodape->Add(cancelar);
+    col->Add(rodape, 0, wxALL | wxEXPAND, dlg.FromDIP(16));
+    dlg.SetSizerAndFit(col);
+    dlg.CentreOnParent();
+    bandeja->SetFocus();
+    if (dlg.ShowModal() != wxID_OK || resposta == 0)
+        return 0;
+    if (lembrar->GetValue())
+        if (AppConfig* cfg = wxGetApp().app_config) {
+            cfg->set("filuna_ao_fechar", resposta == 1 ? "bandeja" : "fechar");
+            cfg->save();
+        }
+    return resposta;
+}
+
+class FilunaBandeja : public wxTaskBarIcon
+{
+public:
+    explicit FilunaBandeja(MainFrame* frame) : m_frame(frame)
+    {
+        Bind(wxEVT_TASKBAR_LEFT_UP, [this](wxTaskBarIconEvent&) { m_frame->filuna_voltar_da_bandeja(); });
+        Bind(wxEVT_TASKBAR_LEFT_DCLICK, [this](wxTaskBarIconEvent&) { m_frame->filuna_voltar_da_bandeja(); });
+    }
+    wxMenu* CreatePopupMenu() override
+    {
+        auto*     menu  = new wxMenu;
+        const int abrir = wxWindow::NewControlId(), perguntar = wxWindow::NewControlId(), sair = wxWindow::NewControlId();
+        menu->Append(abrir, Filuna::trw("Abrir o Filuna"));
+        menu->Append(perguntar, Filuna::trw("Perguntar de novo ao fechar"));
+        menu->AppendSeparator();
+        menu->Append(sair, Filuna::trw("Fechar o Filuna"));
+        MainFrame* f = m_frame;
+        menu->Bind(wxEVT_MENU, [f](wxCommandEvent&) { f->filuna_voltar_da_bandeja(); }, abrir);
+        menu->Bind(wxEVT_MENU, [](wxCommandEvent&) {
+            if (AppConfig* cfg = wxGetApp().app_config) {
+                cfg->set("filuna_ao_fechar", "");
+                cfg->save();
+            }
+        }, perguntar);
+        menu->Bind(wxEVT_MENU, [f](wxCommandEvent&) { wxGetApp().CallAfter([f] { f->filuna_fechar_de_vez(); }); }, sair);
+        return menu;
+    }
+
+private:
+    MainFrame* m_frame;
+};
+} // namespace
+
+void MainFrame::filuna_ir_para_bandeja()
+{
+    if (!m_filuna_bandeja) {
+        m_filuna_bandeja = std::make_unique<FilunaBandeja>(this);
+        m_filuna_bandeja->SetIcon(GetIcon(), Filuna::trw("Filuna — clique para abrir"));
+    }
+    Hide();
+    m_filuna_bandeja->ShowBalloon(Filuna::trw("O Filuna continua aqui"), Filuna::trw("Estou perto do relógio, acompanhando as impressões. Clique para abrir."), 4000);
+}
+
+void MainFrame::filuna_voltar_da_bandeja()
+{
+    if (IsIconized())
+        Iconize(false);
+    Show();
+    Raise();
+    if (m_filuna_bandeja) {
+        m_filuna_bandeja->RemoveIcon();
+        m_filuna_bandeja.reset();
+    }
+}
+
+void MainFrame::filuna_fechar_de_vez()
+{
+    filuna_voltar_da_bandeja();
+    m_filuna_sair_de_vez = true;
+    Close();
+}
 
 #ifdef __APPLE__
 class OrcaSlicerTaskBarIcon : public wxTaskBarIcon
@@ -708,6 +831,29 @@ DPIFrame(NULL, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, BORDERLESS_FRAME_
             BOOST_LOG_TRIVIAL(info) << __FUNCTION__<< "cancelled by gizmo in editing";
             return;
         }
+
+        // Filuna (pedido do dono, 09/12/2026): ao fechar, pergunta se fecha ou fica na bandeja (perto do relógio),
+        // acompanhando impressões e avisos. "Lembrar" guarda a escolha; com Shift apertado a pergunta volta.
+        if (event.CanVeto() && !m_filuna_sair_de_vez && !wxGetApp().is_closing()) {
+            AppConfig*  cfg     = wxGetApp().app_config;
+            std::string escolha = cfg != nullptr ? cfg->get("filuna_ao_fechar") : std::string();
+            if (wxGetKeyState(WXK_SHIFT))
+                escolha.clear();
+            if (escolha != "bandeja" && escolha != "fechar") {
+                const int r = filuna_perguntar_ao_fechar(this);
+                if (r == 0) {
+                    event.Veto();
+                    return;
+                }
+                escolha = r == 1 ? "bandeja" : "fechar";
+            }
+            if (escolha == "bandeja") {
+                event.Veto();
+                filuna_ir_para_bandeja();
+                return;
+            }
+        }
+        m_filuna_sair_de_vez = false;
 
         //BBS:
         //if (event.CanVeto() && !wxGetApp().check_and_save_current_preset_changes(_L("Application is closing"), _L("Closing Application while some presets are modified."))) {
@@ -1167,6 +1313,17 @@ WXLRESULT MainFrame::MSWWindowProc(WXUINT nMsg, WXWPARAM wParam, WXLPARAM lParam
         break;
     }
 
+    // Filuna (pedido do dono, 09/12/2026): a janela só muda de tamanho pelos botões minimizar/maximizar. Duplo clique na
+    // barra não restaura nem maximiza, e com a janela maximizada um clique arrastado sem querer não a solta da tela.
+    case WM_NCLBUTTONDBLCLK:
+        if (wParam == HTCAPTION)
+            return 0;
+        break;
+    case WM_NCLBUTTONDOWN:
+        if (wParam == HTCAPTION && IsMaximized())
+            return 0;
+        break;
+
     case WM_GETMINMAXINFO: {
         auto mmi = (MINMAXINFO*) lParam;
         HandleGetMinMaxInfo(mmi);
@@ -1594,11 +1751,14 @@ void MainFrame::init_tabpanel() {
     });
 #ifdef __WXMSW__
     // The free space of the bar still moves and maximizes the window, like any title bar.
+    // O espaço livre da barra arrasta a janela (só quando ela não está maximizada); duplo clique não muda o tamanho.
     m_tabpanel->GetBtnsListCtrl()->Bind(wxEVT_LEFT_DOWN, [this](wxMouseEvent&) {
+        if (IsMaximized())
+            return;
         ::ReleaseCapture();
         ::PostMessage((HWND) GetHWND(), WM_NCLBUTTONDOWN, HTCAPTION, 0);
     });
-    m_tabpanel->GetBtnsListCtrl()->Bind(wxEVT_LEFT_DCLICK, [this](wxMouseEvent&) { Maximize(!IsMaximized()); });
+    m_tabpanel->GetBtnsListCtrl()->Bind(wxEVT_LEFT_DCLICK, [](wxMouseEvent&) {});
 #endif
 #endif
 

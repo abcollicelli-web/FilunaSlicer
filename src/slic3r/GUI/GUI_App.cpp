@@ -22,6 +22,8 @@
 #include "FilunaDispositivos.hpp"
 #include "FilunaAtualizacao.hpp"
 #include "FilunaManutencao.hpp"
+#include <wx/dcmemory.h>
+#include <wx/graphics.h>
 #include "FilunaNovidades.hpp"
 #include "FilunaMensagens.hpp"
 #include "FilunaSync.hpp"
@@ -498,64 +500,131 @@ public:
         m_progress_fg_color = StateColor::darkModeColorFor(wxColour("#C2185B"));
         m_progress_h = FromDIP(6);
         wxSize sz  = m_window->GetClientSize();
+        // Filuna (pedido do dono, 09/12/2026, prévia aprovada): a mesma tela de carregamento dos paramétricos pesados —
+        // a mascote começa cinza e vai se colorindo de baixo para cima, com a porcentagem e a barra nas cores da marca.
         BitmapCache bmp_cache;
-        if (wxBitmap *logo = bmp_cache.load_png("Filuna_splash", sz.GetWidth(), sz.GetHeight()))
-            m_logo_bmp = *logo;
-        // Filuna: flor da personagem, que preenche a barra de carregamento
-        m_flor_px = FromDIP(18);
-        if (wxBitmap *flor = bmp_cache.load_png("Filuna_flor", m_flor_px, m_flor_px))
-            m_flor_bmp = *flor;
+        const int   mw = FromDIP(170), mh = FromDIP(209);
+        if (wxBitmap *cor = bmp_cache.load_png("Filuna_carregando", mw, mh))
+            m_masc_cor = *cor;
+        if (wxBitmap *cinza = bmp_cache.load_png("Filuna_carregando_cinza", mw, mh))
+            m_masc_cinza = *cinza;
+        (void) sz;
 
         m_window->Bind(wxEVT_PAINT, &SplashScreen::OnPaint, this);
         m_window->Refresh();
         m_window->Update();
     }
 
+    // Texto em degradê magenta → laranja → roxo (como a porcentagem do carregamento dos paramétricos).
+    wxBitmap texto_degrade(const wxString& t, const wxFont& f)
+    {
+        wxMemoryDC md;
+        wxBitmap   um(1, 1);
+        md.SelectObject(um);
+        md.SetFont(f);
+        const wxSize ts = md.GetTextExtent(t);
+        md.SelectObject(wxNullBitmap);
+        wxBitmap mascara(ts.x, ts.y, 24);
+        md.SelectObject(mascara);
+        md.SetBackground(*wxBLACK_BRUSH);
+        md.Clear();
+        md.SetFont(f);
+        md.SetTextForeground(*wxWHITE);
+        md.DrawText(t, 0, 0);
+        md.SelectObject(wxNullBitmap);
+        const wxImage m = mascara.ConvertToImage();
+        wxImage       img(ts.x, ts.y);
+        img.InitAlpha();
+        const wxColour c[3] = {wxColour(255, 46, 138), wxColour(255, 107, 26), wxColour(123, 75, 255)};
+        for (int x = 0; x < ts.x; ++x) {
+            const double u = ts.x > 1 ? double(x) / (ts.x - 1) : 0.0, v = u < 0.5 ? u * 2 : (u - 0.5) * 2;
+            const wxColour &a = c[u < 0.5 ? 0 : 1], &b = c[u < 0.5 ? 1 : 2];
+            const unsigned char r = (unsigned char) (a.Red() + (b.Red() - a.Red()) * v), g = (unsigned char) (a.Green() + (b.Green() - a.Green()) * v),
+                                bl = (unsigned char) (a.Blue() + (b.Blue() - a.Blue()) * v);
+            for (int y = 0; y < ts.y; ++y) {
+                img.SetRGB(x, y, r, g, bl);
+                img.SetAlpha(x, y, m.GetRed(x, y));
+            }
+        }
+        return wxBitmap(img);
+    }
+
     void OnPaint(wxPaintEvent& evt)
     {
         wxPaintDC dc(m_window);
-        wxSize c_sz = m_window->GetClientSize();
-
-        dc.SetBackground(wxBrush(m_bg_color));
+        const wxSize c_sz = m_window->GetClientSize();
+        const int    w = c_sz.GetWidth(), h = c_sz.GetHeight();
+        dc.SetBackground(wxBrush(wxColour(31, 28, 38)));
         dc.Clear();
-        if (m_logo_bmp.IsOk())
-            dc.DrawBitmap(m_logo_bmp, 0, 0, true);
-
-        // Filuna: personagem e logo oficial vêm na arte; aqui entram a barra (flores preenchendo), o que está
-        // carregando e a versão.
-        const int w = c_sz.GetWidth(), h = c_sz.GetHeight();
-        const int bar_h = FromDIP(14), bar_w = w * 62 / 100, bar_x = (w - bar_w) / 2, bar_y = h * 885 / 1000;
-        dc.SetPen(*wxTRANSPARENT_PEN);
-        dc.SetBrush(wxBrush(wxColour(241, 217, 189)));
-        dc.DrawRoundedRectangle(bar_x, bar_y, bar_w, bar_h, bar_h / 2);
-        const int fill = bar_w * m_progress / 100;
-        if (fill > bar_h) {
-            dc.SetBrush(wxBrush(wxColour(233, 190, 150)));
-            dc.DrawRoundedRectangle(bar_x, bar_y, fill, bar_h, bar_h / 2);
+        // mascote: cinza inteira e, por cima, a parte colorida de baixo até a porcentagem
+        int y = FromDIP(70);
+        if (m_masc_cinza.IsOk() && m_masc_cor.IsOk()) {
+            const int mx = (w - m_masc_cor.GetWidth()) / 2, mh = m_masc_cor.GetHeight();
+            dc.DrawBitmap(m_masc_cinza, mx, y, true);
+            const int cor_h = mh * m_progress / 100;
+            if (cor_h > 0) {
+                dc.SetClippingRegion(mx, y + mh - cor_h, m_masc_cor.GetWidth(), cor_h);
+                dc.DrawBitmap(m_masc_cor, mx, y, true);
+                dc.DestroyClippingRegion();
+            }
+            y += mh + FromDIP(14);
         }
-        if (m_flor_bmp.IsOk()) {
-            const int passo = m_flor_px + FromDIP(4);
-            for (int x = bar_x; x + m_flor_px <= bar_x + std::max(fill, m_flor_px); x += passo)
-                dc.DrawBitmap(m_flor_bmp, x, bar_y + (bar_h - m_flor_px) / 2, true);
-        }
-        wxRect rc = wxRect(0, 0, w, 0);
-        dc.SetTextForeground(wxColour(94, 78, 74));
+        // porcentagem em degradê
+        const wxBitmap pct = texto_degrade(wxString::Format("%d%%", m_progress), m_font_pct);
+        if (pct.IsOk())
+            dc.DrawBitmap(pct, (w - pct.GetWidth()) / 2, y, true);
+        y += pct.GetHeight() + FromDIP(4);
+        // o que está carregando
         dc.SetFont(m_font_action);
-        rc.y      = bar_y + bar_h + FromDIP(8);
-        rc.height = dc.GetTextExtent(m_text_action).GetHeight();
+        dc.SetTextForeground(wxColour(244, 241, 250));
+        wxRect rc(0, y, w, dc.GetTextExtent(m_text_action).GetHeight());
         dc.DrawLabel(m_text_action, rc, wxALIGN_CENTER);
+        y += rc.height + FromDIP(12);
+        // barra: trilho escuro e preenchimento em degradê
+        const int bar_w = w - FromDIP(96), bar_x = (w - bar_w) / 2, bar_h = FromDIP(8);
+        if (std::unique_ptr<wxGraphicsContext> g(wxGraphicsContext::Create(dc)); g) {
+            g->SetPen(*wxTRANSPARENT_PEN);
+            g->SetBrush(wxBrush(wxColour(46, 42, 56)));
+            g->DrawRoundedRectangle(bar_x, y, bar_w, bar_h, bar_h / 2.0);
+            const int fill = bar_w * m_progress / 100;
+            if (fill > 0) {
+                wxGraphicsGradientStops paradas(wxColour(255, 46, 138), wxColour(123, 75, 255));
+                paradas.Add(wxColour(255, 107, 26), 0.5f);
+                g->SetBrush(g->CreateLinearGradientBrush(bar_x, 0, bar_x + bar_w, 0, paradas));
+                g->DrawRoundedRectangle(bar_x, y, std::max(fill, bar_h), bar_h, bar_h / 2.0);
+            }
+        }
+        y += bar_h + FromDIP(10);
+        // versão
         dc.SetFont(m_font_version);
-        dc.SetTextForeground(wxColour(150, 132, 122));
+        dc.SetTextForeground(wxColour(160, 152, 176));
         const wxString versao = "Filuna Slicer " + m_text_version;
-        rc.y      = h - dc.GetTextExtent(versao).GetHeight() - FromDIP(4);
-        rc.height = dc.GetTextExtent(versao).GetHeight();
+        rc = wxRect(0, y, w, dc.GetTextExtent(versao).GetHeight());
         dc.DrawLabel(versao, rc, wxALIGN_CENTER);
+        y += rc.height + FromDIP(14);
+        // verificador de atualização (item 11): pílula com o resultado
+        const wxString upd = wxString::FromUTF8(FilunaManutencao::estado_da_abertura());
+        if (!upd.empty()) {
+            dc.SetFont(m_font_version);
+            const wxSize ts = dc.GetTextExtent(upd);
+            const int    pw = ts.x + FromDIP(28), ph = ts.y + FromDIP(10), px = (w - pw) / 2;
+            if (std::unique_ptr<wxGraphicsContext> g(wxGraphicsContext::Create(dc)); g) {
+                g->SetPen(*wxTRANSPARENT_PEN);
+                g->SetBrush(wxBrush(wxColour(42, 38, 51)));
+                g->DrawRoundedRectangle(px, y, pw, ph, ph / 2.0);
+            }
+            const bool ok = upd.Contains(wxString::FromUTF8("mais nova"));
+            dc.SetTextForeground(ok ? wxColour(201, 247, 217) : wxColour(255, 214, 165));
+            dc.DrawText(upd, px + FromDIP(14), y + FromDIP(5));
+        }
     }
 
     void SetText(const wxString& text, int progress)
     {
         int calc_progress = std::max(m_progress, std::clamp(progress, 0, 100));
-        if (m_text_action != text || m_progress != calc_progress){
+        const std::string upd = FilunaManutencao::estado_da_abertura();
+        if (m_text_action != text || m_progress != calc_progress || upd != m_upd_visto){
+            m_upd_visto = upd;
             m_text_action = text;
             m_progress = calc_progress;
             m_window->Refresh();
@@ -596,9 +665,9 @@ public:
     }
 
 private:
-    wxBitmap m_logo_bmp;
-    wxBitmap m_flor_bmp;
-    int      m_flor_px = 18;
+    wxBitmap    m_masc_cor;
+    wxBitmap    m_masc_cinza;
+    std::string m_upd_visto;
     wxColour m_fg_color;
     wxColour m_bg_color;
     wxColour m_progress_bg_color;
@@ -611,6 +680,7 @@ private:
 
     wxFont m_font_version = Label::Body_12;
     wxFont m_font_action  = Label::Body_14;
+    wxFont m_font_pct     = Label::Head_24.Bold().Scaled(1.25f);
 };
 
 #ifdef __linux__
@@ -3518,6 +3588,7 @@ bool GUI_App::on_init_inner()
 
         BOOST_LOG_TRIVIAL(info) << "begin to show the splash screen...";
         //BBS use BBL splashScreen
+        FilunaManutencao::verificar_na_abertura(); // item 11: a abertura já confere se há versão nova
         scrn = new SplashScreen(splashscreen_pos);
         wxYield();
         scrn->SetText(_L("Loading configuration") + dots, 5);

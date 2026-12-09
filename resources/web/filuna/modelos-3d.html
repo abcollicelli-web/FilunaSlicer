@@ -22,35 +22,56 @@
 .n{font-size:15.5px;font-weight:700}
 .s{font-size:12.5px;color:var(--ink2);margin-top:3px}
 .pontos{margin-left:auto;display:flex;gap:4px}.pontos i{width:12px;height:12px;border-radius:50%;background:var(--c);border:1px solid rgba(0,0,0,.12)}
+.busca{display:flex;align-items:center;gap:10px;margin:18px 0 0;max-width:620px;height:48px;padding:0 16px;background:#fff;border:1.5px solid var(--line);border-radius:14px;transition:border-color .15s,box-shadow .15s}
+.busca:focus-within{border-color:#FF2E8A;box-shadow:0 0 0 4px rgba(255,46,138,.12)}
+.busca svg{width:20px;height:20px;flex:none;fill:none;stroke:#8A817A;stroke-width:2.2;stroke-linecap:round}
+.busca input{flex:1;border:0;outline:0;background:transparent;font:inherit;font-size:15px;color:var(--ink)}
+.busca button{border:0;background:#F1EEE9;color:#5E5752;border-radius:999px;width:26px;height:26px;cursor:pointer;font-size:14px;display:none}
+.busca.tem button{display:block}
+mark{background:#FFE1EF;color:#C2185B;border-radius:4px;padding:0 2px}
 .vazio{padding:40px;text-align:center;color:var(--ink2);border:1px dashed var(--line);border-radius:14px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Modelos 3D</h1><div class="sub">Modelos do catálogo Filuna, com tempo, filamento e preço de venda medidos. Abra um modelo para ver em 3D e imprimir.</div>
+  <label class="busca" id="buscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="busca" type="text" placeholder="Buscar modelo por nome ou categoria" autocomplete="off"><button type="button" id="limpar" title="Limpar">✕</button></label>
   <div class="chips" id="c"></div>
   <div class="grid" id="g"><div class="vazio">Carregando os modelos…</div></div>
 </div>
 <script src="ponte.js"></script>
 <script>
 var E = Filuna.esc, itens = [], cat = "Todos";
+// Busca (pedido do dono, 09/12/2026): nome, categoria e descrição, sem diferença de acento e maiúscula.
+function semAcento(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+var busca = "";
+function bate(campos) { if (!busca) return true; var alvo = semAcento(campos.join(" ")); return semAcento(busca).split(/\s+/).filter(Boolean).every(function (p) { return alvo.indexOf(p) >= 0; }); }
+function marcar(t) { var s = E(t); if (!busca) return s; semAcento(busca).split(/\s+/).filter(function (p) { return p.length > 1; }).forEach(function (p) {
+	var base = semAcento(s), i = base.indexOf(p); if (i >= 0 && s.slice(i, i + p.length).indexOf("&") < 0) s = s.slice(0, i) + "<mark>" + s.slice(i, i + p.length) + "</mark>" + s.slice(i + p.length); }); return s; }
+function ligarBusca() {
+	var c = document.getElementById("busca"), cx = document.getElementById("buscaCx");
+	c.oninput = function () { busca = c.value.trim(); cx.classList.toggle("tem", !!busca); desenhar(); };
+	document.getElementById("limpar").onclick = function () { c.value = ""; busca = ""; cx.classList.remove("tem"); desenhar(); c.focus(); };
+}
+function buscarPor(t) { var c = document.getElementById("busca"); if (!c) return; c.value = t || ""; busca = c.value.trim(); document.getElementById("buscaCx").classList.toggle("tem", !!busca); cat = "Todos"; desenhar(); }
 function tempo(s) { s = +s || 0; var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + " h " : "") + m + " min"; }
 function desenhar() {
 	var cats = ["Todos"];
 	itens.forEach(function (i) { if (i.categoria && cats.indexOf(i.categoria) < 0) cats.push(i.categoria); });
 	document.getElementById("c").innerHTML = cats.map(function (c) { return '<button class="chip' + (c == cat ? " on" : "") + '" data-c="' + E(c) + '">' + E(c) + "</button>"; }).join("");
 	document.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { cat = b.dataset.c; desenhar(); }; });
-	var l = itens.filter(function (i) { return cat == "Todos" || i.categoria == cat; });
+	var l = itens.filter(function (i) { return (cat == "Todos" || i.categoria == cat) && bate([i.titulo, i.categoria, i.slug]); });
 	document.getElementById("g").innerHTML = l.length ? l.map(function (m) {
-		return '<button class="m" data-slug="' + E(m.slug) + '"><div class="thumb"><img src="' + E(m.capa) + '" alt="" loading="lazy"></div><div class="b"><div><div class="n">' + E(m.titulo) + '</div><div class="s">' + E(m.categoria || "Modelo") +
+		return '<button class="m" data-slug="' + E(m.slug) + '"><div class="thumb"><img src="' + E(m.capa) + '" alt="" loading="lazy"></div><div class="b"><div><div class="n">' + marcar(m.titulo) + '</div><div class="s">' + E(m.categoria || "Modelo") +
 			(m.tempo_s ? " · " + tempo(m.tempo_s) : "") + (m.gramas ? " · " + m.gramas + " g" : "") + '</div></div><span class="pontos">' + (m.cores || []).slice(0, 5).map(function (c) { return '<i style="--c:' + E(c.hex) + '"></i>'; }).join("") + "</span></div></button>";
-	}).join("") : '<div class="vazio">Nenhum modelo nesta categoria.</div>';
+	}).join("") : '<div class="vazio">' + (busca ? "Nada encontrado para “" + E(busca) + "”. Tente outra palavra." : "Nenhum modelo nesta categoria.") + '</div>';
 	document.querySelectorAll("[data-slug]").forEach(function (b) { b.onclick = function () { location.href = "modelo-3d.html?slug=" + encodeURIComponent(b.dataset.slug); }; });
 }
 fetch("https://filuna3d.com/api/slicer/v1/modelos3d").then(function (r) { return r.json(); }).then(function (d) { itens = d.modelos || []; desenhar(); })
 	.catch(function () { document.getElementById("g").innerHTML = '<div class="vazio">Sem conexão: os modelos do catálogo aparecem quando o computador estiver na internet.</div>'; });
-Filuna.ouvir("secao", function (d) { if (Filuna.abrirModeloPedido(d.secao)) Filuna.nativo("secao.pendente").catch(function () {}); });
-Filuna.iniciar().then(function () { return Filuna.nativo("secao.pendente"); }).then(function (r) { Filuna.abrirModeloPedido(r.secao); }).catch(function () {});
+ligarBusca();
+Filuna.ouvir("secao", function (d) { if (/^busca:/.test(d.secao || "")) { Filuna.nativo("secao.pendente").catch(function () {}); return buscarPor(d.secao.slice(6)); } if (Filuna.abrirModeloPedido(d.secao)) Filuna.nativo("secao.pendente").catch(function () {}); });
+Filuna.iniciar().then(function () { return Filuna.nativo("secao.pendente"); }).then(function (r) { if (/^busca:/.test(r.secao || "")) return buscarPor(r.secao.slice(6)); Filuna.abrirModeloPedido(r.secao); }).catch(function () {});
 </script>
 </body>
 </html>

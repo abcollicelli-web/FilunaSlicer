@@ -29,6 +29,13 @@
 .s{font-size:12px;color:var(--ink2);margin-top:3px;font-weight:600}
 .d{font-size:12.5px;line-height:1.4;color:var(--ink2);margin-top:7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .aviso{margin:14px 0;padding:12px 14px;border-radius:12px;background:#FFF8F0;color:var(--ink2)}
+.busca{display:flex;align-items:center;gap:10px;margin:18px 0 0;max-width:620px;height:48px;padding:0 16px;background:#fff;border:1.5px solid var(--line);border-radius:14px;transition:border-color .15s,box-shadow .15s}
+.busca:focus-within{border-color:#FF2E8A;box-shadow:0 0 0 4px rgba(255,46,138,.12)}
+.busca svg{width:20px;height:20px;flex:none;fill:none;stroke:#8A817A;stroke-width:2.2;stroke-linecap:round}
+.busca input{flex:1;border:0;outline:0;background:transparent;font:inherit;font-size:15px;color:var(--ink)}
+.busca button{border:0;background:#F1EEE9;color:#5E5752;border-radius:999px;width:26px;height:26px;cursor:pointer;font-size:14px;display:none}
+.busca.tem button{display:block}
+mark{background:#FFE1EF;color:#C2185B;border-radius:4px;padding:0 2px}
 .vazio{padding:40px;text-align:center;color:var(--ink2);border:1px dashed var(--line);border-radius:14px}
 </style>
 </head>
@@ -36,16 +43,31 @@
 <div class="wrap" id="conteudo">
   <div class="chips" id="tipos" style="margin:0 0 14px"></div>
   <h1 id="titulo">Modelos paramétricos</h1><div class="sub" id="subt">Personalize cada modelo com parâmetros: a peça é gerada aqui no seu computador e vai direto para a mesa da Preparação.</div>
+  <label class="busca" id="buscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="busca" type="text" placeholder="Buscar por nome, uso ou categoria (ex.: porta alho)" autocomplete="off"><button type="button" id="limpar" title="Limpar">✕</button></label>
   <div class="chips" id="c"></div>
   <div id="msg"></div>
   <div class="grid" id="g"><div class="vazio">Carregando os modelos…</div></div>
 </div>
 <script src="ponte.js"></script>
 <script>
-var E = Filuna.esc, todos = [], itens = [], cat = "Todos", tipo = "parametrico";
+var E = Filuna.esc, todos = [], itens = [], cat = "Todos", tipo = "parametrico", pedido = "";
+// "abrir:<id>" (chat da Filuna, busca da barra): escolhe o tipo do item e abre direto
+function abrirPedido() { if (!pedido || !todos.length) return; var i = todos.filter(function (x) { return x.id == pedido; })[0]; pedido = ""; if (!i) return; if (i.tipo != tipo) escolherTipo(i.tipo == "ferramenta" ? "ferramenta" : "parametrico"); abrir(i); }
 var TIPOS = { parametrico: ["Paramétricos", "Modelos paramétricos", "Personalize cada modelo com parâmetros: a peça é gerada aqui no seu computador e vai direto para a mesa da Preparação."],
 	ferramenta: ["Ferramentas", "Ferramentas", "Ferramentas da Filuna que rodam aqui no computador (como no site): o resultado vai direto para a mesa da Preparação."] };
 function escolherTipo(t) { tipo = TIPOS[t] ? t : "parametrico"; cat = "Todos"; itens = todos.filter(function (i) { return i.tipo == tipo; }); desenhar(); }
+// Busca (pedido do dono, 09/12/2026): nome, categoria e descrição, sem diferença de acento e maiúscula.
+function semAcento(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+var busca = "";
+function bate(campos) { if (!busca) return true; var alvo = semAcento(campos.join(" ")); return semAcento(busca).split(/\s+/).filter(Boolean).every(function (p) { return alvo.indexOf(p) >= 0; }); }
+function marcar(t) { var s = E(t); if (!busca) return s; semAcento(busca).split(/\s+/).filter(function (p) { return p.length > 1; }).forEach(function (p) {
+	var base = semAcento(s), i = base.indexOf(p); if (i >= 0 && s.slice(i, i + p.length).indexOf("&") < 0) s = s.slice(0, i) + "<mark>" + s.slice(i, i + p.length) + "</mark>" + s.slice(i + p.length); }); return s; }
+function ligarBusca() {
+	var c = document.getElementById("busca"), cx = document.getElementById("buscaCx");
+	c.oninput = function () { busca = c.value.trim(); cx.classList.toggle("tem", !!busca); desenhar(); };
+	document.getElementById("limpar").onclick = function () { c.value = ""; busca = ""; cx.classList.remove("tem"); desenhar(); c.focus(); };
+}
+function buscarPor(t) { var c = document.getElementById("busca"); if (!c) return; c.value = t || ""; busca = c.value.trim(); document.getElementById("buscaCx").classList.toggle("tem", !!busca); cat = "Todos"; desenhar(); }
 var ICONE = '<svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>';
 function desenhar() {
 	document.getElementById("tipos").innerHTML = Object.keys(TIPOS).map(function (t) { return '<button class="chip' + (t == tipo ? " on" : "") + '" data-tipo="' + t + '">' + TIPOS[t][0] + "</button>"; }).join("");
@@ -55,12 +77,12 @@ function desenhar() {
 	itens.forEach(function (i) { if (i.categoria && cats.indexOf(i.categoria) < 0) cats.push(i.categoria); });
 	document.getElementById("c").innerHTML = cats.map(function (c) { return '<button class="chip' + (c == cat ? " on" : "") + '" data-c="' + E(c) + '">' + E(c) + "</button>"; }).join("");
 	document.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { cat = b.dataset.c; desenhar(); }; });
-	var l = itens.filter(function (i) { return cat == "Todos" || i.categoria == cat; });
+	var l = itens.filter(function (i) { return (cat == "Todos" || i.categoria == cat) && bate([i.nome, i.categoria, i.descricao, i.id]); });
 	document.getElementById("g").innerHTML = l.length ? l.map(function (i, k) {
 		return '<button class="m" data-k="' + itens.indexOf(i) + '"><div class="thumb">' + ICONE + (i.liberado ? (i.novo ? '<span class="sp">Novo</span>' : "") : '<span class="sp bloq">Plano</span>') +
-			'</div><div class="b"><div class="n">' + E(i.nome) + '</div><div class="s">' + E(i.categoria || (tipo == "ferramenta" ? "Ferramenta" : "Paramétrico")) +
+			'</div><div class="b"><div class="n">' + marcar(i.nome) + '</div><div class="s">' + E(i.categoria || (tipo == "ferramenta" ? "Ferramenta" : "Paramétrico")) +
 			" · " + E(i.versao) + "</div>" + (i.descricao ? '<div class="d">' + E(primeiraFrase(i.descricao)) + "</div>" : "") + "</div></button>";
-	}).join("") : '<div class="vazio">' + (tipo == "ferramenta" ? "Nenhuma ferramenta liberada para a sua conta ainda." : "Nenhum modelo paramétrico liberado para a sua conta ainda.") + "</div>";
+	}).join("") : '<div class="vazio">' + (busca ? "Nada encontrado para “" + E(busca) + "”. Tente outra palavra." : tipo == "ferramenta" ? "Nenhuma ferramenta liberada para a sua conta ainda." : "Nenhum modelo paramétrico liberado para a sua conta ainda.") + "</div>";
 	document.querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { abrir(itens[+b.dataset.k]); }; porFoto(b, itens[+b.dataset.k]); });
 }
 function primeiraFrase(t) { var p = String(t).split(/(?<=[.!?])\s/)[0]; return p.length > 20 ? p : String(t); }
@@ -87,10 +109,12 @@ function carregar() {
 	Filuna.api("GET", "/recursos").then(function (r) {
 		todos = r.itens || [];
 		escolherTipo(tipo);
+		abrirPedido();
 	}, function (e) { document.getElementById("g").innerHTML = '<div class="vazio">' + E(e.erro || "Sem conexão.") + "</div>"; });
 }
-Filuna.iniciar().then(function () { return Filuna.nativo("secao.pendente").then(function (r) { if (r.secao == "ferramentas") tipo = "ferramenta"; }).catch(function () {}); }).then(carregar);
-Filuna.ouvir("secao", function (d) { if (d.secao != "ferramentas" && d.secao != "parametricos") return; Filuna.nativo("secao.pendente").catch(function () {}); escolherTipo(d.secao == "ferramentas" ? "ferramenta" : "parametrico"); });
+ligarBusca();
+Filuna.iniciar().then(function () { return Filuna.nativo("secao.pendente").then(function (r) { if (r.secao == "ferramentas") tipo = "ferramenta"; if (/^busca:/.test(r.secao || "")) busca = r.secao.slice(6); if (/^abrir:/.test(r.secao || "")) pedido = r.secao.slice(6); }).catch(function () {}); }).then(function () { if (busca) document.getElementById("busca").value = busca, document.getElementById("buscaCx").classList.add("tem"); carregar(); });
+Filuna.ouvir("secao", function (d) { if (/^abrir:/.test(d.secao || "")) { Filuna.nativo("secao.pendente").catch(function () {}); pedido = d.secao.slice(6); return abrirPedido(); } if (/^busca:/.test(d.secao || "")) { Filuna.nativo("secao.pendente").catch(function () {}); return buscarPor(d.secao.slice(6)); } if (d.secao != "ferramentas" && d.secao != "parametricos") return; Filuna.nativo("secao.pendente").catch(function () {}); escolherTipo(d.secao == "ferramentas" ? "ferramenta" : "parametrico"); });
 Filuna.ouvir("conta", carregar);
 Filuna.ouvir("parametrico.erro", function (d) { document.getElementById("msg").innerHTML = '<div class="aviso">Não abriu: ' + E(d.erro || "erro") + "</div>"; });
 </script>
