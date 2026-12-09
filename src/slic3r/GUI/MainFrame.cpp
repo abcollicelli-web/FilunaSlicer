@@ -448,7 +448,9 @@ void MainFrame::filuna_ir_para_bandeja()
         m_filuna_bandeja->SetIcon(GetIcon(), Filuna::trw("Filuna — clique para abrir"));
     }
     Hide();
+#if wxUSE_TASKBARICON_BALLOONS
     m_filuna_bandeja->ShowBalloon(Filuna::trw("O Filuna continua aqui"), Filuna::trw("Estou perto do relógio, acompanhando as impressões. Clique para abrir."), 4000);
+#endif
 }
 
 void MainFrame::filuna_voltar_da_bandeja()
