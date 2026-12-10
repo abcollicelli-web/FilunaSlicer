@@ -168,7 +168,7 @@ function olharEquipe() {
 			if (S.creditos === 0 && !S.mensagens) S.modo = "ajuda";
 			document.getElementById("sub").textContent = S.modo == "ia" ? "Filuna IA · mexe no programa com você" : "assistente · responde na hora";
 		}
-		if (EQUIPE.ligada) document.getElementById("sub").textContent = "Filuna N2 · equipe Filuna com você";
+		if (EQUIPE.ligada) document.getElementById("sub").textContent = "Filuna N2 · equipe Filuna";
 		if (mudou) { S.modo = "ia"; lerIA().catch(function () {}); }
 	}, function () {});
 }
