@@ -164,7 +164,10 @@ function olharEquipe() {
 		if (!r) return;
 		var mudou = !!r.equipe && r.ultima != EQUIPE.ultima, saiu = EQUIPE.ligada && !r.equipe;
 		EQUIPE.ligada = !!r.equipe; EQUIPE.ultima = r.ultima;
-		if (saiu) document.getElementById("sub").textContent = S.modo == "ia" ? "Filuna IA · mexe no programa com você" : "assistente · responde na hora";
+		if (saiu) {   // sem crédito, a conversa volta para a ajuda grátis
+			if (S.creditos === 0 && !S.mensagens) S.modo = "ajuda";
+			document.getElementById("sub").textContent = S.modo == "ia" ? "Filuna IA · mexe no programa com você" : "assistente · responde na hora";
+		}
 		if (EQUIPE.ligada) document.getElementById("sub").textContent = "Filuna N2 · equipe Filuna com você";
 		if (mudou) { S.modo = "ia"; lerIA().catch(function () {}); }
 	}, function () {});
