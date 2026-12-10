@@ -161,6 +161,7 @@ void FilunaBotaoBarra::pintar()
     case Icone::Lupa: centro("filuna_barra_busca"); break;
     case Icone::Sino: centro("filuna_barra_sino"); break;
     case Icone::Remoto: centro("filuna_barra_remoto"); break;
+    case Icone::Servidor: centro("filuna_barra_servidor"); break;
     case Icone::Lua: centro("filuna_barra_lua"); break;
     case Icone::Engrenagem: centro("filuna_barra_ajustes"); break;
     case Icone::Avatar:

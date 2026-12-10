@@ -60,6 +60,7 @@
 #define TAB_ID_FILUNA_PARAM  "filuna.parametricos"
 #define TAB_ID_FILUNA_MODELOS "filuna.modelos"
 #define TAB_ID_FILUNA_MAKERWORLD "filuna.makerworld"
+#define TAB_ID_FILUNA_SERVIDOR "filuna.servidor"
 
 #define ENABEL_PRINT_ALL 0
 
@@ -553,6 +554,7 @@ public:
     LazyPage<FilunaPanel>* m_filuna_space_page { nullptr };
     LazyPage<FilunaPanel>* m_filuna_project_page { nullptr };
     LazyPage<FilunaPanel>* m_filuna_store_page { nullptr };
+    LazyPage<FilunaPanel>* m_filuna_servidor_page { nullptr };
     LazyPage<FilunaPanel>* m_filuna_farm_page { nullptr };
     LazyPage<FilunaPanel>* m_filuna_param_page { nullptr };
     LazyPage<FilunaPanel>* m_filuna_modelos_page { nullptr };

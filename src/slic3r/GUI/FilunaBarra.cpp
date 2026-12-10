@@ -494,6 +494,10 @@ public:
         m_tema->ao_clicar([] { wxGetApp().CallAfter([] { alternar_tema(); }); });
         m_ajustes = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Engrenagem, wxEmptyString, Filuna::trw("Ajustes"));
         m_ajustes->ao_clicar([] { wxGetApp().CallAfter([] { wxGetApp().open_preferences(); }); });
+        // Terminal do servidor: só aparece quando a conta é a do dono (o site diz em /conta; pedido de 10/12/2026)
+        m_servidor = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Servidor, wxEmptyString, Filuna::trw("Terminal do servidor"));
+        m_servidor->ao_clicar([] { ir_para(TAB_ID_FILUNA_SERVIDOR); });
+        m_servidor->Hide();
         m_hora = new wxStaticText(this, wxID_ANY, wxDateTime::Now().Format("%H:%M"));
         m_hora->SetFont(filuna_fonte(this, 14));
         m_hora->SetForegroundColour(FilunaCor::texto());
@@ -504,6 +508,7 @@ public:
         por(remoto);
         por(m_tema);
         por(m_ajustes);
+        por(m_servidor);
         m_antes_hora = filuna_divisor(this);
         por(m_antes_hora);
         por(m_hora);
@@ -557,6 +562,12 @@ private:
         if (token != m_token) {
             m_token = token;
             m_nome.clear();
+            // com o site fora do ar a consulta da conta falha: vale o que ficou guardado para esta mesma conta
+            const bool dono_antes = !token.empty() && cfg->get("filuna_servidor_dono") == std::to_string(std::hash<std::string>{}(token));
+            if (m_servidor->IsShown() != dono_antes) {
+                m_servidor->Show(dono_antes);
+                medir_de_novo(this);
+            }
             m_conta->definir_foto(wxImage());
             m_perguntou = 0;
         }
@@ -570,6 +581,7 @@ private:
         Direita*          self  = this;
         std::thread([base, token, vivo, self] {
             std::string nome, foto_url, foto;
+            bool        dono = false;
             Http        http = Http::get(base + "/api/slicer/v1/conta");
             http.tls_verify(true);
             http.timeout_connect(8);
@@ -582,6 +594,7 @@ private:
                             nome = doc["nome"].get<std::string>();
                         if (doc.contains("foto") && doc["foto"].is_string())
                             foto_url = doc["foto"].get<std::string>();
+                        dono = doc.contains("dono") && doc["dono"].is_boolean() && doc["dono"].get<bool>();
                     }
                 })
                 .on_error([](std::string, std::string, unsigned) {})
@@ -599,10 +612,13 @@ private:
                     .on_error([](std::string, std::string, unsigned) {})
                     .perform_sync();
             }
-            wxGetApp().CallAfter([nome, foto, token, vivo, self] {
+            wxGetApp().CallAfter([nome, foto, token, vivo, self, dono] {
                 if (vivo.expired() || nome.empty() || self->m_token != token)
                     return;
                 self->m_nome = wxString::FromUTF8(nome);
+                self->m_servidor->Show(dono);
+                if (AppConfig* c = wxGetApp().app_config)
+                    c->set("filuna_servidor_dono", dono ? std::to_string(std::hash<std::string>{}(token)) : std::string());
                 if (!foto.empty())
                     self->m_conta->definir_foto(foto_redonda(foto));
                 self->mostrar_conta();
@@ -614,6 +630,7 @@ private:
     FilunaBotaoBarra*     m_sino{nullptr};
     FilunaBotaoBarra*     m_tema{nullptr};
     FilunaBotaoBarra*     m_ajustes{nullptr};
+    FilunaBotaoBarra*     m_servidor{nullptr};
     FilunaBotaoBarra*     m_conta{nullptr};
     wxStaticText*         m_hora{nullptr};
     wxWindow*             m_antes_hora{nullptr};

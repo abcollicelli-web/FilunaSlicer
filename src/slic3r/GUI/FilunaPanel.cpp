@@ -40,6 +40,9 @@
 #include <boost/filesystem/operations.hpp>
 #include <boost/filesystem/path.hpp>
 #include <boost/log/trivial.hpp>
+#include <boost/beast/core/detail/base64.hpp>
+#include <wx/weakref.h>
+#include "FilunaTerminal.hpp"
 #include <boost/nowide/fstream.hpp>
 
 #include <wx/sizer.h>
@@ -1326,6 +1329,47 @@ json FilunaPanel::handle(const std::string& action, const json& d)
             if (MainFrame* frame = wxGetApp().mainframe)
                 frame->select_filuna_tab(TAB_ID_MONITOR);
         });
+        return json::object();
+    }
+    // Terminal do servidor (servidor.html; só o dono: o site responde 404 para as outras contas). O ssh do Windows roda
+    // num console invisível; a saída chega à tela pelo evento "terminal.saida" (base64) e o fim por "terminal.fim".
+    if (action == "terminal.preparar") {
+        const FilunaTerminal::Info i = FilunaTerminal::preparar();
+        return json{{"pronto", i.pronto}, {"tem_chave", i.tem_chave}, {"chave_publica", i.chave_publica}, {"erro", i.erro},
+                    {"aparelho", wxGetHostName().ToUTF8().data()}};
+    }
+    if (action == "terminal.abrir") {
+        wxWeakRef<FilunaPanel> self(this);
+        auto saida = [self](int id, const std::string& bytes) {
+            std::string b64(boost::beast::detail::base64::encoded_size(bytes.size()), '\0');
+            b64.resize(boost::beast::detail::base64::encode(b64.data(), bytes.data(), bytes.size()));
+            wxGetApp().CallAfter([self, id, b64] {
+                if (self)
+                    self->send_event("terminal.saida", json{{"id", id}, {"b64", b64}});
+            });
+        };
+        auto fim = [self](int id, int codigo) {
+            wxGetApp().CallAfter([self, id, codigo] {
+                if (self)
+                    self->send_event("terminal.fim", json{{"id", id}, {"codigo", codigo}});
+            });
+        };
+        std::string erro;
+        const int id = FilunaTerminal::abrir(d.value("modo", std::string("ssh")), d.value("colunas", 100), d.value("linhas", 30), saida, fim, erro);
+        if (id == 0)
+            throw std::runtime_error(erro);
+        return json{{"id", id}};
+    }
+    if (action == "terminal.escrever") {
+        FilunaTerminal::escrever(d.value("id", 0), d.value("texto", std::string()));
+        return json::object();
+    }
+    if (action == "terminal.tamanho") {
+        FilunaTerminal::tamanho(d.value("id", 0), d.value("colunas", 100), d.value("linhas", 30));
+        return json::object();
+    }
+    if (action == "terminal.fechar") {
+        FilunaTerminal::fechar(d.value("id", 0));
         return json::object();
     }
     if (action == "url.abrir") {

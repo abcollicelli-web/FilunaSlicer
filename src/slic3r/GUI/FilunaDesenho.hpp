@@ -44,7 +44,7 @@ wxFont filuna_fonte(const wxWindow* win, int altura, bool forte = true);
 class FilunaBotaoBarra : public wxControl
 {
 public:
-    enum class Icone { Nenhum, Lupa, Sino, Remoto, Lua, Engrenagem, Avatar, Conexao, Conta };
+    enum class Icone { Nenhum, Lupa, Sino, Remoto, Lua, Engrenagem, Avatar, Conexao, Conta, Servidor };
 
     FilunaBotaoBarra(wxWindow* parent, Icone icone, const wxString& texto, const wxString& dica);
 

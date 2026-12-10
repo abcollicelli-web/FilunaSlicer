@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal do servidor</title>
+<!-- Terminal do servidor (pedido do dono, 10/12/2026; visual "terminal moderno" aprovado no mesmo dia, inspirado nos
+     blocos do Warp e nos painéis do Wave). Só a conta do dono: o site responde 404 para as outras e a tela não mostra
+     nada. O SSH vai direto do PC ao servidor (ssh do Windows num console invisível, FilunaTerminal.cpp); o servidor
+     marca o começo e o fim de cada comando (OSC 133, /usr/local/share/filuna/terminal-bashrc) e cada um vira um cartão. -->
+<link rel="stylesheet" href="terminal/xterm.css">
+<style>
+@font-face{font-family:SvInter;src:url(terminal/fontes/inter-400.woff2);font-weight:400}
+@font-face{font-family:SvInter;src:url(terminal/fontes/inter-500.woff2);font-weight:500}
+@font-face{font-family:SvInter;src:url(terminal/fontes/inter-600.woff2);font-weight:600}
+@font-face{font-family:SvInter;src:url(terminal/fontes/inter-700.woff2);font-weight:700}
+@font-face{font-family:SvMono;src:url(terminal/fontes/jbmono-400.woff2);font-weight:400}
+@font-face{font-family:SvMono;src:url(terminal/fontes/jbmono-500.woff2);font-weight:500}
+@font-face{font-family:SvMono;src:url(terminal/fontes/jbmono-700.woff2);font-weight:700}
+:root{--sv-ink:#110d17;--sv-p1:#18131f;--sv-p2:#201a29;--sv-p3:#2a2333;--sv-ln:rgba(255,255,255,.07);--sv-tx:#efe9f5;--sv-mu:#9d93aa;--sv-mu2:#6f667c;
+--sv-mag:#FF2E8A;--sv-lar:#FF6B1A;--sv-rox:#7B4BFF;--sv-ok:#3ddc97;--sv-err:#ff5c6c;--sv-mono:SvMono,Consolas,monospace}
+*{box-sizing:border-box}
+html,html body.sv{margin:0;height:100%;background:var(--sv-ink)!important;color:var(--sv-tx);font:14px/1.45 SvInter,'Segoe UI',sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sv-app{display:grid;grid-template-columns:276px 1fr;height:100%}
+/* lateral */
+.sv-lado{background:var(--sv-p1);border-right:1px solid var(--sv-ln);padding:18px 16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.sv-host{background:linear-gradient(160deg,rgba(255,46,138,.16),rgba(123,75,255,.10) 60%,transparent);border:1px solid rgba(255,46,138,.25);border-radius:16px;padding:14px}
+.sv-host .n{font-weight:600;font-size:15px}.sv-host .u{color:var(--sv-mu);font:12px var(--sv-mono);margin-top:2px}
+.sv-vivo{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--sv-mu)}
+.sv-pt{width:8px;height:8px;border-radius:50%;background:var(--sv-mu2);flex:none}
+.sv-pt.ok{background:var(--sv-ok);box-shadow:0 0 0 4px rgba(61,220,151,.15)}.sv-pt.esp{background:var(--sv-lar)}.sv-pt.err{background:var(--sv-err)}
+.sv-selo{margin-top:8px;font-size:11.5px;color:var(--sv-mu);display:flex;gap:6px;align-items:flex-start}
+.sv-selo svg{color:var(--sv-ok);margin-top:1px}
+.sv-med{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sv-m{background:var(--sv-p2);border:1px solid var(--sv-ln);border-radius:12px;padding:10px}
+.sv-m .r{font-size:11px;color:var(--sv-mu)}.sv-m .v{font-weight:600;font-size:17px;margin-top:2px}.sv-m .v.ok{color:var(--sv-ok);font-size:15px}.sv-m .v.err{color:var(--sv-err);font-size:15px}
+.sv-bar{height:4px;border-radius:3px;background:rgba(255,255,255,.07);margin-top:7px;overflow:hidden}.sv-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--sv-rox),var(--sv-mag));transition:width .4s}
+.sv-tit{font-size:11.5px;color:var(--sv-mu);margin:4px 2px -6px}
+.sv-acoes{display:flex;flex-direction:column;gap:2px}
+.sv-ac{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;color:#ddd5e8;font-size:13px;text-align:left;width:100%}
+.sv-ac:hover{background:var(--sv-p2)}.sv-ac svg{opacity:.75}.sv-ac .k{margin-left:auto;font:11px var(--sv-mono);color:var(--sv-mu2)}
+.sv-ac.perigo{color:#ffb488}.sv-ac:disabled{opacity:.45;cursor:default}.sv-ac:disabled:hover{background:none}
+.sv-chave{margin-top:auto;font-size:12px;color:var(--sv-mu);padding:12px;border:1px dashed var(--sv-ln);border-radius:12px;display:flex;flex-direction:column;gap:8px}
+.sv-chave .l{display:flex;gap:8px;align-items:center}.sv-chave code{font:11px var(--sv-mono);color:#cfc5db;word-break:break-all}
+.sv-bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border-radius:11px;font-weight:500;font-size:13px}
+.sv-bt.mag{color:#fff;background:linear-gradient(90deg,var(--sv-mag),var(--sv-lar))}.sv-bt.sec{background:var(--sv-p2);box-shadow:inset 0 0 0 1px var(--sv-ln)}
+.sv-bt:disabled{opacity:.5;cursor:default}
+/* principal */
+.sv-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.sv-abas{display:flex;align-items:center;gap:6px;padding:10px 16px;border-bottom:1px solid var(--sv-ln)}
+.sv-aba{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;font-size:13px;color:var(--sv-mu)}
+.sv-aba.on{background:var(--sv-p2);color:#fff;box-shadow:inset 0 0 0 1px var(--sv-ln)}.sv-aba .sv-pt{width:7px;height:7px;box-shadow:none}
+.sv-aba .x{opacity:.5;padding:0 2px}.sv-aba .x:hover{opacity:1}
+.sv-mais{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;color:var(--sv-mu)}.sv-mais:hover{background:var(--sv-p2);color:#fff}
+.sv-dir{margin-left:auto;display:flex;gap:8px;align-items:center}
+.sv-busca{display:flex;align-items:center;gap:8px;color:var(--sv-mu);font-size:12.5px;background:var(--sv-p1);border:1px solid var(--sv-ln);padding:6px 10px;border-radius:10px}
+.sv-modo{font-size:12px;color:var(--sv-mu);padding:6px 10px;border-radius:10px;border:1px solid var(--sv-ln)}.sv-modo:hover{color:#fff}
+.kbd{font:11px var(--sv-mono);padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.07);color:#cfc5db}
+.sv-area{flex:1;position:relative;min-height:0}
+.sv-blocos{position:absolute;inset:0;overflow:auto;padding:16px 22px 12px;display:flex;flex-direction:column;gap:12px}
+.sv-blocos::-webkit-scrollbar{width:8px}.sv-blocos::-webkit-scrollbar-thumb{background:#2e2639;border-radius:8px}
+.sv-xt{position:absolute;inset:0;padding:10px 6px 6px 14px;background:var(--sv-ink)}
+.sv-xt.escondido{opacity:0;pointer-events:none;z-index:-1}
+.sv-b{background:var(--sv-p1);border:1px solid var(--sv-ln);border-radius:14px;overflow:hidden;flex:none}
+.sv-b .cab{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.sv-b .cmd{font:500 13px var(--sv-mono);color:#fff;white-space:pre-wrap;word-break:break-all}.sv-b .cmd .pr{color:var(--sv-mag);margin-right:8px}
+.sv-b .meta{margin-left:auto;font-size:11.5px;color:#7d7489;display:flex;gap:10px;align-items:center;white-space:nowrap}
+.sv-b .meta button{opacity:0;color:var(--sv-mu);padding:2px 4px;border-radius:6px}.sv-b:hover .meta button{opacity:1}.sv-b .meta button:hover{color:#fff;background:var(--sv-p3)}
+.sv-b .saida{margin:0;padding:0 14px 12px 36px;font:12.5px/1.55 var(--sv-mono);color:#cfc6da;overflow-x:auto;max-height:520px;overflow-y:auto}
+.sv-b .saida pre,.sv-b .saida div{margin:0;font:inherit!important;background:none!important}
+.sv-b .saida:empty{display:none}
+.sv-b.falhou{border-color:rgba(255,92,108,.35);background:linear-gradient(90deg,rgba(255,92,108,.08),transparent 40%),var(--sv-p1)}
+.sv-b.rodando .meta{color:#c9b8ff}
+.sv-fil{display:inline-flex;align-items:center;gap:6px;margin:0 14px 12px 36px;padding:6px 10px;border-radius:9px;font-size:12.5px;color:#fff;background:linear-gradient(90deg,var(--sv-mag),var(--sv-lar))}
+.sv-resp{margin:0 14px 12px 36px;padding:10px 12px;border-radius:10px;background:rgba(123,75,255,.12);border:1px solid rgba(123,75,255,.3);font-size:13px;white-space:pre-wrap}
+.sv-resp b{color:#c9b8ff;font-weight:600}
+.sv-gira{width:12px;height:12px;border-radius:50%;border:2px solid rgba(123,75,255,.35);border-top-color:#a98bff;animation:g 1s linear infinite;flex:none}
+@keyframes g{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sv-gira{animation:none}}
+.sv-ok{color:var(--sv-ok)}.sv-er{color:var(--sv-err)}
+/* boas-vindas */
+.sv-vazio{margin:auto;max-width:520px;text-align:center;color:var(--sv-mu);display:flex;flex-direction:column;gap:14px;align-items:center;padding:40px 20px}
+.sv-vazio h1{margin:0;color:#fff;font-size:22px;font-weight:700;letter-spacing:-.01em}.sv-vazio p{margin:0}
+/* entrada */
+.sv-entrada{position:relative;margin:6px 22px 16px}
+.sv-sug{position:absolute;left:0;right:0;bottom:calc(100% + 8px);background:#1f1928;border:1px solid var(--sv-ln);border-radius:12px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.45);z-index:5}
+.sv-sug:empty{display:none}
+.sv-s{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:8px;font-size:12.5px;cursor:pointer}
+.sv-s.on,.sv-s:hover{background:rgba(255,46,138,.12)}.sv-s code{font:12.5px var(--sv-mono);color:#fff}.sv-s .d{color:var(--sv-mu);margin-left:auto;text-align:right}
+.sv-s .tag{font-size:10.5px;padding:1px 7px;border-radius:6px;background:rgba(255,107,26,.18);color:#ffb488}
+.sv-cx{display:flex;align-items:center;gap:10px;background:var(--sv-p2);border:1px solid var(--sv-ln);border-radius:14px;padding:10px 14px}
+.sv-cx:focus-within{border-color:rgba(255,46,138,.45);box-shadow:0 0 0 4px rgba(255,46,138,.08)}
+.sv-chip{font:12px var(--sv-mono);color:#ffc1dd;background:rgba(255,46,138,.14);padding:3px 8px;border-radius:7px;white-space:nowrap}
+.sv-chip.roda{color:#d9ccff;background:rgba(123,75,255,.18)}
+#sv-cmd{flex:1;background:none;border:0;outline:0;color:#fff;font:13.5px var(--sv-mono);resize:none;height:20px;max-height:120px;padding:0}
+#sv-cmd::placeholder{color:var(--sv-mu2)}
+.sv-dicas{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--sv-mu2)}
+/* janela de confirmação e de criar a chave */
+.sv-fundo{position:fixed;inset:0;background:rgba(8,6,12,.7);display:grid;place-items:center;z-index:20}
+.sv-jan{width:min(560px,92vw);background:var(--sv-p1);border:1px solid var(--sv-ln);border-radius:18px;padding:20px;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.sv-jan h2{margin:0 0 8px;font-size:17px}.sv-jan p{margin:0 0 12px;color:var(--sv-mu)}
+.sv-jan pre{font:12.5px var(--sv-mono);background:var(--sv-ink);padding:10px 12px;border-radius:10px;white-space:pre-wrap;margin:0 0 14px}
+.sv-jan .bts{display:flex;gap:8px;justify-content:flex-end}
+.sv-jan .xt{height:220px;background:var(--sv-ink);border-radius:10px;padding:8px;margin-bottom:12px}
+.sv-aviso{padding:10px 12px;border-radius:10px;background:rgba(255,107,26,.12);border:1px solid rgba(255,107,26,.3);color:#ffd2b5;font-size:12.5px}
+:focus-visible{outline:2px solid var(--sv-mag);outline-offset:2px}
+</style>
+</head>
+<body class="sv">
+<div class="sv-app" id="sv-app">
+ <aside class="sv-lado">
+  <div class="sv-host"><div class="n">filuna3d.com</div><div class="u">root@217.160.244.173:22</div>
+   <div class="sv-vivo"><span class="sv-pt" id="sv-pt"></span><span id="sv-estado">Desconectado</span></div>
+   <div class="sv-selo"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+    <span>Servidor conferido pela impressão digital (SHA256:5FS2…gdo). Se não for ele, o terminal não entra.</span></div></div>
+  <div class="sv-med">
+   <div class="sv-m"><div class="r">Site</div><div class="v" id="sv-site">…</div><div class="sv-bar"><i id="sv-site-b" style="width:0"></i></div></div>
+   <div class="sv-m"><div class="r">Carga</div><div class="v" id="sv-carga">…</div><div class="sv-bar"><i id="sv-carga-b" style="width:0"></i></div></div>
+   <div class="sv-m"><div class="r">Memória</div><div class="v" id="sv-mem">…</div><div class="sv-bar"><i id="sv-mem-b" style="width:0"></i></div></div>
+   <div class="sv-m"><div class="r">Disco</div><div class="v" id="sv-disco">…</div><div class="sv-bar"><i id="sv-disco-b" style="width:0"></i></div></div>
+  </div>
+  <div class="sv-tit">Ações rápidas</div>
+  <div class="sv-acoes" id="sv-acoes"></div>
+  <div class="sv-chave" id="sv-chave"></div>
+ </aside>
+ <main class="sv-main">
+  <div class="sv-abas"><div id="sv-lista-abas" style="display:flex;gap:6px"></div>
+   <button class="sv-mais" id="sv-nova" title="Nova aba (até 3)">+</button>
+   <div class="sv-dir">
+    <button class="sv-modo" id="sv-modo" title="Ver o terminal como ele é (para programas de tela cheia)">Terminal clássico</button>
+    <button class="sv-busca" id="sv-busca"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Comandos e histórico<span class="kbd">Ctrl K</span></button>
+   </div></div>
+  <div class="sv-area" id="sv-area">
+   <div class="sv-blocos" id="sv-blocos"></div>
+  </div>
+  <div class="sv-entrada" id="sv-entrada">
+   <div class="sv-sug" id="sv-sug"></div>
+   <div class="sv-cx"><span class="sv-chip" id="sv-chip">root@filuna ~</span><textarea id="sv-cmd" rows="1" spellcheck="false" autocomplete="off" placeholder="Digite um comando…"></textarea></div>
+   <div class="sv-dicas"><span><span class="kbd">Enter</span> roda</span><span><span class="kbd">Tab</span> completa</span><span><span class="kbd">↑</span> histórico</span><span><span class="kbd">Ctrl C</span> para o comando</span><span><span class="kbd">Ctrl K</span> comandos</span><span>htop, nano e vim abrem em tela cheia</span></div>
+  </div>
+ </main>
+</div>
+<script src="ponte.js"></script>
+<script src="terminal/xterm.js"></script>
+<script src="terminal/addon-fit.js"></script>
+<script src="terminal/addon-serialize.js"></script>
+<script src="servidor.js"></script>
+</body>
+</html>

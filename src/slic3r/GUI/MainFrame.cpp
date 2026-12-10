@@ -1,4 +1,5 @@
 #include "MainFrame.hpp"
+#include "FilunaTerminal.hpp"
 #include "FilunaBarra.hpp"
 #include "FilunaTrilho.hpp"
 #include "FilunaIdioma.hpp"
@@ -1526,6 +1527,7 @@ void MainFrame::shutdown()
 {
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << "MainFrame::shutdown enter";
     m_idle.stop();
+    FilunaTerminal::fechar_todas();   // terminal do servidor: encerra os ssh abertos junto com o programa
     if (ProjectPanel* project = ProjectPanel::if_built())
         project->shutdown();
     m_plugin_pages.shutdown();
@@ -1964,6 +1966,13 @@ void MainFrame::init_tabpanel() {
     m_lazy_pages.push_back(m_filuna_store_page);
     m_tabpanel->AddPage(TAB_ID_FILUNA_STORE, m_filuna_store_page, _L("My store"), "tab_auxiliary_active");
 
+    // Terminal do servidor (só o dono, pedido de 10/12/2026): sem botão fixo na barra; abre pelo botão "Servidor", que só
+    // aparece para a conta do dono. O botão da aba aparece na barra enquanto a tela está aberta.
+    m_filuna_servidor_page = new LazyPage<FilunaPanel>(m_tabpanel, TAB_ID_FILUNA_SERVIDOR, 37,
+                                                       [](wxWindow* parent) { return new FilunaPanel(parent, "servidor.html"); });
+    m_lazy_pages.push_back(m_filuna_servidor_page);
+    m_tabpanel->AddPage(TAB_ID_FILUNA_SERVIDOR, m_filuna_servidor_page, Filuna::trw("Servidor"), "tab_auxiliary_active");
+
     // Plugin pages are appended after the built-in tabs; their ids are namespaced
     // (plugin.<plugin_key>.<name>) so they can't collide with the built-in TAB_ID_* constants.
     m_plugin_pages.initialize(m_tabpanel);
@@ -2132,7 +2141,7 @@ void MainFrame::fit_tab_labels()
     std::vector<int> fora; // páginas que não têm botão na barra
     // Filuna (barra azul-noite): Dispositivo, Projeto, Calibração e Meu espaço abrem pelo menu do logo e pela busca;
     // o botão de cada um aparece na barra enquanto a tela está aberta.
-    for (const char* id : {TAB_ID_FILUNA_DEVICE, TAB_ID_PROJECT, TAB_ID_FILUNA_CALIB, TAB_ID_FILUNA_SPACE})
+    for (const char* id : {TAB_ID_FILUNA_DEVICE, TAB_ID_PROJECT, TAB_ID_FILUNA_CALIB, TAB_ID_FILUNA_SPACE, TAB_ID_FILUNA_SERVIDOR})
         if (const int idx = m_tabpanel->FindPageByName(id); idx != wxNOT_FOUND && idx != m_tabpanel->GetSelection()) {
             m_tabpanel->GetBtnsListCtrl()->ShowPageButton(size_t(idx), false);
             fora.push_back(idx);
