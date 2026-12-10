@@ -89,6 +89,19 @@
 .achada{background:#fff;border-radius:14px;padding:16px;border:2px solid transparent;cursor:pointer}.achada:hover{border-color:var(--magenta-deep)}
 .achada .nm{font-weight:800}.achada .ip{font-size:13px;color:var(--ink2)}
 .passosLan{margin-top:14px}.passosLan li{margin:8px 0 8px 18px;font-size:14.5px}
+/* Impressoras na sua rede (pedido do dono, 10/12/2026): a busca roda sozinha ao abrir a tela; clicar instala o módulo */
+.rede{border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:22px;background:linear-gradient(135deg,rgba(255,45,135,.06),rgba(109,74,232,.05))}
+.rede .rt{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}.rede .rt .rs{font-weight:500;font-size:12.5px;color:var(--ink2)}
+.rede .rt button{margin-left:auto}
+.rede .rl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:14px}
+.rede .ri{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);text-align:left;cursor:pointer;font:inherit;color:inherit}
+.rede .ri:hover{border-color:var(--magenta-deep);box-shadow:0 6px 18px rgba(255,45,135,.12)}
+.rede .ri .rb{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--rose);color:var(--magenta-deep);font-weight:800;font-size:15px;flex:none}
+.rede .ri .rn{font-weight:700;font-size:14px}.rede .ri .rip{font-size:12px;color:var(--ink2)}
+.rede .ri .rc{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--magenta-deep);white-space:nowrap}
+.rede .ri.ja{cursor:default;opacity:.65}.rede .ri.ja:hover{border-color:var(--line);box-shadow:none}.rede .ri.ja .rc{color:#2F8F5B}
+.rede .rv{margin-top:10px;font-size:13px;color:var(--ink2)}
+html.fl-noite .rede .ri{background:rgba(255,255,255,.04)}
 .spin{width:22px;height:22px;border:3px solid #ddd;border-top-color:var(--magenta-deep);border-radius:50%;animation:gira 1s linear infinite;display:inline-block;vertical-align:middle;margin-right:10px}
 @keyframes gira{to{transform:rotate(360deg)}}
 .estq{position:fixed;inset:0;background:rgba(30,26,24,.45);display:flex;align-items:center;justify-content:center;z-index:50}.estq .cx{background:#fff;border-radius:18px;padding:26px 28px;width:min(520px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}.estq h3{margin:0 0 6px;font-size:19px}.estq .sub{color:#6B6660;font-size:13.5px;margin-bottom:16px}.estq .slot{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#FFF8F0;border-radius:12px;margin-bottom:14px}.estq .slot .bola{width:38px;height:38px;border-radius:50%;border:1px solid rgba(0,0,0,.16);flex:none}.estq .op{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.estq .op button{text-align:left}.estq .cp{display:flex;gap:10px;margin-bottom:12px}.estq .cp label{flex:1;font-size:12.5px;color:#6B6660;display:flex;flex-direction:column;gap:4px}.estq .cp input{padding:9px 10px;border:1px solid #E7E3DD;border-radius:10px;font:inherit}.estq .tp{display:flex;gap:12px;margin-bottom:12px}.estq .tb{display:flex;flex-direction:column;gap:6px;flex:none}.estq .tv{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;flex:1;max-height:230px;overflow:auto}.estq .chip{padding:7px 12px;border-radius:999px;border:1px solid #E7E3DD;background:#fff;font:inherit;font-size:13px;cursor:pointer}.estq .chip.on{background:#FDE3EC;border-color:#C2185B;color:#C2185B;font-weight:700}.estq .cx{max-height:92vh;overflow:auto}
@@ -250,6 +263,7 @@ function ilustracao(w) {
 
 function configurar(app) {
 	app.innerHTML = '<div class="pg"><div class="topo"><div class="h1">Sua primeira impressora</div><div class="sub">Cadastre a impressora uma vez; ela fica salva neste computador e funciona sem internet.</div></div>' +
+		redeHtml() +
 		'<div class="cfg"><div class="cena2">' + ilustracao(300) + '<div>Seu espaço de impressão começa aqui</div></div><div class="passos2">' +
 		'<div class="p"><b>Identificar</b><span>Descobrir a impressora na rede local ou informar o endereço autorizado.</span></div>' +
 		'<div class="p"><b>Cadastrar</b><span>Associar a unidade, o modelo e o perfil, sem confundir cadastro com conexão.</span></div>' +
@@ -271,7 +285,7 @@ function galeria(app) {
 	});
 	app.innerHTML = '<div class="pg"><div class="topo entre"><div><div class="h1">Impressoras de filamento</div><div class="sub">' + base.length +
 		(base.length == 1 ? " impressora cadastrada" : " impressoras cadastradas") + (estado.semLeitura ? " · sem conexão, mostrando o último estado guardado" : "") + '</div></div>' +
-		'<button class="btn primario" id="adicionar">+ Conectar nova impressora</button></div>' +
+		'<button class="btn primario" id="adicionar">+ Conectar nova impressora</button></div>' + redeHtml() +
 		'<div class="filtros"><div class="campo"><label>Buscar unidade</label><input type="text" id="busca" placeholder="Nome, modelo ou identificador" value="' + E(estado.busca) + '"></div>' +
 		[["todas", "Todas"], ["disp", "Disponíveis"], ["sem", "Sem conexão"]].map(function (c) { return '<button class="chip' + (c[0] == f ? " on" : "") + '" data-f="' + c[0] + '">' + c[1] + "</button>"; }).join("") + "</div>" +
 		(vis.length ? '<div class="galeria">' + vis.map(function (u, k) {
@@ -966,6 +980,67 @@ function carregarFotos() {
 }
 
 // ---------- Assistente: conectar nova impressora ----------
+// ---------------------------------------------------------------- impressoras na sua rede
+// Ao abrir Dispositivo a busca roda uma vez sozinha (rede.procurar: portas das marcas e a Flashforge; tudo no computador,
+// nada vai ao servidor). Cada impressora achada vira um cartão; clicar abre "Conectar nova impressora" já na marca certa,
+// que baixa o módulo dela, e o IP fica guardado para o passo do IP.
+// Ordem importa: Klipper (7125) primeiro, porque a Snapmaker U1 também abre a 8883 (MQTT) e não é Bambu.
+var MARCA_DA_PORTA = [[7125, "", "Klipper"], [990, "bambu", "Bambu Lab"], [8883, "bambu", "Bambu Lab"], [8898, "flashforge", "Flashforge"], [8899, "flashforge", "Flashforge"],
+	[18910, "anycubic", "Anycubic"], [1883, "elegoo", "Elegoo"]];
+function redeProcurar(forcar) {
+	if (estado.rede && estado.rede.procurando) return;
+	if (estado.rede && !forcar) return;
+	estado.rede = { procurando: true, lista: [] };
+	Promise.all([Filuna.nativo("rede.procurar"), Filuna.nativo("dispositivos.descobertas").catch(function () { return {}; })]).then(function (v) {
+		var nomes = {};
+		((v[1] && v[1].impressoras) || []).forEach(function (i) { if (i.ip) nomes[i.ip] = i; });
+		var lista = [];
+		((v[0] && v[0].aparelhos) || []).forEach(function (ap) {
+			var marca = null;
+			if (ap.flashforge) marca = ["flashforge", "Flashforge"];
+			MARCA_DA_PORTA.forEach(function (m) { if (!marca && (ap.portas || []).indexOf(m[0]) >= 0) marca = [m[1], m[2]]; });
+			if (!marca) return;   // só página web (roteador, câmera…): não é impressora
+			var d = nomes[ap.ip] || {};
+			lista.push({ ip: ap.ip, marca: marca[0], marcaNome: marca[1], nome: d.nome || (ap.flashforge && ap.flashforge.nome) || "",
+				modelo: d.modelo_nome && d.modelo_nome != "Desconhecido" ? d.modelo_nome : "", dica: !marca[0] ? "Creality, Qidi ou Snapmaker" : "" });
+		});
+		estado.rede = { procurando: false, lista: lista, quando: Date.now() };
+	}, function () { estado.rede = { procurando: false, lista: [], erro: true }; }).then(function () { if (estado.vista == "lista") desenhar(); });
+}
+function redeJaCadastrada(ip) {
+	return estado.unidades.some(function (u) { return u.viva && u.viva.ip == ip; }) || (estado.locais || []).some(function (l) { return l && (l.ip == ip || l.host == ip); });
+}
+function redeHtml() {
+	var r = estado.rede;
+	if (!r) { setTimeout(function () { redeProcurar(false); if (estado.vista == "lista") desenhar(); }, 0); r = { procurando: true, lista: [] }; }
+	var cab = '<div class="rt"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0M12 19.5h.01"/></svg>Impressoras na sua rede' +
+		(r.procurando ? '<span class="rs">procurando… (uns 15 segundos)</span>' : '<span class="rs">' + (r.lista.length ? r.lista.length + (r.lista.length == 1 ? " encontrada" : " encontradas") : "") + "</span>" +
+			'<button class="btn peq" id="redeDeNovo">Procurar de novo</button>') + "</div>";
+	if (r.procurando) return '<div class="rede">' + cab + '<div class="rv"><span class="spin"></span>Procurando impressoras ligadas na mesma rede deste computador…</div></div>';
+	if (!r.lista.length) return '<div class="rede">' + cab + '<div class="rv">' + (r.erro ? "Não deu para procurar agora." : "Nenhuma impressora respondeu. Confira se ela está ligada e na mesma rede (Wi-Fi ou cabo) deste computador.") + "</div></div>";
+	return '<div class="rede">' + cab + '<div class="rl">' + r.lista.map(function (i, n) {
+		var ja = redeJaCadastrada(i.ip);
+		return '<button class="ri' + (ja ? " ja" : "") + '"' + (ja ? "" : ' data-rede="' + n + '"') + ' title="' + E(ja ? "Esta impressora já está no Filuna" : "Conectar esta impressora: o Filuna baixa o módulo da marca") + '">' +
+			'<span class="rb">' + E(i.marcaNome.charAt(0)) + '</span><span><div class="rn">' + E(i.nome || i.modelo || i.marcaNome) + '</div><div class="rip">' + E((i.nome ? (i.modelo || i.marcaNome) + " · " : i.dica ? i.dica + " · " : "") + i.ip) + "</div></span>" +
+			'<span class="rc">' + (ja ? "já cadastrada" : "Conectar") + "</span></button>";
+	}).join("") + "</div></div>";
+}
+document.addEventListener("click", function (e) {
+	if (e.target.closest("#redeDeNovo")) { redeProcurar(true); desenhar(); return; }
+	var b = e.target.closest("[data-rede]"); if (!b || !estado.rede) return;
+	var i = estado.rede.lista[+b.dataset.rede]; if (!i) return;
+	abrirAssistente();
+	var a = estado.assist; a.ip = i.ip; a.daRede = i;
+	if (!i.marca) return;   // Klipper: a mesma porta serve a várias marcas, o cliente escolhe a dele
+	var ir = function () {
+		var m = a.marcas.filter(function (y) { return y.id == i.marca; })[0];
+		if (!m || !m.modelos_disponiveis || estado.assist !== a || a.passo != "marcas") return;
+		a.marca = m; a.modelos = []; a.erro = ""; a.passo = "modelos"; desenhar();
+	};
+	if (a.marcas.length) ir();
+	else { var t = setInterval(function () { if (estado.assist !== a || a.passo != "marcas") return clearInterval(t); if (a.marcas.length) { clearInterval(t); ir(); } }, 150); setTimeout(function () { clearInterval(t); }, 15000); }
+});
+
 function abrirAssistente() { estado.assist = { passo: "marcas", marcas: [], marca: null, modelos: [], modelo: null, comp: null, prog: null, achadas: [], tentativas: 0, erro: "", ip: "", codigo: "", nome: "" }; estado.vista = "assistente"; desenhar(); }
 function assistente(app) {
 	var a = estado.assist;
