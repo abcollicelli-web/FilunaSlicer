@@ -71,7 +71,7 @@ function texto(t) {
 function catalogo() {
 	if (S.catalogo) return S.catalogo;
 	var recursos = Filuna.temToken() ? Filuna.api("GET", "/recursos").then(function (r) { return (r && r.itens) || []; }, function () { return []; }) : Promise.resolve([]);
-	var modelos = fetch("https://filuna3d.com/api/slicer/v1/modelos3d").then(function (r) { return r.json(); }).then(function (d) { return (d && d.modelos) || []; }, function () { return []; });
+	var modelos = (Filuna.temToken() ? Filuna.api("GET", "/modelos3d") : fetch("https://filuna3d.com/api/slicer/v1/modelos3d").then(function (r) { return r.json(); })).then(function (d) { return (d && d.modelos) || []; }, function () { return []; });   // com a conta: inclui os modelos só desta conta
 	S.catalogo = Promise.all([recursos, modelos]).then(function (r) {
 		return r[0].map(function (i) { return { tipo: i.tipo == "ferramenta" ? "ferramenta" : "parametrico", id: i.id, nome: i.nome, sobre: i.categoria || "", texto: [i.nome, i.categoria, i.descricao, i.id].join(" "), foto: i.miniatura, liberado: i.liberado }; })
 			.concat(r[1].map(function (m) { return { tipo: "modelo", id: m.slug, nome: m.titulo, sobre: m.categoria || "", texto: [m.titulo, m.categoria, m.slug].join(" "), capa: m.capa, liberado: true }; }));

@@ -70,8 +70,13 @@ function desenhar() {
 fetch("https://filuna3d.com/api/slicer/v1/modelos3d").then(function (r) { return r.json(); }).then(function (d) { itens = d.modelos || []; desenhar(); })
 	.catch(function () { document.getElementById("g").innerHTML = '<div class="vazio">Sem conexão: os modelos do catálogo aparecem quando o computador estiver na internet.</div>'; });
 ligarBusca();
+// com a conta entrada, a lista vem de novo com o token: aparecem também os modelos feitos só para esta conta
+function comConta() {
+	if (!Filuna.temToken()) return;
+	Filuna.api("GET", "/modelos3d").then(function (d) { if (d && d.modelos && !d._offline) { itens = d.modelos; desenhar(); } }).catch(function () {});
+}
 Filuna.ouvir("secao", function (d) { if (/^busca:/.test(d.secao || "")) { Filuna.nativo("secao.pendente").catch(function () {}); return buscarPor(d.secao.slice(6)); } if (Filuna.abrirModeloPedido(d.secao)) Filuna.nativo("secao.pendente").catch(function () {}); });
-Filuna.iniciar().then(function () { return Filuna.nativo("secao.pendente"); }).then(function (r) { if (/^busca:/.test(r.secao || "")) return buscarPor(r.secao.slice(6)); Filuna.abrirModeloPedido(r.secao); }).catch(function () {});
+Filuna.iniciar().then(function () { comConta(); return Filuna.nativo("secao.pendente"); }).then(function (r) { if (/^busca:/.test(r.secao || "")) return buscarPor(r.secao.slice(6)); Filuna.abrirModeloPedido(r.secao); }).catch(function () {});
 </script>
 </body>
 </html>
