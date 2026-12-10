@@ -53,11 +53,13 @@ const std::vector<Item>& itens()
 
 // Telas de catálogo (Modelos 3D, MakerWorld, Paramétricos e Ferramentas) e telas com menu próprio (Meu espaço e
 // Estoque, Loja, Calibração): o menu do programa recolhe e a tela ocupa o lugar; um botão numa faixa à esquerda, que
-// não cobre nada, mostra o menu de novo (a tela diminui) e o esconde outra vez.
+// não cobre nada, mostra o menu de novo (a tela diminui) e o esconde outra vez. O Servidor (terminal) também recolhe:
+// com o menu aberto o terminal ficava cortado.
 bool recolhe(const std::string& aba)
 {
     return aba == TAB_ID_FILUNA_MODELOS || aba == TAB_ID_FILUNA_MAKERWORLD || aba == TAB_ID_FILUNA_PARAM ||
-           aba == TAB_ID_FILUNA_SPACE || aba == TAB_ID_FILUNA_STORE || aba == TAB_ID_FILUNA_CALIB;
+           aba == TAB_ID_FILUNA_SPACE || aba == TAB_ID_FILUNA_STORE || aba == TAB_ID_FILUNA_CALIB ||
+           aba == TAB_ID_FILUNA_SERVIDOR;
 }
 
 class Trilho : public wxPanel
