@@ -155,6 +155,21 @@ function lerIA() {
 		return comItens(r.falas || []).then(function (f) { S.falas = f; pintar(); });
 	});
 }
+// Filuna N2: a equipe Filuna pode escrever neste chat. A janela aberta pergunta ao servidor a cada poucos segundos se
+// chegou fala nova (não gasta crédito) e mostra na hora; o cliente responde aqui mesmo.
+var EQUIPE = { ultima: -1, ligada: false };
+function olharEquipe() {
+	if (!Filuna.temToken() || S.ocupada) return;
+	Filuna.api("GET", "/ia/equipe").then(function (r) {
+		if (!r) return;
+		var mudou = !!r.equipe && r.ultima != EQUIPE.ultima, saiu = EQUIPE.ligada && !r.equipe;
+		EQUIPE.ligada = !!r.equipe; EQUIPE.ultima = r.ultima;
+		if (saiu) document.getElementById("sub").textContent = S.modo == "ia" ? "Filuna IA · mexe no programa com você" : "assistente · responde na hora";
+		if (EQUIPE.ligada) document.getElementById("sub").textContent = "Filuna N2 · equipe Filuna com você";
+		if (mudou) { S.modo = "ia"; lerIA().catch(function () {}); }
+	}, function () {});
+}
+setInterval(olharEquipe, 5000);
 function enviar(t) {
 	t = String(t || "").trim();
 	if (!t || S.ocupada) return;
@@ -187,6 +202,7 @@ function iniciar() {
 	lerIA().then(function () { S.modo = "ia"; document.getElementById("sub").textContent = "Filuna IA · mexe no programa com você"; if (S.ocupada && !S.relogio) S.relogio = setInterval(function () { lerIA().catch(function () {}); }, 1500); },
 		function () { S.modo = "ajuda"; document.getElementById("sub").textContent = "assistente · responde na hora"; });
 	catalogo();
+	olharEquipe();
 }
 var cx = document.getElementById("txt");
 document.getElementById("env").onclick = function () { var t = cx.value; cx.value = ""; enviar(t); };
