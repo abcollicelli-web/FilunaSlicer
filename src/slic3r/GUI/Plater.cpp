@@ -304,6 +304,9 @@
 #include "libslic3r/FilamentMixer.hpp"
 
 #include "libslic3r/CustomGCode.hpp"
+#include <boost/algorithm/string/predicate.hpp>
+#include <boost/property_tree/ptree.hpp>
+#include <boost/property_tree/xml_parser.hpp>
 #include "libslic3r/Platform.hpp"
 #include "nlohmann/json.hpp"
 
@@ -9967,6 +9970,87 @@ static void sync_loaded_project_filament_config(DynamicConfig& proj_cfg)
 }
 
 // BBS: backup & restore
+namespace {
+// Filuna: pausas e trocas de cor de uma peça gerada por um paramétrico da Filuna (arquivo "filuna-protegido--*.3mf",
+// gravado pela ação parametrico.mesa em FilunaPanel.cpp). Ao pôr uma peça na mesa (LoadModel, sem o projeto) o
+// programa ignora Metadata/custom_gcode_per_layer.xml, e a pausa do paramétrico (pôr a tag NFC, os ímãs) sumia.
+// Para a peça da Filuna as pausas fazem parte da peça. Entra só pausa e troca de cor: G-code solto do arquivo não.
+CustomGCode::Info filuna_pausas_do_arquivo(const boost::filesystem::path& path)
+{
+    CustomGCode::Info info;
+    info.mode = CustomGCode::Mode::SingleExtruder;
+    const std::string nome = path.filename().string();
+    if (!boost::algorithm::istarts_with(nome, "filuna-protegido--") || !boost::algorithm::iends_with(nome, ".3mf"))
+        return info;
+    std::string xml;
+    mz_zip_archive zip;
+    mz_zip_zero_struct(&zip);
+    if (!open_zip_reader(&zip, path.string()))
+        return info;
+    const int idx = mz_zip_reader_locate_file(&zip, "Metadata/custom_gcode_per_layer.xml", nullptr, 0);
+    mz_zip_archive_file_stat st;
+    if (idx >= 0 && mz_zip_reader_file_stat(&zip, (mz_uint) idx, &st) && st.m_uncomp_size > 0 && st.m_uncomp_size < 1024 * 1024) {
+        xml.resize((size_t) st.m_uncomp_size);
+        if (!mz_zip_reader_extract_to_mem(&zip, (mz_uint) idx, xml.data(), xml.size(), 0))
+            xml.clear();
+    }
+    close_zip_reader(&zip);
+    if (xml.empty())
+        return info;
+    try {
+        namespace pt = boost::property_tree;
+        std::istringstream iss(xml);
+        pt::ptree tree;
+        pt::read_xml(iss, tree);
+        const auto raiz = tree.get_child_optional("custom_gcodes_per_layer");
+        if (!raiz)
+            return info;
+        // A peça do paramétrico tem uma mesa só: vale a primeira <plate> (ou as camadas soltas, formato antigo).
+        const pt::ptree* lista = &*raiz;
+        for (const auto& el : *raiz)
+            if (el.first == "plate") { lista = &el.second; break; }
+        static const std::regex cor_ok("^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$");
+        for (const auto& el : *lista) {
+            if (el.first == "mode") {
+                const std::string m = el.second.get<std::string>("<xmlattr>.value", "");
+                info.mode = m == CustomGCode::MultiAsSingleMode ? CustomGCode::Mode::MultiAsSingle :
+                            m == CustomGCode::MultiExtruderMode ? CustomGCode::Mode::MultiExtruder : CustomGCode::Mode::SingleExtruder;
+                continue;
+            }
+            if (el.first != "layer")
+                continue;
+            const int tipo = el.second.get<int>("<xmlattr>.type", -1);
+            if (tipo != int(CustomGCode::ColorChange) && tipo != int(CustomGCode::PausePrint))
+                continue;
+            const double z = el.second.get<double>("<xmlattr>.top_z", -1.);
+            if (!(z > 0. && z < 2000.))
+                continue;
+            const int extrusora = std::clamp(el.second.get<int>("<xmlattr>.extruder", 1), 1, 64);
+            std::string cor = el.second.get<std::string>("<xmlattr>.color", "");
+            if (!std::regex_match(cor, cor_ok))
+                cor.clear();
+            std::string aviso;
+            for (char c : el.second.get<std::string>("<xmlattr>.extra", ""))
+                if ((unsigned char) c >= 0x20 && c != 0x7f)
+                    aviso += c;
+            if (aviso.size() > 160) {
+                aviso.resize(160);
+                while (!aviso.empty() && ((unsigned char) aviso.back() & 0xC0) == 0x80) aviso.pop_back(); // não corta um acento
+                if (!aviso.empty() && (unsigned char) aviso.back() >= 0xC0) aviso.pop_back();
+            }
+            info.gcodes.push_back(CustomGCode::Item{z, CustomGCode::Type(tipo), extrusora, cor, aviso});
+        }
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(warning) << "Filuna: pausas do paramétrico ilegíveis em " << nome << ": " << e.what();
+        info.gcodes.clear();
+    }
+    if (info.gcodes.size() > 200)
+        info.gcodes.clear();
+    std::sort(info.gcodes.begin(), info.gcodes.end(), [](const CustomGCode::Item& a, const CustomGCode::Item& b) { return a.print_z < b.print_z; });
+    return info;
+}
+} // namespace
+
 std::vector<size_t> Plater::priv::load_files(const std::vector<fs::path>& input_files,
                                              LoadStrategy strategy,
                                              bool ask_multi,
@@ -10277,6 +10361,7 @@ std::vector<size_t> Plater::priv::load_files(const std::vector<fs::path>& input_
         const auto &path = input_files[i];
 #endif // _WIN32
         const auto filename         = path.filename();
+        CustomGCode::Info filuna_pausas; // pausas da peça de um paramétrico da Filuna (filuna_pausas_do_arquivo)
         int  progress_percent = static_cast<int>(100.0f * static_cast<float>(i) / static_cast<float>(input_files.size()));
         const auto real_filename    = (strategy & LoadStrategy::Restore) ? input_files[++i].filename() : filename;
         const auto dlg_info         = _L("Loading file") + ": " + from_path(real_filename);
@@ -10706,7 +10791,8 @@ std::vector<size_t> Plater::priv::load_files(const std::vector<fs::path>& input_
 
                     // BBS
                     if (load_model && !load_config) {
-                        ;
+                        // Filuna: a peça de um paramétrico traz as pausas dela (tag NFC, ímãs); entram na mesa com a peça.
+                        filuna_pausas = filuna_pausas_do_arquivo(path);
                     }
                     else {
                         this->model.plates_custom_gcodes = model.plates_custom_gcodes;
@@ -11292,6 +11378,25 @@ std::vector<size_t> Plater::priv::load_files(const std::vector<fs::path>& input_
             auto loaded_idxs = load_model_objects(model.objects, is_project_file, false, true,
                 stage_geometry ? &import_display_options : nullptr);
             obj_idxs.insert(obj_idxs.end(), loaded_idxs.begin(), loaded_idxs.end());
+
+            // Filuna: pausas da peça do paramétrico na mesa onde ela caiu (sem repetir uma que a mesa já tem).
+            if (!filuna_pausas.gcodes.empty() && !loaded_idxs.empty()) {
+                int placa = partplate_list.find_instance_belongs(int(loaded_idxs.front()), 0);
+                if (placa < 0)
+                    placa = partplate_list.get_curr_plate_index();
+                CustomGCode::Info& alvo = this->model.plates_custom_gcodes[placa];
+                if (alvo.gcodes.empty())
+                    alvo.mode = filuna_pausas.mode;
+                size_t novas = 0;
+                for (const CustomGCode::Item& item : filuna_pausas.gcodes) {
+                    const bool ja_tem = std::any_of(alvo.gcodes.begin(), alvo.gcodes.end(), [&item](const CustomGCode::Item& g) {
+                        return g.type == item.type && std::abs(g.print_z - item.print_z) < 1e-4;
+                    });
+                    if (!ja_tem) { alvo.gcodes.push_back(item); ++novas; }
+                }
+                std::sort(alvo.gcodes.begin(), alvo.gcodes.end(), [](const CustomGCode::Item& a, const CustomGCode::Item& b) { return a.print_z < b.print_z; });
+                BOOST_LOG_TRIVIAL(info) << "Filuna: " << novas << " pausa(s) do paramétrico na mesa " << placa + 1 << " (" << filename.string() << ")";
+            }
 
             // load_model_objects only transfers ModelObjects; carry the Model-level CAD recipe
             // onto the plater model so the Design tab can rehydrate the editable feature tree on

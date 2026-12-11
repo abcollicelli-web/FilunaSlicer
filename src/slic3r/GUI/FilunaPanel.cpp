@@ -579,6 +579,22 @@ void aplicar_cores_parametrico(const std::map<int, std::string>& cores)
 const char* const ROTEIRO_PARAMETRICO = R"JS((function () {
   if (location.hostname !== "parametricos.filuna.local" && !/\/filuna\/parametricos\//.test(decodeURIComponent(location.href).replace(/\\/g, "/"))) return;
   function env(acao, d) { try { window.wx.postMessage(JSON.stringify({ filuna: 1, id: "pm" + Date.now(), acao: acao, dados: d || {} })); } catch (e) {} }
+  // FilunaSlicer.impressora(): o paramétrico pergunta impressora, bico e camada do programa e gera a peça certa
+  // (ex.: livro com bico 0,2 sai com camada 0,1). Promessa; dá null se o programa não responder em 3 s.
+  var esperando = {}, F = window.Filuna = window.Filuna || {}, respAntiga = F._resposta;
+  F._resposta = function (id, ok, d) {
+    var f = esperando[id]; if (f) { delete esperando[id]; f(ok ? d : null); return; }
+    if (respAntiga) return respAntiga.apply(this, arguments);
+  };
+  window.FilunaSlicer = { impressora: function () {
+    return new Promise(function (res) {
+      var id = "pi" + Date.now() + Math.random().toString(36).slice(2);
+      esperando[id] = res;
+      setTimeout(function () { if (esperando[id]) { delete esperando[id]; res(null); } }, 3000);
+      try { window.wx.postMessage(JSON.stringify({ filuna: 1, id: id, acao: "parametrico.impressora", dados: {} })); }
+      catch (e) { delete esperando[id]; res(null); }
+    });
+  } };
   function aviso(t) {
     var a = document.getElementById("flAviso"); if (!a) return;
     a.textContent = t; a.style.display = "block"; clearTimeout(a._t); a._t = setTimeout(function () { a.style.display = "none"; }, 5000);
@@ -795,9 +811,11 @@ void FilunaPanel::on_script_message(wxWebViewEvent& evt)
         return;
     const std::string id     = msg.value("id", std::string());
     const std::string action = msg.value("acao", std::string());
-    // Página de um paramétrico (pacote do servidor): só pode pôr a peça na mesa e voltar à lista.
+    // Página de um paramétrico (pacote do servidor): só pode pôr a peça na mesa, voltar à lista e saber qual impressora,
+    // bico e camada estão escolhidos (para gerar a peça já certa para eles, sem o cliente mexer em nada).
     // Pode também usar a IA ao lado (FilunaIALado.cpp): a geração sai na conta do cliente, na janela dela.
-    if (param && action != "parametrico.mesa" && action != "parametrico.voltar" && action.rfind("ia.lado.", 0) != 0)
+    if (param && action != "parametrico.mesa" && action != "parametrico.voltar" && action != "parametrico.impressora" &&
+        action.rfind("ia.lado.", 0) != 0)
         return;
     const json data          = msg.contains("dados") && msg["dados"].is_object() ? msg["dados"] : json::object();
     // Rede (assistência remota): testar portas e procurar na rede levam segundos; rodam fora da linha da tela, para o
@@ -1012,6 +1030,18 @@ json FilunaPanel::handle(const std::string& action, const json& d)
             f->SetFocus();
         }
         return json::object();
+    }
+    if (action == "parametrico.impressora") {
+        // Só o que a peça precisa: impressora, bico e as camadas do processo escolhido (nada da conta).
+        json r = printer_info();
+        if (PresetBundle* bundle = wxGetApp().preset_bundle) {
+            const DynamicPrintConfig& proc = bundle->prints.get_edited_preset().config;
+            if (const auto* o = proc.option<ConfigOptionFloat>("layer_height"))
+                r["camada"] = o->value;
+            if (const auto* o = proc.option<ConfigOptionFloat>("initial_layer_print_height"))
+                r["camada_inicial"] = o->value;
+        }
+        return r;
     }
     if (action == "parametrico.voltar") {
         CallAfter([this] { WebView::LoadUrl(m_browser, m_url); });
