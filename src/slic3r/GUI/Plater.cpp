@@ -10049,6 +10049,53 @@ CustomGCode::Info filuna_pausas_do_arquivo(const boost::filesystem::path& path)
     std::sort(info.gcodes.begin(), info.gcodes.end(), [](const CustomGCode::Item& a, const CustomGCode::Item& b) { return a.print_z < b.print_z; });
     return info;
 }
+
+// Filuna: a peça de um paramétrico vem com a camada escolhida na página (quase sempre 0,2). Com um bico que não fatia
+// essa camada (bico 0,2 com camada 0,2: "Largura de linha muito pequena"), o programa ajusta a peça sozinho para a
+// metade do bico: camada menor, o mesmo número de milímetros de casca (dobra as camadas de topo e fundo que a peça
+// tiver) e cada pausa ou troca de cor no mesmo ponto da peça (depois do mesmo tanto impresso). Só muda o que hoje não
+// fatia: com uma camada que o bico aceita, nada muda.
+void filuna_camada_pelo_bico(Model& model, CustomGCode::Info& pausas, const std::string& nome)
+{
+    const PresetBundle* bundle = wxGetApp().preset_bundle;
+    if (bundle == nullptr)
+        return;
+    const DynamicPrintConfig& impressora = bundle->printers.get_edited_preset().config;
+    const auto* bicos = impressora.option<ConfigOptionFloats>("nozzle_diameter");
+    if (bicos == nullptr || bicos->values.empty())
+        return;
+    const double bico = *std::min_element(bicos->values.begin(), bicos->values.end());
+    if (!(bico > 0.05))
+        return;
+    double nova = std::floor(bico * 50. + 1e-9) / 100.; // metade do bico, em centésimos (0,2 -> 0,1)
+    if (const auto* minimo = impressora.option<ConfigOptionFloats>("min_layer_height"); minimo != nullptr && !minimo->values.empty())
+        nova = std::max(nova, minimo->values.front());
+    if (!(nova > 0.) || nova >= bico - 1e-6)
+        return;
+    double antiga = -1.;
+    bool   mesma  = true;
+    for (ModelObject* o : model.objects) {
+        const ConfigOption* opt = o->config.option("layer_height");
+        if (opt == nullptr)
+            continue;
+        const double lh = opt->getFloat();
+        if (lh < bico - 1e-6)
+            continue;
+        if (antiga < 0.)
+            antiga = lh;
+        else if (std::abs(antiga - lh) > 1e-6)
+            mesma = false;
+        const double fator = lh / nova;
+        o->config.set("layer_height", nova);
+        for (const char* chave : {"top_shell_layers", "bottom_shell_layers"})
+            if (const ConfigOption* c = o->config.option(chave); c != nullptr && c->getInt() > 0)
+                o->config.set(chave, int(std::ceil(c->getInt() * fator - 1e-6)));
+        BOOST_LOG_TRIVIAL(info) << "Filuna: " << nome << " com camada " << lh << " e bico " << bico << ": camada " << nova;
+    }
+    if (antiga > 0. && mesma)
+        for (CustomGCode::Item& g : pausas.gcodes)
+            g.print_z = std::round((g.print_z - antiga + nova * 0.51) * 1000.) / 1000.;
+}
 } // namespace
 
 std::vector<size_t> Plater::priv::load_files(const std::vector<fs::path>& input_files,
@@ -11375,6 +11422,9 @@ std::vector<size_t> Plater::priv::load_files(const std::vector<fs::path>& input_
             }
 
             BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << ":" << __LINE__ << boost::format(", before load_model_objects, count %1%")%model.objects.size();
+            // Filuna: peça de paramétrico com uma camada que o bico escolhido não fatia vai para a metade do bico.
+            if (load_model && !load_config && boost::algorithm::istarts_with(filename.string(), "filuna-protegido--"))
+                filuna_camada_pelo_bico(model, filuna_pausas, filename.string());
             auto loaded_idxs = load_model_objects(model.objects, is_project_file, false, true,
                 stage_geometry ? &import_display_options : nullptr);
             obj_idxs.insert(obj_idxs.end(), loaded_idxs.begin(), loaded_idxs.end());
