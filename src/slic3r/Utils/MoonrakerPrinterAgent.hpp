@@ -131,6 +131,11 @@ protected:
                                    MoonrakerDeviceInfo&         info,
                                    std::string&                 error,
                                    const std::function<bool()>& cancelled) const;
+    // Sends the file to the printer's gcodes root. Virtual so a derived agent can fall back to its
+    // vendor's own transport when the printer has no Moonraker (see CrealityPrintAgent).
+    virtual bool upload_gcode(const std::string& local_path, const std::string& filename,
+                              const std::string& base_url, const std::string& api_key,
+                              OnUpdateStatusFn update_fn, WasCancelledFn cancel_fn);
     // Starts the print of a file already uploaded to the gcodes root
     virtual bool print_uploaded_file(const PrintParams& params, const std::string& filename);
     // Whether the printer prints a .gcode.3mf bundle as is (its use_3mf option)
@@ -197,11 +202,6 @@ private:
     int pause_print(const std::string& dev_id);
     int resume_print(const std::string& dev_id);
     int cancel_print(const std::string& dev_id);
-
-    // File upload
-    bool upload_gcode(const std::string& local_path, const std::string& filename,
-                      const std::string& base_url, const std::string& api_key,
-                      OnUpdateStatusFn update_fn, WasCancelledFn cancel_fn);
 
     // Connection thread management
     void perform_connection_async(const std::string& dev_id,

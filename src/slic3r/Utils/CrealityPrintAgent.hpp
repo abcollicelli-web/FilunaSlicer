@@ -61,6 +61,20 @@ public:
                                              const std::string&      vendor,
                                              const std::string&      brand_name,
                                              const std::string&      base_type);
+
+protected:
+    // Factory-firmware Creality boards (Ender-3 V3 KE and siblings) ship no Moonraker, so the base
+    // class upload has nothing to talk to. These fall back to the vendor's own LAN transport, the
+    // one the "Send to printer" dialog already uses: HTTP upload on port 80, start over the
+    // port-9999 WebSocket. The base path is tried first and is left untouched when it works.
+    bool upload_gcode(const std::string& local_path, const std::string& filename,
+                      const std::string& base_url, const std::string& api_key,
+                      OnUpdateStatusFn update_fn, WasCancelledFn cancel_fn) override;
+    bool print_uploaded_file(const PrintParams& params, const std::string& filename) override;
+
+private:
+    // Set by upload_gcode when the vendor transport sent the file, which also starts the print.
+    bool m_sent_over_lan_transport = false;
 };
 
 } // namespace Slic3r
