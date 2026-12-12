@@ -706,6 +706,20 @@ bool mapear_ia(wxWebView* b)
 
 } // namespace
 
+// Filuna Slicer Admin (item 6): admin.* só responde à admin.html do próprio programa que está aberta agora; se a aba
+// navegar para outra página, o pedido não passa.
+bool FilunaPanel::tela_admin_aberta() const
+{
+    if (m_browser == nullptr || !m_url.EndsWith("admin.html"))
+        return false;
+    wxString u = m_browser->GetCurrentURL().Lower();
+    u.Replace("\\", "/");
+    const size_t corte = u.find_first_of("?#");
+    if (corte != wxString::npos)
+        u = u.substr(0, corte);
+    return u.StartsWith("file:") && u.EndsWith("/admin.html");
+}
+
 FilunaPanel::FilunaPanel(wxWindow* parent, const std::string& page) : wxPanel(parent, wxID_ANY)
 {
     SetBackgroundColour(wxColour(0xED, 0xEB, 0xE7));
@@ -883,7 +897,7 @@ void FilunaPanel::on_script_message(wxWebViewEvent& evt)
     }
     // Filuna Slicer Admin (item 6): a tela admin.html pede os dados do painel pela API do app Filuna Admin; o pedido
     // vai pela rede fora da tela e o token não sai do C++. Só na instalação do administrador.
-    if (action == "admin.api" && m_url.EndsWith("admin.html") && FilunaAdmin::instalacao_admin()) {
+    if (action == "admin.api" && tela_admin_aberta() && FilunaAdmin::instalacao_admin()) {
         FilunaPanel* eu = this;
         std::thread([eu, id, data] {
             json r;
@@ -980,7 +994,7 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *mensagens;
     // Filuna Slicer Admin (item 6): só a tela admin.html, e só na instalação do administrador (FilunaAdmin.cpp).
     // Em qualquer outra tela ou na versão da loja, admin.* não existe e cai no "ação desconhecida" de sempre.
-    if (action.rfind("admin.", 0) == 0 && m_url.EndsWith("admin.html"))
+    if (action.rfind("admin.", 0) == 0 && tela_admin_aberta())
         if (auto admin = FilunaAdmin::acao(action, d))
             return *admin;
 #ifdef SLIC3R_CAD

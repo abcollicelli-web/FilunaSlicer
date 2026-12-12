@@ -621,7 +621,8 @@ json api(const std::string& metodo, const std::string& rota, const json& corpo)
     // Só a API do app Filuna Admin (/api/admin/v1). O token fica aqui no C++, nunca vai para a página.
     static const char* PERMITIDOS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/_-.?=&%+:,";
     if ((metodo != "GET" && metodo != "POST") || rota.empty() || rota[0] != '/' || rota.size() > 600 || !so(rota, PERMITIDOS) ||
-        rota.find("..") != std::string::npos || rota.find("//") != std::string::npos || rota.rfind("/slicer/entrar", 0) == 0)
+        rota.find("..") != std::string::npos || rota.find("//") != std::string::npos || rota.rfind("/slicer/entrar", 0) == 0 ||
+        rota.substr(0, rota.find('?')).find('%') != std::string::npos) // % só na busca: no caminho escondia ".." e /slicer/entrar
         throw std::runtime_error(Filuna::tr("Pedido não permitido."));
     const std::string token = exigir_ligado().value("token", std::string());
     const Resposta    r     = chamar(metodo, rota, token, metodo == "POST" ? (corpo.is_object() ? corpo : json::object()) : json());

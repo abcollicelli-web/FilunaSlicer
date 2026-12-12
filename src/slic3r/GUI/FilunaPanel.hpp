@@ -57,6 +57,7 @@ private:
     void on_script_message(wxWebViewEvent& evt);
     void reply(const std::string& id, bool ok, const nlohmann::json& data);
     nlohmann::json handle(const std::string& action, const nlohmann::json& data);
+    bool tela_admin_aberta() const; // Filuna Slicer Admin: a página aberta agora é a admin.html do programa
 
     std::unique_ptr<wxTimer> m_estado_timer; // estado ao vivo dos cards de Dispositivos
     wxWebView*  m_browser{nullptr};
