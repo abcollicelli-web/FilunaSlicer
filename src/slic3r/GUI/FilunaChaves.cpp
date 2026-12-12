@@ -1,0 +1,138 @@
+#include "FilunaChaves.hpp"
+
+#include "FilunaPanel.hpp"
+#include "GUI_App.hpp"
+#include "libslic3r/AppConfig.hpp"
+#include "slic3r/Utils/Http.hpp"
+
+#include <atomic>
+#include <ctime>
+#include <functional>
+#include <thread>
+
+#include <boost/log/trivial.hpp>
+
+namespace Slic3r { namespace GUI { namespace FilunaChaves {
+
+using json = nlohmann::json;
+
+namespace {
+
+// Só estas chaves existem nesta versão; nome fora da lista é sempre desligado.
+const char* const CONHECIDAS[] = {"rede_modulo_marca", "diagnosticar", "suporte_proposta", "perfis_fabricante",
+                                  "camera_ia", "camera_ia_pausa", "camera_ia_fotos"};
+
+constexpr const char* CFG_SERVIDOR = "filuna_chaves_servidor"; // {"conta": <hash do token>, "chaves": {...}}
+constexpr const char* CFG_LOCAL    = "filuna_chaves_local";    // {"nome": true} — teste interno
+
+std::atomic<bool> g_perguntando{false};
+std::time_t       g_ultima{0};
+
+bool conhecida(const std::string& nome)
+{
+    for (const char* c : CONHECIDAS)
+        if (nome == c)
+            return true;
+    return false;
+}
+
+std::string conta_atual()
+{
+    AppConfig* cfg = wxGetApp().app_config;
+    const std::string token = cfg != nullptr ? cfg->get("filuna_token") : std::string();
+    return token.empty() ? std::string() : std::to_string(std::hash<std::string>{}(token));
+}
+
+json cfg_json(const char* chave)
+{
+    AppConfig* cfg = wxGetApp().app_config;
+    if (cfg == nullptr)
+        return json::object();
+    const json v = json::parse(cfg->get(chave), nullptr, false);
+    return v.is_object() ? v : json::object();
+}
+
+bool verdadeiro(const json& obj, const std::string& nome)
+{
+    return obj.contains(nome) && obj[nome].is_boolean() && obj[nome].get<bool>();
+}
+
+} // namespace
+
+bool ligada(const std::string& nome)
+{
+    if (!conhecida(nome))
+        return false;
+    if (verdadeiro(cfg_json(CFG_LOCAL), nome))
+        return true;
+    const json srv = cfg_json(CFG_SERVIDOR);
+    // a resposta guardada vale só para a mesma conta (outra conta neste computador não herda as chaves)
+    const std::string conta = conta_atual();
+    if (conta.empty() || srv.value("conta", std::string()) != conta || !srv.contains("chaves") || !srv["chaves"].is_object())
+        return false;
+    return verdadeiro(srv["chaves"], nome);
+}
+
+json todas()
+{
+    json r = json::object();
+    for (const char* c : CONHECIDAS)
+        r[c] = ligada(c);
+    return r;
+}
+
+void atualizar()
+{
+    AppConfig* cfg = wxGetApp().app_config;
+    const std::string token = cfg != nullptr ? cfg->get("filuna_token") : std::string();
+    if (token.empty() || g_perguntando.exchange(true))
+        return;
+    g_ultima = std::time(nullptr);
+    const std::string base  = filuna_site_base();
+    const std::string conta = std::to_string(std::hash<std::string>{}(token));
+    std::thread([base, token, conta] {
+        json chaves;
+        bool resposta = false;
+        Http http = Http::get(base + "/api/slicer/v1/chaves");
+        http.tls_verify(true);
+        http.timeout_connect(8);
+        http.timeout_max(20);
+        http.header("Authorization", "Bearer " + token)
+            .on_complete([&](std::string corpo, unsigned status) {
+                const json doc = json::parse(corpo, nullptr, false);
+                if (status == 200 && doc.is_object() && doc.contains("chaves") && doc["chaves"].is_object()) {
+                    chaves   = json::object();
+                    for (const char* c : CONHECIDAS)
+                        chaves[c] = verdadeiro(doc["chaves"], c);
+                    resposta = true;
+                }
+            })
+            .on_error([](std::string, std::string erro, unsigned status) {
+                // 404 = servidor ainda sem as chaves: tudo continua desligado, como na 2.5.106
+                BOOST_LOG_TRIVIAL(info) << "Filuna chaves: sem resposta do servidor (" << status << ") " << erro;
+            })
+            .perform_sync();
+        wxGetApp().CallAfter([chaves, resposta, conta] {
+            g_perguntando = false;
+            if (!resposta)
+                return;
+            if (AppConfig* c = wxGetApp().app_config)
+                c->set(CFG_SERVIDOR, json({{"conta", conta}, {"chaves", chaves}}).dump());
+            FilunaPanel::broadcast("chaves", todas());
+        });
+    }).detach();
+}
+
+std::optional<json> acao(const std::string& nome, const json& dados)
+{
+    (void) dados;
+    if (nome == "chaves.ler") {
+        // de 10 em 10 minutos, no máximo, pergunta de novo em segundo plano; a tela usa o que já está guardado
+        if (std::time(nullptr) - g_ultima > 600)
+            atualizar();
+        return json({{"chaves", todas()}});
+    }
+    return std::nullopt;
+}
+
+}}} // namespace Slic3r::GUI::FilunaChaves

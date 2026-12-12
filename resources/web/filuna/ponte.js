@@ -73,8 +73,14 @@ var Filuna = (function () {
 		}, function () {
 			try { token = localStorage.getItem("filuna_token") || ""; } catch (e) {}
 			return token;
+		}).then(function (t) {
+			// Funções novas ligadas pelo servidor (FilunaChaves.cpp). Programa antigo ou sem resposta: tudo desligado.
+			return nativo("chaves.ler").then(function (r) { chaves = (r && r.chaves) || {}; }, function () {}).then(function () { return t; });
 		});
 	}
+	var chaves = {};
+	function chave(nome) { return chaves[nome] === true; }
+	ouvir("chaves", function (c) { chaves = c || {}; });
 
 	// ---- Dados no computador (funciona sem internet) ----
 	var TOLERANCIA_MS = 3 * 24 * 3600 * 1000;           // a conta vale 3 dias sem comprovar conexão
@@ -588,7 +594,7 @@ var Filuna = (function () {
 
 	return { nativo: nativo, api: api, enviarArquivo: enviarArquivo, imagem: imagem, iniciar: iniciar, plano: plano, prefs: prefs, enviarPrefs: enviarPrefs, lerLocal: lerLocal, guardarLocal: guardarLocal,
 		pendentesLocais: pendentesLocais, conexao: function () { return conexao; }, entrar: entrar, sair: sair, ouvir: ouvir, _resposta: _resposta, _evento: _evento,
-		temToken: function () { return !!token; }, esc: esc,
+		temToken: function () { return !!token; }, esc: esc, chave: chave,
 		idioma: function () { return window.FilunaI18n ? FilunaI18n.idioma() : "pt"; }, local: local, t: function (s) { return window.FilunaI18n ? FilunaI18n.t(s) : s; }, bobinaSVG: bobinaSVG, corRgb: corRgb, gramas: gramas, tempo: tempo, reais: reais, num: num,
 		dinheiro: reais, simbolo: simbolo, valorCampo: valorCampo, lerValor: lerValor, moeda: function () { return moeda; }, abrirLink: abrirLink, abrirModeloPedido: abrirModeloPedido, telaLogin: telaLogin };
 })();

@@ -21,6 +21,7 @@
 #include "FilunaManutencao.hpp"
 #include "FilunaImpressao.hpp"
 #include "FilunaNovidades.hpp"
+#include "FilunaChaves.hpp"
 #include "FilunaMensagens.hpp"
 #include "FilunaProtegido.hpp"
 #include "libslic3r/Format/bbs_3mf.hpp"
@@ -781,6 +782,7 @@ void FilunaPanel::account_changed(const std::string& token, const FilunaPanel* s
     FilunaAtualizacao::instancia().avisar(token); // e confere se há recursos ou módulos novos
     FilunaManutencao::conta(token);               // e se há versão nova do programa
     FilunaMensagens::conta_mudou();               // e se há mensagens da Filuna para esta conta
+    FilunaChaves::atualizar();                    // e quais funções novas estão ligadas para esta conta
     for (FilunaPanel* p : panels())
         if (p != source)
             p->send_event("conta", {{"token", token}});
@@ -884,6 +886,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *midia;
     if (auto novidades = FilunaNovidades::acao(action, d)) // cartão das novidades da versão: FilunaNovidades.cpp
         return *novidades;
+    if (auto chaves = FilunaChaves::acao(action, d)) // funções novas ligadas pelo servidor: FilunaChaves.cpp
+        return *chaves;
     if (auto mensagens = FilunaMensagens::acao(action, d)) // caixa de mensagens no canto: FilunaMensagens.cpp
         return *mensagens;
 #ifdef SLIC3R_CAD

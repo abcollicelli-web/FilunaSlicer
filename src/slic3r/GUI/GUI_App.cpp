@@ -25,6 +25,7 @@
 #include <wx/dcmemory.h>
 #include <wx/graphics.h>
 #include "FilunaNovidades.hpp"
+#include "FilunaChaves.hpp"
 #include "FilunaMensagens.hpp"
 #include "FilunaSync.hpp"
 #include "slic3r/Utils/BBLCloudServiceAgent.hpp"
@@ -1233,6 +1234,7 @@ void GUI_App::post_init()
             FilunaManutencao::iniciar();
             FilunaNovidades::ao_abrir(cw_showed || !m_last_config_version); // novidades da versão, uma vez depois de atualizar
             FilunaMensagens::iniciar(); // caixa de mensagens da Filuna no canto inferior esquerdo
+            FilunaChaves::atualizar();  // funções novas da 2.5.107 ligadas pelo servidor (desligadas sem resposta)
             FilunaImpressao::farm_iniciar();
             // Filuna: previa das duas telas de imprimir (so com FILUNA_PREVIA_IMPRIMIR=1), para aprovar o visual.
             if (wxGetEnv("FILUNA_PREVIA_IMPRIMIR", nullptr))
