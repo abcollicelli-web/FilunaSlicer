@@ -49,7 +49,7 @@
 		tela.innerHTML = h;
 		var b;
 		if ((b = document.getElementById("ir-conta"))) b.onclick = function () { Filuna.nativo("aba.abrir", { aba: "filuna.espaco" }); };
-		if ((b = document.getElementById("pedir"))) b.onclick = function () { b.disabled = true; Filuna.nativo("admin.entrar").then(mostrar, erroNaEntrada); };
+		if ((b = document.getElementById("pedir"))) b.onclick = function () { this.disabled = true; Filuna.nativo("admin.entrar").then(mostrar, erroNaEntrada); };
 		if ((b = document.getElementById("cancelar"))) b.onclick = function () { Filuna.nativo("admin.cancelar").then(atualizarEstado); };
 		if ((b = document.getElementById("enviar"))) {
 			var campo = document.getElementById("codigo");
@@ -333,7 +333,7 @@
 		corpo().innerHTML = h;
 		var b;
 		if ((b = document.getElementById("procurar"))) b.onclick = function () { Filuna.nativo("admin.versao.ver").catch(falhou); };
-		if ((b = document.getElementById("baixar"))) b.onclick = function () { b.disabled = true; Filuna.nativo("admin.versao.baixar").catch(falhou); };
+		if ((b = document.getElementById("baixar"))) b.onclick = function () { this.disabled = true; Filuna.nativo("admin.versao.baixar").catch(falhou); };
 		if ((b = document.getElementById("trocar"))) b.onclick = function () { Filuna.nativo("admin.versao.trocar").catch(falhou); };
 		if ((b = document.getElementById("voltar-versao"))) b.onclick = function () { Filuna.nativo("admin.versao.voltar").catch(falhou); };
 	}
