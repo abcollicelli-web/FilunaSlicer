@@ -175,7 +175,7 @@
 			".camia-jan h2{margin:0 0 6px}.camia-jan .grupo{margin:16px 0;padding-top:12px;border-top:1px solid #eee}.camia-jan .chips{display:flex;gap:8px;margin-top:8px}" +
 			".camia-jan .chip{border:1px solid #ddd;border-radius:999px;padding:6px 14px;cursor:pointer;background:#fff}.camia-jan .chip.on{background:#FF2E8A;color:#fff;border-color:#FF2E8A}" +
 			".camia-jan label.sw{display:flex;gap:10px;align-items:flex-start;margin:8px 0;cursor:pointer}.camia-jan .ajuda{color:#666;font-size:13px}" +
-			".camia-zona{position:relative;display:inline-block;max-width:100%;margin-top:8px;user-select:none}.camia-zona canvas{display:block;max-width:100%;border-radius:10px;background:#111}" +
+			".camia-zona{position:relative;display:inline-block;max-width:100%;margin-top:8px;user-select:none}.camia-zona canvas{display:block;max-width:100%;max-height:300px;border-radius:10px;background:#111}" +
 			".camia-zona .r{position:absolute;border:3px solid #FF6B1A;background:rgba(255,107,26,.12);cursor:move}.camia-zona .r i{position:absolute;right:-8px;bottom:-8px;width:16px;height:16px;background:#FF6B1A;border-radius:50%;cursor:nwse-resize}";
 		document.head.appendChild(s);
 	}
