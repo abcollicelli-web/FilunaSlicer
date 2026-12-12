@@ -53,6 +53,8 @@
 #include <wx/filedlg.h>
 #include <wx/filename.h>
 #include <wx/file.h>
+#include <wx/clipbrd.h>
+#include <wx/dataobj.h>
 
 #include <miniz.h>
 
@@ -1162,6 +1164,29 @@ json FilunaPanel::handle(const std::string& action, const json& d)
                 list.push_back({{"nome", printer.name}, {"perfis", presets}, {"endereco", host}, {"tecnologia", tecnologia}});
             }
         return {{"impressoras", list}};
+    }
+    if (action == "impressora.adicionar_ip") {
+        // 2.5.107, item 3 (chave rede_modulo_marca): marca sem módulo Filuna. Abre a mesma janela de conexão de
+        // "impressora.adicionar" com o IP já copiado, para o cliente colar no campo do endereço.
+        if (!FilunaChaves::ligada("rede_modulo_marca"))
+            throw std::runtime_error("Função ainda não liberada.");
+        const std::string ip = d.value("ip", std::string());
+        if (!std::regex_match(ip, std::regex("^[0-9]{1,3}(\\.[0-9]{1,3}){3}$")))
+            throw std::runtime_error("Endereço inválido.");
+        CallAfter([ip] {
+            if (wxTheClipboard->Open()) {
+                wxTheClipboard->SetData(new wxTextDataObject(wxString::FromUTF8(ip)));
+                wxTheClipboard->Close();
+            }
+            MainFrame* frame = wxGetApp().mainframe;
+            if (frame == nullptr)
+                return;
+            PhysicalPrinterDialog dlg(wxGetApp().plater());
+            dlg.ShowModal();
+            for (FilunaPanel* p : panels())
+                p->send_event("impressoras");
+        });
+        return json::object();
     }
     if (action == "impressora.adicionar") {
         CallAfter([] {
