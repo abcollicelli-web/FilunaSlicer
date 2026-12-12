@@ -349,6 +349,22 @@ static bool is_k1_family(const std::string& model)
     return k1_models.count(model) > 0;
 }
 
+// Models whose firmware keeps the gcodes under /usr/data rather than /mnt/UDISK. The K1 family does,
+// and so do the Ender-3 V3 series boards, which report an F-code: a start command built with
+// /mnt/UDISK is ignored by their firmware, so the uploaded file just sits there (upstream #17363).
+static bool gcodes_under_usr_data(const std::string& model)
+{
+    static const std::unordered_set<std::string> f_models = {
+        "F001", // Ender-3 V3
+        "F002", // Ender-3 V3 Plus
+        "F003", // CR-10 SE
+        "F004", // Ender-5 Max
+        "F005", // Ender-3 V3 KE
+        "F016", // K2 SE
+    };
+    return is_k1_family(model) || f_models.count(model) > 0;
+}
+
 void CrealityPrint::query_model() const
 {
     if (!m_model.empty())
@@ -520,7 +536,7 @@ bool CrealityPrint::start_print(wxString &msg, const std::string &filename, cons
         // Runs before the WebSocket opens and its reply deadline starts, since it can query the
         // printer over HTTP. It also fills m_model.
         const bool        multi_color = supports_multi_color_print();
-        const std::string data_root   = is_k1_family(m_model) ? "/usr/data" : "/mnt/UDISK";
+        const std::string data_root   = gcodes_under_usr_data(m_model) ? "/usr/data" : "/mnt/UDISK";
         const std::string gcode_path  = data_root + "/printer_data/gcodes/" + filename;
 
         net::io_context ioc;

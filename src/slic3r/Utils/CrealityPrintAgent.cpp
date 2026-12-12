@@ -1,5 +1,9 @@
 #include "CrealityPrintAgent.hpp"
 #include "CrealityPrint.hpp"
+#include "PrintHost.hpp"
+#include "Http.hpp"
+#include "slic3r/GUI/GUI.hpp"
+#include "slic3r/GUI/I18N.hpp"
 #include "MoonrakerPrinterAgent.hpp"
 #include "IPrinterAgent.hpp"
 #include "libslic3r/PresetBundle.hpp"
@@ -395,6 +399,63 @@ bool CrealityPrintAgent::fetch_filament_info(std::string dev_id, FilamentSyncMod
 
     build_ams_payload(box_count, max_slots - 1, trays);
     return true;
+}
+
+bool CrealityPrintAgent::upload_gcode(const std::string& local_path, const std::string& filename,
+                                      const std::string& base_url, const std::string& api_key,
+                                      OnUpdateStatusFn update_fn, WasCancelledFn cancel_fn)
+{
+    m_sent_over_lan_transport = false;
+    if (MoonrakerPrinterAgent::upload_gcode(local_path, filename, base_url, api_key, update_fn, cancel_fn))
+        return true;
+
+    // No Moonraker on the printer: use the vendor's own LAN transport instead of failing the job.
+    const std::string ip = device_info.dev_ip;
+    if (ip.empty()) {
+        BOOST_LOG_TRIVIAL(error) << "CrealityPrintAgent: no address for the LAN transport fallback";
+        return false;
+    }
+    BOOST_LOG_TRIVIAL(info) << "CrealityPrintAgent: Moonraker upload failed, falling back to the Creality LAN transport at " << ip;
+
+    DynamicPrintConfig cfg;
+    cfg.set_key_value("print_host", new ConfigOptionString(ip));
+    cfg.set_key_value("print_host_webui", new ConfigOptionString(std::string()));
+    cfg.set_key_value("printhost_cafile", new ConfigOptionString(std::string()));
+    cfg.set_key_value("printhost_port", new ConfigOptionString(std::string()));
+    cfg.set_key_value("printhost_apikey", new ConfigOptionString(api_key));
+    cfg.set_key_value("printhost_ssl_ignore_revoke", new ConfigOptionBool(false));
+
+    PrintHostUpload upload_data;
+    upload_data.source_path = local_path;
+    upload_data.upload_path = filename + ".gcode";
+    upload_data.post_action = PrintHostPostUploadAction::StartPrint;
+
+    std::string error_text;
+    const bool  ok = CrealityPrint(&cfg).upload(
+        upload_data,
+        [update_fn, cancel_fn](Http::Progress progress, bool& cancel) {
+            if (cancel_fn && cancel_fn())
+                cancel = true;
+            if (update_fn && progress.ultotal > 0)
+                update_fn(PrintingStageUpload, static_cast<int>((progress.ulnow * 100) / progress.ultotal), _u8L("Uploading..."));
+        },
+        [&error_text](wxString error) { error_text = GUI::into_u8(error); },
+        [](wxString, wxString) {});
+
+    if (!ok) {
+        BOOST_LOG_TRIVIAL(error) << "CrealityPrintAgent: the Creality LAN transport refused the file: " << error_text;
+        return false;
+    }
+    m_sent_over_lan_transport = true;
+    return true;
+}
+
+bool CrealityPrintAgent::print_uploaded_file(const PrintParams& params, const std::string& filename)
+{
+    // The vendor transport starts the print as part of the upload, so there is nothing left to send.
+    if (m_sent_over_lan_transport)
+        return true;
+    return MoonrakerPrinterAgent::print_uploaded_file(params, filename);
 }
 
 } // namespace Slic3r
