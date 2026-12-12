@@ -6,6 +6,7 @@
 // cores do sistema de cores e câmera. Preparar troca de impressora/perfil/agente sozinho.
 // Tudo aqui é código Filuna; o Orca fornece perfis, covers, DeviceManager e agentes de rede.
 
+#include <functional>
 #include <nlohmann/json.hpp>
 #include <string>
 
@@ -72,5 +73,20 @@ void monitor_iniciar();
 bool temperaturas(const std::string& dev_id, double& bico, double& bico_alvo, double& mesa, double& mesa_alvo);
 // Envia o estado resumido para a conta (servidor → app Android). Pouco tráfego: chamar a cada ~30 s.
 void sincronizar_estado(const json& estado, const std::string& token);
+
+// ---- 2.5.107, item 4a (chave "diagnosticar"): botão Diagnosticar na tela da impressora ----
+// Parte 1, na thread da interface: o que o programa sabe da impressora (endereço, marca, firmware, perfil em uso,
+// conexão, módulo, disco). Parte 2, fora da interface: rede, porta da marca e relógio do computador (pergunta ao
+// servidor a hora), e junta tudo em itens {id, titulo, ok (true/false/null), detalhe, correcao} e uma causa provável.
+json diagnosticar_dados(const std::string& dev_id);
+json diagnosticar_rede(const json& dados);
+// Correções da lista fechada (sempre por clique do cliente ou proposta aceita por ele):
+//   "perfil"     troca o perfil de Preparar para o modelo que a impressora disse
+//   "reconectar" refaz a conexão (reabre a porta da marca) com o código guardado
+//   "relogio"    abre o ajuste de data e hora do Windows (o Filuna não mexe no relógio sozinho)
+//   "modulo"     limpa o módulo da marca neste computador e baixa de novo (volta o anterior se falhar)
+// Nada fora desta lista é aceito.
+bool correcao_valida(const std::string& correcao);
+json corrigir(const std::string& dev_id, const std::string& correcao, std::function<void(const json&)> progresso_modulo);
 
 }}} // namespace Slic3r::GUI::FilunaDispositivos

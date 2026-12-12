@@ -826,6 +826,36 @@ void FilunaPanel::on_script_message(wxWebViewEvent& evt)
     // programa do cliente não congelar, e respondem quando terminam (se esta tela ainda estiver aberta).
     // Raio X do equipamento: leitura e testes esperam a impressora (e leem o estado pela linha da tela), então também
     // rodam fora dela. teste.estado, parar e presenca respondem na hora (mais abaixo).
+    // 2.5.107, item 4a (chave "diagnosticar"): o que o programa sabe da impressora é lido aqui, na linha da tela; a rede, a
+    // porta da marca e a hora do servidor são testadas fora dela, e a resposta volta quando termina.
+    if (action == "diagnosticar.rodar") {
+        if (!FilunaChaves::ligada("diagnosticar")) {
+            reply(id, false, {{"erro", "Função ainda não liberada."}});
+            return;
+        }
+        const json dados = FilunaDispositivos::diagnosticar_dados(data.value("dev_id", std::string()));
+        if (dados.contains("erro")) {
+            reply(id, false, dados);
+            return;
+        }
+        FilunaPanel* eu = this;
+        std::thread([eu, id, dados] {
+            json r;
+            bool ok = true;
+            try {
+                r = FilunaDispositivos::diagnosticar_rede(dados);
+            } catch (const std::exception& e) {
+                ok = false;
+                r  = {{"erro", "Não deu para terminar o diagnóstico agora. Tente de novo."}};
+                BOOST_LOG_TRIVIAL(error) << "Filuna Diagnosticar: " << e.what();
+            }
+            wxGetApp().CallAfter([eu, id, ok, r] {
+                if (panels().count(eu))
+                    eu->reply(id, ok, r);
+            });
+        }).detach();
+        return;
+    }
     if (action == "rede.diagnostico" || action == "rede.procurar" || action == "diagnostico.ler" || action == "diagnostico.testes" ||
         action == "diagnostico.testar") {
         FilunaPanel* eu = this;
@@ -1346,6 +1376,20 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return FD::excluir(d.value("dev_id", std::string()), d.value("cadastro_id", std::string()));
     if (action == "dispositivos.esquecer") // reparo pelo suporte remoto
         return FD::esquecer(d.value("dev_id", std::string()));
+    if (action == "diagnosticar.corrigir") {
+        // 2.5.107, item 4a: só a lista fechada e só por clique do cliente (ou proposta da equipe que ele aceitou)
+        if (!FilunaChaves::ligada("diagnosticar"))
+            throw std::runtime_error("Função ainda não liberada.");
+        const std::string dev_id = d.value("dev_id", std::string()), corr = d.value("correcao", std::string());
+        if (!FD::correcao_valida(corr))
+            throw std::runtime_error("Correção fora da lista.");
+        BOOST_LOG_TRIVIAL(info) << "Filuna Diagnosticar: correção " << corr << " pedida pelo cliente em " << dev_id;
+        return FD::corrigir(dev_id, corr, [dev_id](const json& p) {
+            json ev = p;
+            ev["dev_id"] = dev_id;
+            wxGetApp().CallAfter([ev] { FilunaPanel::broadcast("diagnosticar.progresso", ev); });
+        });
+    }
     if (action == "dispositivos.reconectar") // reparo pelo suporte remoto: refaz a conexão com o código guardado
         return FD::conectar(d.value("dev_id", std::string()), std::string());
     if (action == "dispositivos.troca_vista")

@@ -37,6 +37,9 @@
 #include "slic3r/Utils/FilunaFlashforgeAgent.hpp"
 
 #include <boost/algorithm/string.hpp>
+#include <wx/utils.h>
+#include <ctime>
+#include <iomanip>
 #include <wx/notifmsg.h>
 #include <wx/timer.h>
 #include "NotificationManager.hpp"
@@ -46,6 +49,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <cstdlib>
 #include <cmath>
 #include <chrono>
 #include <map>
@@ -2019,6 +2023,260 @@ void sincronizar_estado(const json& estado, const std::string& token)
             .on_error([](std::string, std::string erro, unsigned) { BOOST_LOG_TRIVIAL(debug) << "Filuna: dispositivos/estado: " << erro; })
             .perform_sync();
     }).detach();
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 2.5.107, item 4a: Diagnosticar. Só lê; corrige apenas pela lista fechada abaixo e só quando o cliente clica.
+namespace {
+
+std::string modulo_do_agente(const std::string& agente)
+{
+    if (agente == "filuna_elegoo_sdcp")
+        return "elegoo";
+    for (const auto& [mid, ag] : AGENTE)
+        if (ag == agente)
+            return mid;
+    return {};
+}
+
+// Portas que a marca usa para conversar com o programa (as mesmas da busca na rede).
+std::vector<unsigned short> portas_da_marca(const std::string& modulo)
+{
+    if (modulo == "bambu")
+        return {8883, 990};
+    if (modulo == "flashforge")
+        return {8898, 8899};
+    if (modulo == "elegoo")
+        return {1883, 80};
+    if (modulo == "anycubic")
+        return {18910};
+    if (modulo == "prusa")
+        return {80};
+    if (modulo == "creality" || modulo == "qidi" || modulo == "snapmaker")
+        return {7125, 80};
+    return {};
+}
+
+json diag_item(const std::string& id, const std::string& titulo, const json& ok, const std::string& detalhe,
+          const std::string& correcao = {})
+{
+    return {{"id", id}, {"titulo", titulo}, {"ok", ok}, {"detalhe", detalhe}, {"correcao", correcao}};
+}
+
+// Hora do servidor pelo cabeçalho Date (RFC 1123, sempre GMT). 0 quando não deu para saber.
+std::time_t hora_do_servidor(const std::string& base)
+{
+    std::string data;
+    Http http = Http::get(base + "/api/slicer/v1/novidades");
+    http.timeout_connect(6);
+    http.timeout_max(12);
+    http.on_header_callback([&data](std::string linha) {
+            if (boost::istarts_with(linha, "date:"))
+                data = boost::trim_copy(linha.substr(5));
+        })
+        .on_complete([](std::string, unsigned) {})
+        .on_error([](std::string, std::string, unsigned) {})
+        .perform_sync();
+    if (data.empty())
+        return 0;
+    std::tm tm{};
+    std::istringstream in(data);
+    in.imbue(std::locale::classic());
+    in >> std::get_time(&tm, "%a, %d %b %Y %H:%M:%S");
+    if (in.fail())
+        return 0;
+#ifdef _WIN32
+    return _mkgmtime(&tm);
+#else
+    return timegm(&tm);
+#endif
+}
+
+} // namespace
+
+bool correcao_valida(const std::string& c) { return c == "perfil" || c == "reconectar" || c == "relogio" || c == "modulo"; }
+
+json diagnosticar_dados(const std::string& dev_id)
+{
+    json d = {{"dev_id", dev_id}};
+    DeviceManager* dev = wxGetApp().getDeviceManager();
+    MachineObject* o   = dev == nullptr || dev_id.empty() ? nullptr : dev->get_local_machine(dev_id);
+    if (o == nullptr && dev != nullptr && !dev_id.empty())
+        o = dev->get_my_machine(dev_id);
+    if (o == nullptr)
+        return {{"erro", "Esta impressora não está aberta no programa agora. Abra o cartão dela e tente de novo."}};
+    d["nome"]       = o->get_dev_name();
+    d["ip"]         = o->get_dev_ip();
+    d["agente"]     = o->printer_agent_id;
+    d["modulo"]     = modulo_do_agente(o->printer_agent_id);
+    d["conectada"]  = o->is_connected() || o->is_online();
+    d["firmware"]   = o->get_ota_version();
+    d["modelo"]     = std::string(o->get_printer_type_display_str().ToUTF8().data());
+    d["codigo"]     = o->printer_type;
+    // perfil de Preparar contra o modelo que a impressora disse
+    if (PresetBundle* b = wxGetApp().preset_bundle) {
+        Preset&           pr     = b->printers.get_edited_preset();
+        const std::string modelo = pr.config.has("printer_model") ? pr.config.opt_string("printer_model") : std::string();
+        const std::string codigo = pr.get_printer_type(b);
+        d["perfil"]       = pr.name;
+        d["perfil_combina"] = o->printer_type.empty() ? json() : json(o->printer_type == codigo || o->printer_type == modelo ||
+                                                                    boost::icontains(pr.name, d["modelo"].get<std::string>()));
+    }
+    // módulo da marca neste computador
+    const std::string mod = d["modulo"];
+    if (!mod.empty()) {
+        FilunaAtualizacao& atual  = FilunaAtualizacao::instancia();
+        d["modulo_versao"]         = atual.versao_instalada(mod);
+        d["modulo_atualizado"]     = atual.modulo_atualizado(mod);
+    }
+    // espaço livre na pasta de dados do programa
+    try {
+        const auto sp = boost::filesystem::space(boost::filesystem::path(data_dir()));
+        d["disco_livre_mb"] = (long long) (sp.available / (1024ull * 1024ull));
+    } catch (...) {
+    }
+    d["site"] = filuna_site_base();
+    return d;
+}
+
+json diagnosticar_rede(const json& d)
+{
+    json itens = json::array();
+    const std::string ip = d.value("ip", std::string()), mod = d.value("modulo", std::string());
+    // 1) rede e porta da marca
+    json rede;
+    if (ip.empty())
+        itens.push_back(diag_item("rede", "Rede", nullptr, "Esta impressora não tem endereço na rede deste computador (ela fala pela nuvem)."));
+    else {
+        rede = rede_diagnostico(ip, mod);
+        if (rede.contains("erro"))
+            itens.push_back(diag_item("rede", "Rede", false, rede.value("erro", std::string())));
+        else {
+            const bool mesma = rede.value("mesma_rede", false);
+            std::set<unsigned short> abertas;
+            for (const auto& p : rede.value("portas", json::array()))
+                if (p.value("aberta", false))
+                    abertas.insert(p.value("porta", 0));
+            const bool ff = rede.contains("flashforge");
+            if (!mesma)
+                itens.push_back(diag_item("rede", "Rede", false, rede.value("resumo", std::string())));
+            else if (abertas.empty() && !ff)
+                itens.push_back(diag_item("rede", "Rede", false, rede.value("resumo", std::string())));
+            else
+                itens.push_back(diag_item("rede", "Rede", true, "A impressora responde em " + ip + "."));
+            const auto esperadas = portas_da_marca(mod);
+            if (!esperadas.empty() && (mesma && (!abertas.empty() || ff))) {
+                const bool alguma = ff || std::any_of(esperadas.begin(), esperadas.end(), [&](unsigned short p) { return abertas.count(p) > 0; });
+                std::string lista;
+                for (unsigned short p : esperadas)
+                    lista += (lista.empty() ? "" : ", ") + std::to_string(p);
+                itens.push_back(alguma ? diag_item("porta", "Porta da marca", true, "A porta da marca está aberta (" + lista + ").")
+                                       : diag_item("porta", "Porta da marca", false,
+                                              "A impressora responde, mas a porta da marca (" + lista + ") está fechada. Em geral é o modo LAN "
+                                              "desligado na impressora ou a conexão ficou presa.", "reconectar"));
+            }
+        }
+    }
+    // 2) conexão do programa
+    if (!d.value("conectada", false))
+        itens.push_back(diag_item("conexao", "Conexão", false, "O Filuna não está conversando com a impressora agora.", "reconectar"));
+    else
+        itens.push_back(diag_item("conexao", "Conexão", true, "O Filuna está conversando com a impressora."));
+    // 3) firmware (a impressora diz; sem tabela de versões mínimas nesta versão, só informa)
+    const std::string fw = d.value("firmware", std::string());
+    itens.push_back(diag_item("firmware", "Firmware", nullptr, fw.empty() ? "A impressora não informou a versão do firmware." : "Versão " + fw + "."));
+    // 4) perfil escolhido contra o modelo detectado
+    if (d.contains("perfil_combina") && d["perfil_combina"].is_boolean()) {
+        if (d["perfil_combina"].get<bool>())
+            itens.push_back(diag_item("perfil", "Perfil", true, "O perfil em Preparar é da " + d.value("modelo", std::string()) + "."));
+        else
+            itens.push_back(diag_item("perfil", "Perfil", false,
+                                 "O perfil em Preparar (" + d.value("perfil", std::string()) + ") não é do modelo da impressora (" +
+                                     d.value("modelo", std::string()) + "). O fatiado pode sair errado para ela.", "perfil"));
+    }
+    // 5) relógio do computador (com o relógio errado a conexão segura com o servidor e com algumas impressoras falha)
+    const std::time_t srv = hora_do_servidor(d.value("site", std::string()));
+    if (srv == 0)
+        itens.push_back(diag_item("relogio", "Relógio do computador", nullptr, "Não deu para comparar com a hora do servidor agora (sem internet?)."));
+    else {
+        const long long dif = (long long) std::llabs((long long) (std::time(nullptr) - srv));
+        if (dif > 300)
+            itens.push_back(diag_item("relogio", "Relógio do computador", false,
+                                 "O relógio do computador está " + std::to_string(dif / 60) + " minutos fora da hora certa. Isso faz conexões seguras falharem.",
+                                 "relogio"));
+        else
+            itens.push_back(diag_item("relogio", "Relógio do computador", true, "Certo."));
+    }
+    // 6) espaço em disco
+    if (d.contains("disco_livre_mb")) {
+        const long long mb = d.value("disco_livre_mb", 0LL);
+        if (mb < 1024)
+            itens.push_back(diag_item("disco", "Espaço no computador", false,
+                                 "Só " + std::to_string(mb) + " MB livres. Libere pelo menos 1 GB: o fatiado e os módulos precisam de espaço."));
+        else
+            itens.push_back(diag_item("disco", "Espaço no computador", true, std::to_string(mb / 1024) + " GB livres."));
+    }
+    // 7) módulo da marca
+    if (!mod.empty()) {
+        const std::string v = d.value("modulo_versao", std::string());
+        if (v.empty())
+            itens.push_back(diag_item("modulo", "Módulo da marca", false, "O módulo da marca não está neste computador.", "modulo"));
+        else if (!d.value("modulo_atualizado", false))
+            itens.push_back(diag_item("modulo", "Módulo da marca", false, "Há uma versão mais nova do módulo da marca (está a " + v + ").", "modulo"));
+        else
+            itens.push_back(diag_item("modulo", "Módulo da marca", true, "Versão " + v + ", a mais nova."));
+    }
+    // causa provável: o primeiro problema na ordem acima (rede antes de conexão, conexão antes de perfil...)
+    json causa;
+    for (const auto& i : itens)
+        if (i["ok"].is_boolean() && !i["ok"].get<bool>()) {
+            causa = i;
+            break;
+        }
+    json r = {{"itens", itens}, {"nome", d.value("nome", std::string())}, {"dev_id", d.value("dev_id", std::string())},
+              {"quando", (long long) std::time(nullptr)}};
+    r["causa"] = causa.is_null() ? json({{"titulo", "Tudo certo"}, {"detalhe", "Não achei problema na rede, na conexão, no perfil, no relógio, no disco nem no módulo."}})
+                                 : causa;
+    return r;
+}
+
+json corrigir(const std::string& dev_id, const std::string& c, std::function<void(const json&)> progresso_modulo)
+{
+    if (!correcao_valida(c))
+        return {{"erro", "Correção fora da lista."}};
+    if (c == "perfil")
+        return fatiador_ajustar(dev_id);
+    if (c == "reconectar")
+        return conectar(dev_id, std::string());
+    if (c == "relogio") {
+#ifdef _WIN32
+        wxExecute("explorer.exe ms-settings:dateandtime", wxEXEC_ASYNC);
+        return {{"ok", true}, {"aviso", "Abri o ajuste de data e hora do Windows. Ligue \"Definir horário automaticamente\" e tente de novo."}};
+#else
+        return {{"ok", true}, {"aviso", "Acerte a data e a hora do computador e tente de novo."}};
+#endif
+    }
+    // "modulo": limpa a versão em uso deste computador e baixa de novo; se o download falhar, volta a que estava
+    const json d = diagnosticar_dados(dev_id);
+    const std::string mod = d.value("modulo", std::string());
+    if (mod.empty())
+        return {{"erro", "Não sei qual é o módulo desta impressora."}};
+    const boost::filesystem::path raiz = boost::filesystem::path(data_dir()) / "filuna" / "recursos" / mod;
+    const boost::filesystem::path atual = raiz / "atual", guardado = raiz / "atual.antes-diagnostico";
+    boost::system::error_code ec;
+    if (boost::filesystem::exists(atual, ec))
+        boost::filesystem::rename(atual, guardado, ec);
+    FilunaAtualizacao::instancia().instalar_modulo(mod, [atual, guardado, progresso_modulo](const json& p) {
+        boost::system::error_code e2;
+        if (p.contains("erro") || (p.contains("ok") && !p.value("ok", true))) {
+            if (!boost::filesystem::exists(atual, e2) && boost::filesystem::exists(guardado, e2))
+                boost::filesystem::rename(guardado, atual, e2); // nada pela metade: volta o módulo de antes
+        } else if (p.value("ok", false))
+            boost::filesystem::remove(guardado, e2);
+        if (progresso_modulo)
+            progresso_modulo(p);
+    });
+    return {{"ok", true}, {"andamento", true}};
 }
 
 }}} // namespace Slic3r::GUI::FilunaDispositivos
