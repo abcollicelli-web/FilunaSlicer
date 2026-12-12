@@ -15,7 +15,7 @@
 namespace Slic3r { namespace GUI { namespace FilunaFilamento {
 
 // Códigos de saída além de wxID_OK / wxID_CANCEL.
-enum Saida { ABRIR_AJUSTES = wxID_HIGHEST + 900, CADASTRAR_NOVO, AJUSTES_AVANCADOS };
+enum Saida { ABRIR_AJUSTES = wxID_HIGHEST + 900, CADASTRAR_NOVO, AJUSTES_AVANCADOS, ABRIR_FABRICANTES };
 
 class JanelaFilamento : public wxDialog
 {

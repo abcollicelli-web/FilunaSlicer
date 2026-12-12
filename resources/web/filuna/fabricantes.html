@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfis dos fabricantes</title>
+<!-- Perfis dos fabricantes (roteiro do update 2.5.107, item 5; chave "perfis_fabricante"). Os números vêm do catálogo
+     (FilunaPerfisFabricante.cpp: a cópia do programa ou a assinada do servidor). Esta tela só desenha, procura e manda
+     "fabricante.usar"; quem cria o perfil do usuário é o programa. -->
+<style>
+:root{--papel:#F6F2EB;--cartao:#FFFFFF;--linha:#EAE3D8;--tinta:#2A2622;--tinta2:#6E675F;--suave:#A59D93;
+--magenta:#FF2E8A;--magenta-esc:#D81B6E;--magenta-bg:#FFE6F1;--laranja:#FF6B1A;--roxo:#7B4BFF;--roxo-bg:#EEE8FF}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--papel);color:var(--tinta);font-family:'Inter','Segoe UI',system-ui,sans-serif;
+-webkit-font-smoothing:antialiased;font-size:14px}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pagina{display:flex;flex-direction:column;height:100%}
+.cabeca{padding:22px 24px 12px}
+.cabeca h1{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.cabeca p{color:var(--tinta2);margin-top:4px;line-height:1.45}
+.busca{display:flex;align-items:center;gap:8px;margin-top:14px;background:var(--cartao);border:1px solid var(--linha);border-radius:12px;padding:0 12px}
+.busca svg{width:17px;height:17px;color:var(--suave);flex:none}
+.busca input{flex:1;border:none;outline:none;background:none;font:inherit;padding:11px 0;color:var(--tinta)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{padding:6px 12px;border-radius:20px;background:var(--cartao);border:1px solid var(--linha);font-size:13px;font-weight:600;color:var(--tinta2)}
+.chip.sel{background:var(--magenta);border-color:var(--magenta);color:#fff}
+.rolagem{flex:1;overflow:auto;padding:4px 24px 12px}
+.rolagem::-webkit-scrollbar{width:8px}.rolagem::-webkit-scrollbar-thumb{background:#DDD4C8;border-radius:8px}
+.lista{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--cartao);border:1px solid var(--linha);border-radius:16px;padding:16px 18px}
+.linha1{display:flex;align-items:flex-start;gap:10px}
+.nome{flex:1;min-width:0}
+.marca{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
+.produto{font-size:16px;font-weight:700;margin-top:2px}
+.selo{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--roxo);background:var(--roxo-bg);padding:4px 9px;border-radius:20px;white-space:nowrap}
+.selo svg{width:13px;height:13px}
+.mat{font-size:12px;font-weight:700;color:var(--laranja);border:1px solid #FFD2B8;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.valores{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 18px;margin-top:12px}
+.valor{line-height:1.35}
+.valor b{display:block;font-size:12px;font-weight:600;color:var(--tinta2)}
+.valor span{font-size:14px;font-weight:600}
+.valor small{display:block;font-size:12px;color:var(--suave)}
+.generico{display:inline-block;font-size:11.5px;font-weight:600;color:var(--suave);background:#F2EEE7;padding:2px 7px;border-radius:6px}
+.acoes{display:flex;align-items:center;gap:12px;margin-top:14px}
+.fonte{font-size:13px;color:var(--tinta2);text-decoration:underline;cursor:pointer}
+.fonte:hover{color:var(--magenta-esc)}
+.usar{margin-left:auto;background:var(--magenta);color:#fff;font-weight:700;padding:9px 16px;border-radius:10px}
+.usar:hover{background:var(--magenta-esc)}
+.usar[disabled]{opacity:.6;cursor:default}
+.erro{margin-top:10px;color:#B3261E;font-size:13px;line-height:1.4}
+.vazio{padding:40px 10px;text-align:center;color:var(--tinta2)}
+.rodape{display:flex;align-items:center;gap:12px;padding:12px 24px 16px;border-top:1px solid var(--linha)}
+.rodape p{flex:1;font-size:12.5px;color:var(--suave);line-height:1.4}
+.fechar{padding:9px 16px;border-radius:10px;border:1px solid var(--linha);background:var(--cartao);font-weight:600}
+</style>
+</head>
+<body>
+<div class="pagina">
+	<div class="cabeca">
+		<h1>Perfis dos fabricantes</h1>
+		<p id="sub">Valores publicados pelo próprio fabricante. O que ele não publica fica com o valor do perfil genérico.</p>
+		<div class="busca">
+			<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+			<input id="busca" type="text" placeholder="Procurar marca, filamento ou material" autocomplete="off">
+		</div>
+		<div class="chips" id="marcas"></div>
+	</div>
+	<div class="rolagem"><div class="lista" id="lista"></div></div>
+	<div class="rodape">
+		<p id="nota">O perfil novo fica nos seus perfis de filamento e vai junto no projeto (.3mf).</p>
+		<button class="fechar" id="fechar">Fechar</button>
+	</div>
+</div>
+<script src="ponte.js"></script>
+<script>
+var dados = { itens: [] }, marca = "", busca = "", usando = "", erros = {};
+var SELO = '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 2 3.3-.2.9 3.2 2.7 1.9-1.3 3.1 1.3 3.1-2.7 1.9-.9 3.2-3.3-.2L12 23l-2.6-2-3.3.2-.9-3.2L2.5 16l1.3-3.1L2.5 9.8l2.7-1.9.9-3.2 3.3.2z"/><path d="M8.5 12.5l2.3 2.3 4.7-4.8"/></svg>';
+
+function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function faixa(f, un) {
+	if (!f || f.length != 2) return "";
+	if (f[0] == null) return "até " + f[1] + un;
+	return f[0] == f[1] ? f[0] + un : f[0] + "–" + f[1] + un;
+}
+function generico() { return '<span class="generico">valor genérico</span>'; }
+
+// Um valor do cartão: o número que vai para o perfil e, embaixo, o que o fabricante publicou.
+function linhaTemp(rotulo, v) {
+	if (!v || v.origem == "generico" || v.valor == null) return '<div class="valor"><b>' + rotulo + '</b>' + generico() + '</div>';
+	var pub = v.origem == "fabricante" ? "publicado pelo fabricante" : "fabricante: " + faixa(v.faixa, " °C");
+	return '<div class="valor"><b>' + rotulo + '</b><span>' + v.valor + ' °C</span><small>' + esc(pub) + '</small></div>';
+}
+function linhaFan(v) {
+	if (!v || v.origem == "generico" || !v.faixa) return '<div class="valor"><b>Ventoinha</b>' + generico() + '</div>';
+	return '<div class="valor"><b>Ventoinha</b><span>' + faixa(v.faixa, "%") + '</span><small>publicado pelo fabricante</small></div>';
+}
+function linhaInfo(rotulo, texto) {
+	return '<div class="valor"><b>' + rotulo + '</b>' + (texto ? '<span>' + esc(texto) + '</span><small>só informação</small>' : generico()) + '</div>';
+}
+
+function confere(i) {
+	if (marca && i.marca != marca) return false;
+	if (!busca) return true;
+	var t = (i.marca + " " + i.produto + " " + i.material).toLowerCase();
+	return busca.toLowerCase().split(/\s+/).every(function (p) { return t.indexOf(p) >= 0; });
+}
+
+function desenhar() {
+	var marcas = [];
+	dados.itens.forEach(function (i) { if (marcas.indexOf(i.marca) < 0) marcas.push(i.marca); });
+	document.getElementById("marcas").innerHTML = ['<button class="chip' + (marca ? "" : " sel") + '" data-marca="">Todas</button>']
+		.concat(marcas.map(function (m) { return '<button class="chip' + (m == marca ? " sel" : "") + '" data-marca="' + esc(m) + '">' + esc(m) + '</button>'; })).join("");
+	var itens = dados.itens.filter(confere);
+	var html = itens.map(function (i) {
+		var vel = i.velocidade && i.velocidade.faixa ? faixa(i.velocidade.faixa, " mm/s") : "";
+		var sec = i.secagem ? i.secagem.temperatura + " °C por " + i.secagem.horas + " h" : "";
+		return '<div class="item" data-id="' + esc(i.id) + '">' +
+			'<div class="linha1"><div class="nome"><div class="marca">' + esc(i.marca) + '</div><div class="produto">' + esc(i.produto) + '</div></div>' +
+			'<span class="mat">' + esc(i.material) + '</span><span class="selo">' + SELO + 'Perfil do fabricante</span></div>' +
+			'<div class="valores">' + linhaTemp("Bico", i.bico) + linhaTemp("Mesa", i.mesa) + linhaFan(i.ventoinha) +
+			linhaInfo("Velocidade", vel) + linhaInfo("Secagem", sec) + '</div>' +
+			'<div class="acoes">' + (i.fonte ? '<a class="fonte" data-url="' + esc(i.fonte) + '">Ver a fonte do fabricante</a>' : "") +
+			'<button class="usar" data-usar="' + esc(i.id) + '"' + (usando ? " disabled" : "") + '>' + (usando == i.id ? "Aplicando…" : "Usar este perfil") + '</button></div>' +
+			(erros[i.id] ? '<div class="erro">' + esc(erros[i.id]) + '</div>' : "") + '</div>';
+	}).join("");
+	document.getElementById("lista").innerHTML = html || '<div class="vazio">Nenhum perfil encontrado com essa busca.</div>';
+}
+
+document.getElementById("busca").addEventListener("input", function (e) { busca = e.target.value.trim(); desenhar(); });
+document.addEventListener("click", function (e) {
+	var c = e.target.closest("[data-marca]");
+	if (c) { marca = c.dataset.marca; desenhar(); return; }
+	var f = e.target.closest("[data-url]");
+	if (f) { Filuna.nativo("url.abrir", { url: f.dataset.url }).catch(function () {}); return; }
+	var u = e.target.closest("[data-usar]");
+	if (u && !usando) {
+		usando = u.dataset.usar; erros = {}; desenhar();
+		Filuna.nativo("fabricante.usar", { id: usando }).then(function () {
+			usando = ""; // o programa fecha a janela
+		}, function (err) {
+			erros[usando] = (err && (err.message || err.erro)) || "Não consegui usar este perfil.";
+			usando = ""; desenhar();
+		});
+	}
+});
+document.getElementById("fechar").addEventListener("click", function () { Filuna.nativo("fabricante.fechar").catch(function () {}); });
+
+Filuna.iniciar().catch(function () {});
+Filuna.nativo("fabricante.catalogo").then(function (d) {
+	dados = d || dados;
+	if (!dados.itens) dados.itens = [];
+	if (dados.entrada > 0) document.getElementById("nota").textContent = "Vai para a entrada " + dados.entrada + ". O perfil novo fica nos seus perfis de filamento e vai junto no projeto (.3mf).";
+	desenhar();
+}, function () { desenhar(); });
+</script>
+</body>
+</html>

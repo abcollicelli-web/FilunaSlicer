@@ -1,6 +1,7 @@
 #include "FilunaChaves.hpp"
 
 #include "FilunaPanel.hpp"
+#include "FilunaPerfisFabricante.hpp"
 #include "GUI_App.hpp"
 #include "libslic3r/AppConfig.hpp"
 #include "slic3r/Utils/Http.hpp"
@@ -119,6 +120,7 @@ void atualizar()
             if (AppConfig* c = wxGetApp().app_config)
                 c->set(CFG_SERVIDOR, json({{"conta", conta}, {"chaves", chaves}}).dump());
             FilunaPanel::broadcast("chaves", todas());
+            FilunaPerfisFabricante::atualizar(); // item 5: catálogo assinado do servidor (só com a chave ligada)
         });
     }).detach();
 }

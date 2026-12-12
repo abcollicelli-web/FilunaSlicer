@@ -22,6 +22,7 @@
 #include "FilunaImpressao.hpp"
 #include "FilunaNovidades.hpp"
 #include "FilunaChaves.hpp"
+#include "FilunaPerfisFabricante.hpp"
 #include "FilunaMensagens.hpp"
 #include "FilunaProtegido.hpp"
 #include "libslic3r/Format/bbs_3mf.hpp"
@@ -920,6 +921,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *novidades;
     if (auto chaves = FilunaChaves::acao(action, d)) // funções novas ligadas pelo servidor: FilunaChaves.cpp
         return *chaves;
+    if (auto fabricante = FilunaPerfisFabricante::acao(action, d)) // perfis dos fabricantes (item 5): FilunaPerfisFabricante.cpp
+        return *fabricante;
     if (auto mensagens = FilunaMensagens::acao(action, d)) // caixa de mensagens no canto: FilunaMensagens.cpp
         return *mensagens;
 #ifdef SLIC3R_CAD

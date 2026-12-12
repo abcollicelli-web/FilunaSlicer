@@ -532,6 +532,8 @@ set(SLIC3R_GUI_SOURCES
     GUI/FilunaTrilho.hpp
     GUI/FilunaChaves.cpp
     GUI/FilunaChaves.hpp
+    GUI/FilunaPerfisFabricante.cpp
+    GUI/FilunaPerfisFabricante.hpp
     GUI/FilunaMensagens.cpp
     GUI/FilunaIALado.cpp
     GUI/FilunaIALado.hpp

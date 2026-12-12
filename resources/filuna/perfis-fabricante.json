@@ -1,0 +1,1045 @@
+{
+ "tipo": "perfis_fabricante",
+ "versao": "1.0.0",
+ "atualizado": "2026-12-12",
+ "nota": "Só números publicados pelo fabricante no site oficial. 'faixa' = meio da faixa publicada; 'faixa_maximo' = fabricante diz 'sem aquecer até X', vale X; 'generico' = o fabricante não publica, fica o valor do perfil genérico do material.",
+ "itens": [
+  {
+   "id": "bambu-lab-pla-basic",
+   "marca": "Bambu Lab",
+   "produto": "PLA Basic",
+   "material": "PLA",
+   "fonte": "https://cdn1.bambulab.com/filament/a5e185aed14e6/filament-guide-en-4.pdf",
+   "bico": {
+    "faixa": [
+     190,
+     230
+    ],
+    "valor": 210,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     35,
+     65
+    ],
+    "valor": 50,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     50,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     300
+    ]
+   },
+   "secagem": {
+    "temperatura": 55,
+    "horas": 8
+   }
+  },
+  {
+   "id": "bambu-lab-pla-matte",
+   "marca": "Bambu Lab",
+   "produto": "PLA Matte",
+   "material": "PLA",
+   "fonte": "https://cdn1.bambulab.com/filament/a5e185aed14e6/filament-guide-en-4.pdf",
+   "bico": {
+    "faixa": [
+     190,
+     230
+    ],
+    "valor": 210,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     35,
+     65
+    ],
+    "valor": 50,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     50,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     300
+    ]
+   },
+   "secagem": {
+    "temperatura": 55,
+    "horas": 8
+   }
+  },
+  {
+   "id": "bambu-lab-petg-hf",
+   "marca": "Bambu Lab",
+   "produto": "PETG HF",
+   "material": "PETG",
+   "fonte": "https://cdn1.bambulab.com/filament/a5e185aed14e6/filament-guide-en-4.pdf",
+   "bico": {
+    "faixa": [
+     240,
+     270
+    ],
+    "valor": 255,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     60,
+     80
+    ],
+    "valor": 70,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     0,
+     60
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     200
+    ]
+   },
+   "secagem": {
+    "temperatura": 65,
+    "horas": 8
+   }
+  },
+  {
+   "id": "bambu-lab-abs",
+   "marca": "Bambu Lab",
+   "produto": "ABS",
+   "material": "ABS",
+   "fonte": "https://cdn1.bambulab.com/filament/a5e185aed14e6/filament-guide-en-4.pdf",
+   "bico": {
+    "faixa": [
+     240,
+     280
+    ],
+    "valor": 260,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     90,
+     100
+    ],
+    "valor": 95,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     0,
+     80
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     300
+    ]
+   },
+   "secagem": {
+    "temperatura": 80,
+    "horas": 8
+   }
+  },
+  {
+   "id": "bambu-lab-tpu-95a-hf",
+   "marca": "Bambu Lab",
+   "produto": "TPU 95A HF",
+   "material": "TPU",
+   "fonte": "https://cdn1.bambulab.com/filament/a5e185aed14e6/filament-guide-en-4.pdf",
+   "bico": {
+    "faixa": [
+     220,
+     240
+    ],
+    "valor": 230,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     30,
+     45
+    ],
+    "valor": 40,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     50,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     80
+    ]
+   },
+   "secagem": {
+    "temperatura": 70,
+    "horas": 8
+   }
+  },
+  {
+   "id": "sunlu-pla",
+   "marca": "SUNLU",
+   "produto": "PLA",
+   "material": "PLA",
+   "fonte": "https://www.sunlu.com/products/pla-3d-printing-filament",
+   "bico": {
+    "faixa": [
+     200,
+     240
+    ],
+    "valor": 220,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     50,
+     60
+    ],
+    "valor": 55,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     50,
+     200
+    ]
+   },
+   "secagem": null
+  },
+  {
+   "id": "sunlu-pla-plus",
+   "marca": "SUNLU",
+   "produto": "PLA+",
+   "material": "PLA",
+   "fonte": "https://www.sunlu.com/products/pla-plus-filament",
+   "bico": {
+    "faixa": [
+     205,
+     245
+    ],
+    "valor": 225,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     50,
+     60
+    ],
+    "valor": 55,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     50,
+     200
+    ]
+   },
+   "secagem": null
+  },
+  {
+   "id": "sunlu-petg",
+   "marca": "SUNLU",
+   "produto": "PETG",
+   "material": "PETG",
+   "fonte": "https://www.sunlu.com/products/petg-3d-printing-filament",
+   "bico": {
+    "faixa": [
+     240,
+     260
+    ],
+    "valor": 250,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     60,
+     70
+    ],
+    "valor": 65,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     300
+    ]
+   },
+   "secagem": null
+  },
+  {
+   "id": "sunlu-abs-2-0",
+   "marca": "SUNLU",
+   "produto": "ABS 2.0",
+   "material": "ABS",
+   "fonte": "https://www.sunlu.com/products/abs-2.0-3d-printing-filament",
+   "bico": {
+    "faixa": [
+     260,
+     290
+    ],
+    "valor": 275,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     80,
+     100
+    ],
+    "valor": 90,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     50,
+     200
+    ]
+   },
+   "secagem": null
+  },
+  {
+   "id": "sunlu-tpu-90a",
+   "marca": "SUNLU",
+   "produto": "TPU 90A",
+   "material": "TPU",
+   "fonte": "https://www.sunlu.com/products/tpu-90a-flexible-filament",
+   "bico": {
+    "faixa": [
+     220,
+     240
+    ],
+    "valor": 230,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     30,
+     60
+    ],
+    "valor": 45,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     40
+    ]
+   },
+   "secagem": null
+  },
+  {
+   "id": "esun-pla-plus",
+   "marca": "eSUN",
+   "produto": "PLA+",
+   "material": "PLA",
+   "fonte": "https://www.esun3d.com/pla-pro-product",
+   "bico": {
+    "faixa": [
+     210,
+     230
+    ],
+    "valor": 220,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     45,
+     60
+    ],
+    "valor": 50,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     100,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     300
+    ]
+   },
+   "secagem": {
+    "temperatura": 50,
+    "horas": 8
+   }
+  },
+  {
+   "id": "esun-petg",
+   "marca": "eSUN",
+   "produto": "PETG",
+   "material": "PETG",
+   "fonte": "https://www.esun3d.com/petg-product",
+   "bico": {
+    "faixa": [
+     240,
+     260
+    ],
+    "valor": 250,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     75,
+     90
+    ],
+    "valor": 80,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     100,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     150
+    ]
+   },
+   "secagem": {
+    "temperatura": 60,
+    "horas": 8
+   }
+  },
+  {
+   "id": "esun-abs-plus",
+   "marca": "eSUN",
+   "produto": "ABS+",
+   "material": "ABS",
+   "fonte": "https://www.esun3d.com/abs-pro-product",
+   "bico": {
+    "faixa": [
+     230,
+     270
+    ],
+    "valor": 250,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     95,
+     110
+    ],
+    "valor": 100,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     0,
+     0
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     200
+    ]
+   },
+   "secagem": null
+  },
+  {
+   "id": "esun-tpu-95a",
+   "marca": "eSUN",
+   "produto": "TPU-95A",
+   "material": "TPU",
+   "fonte": "https://www.esun3d.com/etpu-95a-product",
+   "bico": {
+    "faixa": [
+     220,
+     250
+    ],
+    "valor": 235,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     45,
+     60
+    ],
+    "valor": 50,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     100,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     100
+    ]
+   },
+   "secagem": {
+    "temperatura": 55,
+    "horas": 4
+   }
+  },
+  {
+   "id": "polymaker-polylite-pla",
+   "marca": "Polymaker",
+   "produto": "PolyLite PLA",
+   "material": "PLA",
+   "fonte": "https://wiki.polymaker.com/polymaker-products/more-about-our-products/documents/technical-data-sheets/pla/polylite-tm-pla",
+   "bico": {
+    "faixa": [
+     190,
+     230
+    ],
+    "valor": 210,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     25,
+     60
+    ],
+    "valor": 40,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     50,
+     200
+    ]
+   },
+   "secagem": {
+    "temperatura": 55,
+    "horas": 6
+   }
+  },
+  {
+   "id": "polymaker-polylite-petg",
+   "marca": "Polymaker",
+   "produto": "PolyLite PETG",
+   "material": "PETG",
+   "fonte": "https://wiki.polymaker.com/polymaker-products/more-about-our-products/documents/technical-data-sheets/petg-pet/polylite-tm-petg",
+   "bico": {
+    "faixa": [
+     230,
+     260
+    ],
+    "valor": 245,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     70,
+     80
+    ],
+    "valor": 75,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     0,
+     20
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     50,
+     100
+    ]
+   },
+   "secagem": {
+    "temperatura": 65,
+    "horas": 6
+   }
+  },
+  {
+   "id": "polymaker-polylite-abs",
+   "marca": "Polymaker",
+   "produto": "PolyLite ABS",
+   "material": "ABS",
+   "fonte": "https://wiki.polymaker.com/polymaker-products/more-about-our-products/documents/technical-data-sheets/abs-asa/polylite-tm-abs",
+   "bico": {
+    "faixa": [
+     245,
+     265
+    ],
+    "valor": 255,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     90,
+     100
+    ],
+    "valor": 95,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     0,
+     0
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     50,
+     200
+    ]
+   },
+   "secagem": {
+    "temperatura": 70,
+    "horas": 6
+   }
+  },
+  {
+   "id": "polymaker-polylite-asa",
+   "marca": "Polymaker",
+   "produto": "PolyLite ASA",
+   "material": "ASA",
+   "fonte": "https://polymaker.com/product/polylite-asa",
+   "bico": {
+    "faixa": [
+     240,
+     260
+    ],
+    "valor": 250,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     75,
+     95
+    ],
+    "valor": 85,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     0,
+     0
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     30,
+     50
+    ]
+   },
+   "secagem": {
+    "temperatura": 70,
+    "horas": 6
+   }
+  },
+  {
+   "id": "polymaker-polyflex-tpu95",
+   "marca": "Polymaker",
+   "produto": "PolyFlex TPU95",
+   "material": "TPU",
+   "fonte": "https://wiki.polymaker.com/polymaker-products/more-about-our-products/documents/technical-data-sheets/tpu/polyflex-tm-tpu95",
+   "bico": {
+    "faixa": [
+     210,
+     230
+    ],
+    "valor": 220,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     25,
+     60
+    ],
+    "valor": 40,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     30,
+     50
+    ]
+   },
+   "secagem": {
+    "temperatura": 70,
+    "horas": 8
+   }
+  },
+  {
+   "id": "creality-hyper-pla",
+   "marca": "Creality",
+   "produto": "Hyper PLA",
+   "material": "PLA",
+   "fonte": "https://store.creality.com/blogs/all/k1-k1-max-printing-parameter-settings",
+   "bico": {
+    "faixa": [
+     220,
+     220
+    ],
+    "valor": 220,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     45,
+     45
+    ],
+    "valor": 45,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": [
+     100,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     300
+    ]
+   },
+   "secagem": null
+  },
+  {
+   "id": "creality-cr-pla",
+   "marca": "Creality",
+   "produto": "CR-PLA",
+   "material": "PLA",
+   "fonte": "https://store.creality.com/blogs/all/creality-3d-printer-filaments-type-parameter",
+   "bico": {
+    "faixa": [
+     190,
+     230
+    ],
+    "valor": 210,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     0,
+     60
+    ],
+    "valor": 60,
+    "origem": "faixa_maximo"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     40,
+     100
+    ]
+   },
+   "secagem": null
+  },
+  {
+   "id": "creality-cr-petg",
+   "marca": "Creality",
+   "produto": "CR-PETG",
+   "material": "PETG",
+   "fonte": "https://store.creality.com/blogs/all/creality-3d-printer-filaments-type-parameter",
+   "bico": {
+    "faixa": [
+     230,
+     250
+    ],
+    "valor": 240,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     60,
+     100
+    ],
+    "valor": 80,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     40,
+     80
+    ]
+   },
+   "secagem": null
+  },
+  {
+   "id": "creality-cr-abs",
+   "marca": "Creality",
+   "produto": "CR-ABS",
+   "material": "ABS",
+   "fonte": "https://store.creality.com/blogs/all/creality-3d-printer-filaments-type-parameter",
+   "bico": {
+    "faixa": [
+     220,
+     260
+    ],
+    "valor": 240,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     90,
+     110
+    ],
+    "valor": 100,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     0,
+     0
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     40,
+     80
+    ]
+   },
+   "secagem": null
+  },
+  {
+   "id": "creality-cr-tpu",
+   "marca": "Creality",
+   "produto": "CR-TPU",
+   "material": "TPU",
+   "fonte": "https://store.creality.com/blogs/all/creality-3d-printer-filaments-type-parameter",
+   "bico": {
+    "faixa": [
+     210,
+     240
+    ],
+    "valor": 225,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     50,
+     50
+    ],
+    "valor": 50,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": [
+     0,
+     0
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     10,
+     50
+    ]
+   },
+   "secagem": null
+  },
+  {
+   "id": "elegoo-pla",
+   "marca": "Elegoo",
+   "produto": "PLA",
+   "material": "PLA",
+   "fonte": "https://us.elegoo.com/products/pla-filament-1-75mm-colored-1kg",
+   "bico": {
+    "faixa": [
+     190,
+     230
+    ],
+    "valor": 210,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": null,
+    "valor": null,
+    "origem": "generico"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": null,
+   "secagem": null
+  },
+  {
+   "id": "elegoo-pla-plus",
+   "marca": "Elegoo",
+   "produto": "PLA+",
+   "material": "PLA",
+   "fonte": "https://www.elegoo.com/products/elegoo-pla-plus-3d-printer-filament-1-75mm-colored-1kg",
+   "bico": {
+    "faixa": [
+     200,
+     230
+    ],
+    "valor": 215,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     35,
+     65
+    ],
+    "valor": 50,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     100,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     30,
+     70
+    ]
+   },
+   "secagem": null
+  },
+  {
+   "id": "elegoo-petg-pro",
+   "marca": "Elegoo",
+   "produto": "PETG PRO",
+   "material": "PETG",
+   "fonte": "https://www.elegoo.com/products/petg-pro-filament-1-75mm-colored-1kg",
+   "bico": {
+    "faixa": [
+     230,
+     260
+    ],
+    "valor": 240,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     65,
+     75
+    ],
+    "valor": 70,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     100,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     40,
+     100
+    ]
+   },
+   "secagem": null
+  },
+  {
+   "id": "elegoo-tpu-95a",
+   "marca": "Elegoo",
+   "produto": "TPU 95A",
+   "material": "TPU",
+   "fonte": "https://www.elegoo.com/products/tpu-filament-1-75mm-colored-1kg",
+   "bico": {
+    "faixa": [
+     210,
+     230
+    ],
+    "valor": 220,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     35,
+     60
+    ],
+    "valor": 50,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     100,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     20,
+     40
+    ]
+   },
+   "secagem": null
+  }
+ ]
+}

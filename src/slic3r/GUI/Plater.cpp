@@ -3,6 +3,7 @@
 #include "FilunaAssistente.hpp"
 #include "FilunaLateral.hpp"
 #include "FilunaFilamento.hpp"
+#include "FilunaPerfisFabricante.hpp"
 #include "FilunaPerfilBobina.hpp"
 #include "slic3r/Filuna/FilunaDb.hpp"
 #include "FilunaDados.hpp"
@@ -1793,6 +1794,11 @@ void Sidebar::priv::fl_trocar(int entrada)
     if (r == FilunaFilamento::CADASTRAR_NOVO) {
         CreateFilamentPresetDialog cadastro(wxGetApp().mainframe);
         cadastro.ShowModal();
+        return;
+    }
+    if (r == FilunaFilamento::ABRIR_FABRICANTES) { // item 5: perfis dos fabricantes (botão só aparece com a chave ligada)
+        FilunaPerfisFabricante::abrir(entrada);
+        fl_atualizar();
         return;
     }
     if (r != wxID_OK && r != FilunaFilamento::ABRIR_AJUSTES)

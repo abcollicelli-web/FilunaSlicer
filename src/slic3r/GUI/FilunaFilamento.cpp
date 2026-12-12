@@ -1,5 +1,6 @@
 #include "FilunaFilamento.hpp"
 #include "FilunaIdioma.hpp"
+#include "FilunaChaves.hpp"
 
 #include "FilunaDados.hpp"
 #include "FilunaLateral.hpp"
@@ -712,8 +713,21 @@ JanelaFilamento::JanelaFilamento(wxWindow* pai, int entrada)
     m->rodape->SetMinSize(wxSize(-1, FromDIP(40)));
     Botao usar{wxString::Format(Filuna::trw("Usar na entrada %d"), entrada + 1)};
     usar.destaque = true;
-    m->rodape->definir({Botao{Filuna::trw("Cadastrar filamento novo"), Icone::mais}, Botao{Filuna::trw("Cancelar")}, usar});
-    m->rodape->ao_clicar = [this](int i, const wxRect&) {
+    // item 5 (2.5.107): "Perfis dos fabricantes" só com a chave ligada; desligada, o rodapé é o mesmo da 2.5.106
+    const bool fabricantes = FilunaChaves::ligada("perfis_fabricante");
+    std::vector<Botao> botoes{Botao{Filuna::trw("Cadastrar filamento novo"), Icone::mais}};
+    if (fabricantes)
+        botoes.push_back(Botao{Filuna::trw("Perfis dos fabricantes"), Icone::tabela});
+    botoes.push_back(Botao{Filuna::trw("Cancelar")});
+    botoes.push_back(usar);
+    m->rodape->definir(botoes);
+    m->rodape->ao_clicar = [this, fabricantes](int i, const wxRect&) {
+        if (fabricantes && i == 1) {
+            EndModal(ABRIR_FABRICANTES);
+            return;
+        }
+        if (fabricantes && i > 1)
+            --i;
         if (i == 0)
             EndModal(CADASTRAR_NOVO);
         else if (i == 1)
