@@ -350,19 +350,13 @@ static bool is_k1_family(const std::string& model)
 }
 
 // Models whose firmware keeps the gcodes under /usr/data rather than /mnt/UDISK. The K1 family does,
-// and so do the Ender-3 V3 series boards, which report an F-code: a start command built with
-// /mnt/UDISK is ignored by their firmware, so the uploaded file just sits there (upstream #17363).
+// and so does the Ender-3 V3 KE, whose own file list (reqGcodeFile over the WebSocket) shows uploads
+// under /usr/data: a start command built with /mnt/UDISK is ignored by its firmware, so the uploaded
+// file just sits there (upstream #17363). Other F-code models stay on /mnt/UDISK until one of them is
+// checked against a real printer, so this never changes a model that prints today.
 static bool gcodes_under_usr_data(const std::string& model)
 {
-    static const std::unordered_set<std::string> f_models = {
-        "F001", // Ender-3 V3
-        "F002", // Ender-3 V3 Plus
-        "F003", // CR-10 SE
-        "F004", // Ender-5 Max
-        "F005", // Ender-3 V3 KE
-        "F016", // K2 SE
-    };
-    return is_k1_family(model) || f_models.count(model) > 0;
+    return is_k1_family(model) || model == "F005"; // F005: Ender-3 V3 KE
 }
 
 void CrealityPrint::query_model() const
