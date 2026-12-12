@@ -152,6 +152,15 @@ void por_int(DynamicPrintConfig& c, const char* chave, int v)
             x = v;
 }
 
+// Mesa: 0 no perfil genérico quer dizer "este filamento não vai nesta placa". Só troca as placas que o genérico aceita.
+void por_int_se_aceita(DynamicPrintConfig& c, const char* chave, int v)
+{
+    if (auto* o = c.option<ConfigOptionInts>(chave))
+        for (int& x : o->values)
+            if (x > 0)
+                x = v;
+}
+
 void por_float(DynamicPrintConfig& c, const char* chave, double v)
 {
     if (auto* o = c.option<ConfigOptionFloats>(chave))
@@ -220,7 +229,7 @@ json usar(const std::string& id)
         const int v = mesa["valor"].get<int>();
         for (const char* c : {"hot_plate_temp", "hot_plate_temp_initial_layer", "textured_plate_temp", "textured_plate_temp_initial_layer",
                               "eng_plate_temp", "eng_plate_temp_initial_layer"})
-            por_int(cfg, c, v);
+            por_int_se_aceita(cfg, c, v);
         do_fabricante.push_back("mesa " + std::to_string(v) + " °C (fabricante: " + faixa_txt(mesa.value("faixa", json())) + " °C)");
     } else
         genericos.push_back("mesa");
