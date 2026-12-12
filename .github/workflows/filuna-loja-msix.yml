@@ -103,5 +103,6 @@ jobs:
         run: |
           msstore reconfigure --tenantId $env:T --sellerId $env:S --clientId $env:C --clientSecret $env:CS
           if ($LASTEXITCODE -ne 0) { throw "a Store recusou as credenciais (confira os segredos MSSTORE_*)" }
-          msstore publish -i $env:MSIX -id $env:APP_ID
+          $pasta = Join-Path $env:RUNNER_TEMP "loja-envio"; New-Item -ItemType Directory -Force $pasta | Out-Null; Copy-Item $env:MSIX $pasta
+          msstore publish -i $pasta -id $env:APP_ID
           if ($LASTEXITCODE -ne 0) { throw "o envio falhou: se já há uma versão em certificação, espere ela sair e dispare de novo" }
