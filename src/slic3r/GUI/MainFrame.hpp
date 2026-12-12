@@ -61,6 +61,7 @@
 #define TAB_ID_FILUNA_MODELOS "filuna.modelos"
 #define TAB_ID_FILUNA_MAKERWORLD "filuna.makerworld"
 #define TAB_ID_FILUNA_SERVIDOR "filuna.servidor"
+#define TAB_ID_FILUNA_ADMIN "filuna.admin" // só na instalação do administrador (item 6)
 
 #define ENABEL_PRINT_ALL 0
 

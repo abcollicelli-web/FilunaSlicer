@@ -514,6 +514,7 @@ set(SLIC3R_GUI_SOURCES
     GUI/FilunaAtualizacao.cpp
     GUI/FilunaLoja.cpp
     GUI/FilunaManutencao.cpp
+    GUI/FilunaAdmin.cpp
     GUI/FilunaEnvio.cpp
     GUI/FilunaEnvio.hpp
     GUI/FilunaImpressao.cpp
@@ -546,6 +547,7 @@ set(SLIC3R_GUI_SOURCES
     GUI/FilunaImpressao.hpp
     GUI/FilunaLoja.hpp
     GUI/FilunaManutencao.hpp
+    GUI/FilunaAdmin.hpp
     GUI/FilunaDispositivos.cpp
     GUI/FilunaCasa.cpp
     GUI/FilunaCasa.hpp

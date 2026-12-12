@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filuna Slicer Admin</title>
+<!-- Filuna Slicer Admin (item 6 da 2.5.107). Esta tela só abre na instalação do administrador (marcador
+     filuna-admin.txt ao lado do executável, fora da loja); na versão da loja não há botão nem aba que chegue aqui, e o
+     C++ não atende admin.* sem o marcador. Os dados vêm da mesma API do app Filuna Admin (/api/admin/v1), pedidos pelo
+     C++ com o token guardado: o token nunca chega a esta página. Visual no mesmo estilo do Terminal do servidor. -->
+<style>
+@font-face{font-family:SvInter;src:url(terminal/fontes/inter-400.woff2);font-weight:400}
+@font-face{font-family:SvInter;src:url(terminal/fontes/inter-500.woff2);font-weight:500}
+@font-face{font-family:SvInter;src:url(terminal/fontes/inter-600.woff2);font-weight:600}
+@font-face{font-family:SvInter;src:url(terminal/fontes/inter-700.woff2);font-weight:700}
+:root{--ad-ink:#110d17;--ad-p1:#18131f;--ad-p2:#201a29;--ad-p3:#2a2333;--ad-ln:rgba(255,255,255,.08);--ad-tx:#efe9f5;--ad-mu:#9d93aa;--ad-mu2:#6f667c;
+--ad-mag:#FF2E8A;--ad-lar:#FF6B1A;--ad-rox:#7B4BFF;--ad-ok:#3ddc97;--ad-err:#ff5c6c}
+*{box-sizing:border-box}
+html,html body.ad{margin:0;height:100%;background:var(--ad-ink)!important;color:var(--ad-tx);font:14px/1.45 SvInter,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--ad-tx);background:var(--ad-p2);border:1px solid var(--ad-ln);border-radius:10px;padding:8px 10px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--ad-mag)}
+.ad-app{display:grid;grid-template-columns:232px 1fr;height:100%}
+.ad-lado{background:var(--ad-p1);border-right:1px solid var(--ad-ln);padding:16px 12px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.ad-marca{display:flex;align-items:center;gap:10px;padding:4px 8px 14px}
+.ad-selo{background:var(--ad-mag);color:#fff;font-weight:700;font-size:11px;letter-spacing:.08em;border-radius:7px;padding:3px 7px}
+.ad-marca b{font-weight:600}
+.ad-item{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:10px;color:var(--ad-mu);text-align:left;width:100%}
+.ad-item:hover{background:var(--ad-p2);color:var(--ad-tx)}
+.ad-item.on{background:linear-gradient(90deg,rgba(255,46,138,.18),rgba(123,75,255,.10));color:var(--ad-tx)}
+.ad-item i{font-style:normal;font-size:11px;background:var(--ad-mag);color:#fff;border-radius:9px;padding:1px 7px}
+.ad-quem{margin-top:auto;border-top:1px solid var(--ad-ln);padding:12px 8px 0;font-size:12px;color:var(--ad-mu)}
+.ad-quem b{display:block;color:var(--ad-tx);font-size:13px;font-weight:600}
+.ad-quem button{color:var(--ad-mag);margin-top:6px;font-size:12px}
+.ad-main{overflow:auto;padding:22px 26px 40px}
+h1{font-size:20px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--ad-mu);margin:0 0 18px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.num{background:var(--ad-p2);border:1px solid var(--ad-ln);border-radius:14px;padding:12px}
+.num .r{font-size:12px;color:var(--ad-mu)}.num .v{font-size:22px;font-weight:600;margin-top:2px}
+.num.al .v{color:var(--ad-lar)}
+.lista{background:var(--ad-p1);border:1px solid var(--ad-ln);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.lista h2{font-size:13px;font-weight:600;color:var(--ad-mu);margin:0;padding:11px 14px;border-bottom:1px solid var(--ad-ln)}
+.li{display:flex;gap:12px;align-items:flex-start;padding:10px 14px;border-bottom:1px solid var(--ad-ln)}
+.li:last-child{border-bottom:0}
+.li .t{flex:1;min-width:0}.li .t b{font-weight:600}.li .t div{color:var(--ad-mu);font-size:12.5px;overflow-wrap:anywhere}
+.li .q{color:var(--ad-mu2);font-size:12px;white-space:nowrap}
+.li.clica{cursor:pointer}.li.clica:hover{background:var(--ad-p2)}
+.pt{width:8px;height:8px;border-radius:50%;background:var(--ad-mu2);margin-top:6px;flex:none}
+.pt.grave{background:var(--ad-err)}.pt.aviso{background:var(--ad-lar)}.pt.ok{background:var(--ad-ok)}
+.vazio{padding:16px 14px;color:var(--ad-mu)}
+.bt{background:var(--ad-mag);color:#fff;border-radius:10px;padding:8px 14px;font-weight:600}
+.bt:disabled{opacity:.45;cursor:default}
+.bt.sec{background:var(--ad-p3);color:var(--ad-tx)}.bt.lar{background:var(--ad-lar)}
+.bt.pq{padding:5px 10px;font-size:12.5px}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ent{max-width:440px;margin:60px auto;background:var(--ad-p1);border:1px solid var(--ad-ln);border-radius:18px;padding:26px}
+.ent h1{display:flex;align-items:center;gap:10px}
+.ent p{color:var(--ad-mu)}
+.ent .cod{display:flex;gap:8px;margin-top:14px}.ent .cod input{flex:1;letter-spacing:.3em;text-align:center;font-size:18px}
+.erro{color:var(--ad-err);margin-top:10px;min-height:1em}
+.barra{height:6px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:10px}.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--ad-rox),var(--ad-mag));transition:width .3s}
+.busca{display:flex;gap:8px;margin-bottom:12px}.busca input{flex:1}
+.msgs{max-height:340px;overflow:auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:78%;background:var(--ad-p2);border-radius:12px;padding:8px 11px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.nos{align-self:flex-end;background:rgba(255,46,138,.18)}
+.msg small{display:block;color:var(--ad-mu2);font-size:11px;margin-top:3px}
+.resp{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--ad-ln)}.resp textarea{flex:1;min-height:42px;resize:vertical}
+.dica{color:var(--ad-mu);font-size:12.5px}
+.ok{color:var(--ad-ok)}.ruim{color:var(--ad-err)}
+</style>
+</head>
+<body class="ad">
+<div id="tela"></div>
+<script src="ponte.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

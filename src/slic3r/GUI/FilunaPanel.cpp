@@ -25,6 +25,7 @@
 #include "FilunaPerfisFabricante.hpp"
 #include "FilunaCameraIA.hpp"
 #include "FilunaMensagens.hpp"
+#include "FilunaAdmin.hpp"
 #include "FilunaProtegido.hpp"
 #include "libslic3r/Format/bbs_3mf.hpp"
 #include <boost/algorithm/string/predicate.hpp>
@@ -880,6 +881,27 @@ void FilunaPanel::on_script_message(wxWebViewEvent& evt)
         }).detach();
         return;
     }
+    // Filuna Slicer Admin (item 6): a tela admin.html pede os dados do painel pela API do app Filuna Admin; o pedido
+    // vai pela rede fora da tela e o token não sai do C++. Só na instalação do administrador.
+    if (action == "admin.api" && m_url.EndsWith("admin.html") && FilunaAdmin::instalacao_admin()) {
+        FilunaPanel* eu = this;
+        std::thread([eu, id, data] {
+            json r;
+            bool ok = true;
+            try {
+                r = FilunaAdmin::api(data.value("metodo", std::string("GET")), data.value("rota", std::string()),
+                                     data.contains("corpo") ? data["corpo"] : json::object());
+            } catch (const std::exception& e) {
+                ok = false;
+                r  = {{"erro", e.what()}};
+            }
+            wxGetApp().CallAfter([eu, id, ok, r] {
+                if (panels().count(eu))
+                    eu->reply(id, ok, r);
+            });
+        }).detach();
+        return;
+    }
     if (action == "rede.diagnostico" || action == "rede.procurar" || action == "diagnostico.ler" || action == "diagnostico.testes" ||
         action == "diagnostico.testar") {
         FilunaPanel* eu = this;
@@ -956,6 +978,11 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *ia;
     if (auto mensagens = FilunaMensagens::acao(action, d)) // caixa de mensagens no canto: FilunaMensagens.cpp
         return *mensagens;
+    // Filuna Slicer Admin (item 6): só a tela admin.html, e só na instalação do administrador (FilunaAdmin.cpp).
+    // Em qualquer outra tela ou na versão da loja, admin.* não existe e cai no "ação desconhecida" de sempre.
+    if (action.rfind("admin.", 0) == 0 && m_url.EndsWith("admin.html"))
+        if (auto admin = FilunaAdmin::acao(action, d))
+            return *admin;
 #ifdef SLIC3R_CAD
     // Filuna CAD com a IA do cliente (Modelar com IA): CAD/DesignPanelFiluna.cpp.
     if (auto cad = filuna_cad_acao(action, d))

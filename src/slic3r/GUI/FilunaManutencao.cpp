@@ -1,4 +1,5 @@
 #include "FilunaManutencao.hpp"
+#include "FilunaAdmin.hpp"
 #include <boost/nowide/convert.hpp>
 #include <set>
 #include <boost/algorithm/string/case_conv.hpp>
@@ -437,6 +438,8 @@ void verificar_agora()
         situacao_loja(json::object());
         return loja_procurar();
     }
+    if (FilunaAdmin::instalacao_admin()) // o Filuna Slicer Admin só se atualiza pela versão assinada (FilunaAdmin.cpp)
+        return;
     const std::string token = token_atual();
     if (token.empty() || g_ocupado.exchange(true))
         return;
@@ -740,7 +743,7 @@ void preparar_em_segundo_plano()
         doc = g_doc;
     }
     const std::string token = token_atual();
-    if (via_microsoft_store() || doc.is_null() || token.empty() || g_ocupado.exchange(true))
+    if (via_microsoft_store() || FilunaAdmin::instalacao_admin() || doc.is_null() || token.empty() || g_ocupado.exchange(true))
         return;
     std::thread([doc, token] {
 #ifdef _WIN32
@@ -820,6 +823,8 @@ void aplicar_agora()
 {
     if (via_microsoft_store())
         return aplicar_pela_loja();
+    if (FilunaAdmin::instalacao_admin())
+        return;
     json doc;
     {
         std::lock_guard<std::mutex> g(g_trava);
@@ -884,7 +889,7 @@ json preferencias()
 void aplicar_inicio_windows(bool ligar)
 {
 #ifdef _WIN32
-    if (via_microsoft_store())
+    if (via_microsoft_store() || FilunaAdmin::instalacao_admin()) // o Admin não mexe no início automático da versão comum
         return;
     wxRegKey k(wxRegKey::HKCU, "Software\\Microsoft\\Windows\\CurrentVersion\\Run");
     if (!k.Exists() && !k.Create())
@@ -1182,6 +1187,9 @@ void iniciar()
         }).detach();
         return;
     }
+    // Filuna Slicer Admin (item 6): nada da atualização comum; só a versão assinada da tela Admin
+    if (FilunaAdmin::instalacao_admin())
+        return;
     // atualização anterior que não conseguiu copiar: avisa o servidor
     try {
         const fs::path falhou = pasta_espera() / "falhou.txt";

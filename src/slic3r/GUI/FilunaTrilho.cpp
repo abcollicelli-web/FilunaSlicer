@@ -59,7 +59,7 @@ bool recolhe(const std::string& aba)
 {
     return aba == TAB_ID_FILUNA_MODELOS || aba == TAB_ID_FILUNA_MAKERWORLD || aba == TAB_ID_FILUNA_PARAM ||
            aba == TAB_ID_FILUNA_SPACE || aba == TAB_ID_FILUNA_STORE || aba == TAB_ID_FILUNA_CALIB ||
-           aba == TAB_ID_FILUNA_SERVIDOR;
+           aba == TAB_ID_FILUNA_SERVIDOR || aba == TAB_ID_FILUNA_ADMIN;
 }
 
 class Trilho : public wxPanel

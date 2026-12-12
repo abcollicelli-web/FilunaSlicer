@@ -17,6 +17,7 @@
 #include "WebViewDialog.hpp"
 #include "FilunaImpressao.hpp"
 #include "FilunaPanel.hpp"
+#include "FilunaAdmin.hpp"
 #include "FilunaIdioma.hpp"
 #include "FilunaDados.hpp"
 #include "FilunaDispositivos.hpp"
@@ -2850,7 +2851,9 @@ void GUI_App::init_webview_runtime()
 void GUI_App::init_app_config()
 {
 	// Profiles for the alpha are stored into the PrusaSlicer-alpha directory to not mix with the current release.
-    SetAppName(FILUNA_DATA_DIR_NAME); // Filuna: pasta de dados própria (%APPDATA%\\Filuna), separada do Orca
+    // Filuna: pasta de dados própria (%APPDATA%\\Filuna), separada do Orca. A instalação do administrador (item 6)
+    // usa %APPDATA%\\FilunaAdmin, para nunca misturar dados com a versão da loja.
+    SetAppName(FilunaAdmin::pasta_de_dados());
 //	SetAppName(SLIC3R_APP_KEY "-alpha");
 //  SetAppName(SLIC3R_APP_KEY "-beta");
 //	SetAppDisplayName(SLIC3R_APP_NAME);
@@ -2881,7 +2884,9 @@ void GUI_App::init_app_config()
         _app_folder = _app_folder.parent_path().parent_path().parent_path();
 #endif
         boost::filesystem::path app_data_dir_path = _app_folder / "data_dir";
-        if (boost::filesystem::exists(app_data_dir_path)) {
+        // Filuna Admin: a pasta do programa é trocada a cada versão nova (e guardada para voltar), então os dados
+        // nunca ficam dentro dela.
+        if (!FilunaAdmin::instalacao_admin() && boost::filesystem::exists(app_data_dir_path)) {
             set_data_dir(app_data_dir_path.string());
         }
         else{

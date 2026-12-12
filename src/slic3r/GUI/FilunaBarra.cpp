@@ -1,4 +1,5 @@
 #include "FilunaBarra.hpp"
+#include "FilunaAdmin.hpp"
 
 #include "FilunaIdioma.hpp"
 #include "FilunaMensagens.hpp"
@@ -498,6 +499,11 @@ public:
         m_servidor = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Servidor, wxEmptyString, Filuna::trw("Terminal do servidor"));
         m_servidor->ao_clicar([] { ir_para(TAB_ID_FILUNA_SERVIDOR); });
         m_servidor->Hide();
+        // Filuna Slicer Admin (item 6): botão só na instalação do administrador; na versão da loja nem é criado.
+        if (FilunaAdmin::instalacao_admin()) {
+            m_admin = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Nenhum, Filuna::trw("Admin"), Filuna::trw("Filuna Slicer Admin"));
+            m_admin->ao_clicar([] { ir_para(TAB_ID_FILUNA_ADMIN); });
+        }
         m_hora = new wxStaticText(this, wxID_ANY, wxDateTime::Now().Format("%H:%M"));
         m_hora->SetFont(filuna_fonte(this, 14));
         m_hora->SetForegroundColour(FilunaCor::texto());
@@ -509,6 +515,8 @@ public:
         por(m_tema);
         por(m_ajustes);
         por(m_servidor);
+        if (m_admin != nullptr)
+            por(m_admin);
         m_antes_hora = filuna_divisor(this);
         por(m_antes_hora);
         por(m_hora);
@@ -631,6 +639,7 @@ private:
     FilunaBotaoBarra*     m_tema{nullptr};
     FilunaBotaoBarra*     m_ajustes{nullptr};
     FilunaBotaoBarra*     m_servidor{nullptr};
+    FilunaBotaoBarra*     m_admin{nullptr}; // Filuna Slicer Admin (item 6)
     FilunaBotaoBarra*     m_conta{nullptr};
     wxStaticText*         m_hora{nullptr};
     wxWindow*             m_antes_hora{nullptr};

@@ -1,5 +1,6 @@
 #include "MainFrame.hpp"
 #include "FilunaTerminal.hpp"
+#include "FilunaAdmin.hpp"
 #include "FilunaBarra.hpp"
 #include "FilunaTrilho.hpp"
 #include "FilunaIdioma.hpp"
@@ -656,6 +657,7 @@ DPIFrame(NULL, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, BORDERLESS_FRAME_
 
     // Load the icon either from the exe, or from the ico file.
     SetIcon(main_frame_icon(wxGetApp().get_app_mode()));
+    FilunaAdmin::aplicar_icone(this); // Filuna Slicer Admin (item 6): janela e barra de tarefas com o ícone "ADMIN"
 
     // initialize tabpanel and menubar
     init_tabpanel();
@@ -1973,6 +1975,15 @@ void MainFrame::init_tabpanel() {
     m_lazy_pages.push_back(m_filuna_servidor_page);
     m_tabpanel->AddPage(TAB_ID_FILUNA_SERVIDOR, m_filuna_servidor_page, Filuna::trw("Servidor"), "tab_auxiliary_active");
 
+    // Filuna Slicer Admin (item 6): a tela do modo administrador só existe na instalação do administrador
+    // (marcador ao lado do executável, fora da loja). Na versão da loja esta página nem é criada.
+    if (FilunaAdmin::instalacao_admin()) {
+        auto* admin = new LazyPage<FilunaPanel>(m_tabpanel, TAB_ID_FILUNA_ADMIN, 38,
+                                                [](wxWindow* parent) { return new FilunaPanel(parent, "admin.html"); });
+        m_lazy_pages.push_back(admin);
+        m_tabpanel->AddPage(TAB_ID_FILUNA_ADMIN, admin, Filuna::trw("Admin"), "tab_auxiliary_active");
+    }
+
     // Plugin pages are appended after the built-in tabs; their ids are namespaced
     // (plugin.<plugin_key>.<name>) so they can't collide with the built-in TAB_ID_* constants.
     m_plugin_pages.initialize(m_tabpanel);
@@ -2141,7 +2152,8 @@ void MainFrame::fit_tab_labels()
     std::vector<int> fora; // páginas que não têm botão na barra
     // Filuna (barra azul-noite): Dispositivo, Projeto, Calibração e Meu espaço abrem pelo menu do logo e pela busca;
     // o botão de cada um aparece na barra enquanto a tela está aberta.
-    for (const char* id : {TAB_ID_FILUNA_DEVICE, TAB_ID_PROJECT, TAB_ID_FILUNA_CALIB, TAB_ID_FILUNA_SPACE, TAB_ID_FILUNA_SERVIDOR})
+    for (const char* id : {TAB_ID_FILUNA_DEVICE, TAB_ID_PROJECT, TAB_ID_FILUNA_CALIB, TAB_ID_FILUNA_SPACE, TAB_ID_FILUNA_SERVIDOR,
+                            TAB_ID_FILUNA_ADMIN})
         if (const int idx = m_tabpanel->FindPageByName(id); idx != wxNOT_FOUND && idx != m_tabpanel->GetSelection()) {
             m_tabpanel->GetBtnsListCtrl()->ShowPageButton(size_t(idx), false);
             fora.push_back(idx);

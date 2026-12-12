@@ -1,5 +1,6 @@
 #include "Plater.hpp"
 #include "FilunaPanel.hpp"
+#include "FilunaAdmin.hpp"
 #include "FilunaAssistente.hpp"
 #include "FilunaLateral.hpp"
 #include "FilunaFilamento.hpp"
@@ -15960,7 +15961,7 @@ void Plater::priv::set_project_name(const wxString& project_name)
     if (!m_project_name.IsEmpty())
         wxGetApp().mainframe->update_title_colour_after_set_title();
 #else
-    wxGetApp().mainframe->SetTitle(m_project_name + " - " SLIC3R_APP_FULL_NAME);
+    wxGetApp().mainframe->SetTitle(m_project_name + " - " + FilunaAdmin::nome_do_programa()); // Filuna: "Filuna Slicer Admin" no item 6
     wxGetApp().mainframe->topbar()->SetTitle(m_project_name);
 #endif
 }
@@ -15980,7 +15981,7 @@ void Plater::priv::update_title_dirty_status()
     wxGetApp().mainframe->SetTitle(title);
     wxGetApp().mainframe->update_title_colour_after_set_title();
 #else
-    wxGetApp().mainframe->SetTitle(title + " - " SLIC3R_APP_FULL_NAME);
+    wxGetApp().mainframe->SetTitle(title + " - " + FilunaAdmin::nome_do_programa());
     wxGetApp().mainframe->topbar()->SetTitle(title);
 #endif    
 }

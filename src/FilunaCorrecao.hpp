@@ -271,6 +271,31 @@ inline std::string build_do_pacote(const std::wstring& pasta_do_programa)
     return so_estes(b, "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ._-") && b.size() <= 40 ? b : std::string();
 }
 
+// ---------- Filuna Slicer Admin (item 6 da 2.5.107) ----------
+// A instalação do administrador é a versão portátil com o arquivo filuna-admin.txt ao lado do executável, cuja primeira
+// linha começa com "filuna-slicer-admin". O pacote da Microsoft Store não tem esse arquivo e, mesmo que tivesse, dentro
+// de um pacote o marcador é ignorado. O marcador só separa a pasta de dados, o nome e o ícone; o modo administrador
+// ainda exige conta da equipe no servidor e a confirmação no app Filuna Admin (FilunaAdmin.cpp).
+inline bool dentro_de_pacote()
+{
+    using Fn = LONG(WINAPI*)(UINT32*, PWSTR);
+    const HMODULE kernel = GetModuleHandleW(L"kernel32.dll");
+    const auto    fn     = kernel ? reinterpret_cast<Fn>(GetProcAddress(kernel, "GetCurrentPackageFullName")) : nullptr;
+    if (fn == nullptr)
+        return false;
+    UINT32     tamanho = 0;
+    const LONG r       = fn(&tamanho, nullptr);
+    return r == ERROR_INSUFFICIENT_BUFFER || r == ERROR_SUCCESS; // APPMODEL_ERROR_NO_PACKAGE = programa comum
+}
+
+inline bool instalacao_admin(const std::wstring& pasta_do_programa)
+{
+    if (dentro_de_pacote())
+        return false;
+    std::string t;
+    return ler_arquivo_pequeno(pasta_do_programa + L"filuna-admin.txt", t) && t.compare(0, 19, "filuna-slicer-admin") == 0;
+}
+
 // Pasta da correção desta compilação: %LOCALAPPDATA%\Filuna\correcao\<build>\ (termina com barra).
 // FILUNA_CORRECAO_DIR troca a raiz (testes); não afrouxa nada: o conteúdo continua tendo de estar assinado.
 inline std::wstring pasta_da_correcao(const std::string& build)
@@ -343,6 +368,11 @@ inline std::wstring escolher(const std::wstring& pasta_do_programa, std::string*
 {
     std::string motivo;
     std::wstring dll;
+    if (instalacao_admin(pasta_do_programa)) { // o Admin se atualiza pela versão assinada inteira, nunca pela correção
+        if (porque != nullptr)
+            *porque = "instalação do administrador";
+        return dll;
+    }
     const std::string build = build_do_pacote(pasta_do_programa);
     const std::wstring pasta = build.empty() ? std::wstring() : pasta_da_correcao(build);
     Documento d;
