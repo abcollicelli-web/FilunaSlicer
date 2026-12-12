@@ -172,6 +172,7 @@ html.fl-noite .rede .ri{background:rgba(255,255,255,.04)}
 <script src="diagnostico.js"></script>
 <script src="raiox.js"></script>
 <script src="conexao-diag.js"></script>
+<script src="camera-ia.js"></script>
 <script>
 // Fluxo do Dispositivo: sem impressora → configuração (DEV-01); com impressoras → galeria de unidades (DEV-02);
 // ao abrir uma unidade → a tela aprovada (02-dispositivo). As impressoras cadastradas neste computador aparecem
@@ -474,7 +475,7 @@ function unidade(app, u) {
 	var foto = flv ? '<video data-cam="1" crossorigin="anonymous" data-src="' + E(flv) + '" muted autoplay playsinline style="width:100%;height:100%;object-fit:contain;background:#000"></video>' : camVivo ? '<img alt="" data-cam="1"' + (v.camera_repasse ? ' crossorigin="anonymous"' : "") + ' data-src="' + E(camVivo) + '" style="width:100%;height:100%;object-fit:contain;background:#000" src="' + E(camVivo) + '" onerror="this.style.display=\'none\'">' : i.camera_em ? '<img id="cam" alt="">' : '<div class="cena"><div class="gantry"></div><div class="rail"></div><div class="cab"></div><div class="mesa"></div><div class="peca" style="height:' + (20 + prog) + 'px;background:' + (t && t.cor ? E(t.cor) : "#a83557") + '"></div></div>';
 	var passos = ["Preparado", "Enviado", "Imprimindo", "Concluído"], nivel = !t ? -1 : ({ aguardando: 0, bloqueado: 0, enviado: 1, imprimindo: 2, concluido: 3 }[t.estado] || 0);
 	var html = '<div class="fl-voltar-linha" style="padding:16px 32px 0">' + FilunaVoltar.html("Voltar às impressoras", { id: "voltar" }) +
-		'<span style="display:flex;gap:18px">' + (aoVivo && Filuna.chave("diagnosticar") ? '<a class="voltar" id="abrirDiag" title="Confere a rede, a porta da marca, o firmware, o perfil, o relógio e o espaço livre, e diz a causa provável">Diagnosticar</a>' : "") + '<a class="voltar" id="abrirRaioX" title="Raio X da impressora: erros com a foto e a região, reparo com a Filuna, impressões e manutenção">Assistência técnica</a>' +
+		'<span style="display:flex;gap:18px">' + (aoVivo && window.CameraIA ? CameraIA.link() : "") + (aoVivo && Filuna.chave("diagnosticar") ? '<a class="voltar" id="abrirDiag" title="Confere a rede, a porta da marca, o firmware, o perfil, o relógio e o espaço livre, e diz a causa provável">Diagnosticar</a>' : "") + '<a class="voltar" id="abrirRaioX" title="Raio X da impressora: erros com a foto e a região, reparo com a Filuna, impressões e manutenção">Assistência técnica</a>' +
 		((u.viva || u.farm) ? '<a class="voltar" id="excluirImp" style="color:#D9480F" title="Tira esta impressora do Filuna, do site e do app">Excluir impressora</a>' : "") + "</span></div>" + cabecalho(i.nome, i.estado, i.modelo || "", local) +
 		(v && v.erro ? '<div class="aviso" style="background:#FDE8DF;color:#D9480F"><span><b>A impressora informou um problema:</b> ' + E(v.erro) + ".</span></div>" : "") +
 		(i.estado == "limpar_mesa" ? '<div class="aviso"><span><b>Impressão concluída.</b> Retire as peças e limpe a mesa para liberar a próxima da fila.</span><button class="btn primario peq" id="mesaLimpa">Mesa limpa, pode seguir</button></div>' : "") +
@@ -507,6 +508,7 @@ function unidade(app, u) {
 	var camAntes = app.querySelector("[data-cam]");
 	app.innerHTML = html;
 	var ex = document.getElementById("excluirImp"); if (ex) ex.onclick = function () { excluirUnidade(u); };
+	var cia = document.getElementById("abrirCameraIA"); if (cia) cia.onclick = function () { CameraIA.ajustes(v); }; // item 7 (chave camera_ia)
 	var dg = document.getElementById("abrirDiag"); if (dg) dg.onclick = function () { DiagConexao.abrir(u); estado.vista = "diagconexao"; desenhar(); };
 	var rx = document.getElementById("abrirRaioX"); if (rx) rx.onclick = function () { RaioX.recarregar(); estado.vista = "raiox"; desenhar(); };
 	var camNova = app.querySelector("[data-cam]");
@@ -1311,7 +1313,7 @@ function camera(iid) {
 Filuna.ouvir("mostrar", function () { Filuna.nativo("dispositivos.observar", { ligado: true }).catch(function () {}); carregar(); });
 Filuna.ouvir("impressoras", carregar);   // cadastrada agora em "Adicionar impressora"
 Filuna.ouvir("secao", function (d) { if (/^(unidade|raiox):/.test(d.secao || "")) Filuna.nativo("secao.pendente").catch(function () {}); abrirPedido(d.secao); carregar(); });
-Filuna.iniciar().then(function () { return Filuna.nativo("secao.pendente").then(function (r) { abrirPedido(r.secao); }).catch(function () {}); }).then(carregar);
+Filuna.iniciar().then(function () { if (window.CameraIA) CameraIA.iniciar().then(function (l) { if (l) desenhar(); }); }).then(function () { return Filuna.nativo("secao.pendente").then(function (r) { abrirPedido(r.secao); }).catch(function () {}); }).then(carregar);
 setInterval(function () { if (!document.hidden && !estado.confirmar && document.activeElement.id != "busca") carregar(); }, 15000);
 </script>
 </body>

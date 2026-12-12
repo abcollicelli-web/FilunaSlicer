@@ -23,6 +23,7 @@
 #include "FilunaNovidades.hpp"
 #include "FilunaChaves.hpp"
 #include "FilunaPerfisFabricante.hpp"
+#include "FilunaCameraIA.hpp"
 #include "FilunaMensagens.hpp"
 #include "FilunaProtegido.hpp"
 #include "libslic3r/Format/bbs_3mf.hpp"
@@ -680,6 +681,28 @@ bool mapear_parametricos(wxWebView* b)
 #endif
 }
 
+// Item 7 (IA da câmera): a pasta ia/ das telas vira https://ia.filuna.local/ neste WebView2, para o ONNX Runtime da
+// web carregar o módulo e o WebAssembly (de file:// o navegador bloqueia). Só a pasta ia/, só leitura.
+bool mapear_ia(wxWebView* b)
+{
+#if wxUSE_WEBVIEW_EDGE
+    ICoreWebView2* wv = b != nullptr ? (ICoreWebView2*) b->GetNativeBackend() : nullptr;
+    if (wv == nullptr)
+        return false;
+    ICoreWebView2_3* wv3 = nullptr;
+    if (wv->QueryInterface(&wv3) != S_OK || wv3 == nullptr)
+        return false;
+    const std::wstring pasta = (boost::filesystem::path(resources_dir()) / "web" / "filuna" / "ia").wstring();
+    const HRESULT      hr    = wv3->SetVirtualHostNameToFolderMapping(wxString(FilunaCameraIA::HOST).wc_str(), pasta.c_str(),
+                                                                       COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW);
+    wv3->Release();
+    return hr == S_OK;
+#else
+    (void) b;
+    return false;
+#endif
+}
+
 } // namespace
 
 FilunaPanel::FilunaPanel(wxWindow* parent, const std::string& page) : wxPanel(parent, wxID_ANY)
@@ -923,6 +946,14 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *chaves;
     if (auto fabricante = FilunaPerfisFabricante::acao(action, d)) // perfis dos fabricantes (item 5): FilunaPerfisFabricante.cpp
         return *fabricante;
+    if (action == "ia.preparar") { // item 7: a página da IA da câmera em https://ia.filuna.local/ (módulos e wasm não rodam de file://)
+        if (!FilunaChaves::ligada("camera_ia"))
+            return json{{"ligada", false}};
+        const bool mapeou = mapear_ia(m_browser);
+        return json{{"ligada", true}, {"url", mapeou ? std::string("https://") + FilunaCameraIA::HOST + "/vigia.html" : std::string()}};
+    }
+    if (auto ia = FilunaCameraIA::acao(action, d)) // IA da câmera (item 7): FilunaCameraIA.cpp
+        return *ia;
     if (auto mensagens = FilunaMensagens::acao(action, d)) // caixa de mensagens no canto: FilunaMensagens.cpp
         return *mensagens;
 #ifdef SLIC3R_CAD

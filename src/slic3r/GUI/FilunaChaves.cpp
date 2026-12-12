@@ -2,6 +2,7 @@
 
 #include "FilunaPanel.hpp"
 #include "FilunaPerfisFabricante.hpp"
+#include "FilunaCameraIA.hpp"
 #include "GUI_App.hpp"
 #include "libslic3r/AppConfig.hpp"
 #include "slic3r/Utils/Http.hpp"
@@ -121,6 +122,7 @@ void atualizar()
                 c->set(CFG_SERVIDOR, json({{"conta", conta}, {"chaves", chaves}}).dump());
             FilunaPanel::broadcast("chaves", todas());
             FilunaPerfisFabricante::atualizar(); // item 5: catálogo assinado do servidor (só com a chave ligada)
+            FilunaCameraIA::atualizar();         // item 7: modelo assinado da IA da câmera (só com a chave ligada)
         });
     }).detach();
 }

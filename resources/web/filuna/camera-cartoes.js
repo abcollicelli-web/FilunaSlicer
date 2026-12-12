@@ -75,6 +75,7 @@
 		im.onload = function () { acabar(im.naturalWidth > 0); };
 		im.onerror = function () { acabar(false); };
 		iv = setInterval(function () { if (im.naturalWidth > 0) acabar(true); else if (Date.now() - t0 > ESPERA) acabar(false); }, 200);
+		if (c.cors) im.crossOrigin = "anonymous"; // IA da câmera (item 7): o repasse local responde com CORS, a imagem pode ser lida
 		im.src = c.modo == "quadro" ? c.url + (c.url.indexOf("?") >= 0 ? "&" : "?") + "_=" + Date.now() : c.url;
 	}
 	function pegarVideo(c, pronto) {
@@ -219,5 +220,14 @@
 		setInterval(function () { if (mostrando && ultimoEstado && Date.now() - ultimoEstado > 10000) { mostrando = false; pausar(); } }, 5000);
 	}
 
-	window.CamCartoes = { fonte: fonte, usaCamera: usaCamera, montar: montar, parar: parar };
+	// Um quadro só, para a IA da câmera (item 7): canvas legível (sem "tainted") ou null. Não mexe nos cartões.
+	function quadro(v, pronto) {
+		var f = fonte(v);
+		if (!f) { pronto(null); return; }
+		var c = nova(v.dev_id, f);
+		c.cors = true;
+		(c.modo == "flv" ? pegarVideo : pegarImagem)(c, function (ok) { pronto(ok ? c.canvas : null); });
+	}
+
+	window.CamCartoes = { fonte: fonte, usaCamera: usaCamera, montar: montar, parar: parar, quadro: quadro };
 })();
