@@ -647,10 +647,21 @@ Filuna.iniciar().then(function () {
 		nat("armazem.ler", { chave: "assistente.ia_direto" }).then(function (r) { st.iaDireto = !(r && r.valor === false); }).catch(function () {}),
 		nat("filamento.atual").then(function (f) { st.filamento = f; }).catch(function () {}), lerTudo()]);
 }).then(function () { st.etapa = etapaAtual(); desenhar(); buscarSugestoes(); });
+// Painel fechado: a cada 10 s confere se a IA do cliente (GPT, Claude, Muse...) mandou um pedido pelo conector; se
+// mandou, abre o Assistente e segue o caminho de sempre (antes só buscava com o painel aberto e o pedido ficava parado).
+var tiqueFechado = 0;
+function buscarComPainelFechado() {
+	if (!Filuna.temToken()) return;
+	return Filuna.api("GET", "/ia/fatiador/sugestoes").then(function (r) {
+		var novas = (r.sugestoes || []).filter(function (s) { return !st.sugestoes.some(function (x) { return x.id == s.id; }); });
+		if (!novas.length) return;
+		return nat("assistente.abrir").catch(function () {}).then(lerTudo).then(function () { publicar(); return buscarSugestoes(); });
+	}).catch(function () {});
+}
 // Enquanto o painel está aberto: acompanha a mesa, manda o estado para a IA do cliente e busca as propostas dela.
 setInterval(function () {
 	nat("assistente.estado").then(function (e) {
-		if (!e.aberto) return;
+		if (!e.aberto) { if (++tiqueFechado % 2 == 0) buscarComPainelFechado(); return; }
 		var antes = JSON.stringify([st.estado, st.chavePecas]);
 		lerTudo().then(function () {
 			publicar();
