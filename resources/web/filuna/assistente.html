@@ -661,7 +661,13 @@ function buscarComPainelFechado() {
 // Enquanto o painel está aberto: acompanha a mesa, manda o estado para a IA do cliente e busca as propostas dela.
 setInterval(function () {
 	nat("assistente.estado").then(function (e) {
-		if (!e.aberto) { if (++tiqueFechado % 2 == 0) buscarComPainelFechado(); return; }
+		if (!e.aberto) {
+			++tiqueFechado;
+			if (tiqueFechado % 2 == 0) buscarComPainelFechado();
+			// a cada 30 s a IA do cliente também recebe a mesa atual (antes ficava congelada na última vez que o painel abriu)
+			if (tiqueFechado % 6 == 0 && Filuna.temToken()) lerTudo().then(publicar).catch(function () {});
+			return;
+		}
 		var antes = JSON.stringify([st.estado, st.chavePecas]);
 		lerTudo().then(function () {
 			publicar();
