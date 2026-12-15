@@ -1234,6 +1234,16 @@ void GUI_App::post_init()
             this->check_new_version_sf();
             FilunaManutencao::iniciar();
             FilunaNovidades::ao_abrir(cw_showed || !m_last_config_version); // novidades da versão, uma vez depois de atualizar
+            // Primeira tela: sem nenhuma impressora cadastrada, o Filuna abre em Dispositivo com o assistente de conexão
+            CallAfter([] {
+                try {
+                    const auto e = FilunaDispositivos::estado();
+                    if (e.contains("impressoras") && e["impressoras"].is_array() && e["impressoras"].empty())
+                        FilunaPanel::open_tab("filuna.dispositivo", "adicionar");
+                } catch (const std::exception& ex) {
+                    BOOST_LOG_TRIVIAL(warning) << "Filuna: primeira tela: " << ex.what();
+                }
+            });
             FilunaMensagens::iniciar(); // caixa de mensagens da Filuna no canto inferior esquerdo
             FilunaChaves::atualizar();  // funções novas da 2.5.107 ligadas pelo servidor (desligadas sem resposta)
             FilunaImpressao::farm_iniciar();

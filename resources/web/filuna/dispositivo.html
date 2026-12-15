@@ -214,6 +214,8 @@ function carregar() {
 // Pedido de outra tela (Início › Farm › cartão da impressora): "unidade:<nome>" abre essa unidade.
 // "raiox:<nome>" (Meu espaço › Impressoras) abre direto o Raio X dela.
 function abrirPedido(secao) {
+	// primeira tela do programa sem impressora cadastrada: já abre o assistente de conexão
+	if (secao == "adicionar") { setTimeout(function () { if (!estado.assist) abrirAssistente(); }, 0); return; }
 	var m = /^(unidade|raiox):(.*)$/.exec(secao || "");
 	if (!m) return;
 	estado.pedido = m[2].trim().toLowerCase();
