@@ -84,7 +84,8 @@ namespace Slic3r { namespace GUI { namespace FilunaDispositivos {
 
 namespace {
 
-const char* const SITE = "https://filuna3d.com";
+// segue FILUNA_SITE_TESTE (homologação), como o resto da API do Slicer
+std::string site() { return filuna_site_base(); }
 
 // módulo do catálogo -> fabricante dos perfis do Orca (resources/profiles/<Vendor>.json)
 const std::map<std::string, std::string> VENDOR = {
@@ -685,7 +686,7 @@ json fabricantes()
                 ++disponiveis;
         lista.push_back({{"id", id}, {"nome", m.value("nome", vid)}, {"versao", m.value("versao", std::string())},
                          {"estado", m.value("estado", std::string())},
-                         {"logo", std::string(SITE) + "/api/slicer/v1/modulos/logos/" + id},
+                         {"logo", site() + "/api/slicer/v1/modulos/logos/" + id},
                          {"modelos_disponiveis", disponiveis},
                          {"modo_motor", m.contains("politica_motor") ? m["politica_motor"].value("modo", std::string()) : std::string("OFICIAL")},
                          {"nota", m.contains("politica_motor") ? m["politica_motor"].value("nota_catalogo", std::string()) : std::string()},
@@ -2036,7 +2037,7 @@ void sincronizar_estado(const json& estado, const std::string& token)
                          {"ajustes", c.value("ajustes", json::object())}, {"extra", c.value("extra", json::object())},
                          {"agente", c.value("agente", std::string())}});
     std::thread([corpo, token] {
-        Http http = Http::post(std::string(SITE) + "/api/slicer/v1/dispositivos/estado");
+        Http http = Http::post(site() + "/api/slicer/v1/dispositivos/estado");
         http.header("Authorization", "Bearer " + token).header("Content-Type", "application/json")
             .set_post_body(json({{"impressoras", corpo}}).dump())
             .timeout_connect(5).timeout_max(15)

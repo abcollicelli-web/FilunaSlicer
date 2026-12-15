@@ -34,7 +34,8 @@ namespace F  = Slic3r::Filuna;
 namespace fs = boost::filesystem;
 using Clock  = std::chrono::steady_clock;
 
-const char* const SITE = "https://filuna3d.com";
+// site dos módulos; segue FILUNA_SITE_TESTE (homologação), como o resto da API do Slicer
+std::string site() { return filuna_site_base(); }
 // Chave pública Ed25519 do catálogo de módulos (filuna-modulos-ed25519-1). Fixa no binário:
 // a assinatura vale mesmo que o servidor seja trocado. A privada só existe em /root/.filuna-modulos.
 const char* const CHAVE_CATALOGO = "54e050b44876dfb8738a9913aa323f89b4df4cc20813ba8d7aa8e223706a43b1";
@@ -129,7 +130,7 @@ struct FilunaAtualizacao::Impl
     // Busca e confere o catálogo assinado; guarda em memória e em disco. "" = ok.
     std::string buscar(const std::string& conta)
     {
-        const Resposta r = baixar(std::string(SITE) + "/api/slicer/v1/modulos", conta);
+        const Resposta r = baixar(site() + "/api/slicer/v1/modulos", conta);
         if (r.status == 401)
             return "conta desconectada: entre de novo";
         if (r.status != 200)
@@ -243,8 +244,8 @@ struct FilunaAtualizacao::Impl
             if (!nome_de_arquivo_valido(nome) || sha.size() != 64)
                 return falha("componente com nome ou SHA-256 inválidos");
             if (!url.empty() && url.front() == '/')
-                url = SITE + url;
-            if (url.rfind(std::string(SITE) + "/", 0) != 0)
+                url = site() + url;
+            if (url.rfind(site() + "/", 0) != 0)
                 return falha("endereço de download fora do servidor Filuna");
             const Resposta r = baixar(url, conta);
             if (r.status != 200)
