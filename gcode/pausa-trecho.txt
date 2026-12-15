@@ -1,0 +1,10 @@
+; stop printing object, unique label id: 230
+M625
+; layer num/total_layer_count: 29/54
+; update layer progress
+M73 L29
+M991 S0 P28 ;notify layer change
+;_SET_FAN_SPEED_CHANGING_LAYER
+; PAUSE_PRINTING
+M400 U1
+

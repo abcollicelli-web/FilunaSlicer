@@ -1,0 +1,2 @@
+Pausa: copo 40x40x15, pausa pedida a 8 mm -> M400 U1 na camada 29 de 54 (Z 8,007 mm), linha 10285 do G-code.
+Camadas variáveis: esfera de raio 15 (Blender) -> 122 camadas: 0,08 a 0,15 mm nas curvas de baixo e de cima, 0,28 mm no meio (alturas em esfera-alturas.txt).
