@@ -16,13 +16,11 @@ import sys
 import time
 
 import subprocess
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "peft==0.13.2", "trl==0.12.2"], check=False)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "peft"], check=False)   # só o peft: o resto já vem no Kaggle
 
 import torch
-from datasets import Dataset
-from peft import LoraConfig
-from transformers import AutoModelForCausalLM, AutoTokenizer
-from trl import SFTConfig, SFTTrainer
+from peft import LoraConfig, get_peft_model
+from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments
 
 T0 = time.time()
 ENT = "/kaggle/input"
@@ -76,14 +74,38 @@ def avaliar(n=200):
 
 antes = avaliar(50)
 print("antes", antes, flush=True)
-ds = Dataset.from_list([{"messages": conversa(p)} for p in treino])
-cfg = SFTConfig(output_dir=f"{SAIDA}/treino", num_train_epochs=2, per_device_train_batch_size=4, gradient_accumulation_steps=4,
-                learning_rate=2e-4, logging_steps=25, save_strategy="no", report_to=[], max_seq_length=1024,
-                bf16=torch.cuda.is_bf16_supported(), fp16=not torch.cuda.is_bf16_supported())
-lora = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, target_modules="all-linear", task_type="CAUSAL_LM")
-tr = SFTTrainer(model=modelo, args=cfg, train_dataset=ds, peft_config=lora, processing_class=tok)
-tr.train()
-modelo = tr.model   # com o LoRA
+
+
+class Pares(torch.utils.data.Dataset):
+    """Conversa inteira tokenizada; a perda conta só a resposta (os comandos), não o pedido."""
+    def __init__(self, lista):
+        self.itens = []
+        for p in lista:
+            pre = tok.apply_chat_template(conversa(p, False), add_generation_prompt=True, tokenize=True)
+            tudo = tok.apply_chat_template(conversa(p), tokenize=True)[:1024]
+            rot = [-100] * min(len(pre), len(tudo)) + tudo[len(pre):]
+            self.itens.append((tudo, rot[:len(tudo)]))
+    def __len__(self):
+        return len(self.itens)
+    def __getitem__(self, i):
+        return self.itens[i]
+
+
+def juntar(lote):
+    n = max(len(a) for a, _ in lote)
+    pad = tok.pad_token_id if tok.pad_token_id is not None else 0
+    ids = torch.tensor([a + [pad] * (n - len(a)) for a, _ in lote])
+    rot = torch.tensor([b + [-100] * (n - len(b)) for _, b in lote])
+    return {"input_ids": ids, "attention_mask": (ids != pad).long() | (rot != -100).long(), "labels": rot}
+
+
+modelo.gradient_checkpointing_enable()
+modelo.enable_input_require_grads()
+modelo = get_peft_model(modelo, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, target_modules="all-linear", task_type="CAUSAL_LM"))
+args = TrainingArguments(output_dir=f"{SAIDA}/treino", num_train_epochs=2, per_device_train_batch_size=4, gradient_accumulation_steps=4,
+                         learning_rate=2e-4, logging_steps=25, save_strategy="no", report_to=[], remove_unused_columns=False,
+                         fp16=not torch.cuda.is_bf16_supported(), bf16=torch.cuda.is_bf16_supported())
+Trainer(model=modelo, args=args, train_dataset=Pares(treino), data_collator=juntar).train()
 depois = avaliar(200)
 print("depois", depois, flush=True)
 modelo.save_pretrained(f"{SAIDA}/filuna-blender-lora")
