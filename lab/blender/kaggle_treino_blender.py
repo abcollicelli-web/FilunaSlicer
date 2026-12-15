@@ -55,11 +55,16 @@ modelo = AutoModelForCausalLM.from_pretrained(MODELO, torch_dtype=torch.bfloat16
                                               device_map="auto", attn_implementation="eager")
 
 
+def so_ids(x):
+    # transformers novo devolve BatchEncoding (dicionário) no apply_chat_template; o antigo, a lista/tensor
+    return x["input_ids"] if hasattr(x, "keys") else x
+
+
 def avaliar(n=200):
     ok, validos = 0, 0
     modelo.eval()
     for p in teste[:n]:
-        ids = tok.apply_chat_template(conversa(p, False), add_generation_prompt=True, return_tensors="pt").to(modelo.device)
+        ids = so_ids(tok.apply_chat_template(conversa(p, False), add_generation_prompt=True, return_tensors="pt")).to(modelo.device)
         with torch.no_grad():
             out = modelo.generate(ids, max_new_tokens=700, do_sample=False)
         txt = tok.decode(out[0][ids.shape[1]:], skip_special_tokens=True).strip().strip("`").removeprefix("json").strip()
@@ -81,8 +86,8 @@ class Pares(torch.utils.data.Dataset):
     def __init__(self, lista):
         self.itens = []
         for p in lista:
-            pre = tok.apply_chat_template(conversa(p, False), add_generation_prompt=True, tokenize=True)
-            tudo = tok.apply_chat_template(conversa(p), tokenize=True)[:1024]
+            pre = list(so_ids(tok.apply_chat_template(conversa(p, False), add_generation_prompt=True, tokenize=True)))
+            tudo = list(so_ids(tok.apply_chat_template(conversa(p), tokenize=True)))[:1024]
             rot = [-100] * min(len(pre), len(tudo)) + tudo[len(pre):]
             self.itens.append((tudo, rot[:len(tudo)]))
     def __len__(self):
