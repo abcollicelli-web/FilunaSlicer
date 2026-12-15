@@ -319,7 +319,8 @@ std::optional<json> acao(const std::string& nome, const json& d)
         throw std::runtime_error(Filuna::tr("A IA da câmera não está ligada nesta conta."));
     if (nome == "ia.modelo") {
         const json m = modelo();
-        return m.is_null() ? json::object() : m;
+        // GCC acha ambígua a conversão de json para std::optional<json>; construir o optional direto deixa o tipo claro (MSVC aceitava)
+        return std::optional<json>(std::in_place, m.is_null() ? json::object() : m);
     }
     if (nome == "ia.mesa") {
         // tamanho da mesa da impressora escolhida: a tela sugere a zona da mesa na imagem com essa proporção
