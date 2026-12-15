@@ -65,4 +65,8 @@ private:
     bool        m_reset_on_show{false};
 };
 
+// Aplica nos filamentos da Preparação as cores gravadas no 3MF de um paramétrico (antes de carregar a peça).
+// Devolve true se o arquivo era de paramétrico (tinha as cores).
+bool filuna_aplicar_cores_do_arquivo(const std::string& caminho);
+
 }} // namespace Slic3r::GUI

@@ -32,6 +32,7 @@
 #include "libslic3r_version.h"
 #include <boost/filesystem/fstream.hpp>
 #include <boost/nowide/convert.hpp>
+#include "FilunaPanel.hpp"
 #include <cmath>
 #include <map>
 #include <wx/stdpaths.h>
@@ -1680,7 +1681,11 @@ json farm_acao(const std::string& acao, const json& d, std::function<void(const 
                 }
                 if (MainFrame* frame = wxGetApp().mainframe)
                     frame->select_filuna_tab(TAB_ID_PREPARE);
-                plater->load_files(std::vector<fsf::path>{arq}, LoadStrategy::LoadModel | LoadStrategy::LoadConfig);
+                // cores do paramétrico (envio da IA): antes de carregar, como na geração dentro do programa — sem isso a
+                // peça abria de uma cor só. Nunca gravar project_settings parcial no 3MF (derruba o programa).
+                const bool parametrico = filuna_aplicar_cores_do_arquivo(arq.string());
+                // paramétrico: só o modelo (as cores já estão nos filamentos); modelo do catálogo: como sempre, com a config
+                plater->load_files(std::vector<fsf::path>{arq}, parametrico ? LoadStrategy::LoadModel : LoadStrategy::LoadModel | LoadStrategy::LoadConfig);
                 proteger_modelo(true); // projeto novo: tudo na mesa é o modelo do catálogo
                 fsf::remove(arq, ec2); // o arquivo original não fica no computador
                 if (auto* nm = plater->get_notification_manager())

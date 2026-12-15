@@ -706,6 +706,23 @@ bool mapear_ia(wxWebView* b)
 
 } // namespace
 
+// Cores do paramétrico (Metadata/filuna_filamentos.json) para quem abre a peça por outro caminho (envio da IA /
+// catálogo, FilunaImpressao.cpp): antes esse caminho não aplicava as cores e a peça abria de uma cor só.
+bool filuna_aplicar_cores_do_arquivo(const std::string& caminho)
+{
+    boost::nowide::ifstream f(caminho, std::ios::binary);
+    if (!f)
+        return false;
+    std::string dados((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    wxMemoryBuffer bin;
+    bin.AppendData(dados.data(), dados.size());
+    const std::map<int, std::string> cores = cores_do_parametrico(bin);
+    if (cores.empty())
+        return false;
+    aplicar_cores_parametrico(cores);
+    return true;
+}
+
 // Filuna Slicer Admin (item 6): admin.* só responde à admin.html do próprio programa que está aberta agora; se a aba
 // navegar para outra página, o pedido não passa.
 bool FilunaPanel::tela_admin_aberta() const
