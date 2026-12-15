@@ -1,5 +1,8 @@
 #include <boost/asio.hpp> // no Windows o boost precisa vir antes dos cabeçalhos do wxWidgets
 #include "FilunaDispositivos.hpp"
+#include <regex>
+#include <nlohmann/json.hpp>
+#include <string>
 #include "FilunaIdioma.hpp"
 #include "FilunaCasa.hpp"
 #include "FilunaCasaAvisos.hpp"
@@ -59,6 +62,23 @@
 #include <stdexcept>
 #include <thread>
 #include <vector>
+
+
+// Alerta para o cliente sem número (pedido do dono, 15/12/2026): "texto (código X)" vira só o texto na tela e o
+// número vai em "codigo_erro" (site, Raio X e suporte). Sem texto conhecido, diz o que fazer em vez de um código.
+static void separar_codigo(nlohmann::json& c, const std::string& err)
+{
+    static const std::regex fim(R"(\s*\((?:código|code)\s+([^)]*)\)\s*$)");
+    std::smatch m;
+    std::string texto = err;
+    if (std::regex_search(err, m, fim)) {
+        c["codigo_erro"] = m[1].str();
+        texto = err.substr(0, size_t(m.position(0)));
+    }
+    if (texto.empty() || texto == "A impressora informou um erro" || texto == "A impressora informou uma falha")
+        texto = "A impressora parou e avisou um problema. Olhe a tela da impressora para ver o que ela pede";
+    c["erro"] = texto;
+}
 
 namespace Slic3r { namespace GUI { namespace FilunaDispositivos {
 
@@ -512,7 +532,7 @@ json card(MachineObject* o)
         err = (txt.empty() ? std::string("A impressora informou um erro") : std::string(txt.ToUTF8().data())) + " (código " + o->get_print_error_str() + ")";
     }
     if (!err.empty())
-        c["erro"] = err; // último erro informado pela impressora
+        separar_codigo(c, err); // último erro informado pela impressora: nome do problema na tela, número só no registro
     {
         auto tr = trocados().find(o->get_dev_id());
         if (tr != trocados().end() && !tr->second.empty())

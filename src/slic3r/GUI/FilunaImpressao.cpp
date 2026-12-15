@@ -1302,7 +1302,8 @@ std::string farm_imprimir_mesa(const json& t, const std::string& token, const Fa
     const int rc = rodar_fatiamento(args, 30 * 60);
     const fsf::path gcode = saida / "plate_1.gcode";
     if (rc != 0 || !fsf::exists(gcode, ec)) {
-        std::string motivo = "o fatiamento da mesa falhou (código " + std::to_string(rc) + ")";
+        BOOST_LOG_TRIVIAL(warning) << "Filuna: fatiamento da mesa terminou com código " << rc;
+        std::string motivo = "o fatiamento da mesa falhou";
         fsf::ifstream rj(saida / "result.json");
         const json    rr = json::parse(std::string(std::istreambuf_iterator<char>(rj), std::istreambuf_iterator<char>()), nullptr, false);
         if (rr.is_object() && !rr.value("error_string", std::string()).empty())
@@ -1366,7 +1367,8 @@ std::string farm_imprimir_mesa(const json& t, const std::string& token, const Fa
         }
     }
     if (rc_envio != 0)
-        return "a impressora recusou a mesa (" + (msg_envio.empty() ? "código " + std::to_string(rc_envio) : msg_envio) + ")";
+        return msg_envio.empty() ? "a impressora recusou a mesa: confira se ela está ligada, livre e com a mesa limpa"
+                                 : "a impressora recusou a mesa (" + msg_envio + ")";
     farm_http("POST", "/trabalhos/" + tid, {{"estado", "enviado"}}, token);
     analise_comecar(m.dev_id, utf8_de(envio), texto_de(t, "descricao").empty() ? envio.stem().string() : texto_de(t, "descricao"),
                     t.is_object() && t.contains("impressora") ? texto_de(t["impressora"], "nome") : std::string(), tid);
