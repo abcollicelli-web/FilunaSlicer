@@ -13,6 +13,8 @@
 //   suporte_proposta       item 4b: resultado do diagnóstico para a equipe e proposta de correção (Aceitar/Recusar)
 //   perfis_fabricante      item 5: perfis de filamento publicados pelo fabricante
 //   camera_ia              item 7: vigia da câmera no computador do cliente (só avisa)
+//   camera_ia_beta         2.5.108: a mesma vigia para clientes, como beta e só com o aceite na tela (a 2.5.107 não
+//                          conhece esta chave: ligar para todos não liga a vigia sem aviso nas versões antigas)
 //   camera_ia_pausa        item 7: pausa automática (pronta, desligada nesta versão)
 //   camera_ia_fotos        item 7: mandar fotos para treino (desligada até o cliente ligar)
 

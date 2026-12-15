@@ -28,6 +28,7 @@
 #include <mutex>
 #include <sstream>
 #include <stdexcept>
+#include <set>
 #include <thread>
 #include <vector>
 
@@ -224,13 +225,16 @@ json guardar_retorno(const json& d)
     return r;
 }
 
+// a vigia vale com qualquer uma das duas chaves: camera_ia (equipe) ou camera_ia_beta (clientes, com aceite na tela)
+bool liberada() { return FilunaChaves::ligada("camera_ia") || FilunaChaves::ligada("camera_ia_beta"); }
+
 void ligar_tique()
 {
     if (g_tique)
         return;
     g_tique = std::make_unique<wxTimer>();
     g_tique->Bind(wxEVT_TIMER, [](wxTimerEvent&) {
-        if (FilunaChaves::ligada("camera_ia"))
+        if (liberada())
             FilunaPanel::broadcast("camera_ia.tique");
     });
     g_tique->Start(TIQUE_MS);
@@ -250,7 +254,7 @@ json modelo()
 
 void atualizar()
 {
-    if (!FilunaChaves::ligada("camera_ia") || g_perguntando.exchange(true))
+    if (!liberada() || g_perguntando.exchange(true))
         return;
     const std::string base  = filuna_site_base();
     AppConfig*        cfg   = wxGetApp().app_config;
@@ -300,7 +304,7 @@ std::optional<json> acao(const std::string& nome, const json& d)
 {
     if (nome.rfind("ia.", 0) != 0)
         return std::nullopt;
-    const bool ligada = FilunaChaves::ligada("camera_ia");
+    const bool ligada = liberada();
     if (nome == "ia.estado") {
         json r{{"ligada", ligada}};
         if (!ligada)
@@ -361,7 +365,20 @@ std::optional<json> acao(const std::string& nome, const json& d)
                 enviou = true;
             }
         }
+        // contagem do beta: só a resposta, sem foto
+        postar("/api/slicer/v1/camera-ia/contagem", json{{"evento", "retorno"}, {"detalhe", r.value("resposta", std::string())},
+                                                         {"tipo", r.value("tipo", std::string())}, {"modelo", r.value("modelo", std::string())}});
         return json{{"salvo", true}, {"enviado_treino", enviou}, {"retornos", retornos_contar()}};
+    }
+    if (nome == "ia.contar") {
+        // contagem do beta (quantos ativaram, recusaram ou ficaram sem vigia): nunca leva foto nem nome da impressora
+        static const std::set<std::string> EVENTOS{"ativou", "recusou", "desativou", "inativa"};
+        const std::string evento = d.value("evento", std::string());
+        if (EVENTOS.count(evento) == 0)
+            throw std::runtime_error("evento desconhecido");
+        postar("/api/slicer/v1/camera-ia/contagem",
+               json{{"evento", evento}, {"detalhe", d.value("detalhe", std::string()).substr(0, 80)}, {"modelo", d.value("modelo", std::string())}});
+        return json{{"ok", true}};
     }
     return std::nullopt;
 }

@@ -11,7 +11,12 @@
  *   CameraIA.link()           html do link "IA da câmera" (vazio com a chave desligada)
  *
  * Ajustes ficam neste PC (localStorage "fl.camia"). Respostas "Era falha"/"Não era falha" também (o programa guarda
- * em <dados>/filuna/camera-ia/retornos). Mandar foto ao servidor e para o treino vem desligado. */
+ * em <dados>/filuna/camera-ia/retornos). Mandar foto ao servidor e para o treino vem desligado.
+ *
+ * 2.5.108 (beta para clientes, chave "camera_ia_beta"): a vigia só liga depois que o cliente lê o aviso de beta e
+ * confirma ("Entendi, ativar a vigia beta"). Se a IA não abre, não carrega em 90 s ou o PC não dá conta (3 quadros
+ * seguidos acima de 5 s ou sem resposta), a vigia para e a tela diz "A vigia não está ativa neste computador".
+ * O servidor recebe só a contagem do beta (ativou, recusou, desativou, inativa, era/não era falha), sem foto. */
 (function () {
 	"use strict";
 	var LADO = 224;
@@ -23,7 +28,11 @@
 	};
 	var LIMIAR = { baixa: 0.9, media: 0.75, alta: 0.6 }, SEGUIDOS = { baixa: 3, media: 2, alta: 2 };
 	var SILENCIO_MS = 10 * 60 * 1000; // depois de um aviso, a mesma falha na mesma impressora espera 10 min
-	var st = { ligada: false, pronto: false, iframe: null, janela: null, cabeca: null, estado: {}, ocupado: false, pedidos: {}, seq: 0, porDev: {}, aviso: null };
+	var LENTO_MS = 5000, LENTOS_MAX = 3, PARTIDA_MS = 90000; // PC que não dá conta / IA que não carrega
+	var BETA_TEXTO = "A vigia com IA está em beta. Ela olha a câmera da sua impressora no seu próprio computador e avisa se vir espaguete ou peça solta. " +
+		"A imagem não sai do seu PC. Como é beta, ela pode deixar de avisar ou avisar sem precisar. A pausa automática vem desligada; você liga se quiser.";
+	var INATIVA = "A vigia não está ativa neste computador.";
+	var st = { ligada: false, pronto: false, inativa: "", lentos: 0, iframe: null, janela: null, cabeca: null, estado: {}, ocupado: false, pedidos: {}, seq: 0, porDev: {}, aviso: null };
 
 	function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 	function conf() {
@@ -31,6 +40,7 @@
 		try { c = JSON.parse(localStorage.getItem("fl.camia") || "{}") || {}; } catch (e) {}
 		if (c.ligada == null) c.ligada = true;
 		c.sensibilidade = LIMIAR[c.sensibilidade] ? c.sensibilidade : "media";
+		c.aceite = !!c.aceite;
 		c.enviar_foto = !!c.enviar_foto; c.enviar_treino = !!c.enviar_treino; c.pausa_auto = !!c.pausa_auto;
 		c.webcams = c.webcams || {}; c.zonas = c.zonas || {}; c.desligadas = c.desligadas || {};
 		return c;
@@ -53,7 +63,11 @@
 		if (!st.janela || ev.source !== st.janela || ev.origin !== st.origem) return;
 		var m = ev.data;
 		if (!m || m.filunaIA !== 1) return;
-		if (m.tipo == "pronto") { st.pronto = !!m.ok; st.erro = m.ok ? "" : m.erro; return; }
+		if (m.tipo == "pronto") {
+			st.pronto = !!m.ok; st.erro = m.ok ? "" : m.erro;
+			if (!m.ok && m.erro != "sem modelo") parar("A IA não conseguiu iniciar neste computador.");
+			return;
+		}
 		var p = st.pedidos[m.id];
 		if (!p) return;
 		delete st.pedidos[m.id];
@@ -63,6 +77,8 @@
 		return Filuna.nativo("ia.modelo").then(function (cab) {
 			st.cabeca = cab && cab.classes ? cab : null;
 			if (st.janela) st.janela.postMessage({ filunaIA: 1, tipo: "modelo", cabeca: st.cabeca }, st.origem);
+			// com o modelo na mão, a IA tem 90 s para ficar pronta; senão o cliente fica sabendo
+			if (st.cabeca && !st.pronto) setTimeout(function () { if (!st.pronto && st.cabeca) parar("A IA não conseguiu iniciar neste computador."); }, PARTIDA_MS);
 		});
 	}
 	function perguntar(rgba) {
@@ -114,7 +130,7 @@
 	// ---------- vigia ----------
 	function tique() {
 		var c = conf();
-		if (!st.ligada || !st.pronto || !st.cabeca || !c.ligada || st.ocupado) return;
+		if (!st.ligada || !c.aceite || st.inativa || !st.pronto || !st.cabeca || !c.ligada || st.ocupado) return;
 		st.ocupado = true;
 		Filuna.nativo("dispositivos.estado").then(function (e) {
 			var lista = (e.impressoras || []).filter(function (v) { return v.dev_id && v.ligada && v.estado == "imprimindo" && !c.desligadas[v.dev_id]; });
@@ -133,10 +149,39 @@
 			try { dados = recortar(cv, z); } catch (e) { st.erroQuadro = "A imagem desta câmera não pode ser lida pela IA."; return; }
 			return perguntar(dados).then(function (r) {
 				st.ultimo = { ms: r.ms, total: Math.round(performance.now() - t0), em: Date.now() };
+				lento(r.ms > LENTO_MS);
 				decidir(v, c, r, cv);
-			});
+			}, function (e) { if (/demorou/.test(e.message)) lento(true); throw e; });
 		});
 	}
+	// 3 quadros seguidos lentos demais (ou sem resposta): este PC não dá conta, a vigia para e avisa
+	function lento(sim) {
+		st.lentos = sim ? st.lentos + 1 : 0;
+		if (st.lentos >= LENTOS_MAX) parar("Este computador não deu conta de rodar a IA a tempo.");
+	}
+	function parar(motivo) {
+		if (st.inativa) return;
+		st.inativa = motivo || "A IA não conseguiu iniciar neste computador.";
+		contar("inativa", st.inativa);
+		if (conf().aceite) mostrarInativa();
+		atualizarLink();
+	}
+	function contar(evento, detalhe) {
+		try { Filuna.nativo("ia.contar", { evento: evento, detalhe: detalhe || "", modelo: st.cabeca ? st.cabeca.versao || "" : "" }).catch(function () {}); } catch (e) {}
+	}
+	function atualizarLink() {
+		var a = document.getElementById("abrirCameraIA");
+		if (!a) return;
+		var n = document.createElement("span"); n.innerHTML = rotulo();
+		if (n.firstChild) { n.firstChild.onclick = a.onclick; a.replaceWith(n.firstChild); }
+	}
+	function rotulo() {
+		if (!st.ligada) return "";
+		var parada = conf().aceite && st.inativa;
+		return '<a class="voltar" id="abrirCameraIA" title="' + (parada ? E(INATIVA + " " + st.inativa) : "A IA olha a câmera enquanto imprime e avisa se a impressão falhar") + '"' +
+			(parada ? ' style="color:#C2185B"' : "") + ">" + (parada ? "IA da câmera: não está ativa" : "IA da câmera (beta)") + "</a>";
+	}
+
 	function decidir(v, c, r, cv) {
 		var lim = (st.cabeca.limiares && st.cabeca.limiares[c.sensibilidade]) || LIMIAR[c.sensibilidade];
 		var precisa = (st.cabeca.seguidos && st.cabeca.seguidos[c.sensibilidade]) || SEGUIDOS[c.sensibilidade];
@@ -210,15 +255,45 @@
 		});
 	}
 
+	function mostrarInativa() {
+		estilo();
+		if (st.avisoInativa) st.avisoInativa.remove();
+		var d = document.createElement("div"); d.className = "camia-aviso"; d.setAttribute("role", "alert");
+		d.innerHTML = '<div class="c"><h3>' + INATIVA + '</h3><div class="mudo" style="font-size:13px;color:#444">' + E(st.inativa) +
+			" Suas impressões continuam normais, mas a IA não está olhando a câmera.</div>" +
+			'<div class="linha"><button class="btn peq" data-a="fechar">Fechar</button></div></div>';
+		d.querySelector("[data-a]").onclick = function () { d.remove(); st.avisoInativa = null; };
+		document.body.appendChild(d); st.avisoInativa = d;
+	}
+
+	// ---------- aviso de beta (antes de ativar) ----------
+	function aceitar(depois) {
+		estilo();
+		var fundo = document.createElement("div"); fundo.className = "camia-fundo";
+		fundo.innerHTML = '<div class="camia-jan" role="dialog" aria-label="Vigia com IA (beta)"><h2>Vigia com IA (beta)</h2>' +
+			'<p style="line-height:1.5">' + E(BETA_TEXTO) + "</p>" +
+			'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn" id="ia-nao">Agora não</button>' +
+			'<button class="btn primario" id="ia-sim">Entendi, ativar a vigia beta</button></div></div>';
+		document.body.appendChild(fundo);
+		fundo.querySelector("#ia-nao").onclick = function () { contar("recusou"); fundo.remove(); };
+		fundo.querySelector("#ia-sim").onclick = function () {
+			var n = conf(); n.aceite = true; n.ligada = true; gravar(n);
+			contar("ativou"); fundo.remove(); atualizarLink();
+			if (depois) depois(); else if (st.inativa) mostrarInativa();
+		};
+	}
+
 	// ---------- ajustes ----------
 	function ajustes(v) {
 		if (!st.ligada || !v) return;
+		if (!conf().aceite) return aceitar(function () { ajustes(v); });
 		estilo();
 		var c = conf(), fundo = document.createElement("div"); fundo.className = "camia-fundo";
 		var ligadaAqui = c.ligada && !c.desligadas[v.dev_id];
-		var modelo = st.estado.modelo ? "Modelo " + E(st.estado.modelo.versao) + (st.pronto ? ", pronto." : ", carregando…") : "O modelo da IA ainda não chegou. A vigia começa sozinha quando ele chegar.";
+		var modelo = st.inativa ? "" : st.estado.modelo ? "Modelo " + E(st.estado.modelo.versao) + (st.pronto ? ", pronto." : ", carregando…") : "O modelo da IA ainda não chegou. A vigia começa sozinha quando ele chegar.";
 		var ret = st.estado.retornos || {};
-		fundo.innerHTML = '<div class="camia-jan" role="dialog" aria-label="IA da câmera"><h2>IA da câmera</h2>' +
+		fundo.innerHTML = '<div class="camia-jan" role="dialog" aria-label="IA da câmera"><h2>IA da câmera (beta)</h2>' +
+			(st.inativa ? '<div style="background:#FDE7EF;border-left:5px solid #C2185B;border-radius:10px;padding:10px 14px;margin:8px 0"><b>' + INATIVA + "</b><br>" + E(st.inativa) + "</div>" : "") +
 			'<div class="ajuda">Olha a câmera enquanto a ' + E(v.nome || "impressora") + " imprime e avisa se aparecer espaguete, peça solta, bolha no bico ou empenamento. Tudo roda neste computador; nenhuma foto sai daqui sem você ligar abaixo.</div>" +
 			'<div class="grupo"><label class="sw"><input type="checkbox" id="ia-lig"' + (ligadaAqui ? " checked" : "") + "> <span><b>Vigiar esta impressora</b><br><span class=\"ajuda\">" + modelo + "</span></span></label></div>" +
 			'<div class="grupo"><b>Sensibilidade</b><div class="ajuda">Alta avisa mais cedo e pode dar mais alarme falso. Baixa só avisa quando tem bastante certeza.</div><div class="chips">' +
@@ -230,7 +305,8 @@
 			(st.estado.fotos_disponivel ? '<div class="grupo"><label class="sw"><input type="checkbox" id="ia-foto-env"' + (c.enviar_foto ? " checked" : "") + '> <span><b>Mandar a foto junto com o aviso</b><br><span class="ajuda">Desligado: o servidor da Filuna recebe só o tipo da falha e a hora.</span></span></label>' +
 				'<label class="sw"><input type="checkbox" id="ia-treino"' + (c.enviar_treino ? " checked" : "") + '> <span><b>Mandar minhas respostas com a foto para melhorar a IA</b><br><span class="ajuda">Quando você responde "Era falha" ou "Não era falha".</span></span></label></div>' : "") +
 			'<div class="ajuda">Respostas guardadas neste computador: ' + (ret.era_falha || 0) + " era falha, " + (ret.nao_era_falha || 0) + " não era falha.</div>" +
-			'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn" id="ia-cancel">Cancelar</button><button class="btn primario" id="ia-ok">Salvar</button></div></div>';
+			'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px"><a class="ajuda" id="ia-sair" style="cursor:pointer;text-decoration:underline">Desativar a vigia beta neste computador</a>' +
+			'<span style="display:flex;gap:8px"><button class="btn" id="ia-cancel">Cancelar</button><button class="btn primario" id="ia-ok">Salvar</button></span></div></div>';
 		document.body.appendChild(fundo);
 		var q = function (s) { return fundo.querySelector(s); };
 		var sens = c.sensibilidade, usb = c.webcams[v.dev_id] || "", zona = c.zonas[v.dev_id] || null, cv = q("#ia-zona canvas"), ret_ = q("#ia-zona .r"), img = null;
@@ -285,6 +361,7 @@
 		q("#ia-sug").onclick = function () { zona = null; desenharZona(); };
 		q("#ia-foto").onclick = foto;
 		q("#ia-cancel").onclick = function () { fundo.remove(); };
+		q("#ia-sair").onclick = function () { var n = conf(); n.aceite = false; gravar(n); contar("desativou"); fundo.remove(); atualizarLink(); };
 		q("#ia-ok").onclick = function () {
 			var n = conf();
 			if (q("#ia-lig").checked) { delete n.desligadas[v.dev_id]; n.ligada = true; } else n.desligadas[v.dev_id] = 1;
@@ -301,7 +378,7 @@
 
 	// ---------- partida ----------
 	function iniciar() {
-		if (st.ligada || st.iniciando || !window.Filuna || !Filuna.chave || !Filuna.chave("camera_ia")) return Promise.resolve(false);
+		if (st.ligada || st.iniciando || !window.Filuna || !Filuna.chave || !(Filuna.chave("camera_ia") || Filuna.chave("camera_ia_beta"))) return Promise.resolve(false);
 		st.iniciando = true;
 		return Filuna.nativo("ia.estado").then(function (e) {
 			st.estado = e || {};
@@ -309,7 +386,7 @@
 			st.ligada = true;
 			Filuna.nativo("ia.mesa").then(function (m) { st.mesa = m; }).catch(function () {});
 			return montarPagina().then(enviarModelo).then(function () { return true; });
-		}).catch(function (e) { st.erro = e.message; return false; }).then(function (r) { st.iniciando = false; return r; });
+		}).catch(function (e) { st.erro = e.message; if (st.ligada) parar(e.message); return false; }).then(function (r) { st.iniciando = false; return r; });
 	}
 	if (window.Filuna && Filuna.ouvir) {
 		Filuna.ouvir("camera_ia.tique", tique);
@@ -319,7 +396,7 @@
 	window.CameraIA = {
 		iniciar: iniciar,
 		ajustes: ajustes,
-		link: function () { return st.ligada ? '<a class="voltar" id="abrirCameraIA" title="A IA olha a câmera enquanto imprime e avisa se a impressão falhar">IA da câmera</a>' : ""; },
-		_st: st, _zonaSugerida: zonaSugerida, _decidir: decidir, _mostrarAviso: mostrarAviso
+		link: rotulo,
+		_st: st, _parar: parar, _lento: lento, _aceitar: aceitar, _zonaSugerida: zonaSugerida, _decidir: decidir, _mostrarAviso: mostrarAviso
 	};
 })();
