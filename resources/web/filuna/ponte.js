@@ -283,6 +283,17 @@ var Filuna = (function () {
 		});
 	}
 
+	// Entrar com o código de ligação (conta que entra pelo Google ou sem digitar senha): o código é gerado no site, em
+	// filuna3d.com/farm/slicer, vale 10 minutos e liga este Filuna Slicer à conta (farm.py: api_parear).
+	function entrarComCodigo(codigo) {
+		return fetch(API_LOGIN + "/parear", {
+			method: "POST", headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ codigo: String(codigo || "").trim(), dispositivo: "Filuna Slicer" })
+		}).then(function (r) {
+			return r.json().then(function (d) { if (!r.ok) throw { erro: d.erro || "Código inválido ou vencido." }; return guardarToken(d.token); });
+		});
+	}
+
 	function sair() { var t = api("POST", "/sair", {}).catch(function () {}); return t.then(function () { return guardarToken(""); }); }
 
 	// utilidades de tela
@@ -431,8 +442,24 @@ var Filuna = (function () {
 			'<div class="campo"><label>E-mail</label><input type="email" id="flEmail"></div>' +
 			'<div class="campo"><label>Senha</label><input type="password" id="flSenha"></div>' +
 			'<div id="flErro"></div><button class="btn primario" id="flEntrar" style="width:100%">Entrar</button>' +
-			'<div class="ajuda" style="margin-top:10px">Sem conta? <a id="flCriar">Crie em filuna3d.com</a></div></div>';
+			'<div class="ajuda" style="margin-top:10px">Sem conta? <a id="flCriar">Crie em filuna3d.com</a></div>' +
+			'<div class="ajuda" style="margin-top:6px">Entra com o Google? <a id="flCodigo">Entrar com código de ligação</a></div></div>';
 		el.querySelector("#flCriar").onclick = function () { abrirLink("https://filuna3d.com/entrar"); };
+		el.querySelector("#flCodigo").onclick = function () {
+			el.querySelector(".login").innerHTML = '<div class="lbl">Conta Filuna</div><div class="h1" style="font-size:22px;margin:6px 0 4px">Entrar com código</div>' +
+				'<div class="sub" style="margin-bottom:14px">Abra <a id="flSite">filuna3d.com/farm/slicer</a>, toque em "Gerar código" e digite aqui. Vale por 10 minutos.</div>' +
+				'<div class="campo"><label>Código de ligação</label><input id="flCod" maxlength="9" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em"></div>' +
+				'<div id="flErro"></div><button class="btn primario" id="flLigar" style="width:100%">Entrar</button>' +
+				'<div class="ajuda" style="margin-top:10px"><a id="flVoltar">Voltar para e-mail e senha</a></div>';
+			el.querySelector("#flSite").onclick = function () { abrirLink("https://filuna3d.com/farm/slicer"); };
+			el.querySelector("#flVoltar").onclick = function () { telaLogin(el, aoEntrar, texto); };
+			el.querySelector("#flLigar").onclick = function () {
+				var b = this; b.disabled = true;
+				entrarComCodigo(el.querySelector("#flCod").value).then(aoEntrar, function (e) {
+					b.disabled = false; el.querySelector("#flErro").innerHTML = '<div class="erro">' + esc(e.erro || e.message) + "</div>";
+				});
+			};
+		};
 		el.querySelector("#flEntrar").onclick = function () {
 			var b = this; b.disabled = true;
 			entrar(el.querySelector("#flEmail").value, el.querySelector("#flSenha").value).then(aoEntrar, function (e) {
@@ -593,7 +620,7 @@ var Filuna = (function () {
 		}, 8000);
 
 	return { nativo: nativo, api: api, enviarArquivo: enviarArquivo, imagem: imagem, iniciar: iniciar, plano: plano, prefs: prefs, enviarPrefs: enviarPrefs, lerLocal: lerLocal, guardarLocal: guardarLocal,
-		pendentesLocais: pendentesLocais, conexao: function () { return conexao; }, entrar: entrar, sair: sair, ouvir: ouvir, _resposta: _resposta, _evento: _evento,
+		pendentesLocais: pendentesLocais, conexao: function () { return conexao; }, entrar: entrar, entrarComCodigo: entrarComCodigo, sair: sair, ouvir: ouvir, _resposta: _resposta, _evento: _evento,
 		temToken: function () { return !!token; }, esc: esc, chave: chave,
 		idioma: function () { return window.FilunaI18n ? FilunaI18n.idioma() : "pt"; }, local: local, t: function (s) { return window.FilunaI18n ? FilunaI18n.t(s) : s; }, bobinaSVG: bobinaSVG, corRgb: corRgb, gramas: gramas, tempo: tempo, reais: reais, num: num,
 		dinheiro: reais, simbolo: simbolo, valorCampo: valorCampo, lerValor: lerValor, moeda: function () { return moeda; }, abrirLink: abrirLink, abrirModeloPedido: abrirModeloPedido, telaLogin: telaLogin };
