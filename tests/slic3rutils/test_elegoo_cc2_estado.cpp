@@ -19,7 +19,7 @@ std::string estado(const json& cc2, std::string& anterior, double agora, double&
 }
 } // namespace
 
-TEST_CASE("CC2: códigos reais viram o estado certo", "[filuna][cc2]")
+TEST_CASE("CC2 codigos reais viram o estado certo", "[filuna][cc2]")
 {
     CHECK(FilunaElegooCC2Agent::to_push_status(leitura(1))["gcode_state"] == "IDLE");
     CHECK(FilunaElegooCC2Agent::to_push_status(leitura(2, 2075))["gcode_state"] == "RUNNING");
@@ -29,7 +29,7 @@ TEST_CASE("CC2: códigos reais viram o estado certo", "[filuna][cc2]")
     CHECK(FilunaElegooCC2Agent::to_push_status(leitura(3, 1133))["gcode_state"] == "INCERTO");
 }
 
-TEST_CASE("CC2: status inesperado ou leitura parcial no meio da impressão não vira livre", "[filuna][cc2]")
+TEST_CASE("CC2 status inesperado ou leitura parcial no meio da impressao nao vira livre", "[filuna][cc2]")
 {
     std::string ant;
     double      livre = 0;
@@ -40,7 +40,7 @@ TEST_CASE("CC2: status inesperado ou leitura parcial no meio da impressão não 
     CHECK(estado(leitura(99), ant, 4, livre) == "RUNNING");        // código desconhecido
 }
 
-TEST_CASE("CC2: livre só depois de confirmar alguns segundos", "[filuna][cc2]")
+TEST_CASE("CC2 livre so depois de confirmar alguns segundos", "[filuna][cc2]")
 {
     std::string ant;
     double      livre = 0;
@@ -53,7 +53,7 @@ TEST_CASE("CC2: livre só depois de confirmar alguns segundos", "[filuna][cc2]")
     CHECK(estado(leitura(3), ant, 40, livre) == "PREPARE");   // fora da impressão, ocupado não é "livre"
 }
 
-TEST_CASE("CC2: alerta com nome, sem número", "[filuna][cc2]")
+TEST_CASE("CC2 alerta com nome e sem numero", "[filuna][cc2]")
 {
     CHECK(FilunaElegooCC2Agent::texto_do_erro({707}, false).find("tampa frontal") != std::string::npos);
     CHECK(FilunaElegooCC2Agent::texto_do_erro({704}, true).rfind("Pausa automática", 0) == 0);
