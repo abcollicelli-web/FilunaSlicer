@@ -54,6 +54,11 @@ padding:6px 12px;border-radius:10px;background:var(--magenta-bg);transition:back
 .botao.leve:hover{border-color:#D9CFC2}
 .botao.forte{background:var(--magenta);color:#fff;box-shadow:0 6px 16px rgba(224,24,107,.25)}
 .botao.forte:hover{background:var(--magenta-esc)}
+.blender{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--violeta-bg);font-size:13px;line-height:1.5;color:var(--tinta)}
+.blender .aviso{color:#9A3B00;margin-top:6px}
+.blender .barra{height:8px;border-radius:6px;background:#fff;margin-top:8px;overflow:hidden}
+.blender .barra i{display:block;height:100%;background:var(--violeta);width:0}
+.blender .acoes{display:flex;gap:8px;margin-top:10px}
 @keyframes entra{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.item{animation:none;opacity:1;transform:none}}
 </style>
@@ -78,10 +83,16 @@ padding:6px 12px;border-radius:10px;background:var(--magenta-bg);transition:back
 var TEXTOS = {
 	pt: { selo: "Novidades", titulo: "O que há de novo", sub: "Preparamos algumas novidades para você aproveitar ainda mais o Filuna.",
 		subMenu: "Veja o que chegou nas últimas versões do Filuna.", versao: "Versão ", experimentar: "Experimentar",
-		depois: "Ver depois", entendi: "Entendi", vazio: "Por enquanto não há novidades para mostrar." },
+		depois: "Ver depois", entendi: "Entendi", vazio: "Por enquanto não há novidades para mostrar.",
+		bInstalar: "Instalar o Blender (beta)", bTamanho: "Download de ", bCancelar: "Cancelar", bRemover: "Remover o Blender",
+		bPronto: "Blender instalado. Peça à Filuna: \"modele uma caixa com meu nome\".", bBaixando: "Baixando ", bAbrindo: "Abrindo os arquivos…",
+		bConferindo: "Conferindo o arquivo…", bOrigem: "Vem do site oficial do Blender e fica só neste computador." },
 	en: { selo: "New in Filuna", titulo: "What's new", sub: "We have a few new things to help you get even more out of Filuna.",
 		subMenu: "See what arrived in the latest Filuna versions.", versao: "Version ", experimentar: "Try it",
-		depois: "Later", entendi: "Got it", vazio: "Nothing new to show right now." }
+		depois: "Later", entendi: "Got it", vazio: "Nothing new to show right now.",
+		bInstalar: "Install Blender (beta)", bTamanho: "Download size ", bCancelar: "Cancel", bRemover: "Remove Blender",
+		bPronto: "Blender installed. Ask Filuna: \"model a box with my name\".", bBaixando: "Downloading ", bAbrindo: "Unpacking…",
+		bConferindo: "Checking the file…", bOrigem: "It comes from the official Blender site and stays on this computer only." }
 };
 var ICONES = {
 	ia: '<path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/><path d="M5 16l.6 1.4L7 18l-1.4.6L5 20l-.6-1.4L3 18l1.4-.6z"/>',
@@ -105,7 +116,8 @@ function desenharItem(item, n) {
 	return '<article class="item" style="animation-delay:' + (n * 60) + 'ms"><div class="icone">' + svg(item.icone) + '</div><div class="texto"><h2>' + esc(t.titulo) +
 		"</h2>" + (t.texto ? "<p>" + esc(t.texto) + "</p>" : "") +
 		(abrir ? '<button class="experimentar" data-aba="' + esc(abrir.aba) + '" data-secao="' + esc(abrir.secao || "") + '">' + esc(t.botao || T.experimentar) +
-			'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' : "") + "</div></article>";
+			'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' : "") +
+		(item.blender ? '<div class="blender" id="blender">…</div>' : "") + "</div></article>";
 }
 
 function desenhar() {
@@ -133,6 +145,41 @@ function desenhar() {
 	});
 }
 
+
+// Módulo Blender (beta): tamanho real, avisos do computador, download com progresso (FilunaBlender.cpp)
+var blender = null;
+function mb(b) { return b > 0 ? (b / 1048576).toFixed(0) + " MB" : "?"; }
+function desenharBlender() {
+	var el = document.getElementById("blender");
+	if (!el || !blender) return;
+	var p = blender.progresso || {}, h = "";
+	if (blender.instalado) h = esc(T.bPronto) + '<div class="acoes"><button class="botao leve" id="bRem">' + esc(T.bRemover) + "</button></div>";
+	else if (blender.baixando || p.etapa == "baixando" || p.etapa == "abrindo" || p.etapa == "conferindo") {
+		var pct = p.total > 0 ? Math.round(100 * p.feito / p.total) : 0;
+		h = esc(p.etapa == "abrindo" ? T.bAbrindo : p.etapa == "conferindo" ? T.bConferindo : T.bBaixando + mb(p.feito) + " / " + mb(p.total || blender.tamanho_bytes)) +
+			'<div class="barra"><i style="width:' + pct + '%"></i></div><div class="acoes"><button class="botao leve" id="bCan">' + esc(T.bCancelar) + "</button></div>";
+	} else {
+		h = esc(T.bTamanho + mb(blender.tamanho_bytes) + ". " + T.bOrigem) +
+			(blender.avisos || []).map(function (a) { return '<div class="aviso">' + esc(a) + "</div>"; }).join("") +
+			(p.etapa == "erro" ? '<div class="aviso">' + esc(p.erro) + "</div>" : "") +
+			'<div class="acoes"><button class="botao forte" id="bIns">' + esc(T.bInstalar) + "</button></div>";
+	}
+	el.innerHTML = h;
+	var b;
+	if ((b = document.getElementById("bIns"))) b.onclick = function () { Filuna.nativo("blender.baixar").then(lerBlender, lerBlender); };
+	if ((b = document.getElementById("bCan"))) b.onclick = function () { Filuna.nativo("blender.cancelar").then(lerBlender, lerBlender); };
+	if ((b = document.getElementById("bRem"))) b.onclick = function () { Filuna.nativo("blender.remover").then(lerBlender, lerBlender); };
+}
+function lerBlender() {
+	if (!document.getElementById("blender")) return;
+	Filuna.nativo("blender.estado").then(function (e) { blender = e; desenharBlender(); }, function () {});
+}
+Filuna.ouvir("blender.progresso", function (p) {
+	if (!blender) return;
+	blender.progresso = p; blender.baixando = p.etapa != "pronto" && p.etapa != "erro";
+	if (p.etapa == "pronto") blender.instalado = true;
+	desenharBlender();
+});
 function fechar(depois) { Filuna.nativo("novidades.fechar", { depois: !!depois }).catch(function () {}); }
 
 document.getElementById("entendi").onclick = function () { fechar(false); };
@@ -140,7 +187,7 @@ document.getElementById("depois").onclick = function () { fechar(true); };
 document.addEventListener("keydown", function (e) { if (e.key == "Escape") fechar(false); });
 
 Filuna.iniciar().catch(function () {});   // lê a conta, como as outras telas (sem isso o aviso "mostrar" recarregaria a tela)
-Filuna.nativo("novidades.dados").then(function (d) { dados = d || dados; desenhar(); }, function () { desenhar(); });
+Filuna.nativo("novidades.dados").then(function (d) { dados = d || dados; desenhar(); lerBlender(); }, function () { desenhar(); });
 </script>
 </body>
 </html>

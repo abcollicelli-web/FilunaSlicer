@@ -534,6 +534,8 @@ set(SLIC3R_GUI_SOURCES
     GUI/FilunaChaves.cpp
     GUI/FilunaChaves.hpp
     GUI/FilunaPerfisFabricante.cpp
+    GUI/FilunaBlender.hpp
+    GUI/FilunaBlender.cpp
     GUI/FilunaCameraIA.hpp
     GUI/FilunaCameraIA.cpp
     GUI/FilunaPerfisFabricante.hpp

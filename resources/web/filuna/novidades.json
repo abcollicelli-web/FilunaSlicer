@@ -3,6 +3,70 @@
  "sobre": "Novidades do Filuna Slicer mostradas ao cliente uma vez, na primeira abertura depois de uma atualização. Cada versão (três números, como 2.5.93) tem seus itens; cada item tem o texto em português (pt) e em inglês (en), um ícone (ia, cores, atualizar, mundo, inicio, impressora, loja, estrela) e, se quiser, \"abrir\" com a aba do botão Experimentar (home, design, prepare, filuna.dispositivo, filuna.espaco, filuna.loja, filuna.farm, filuna.parametricos, filuna.modelos) e a seção. O site (Admin › Novidades) pode trocar os textos de uma versão sem lançar outra.",
  "versoes": [
   {
+   "versao": "2.5.107",
+   "itens": [
+    {
+     "icone": "ia",
+     "pt": {
+      "titulo": "A Filuna mexe em tudo na Preparação",
+      "texto": "Peça e ela faz: texto em relevo ou gravado, pintar a peça com outra cor, cortar, unir ou furar peças, mover, centralizar, pausar numa altura e muito mais."
+     },
+     "en": {
+      "titulo": "Filuna edits everything in Prepare",
+      "texto": "Just ask: raised or engraved text, paint the part another color, cut, join or subtract parts, move, center, pause at a height and much more."
+     },
+     "abrir": {
+      "aba": "prepare"
+     }
+    },
+    {
+     "icone": "estrela",
+     "pt": {
+      "titulo": "Módulo Blender (beta)",
+      "texto": "Opcional: instale o Blender oficial e a Filuna modela peças novas por comandos, sem você abrir o Blender."
+     },
+     "en": {
+      "titulo": "Blender module (beta)",
+      "texto": "Optional: install the official Blender and Filuna models new parts by command, without you opening Blender."
+     },
+     "blender": true
+    },
+    {
+     "icone": "impressora",
+     "pt": {
+      "titulo": "Alertas que dizem o que fazer",
+      "texto": "Os avisos das impressoras agora dizem o nome do problema e o que fazer, sem códigos."
+     },
+     "en": {
+      "titulo": "Alerts that tell you what to do",
+      "texto": "Printer alerts now name the problem and what to do, with no codes."
+     }
+    },
+    {
+     "icone": "impressora",
+     "pt": {
+      "titulo": "Centauri Carbon 2 mais certa",
+      "texto": "O estado da CC2 não vira mais \"livre\" no meio da impressão, e a perda de conexão aparece como tal."
+     },
+     "en": {
+      "titulo": "More accurate Centauri Carbon 2",
+      "texto": "The CC2 no longer shows \"idle\" in the middle of a print, and a lost connection is shown as such."
+     }
+    },
+    {
+     "icone": "impressora",
+     "pt": {
+      "titulo": "Conectar ficou mais fácil",
+      "texto": "Se a busca da marca não acha a impressora, o Filuna procura na rede e conecta sozinho. Creality conectada pelo IP fica com a marca certa."
+     },
+     "en": {
+      "titulo": "Easier connection",
+      "texto": "If the brand search doesn't find your printer, Filuna scans the network and connects by itself. Creality printers added by IP keep the right brand."
+     }
+    }
+   ]
+  },
+  {
    "versao": "2.5.105",
    "itens": [
     {

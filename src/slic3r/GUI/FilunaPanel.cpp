@@ -1,4 +1,5 @@
 #include "FilunaPanel.hpp"
+#include "FilunaBlender.hpp"
 #include "FilunaPerfilBobina.hpp"
 #include "FilunaIdioma.hpp"
 #include "GUI_Utils.hpp"
@@ -933,6 +934,25 @@ void FilunaPanel::on_script_message(wxWebViewEvent& evt)
         }).detach();
         return;
     }
+    // Módulo Blender (beta): ler o tamanho do download e rodar o Blender demoram; fora da linha da tela (FilunaBlender.cpp)
+    if (action == "blender.estado" || action == "blender.executar") {
+        FilunaPanel* eu = this;
+        std::thread([eu, id, action, data] {
+            json r;
+            bool ok = true;
+            try {
+                r = *FilunaBlender::acao(action, data);
+            } catch (const std::exception& e) {
+                ok = false;
+                r  = {{"erro", e.what()}};
+            }
+            wxGetApp().CallAfter([eu, id, ok, r] {
+                if (panels().count(eu))
+                    eu->reply(id, ok, r);
+            });
+        }).detach();
+        return;
+    }
     if (action == "rede.diagnostico" || action == "rede.procurar" || action == "diagnostico.ler" || action == "diagnostico.testes" ||
         action == "diagnostico.testar") {
         FilunaPanel* eu = this;
@@ -995,6 +1015,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *midia;
     if (auto novidades = FilunaNovidades::acao(action, d)) // cartão das novidades da versão: FilunaNovidades.cpp
         return *novidades;
+    if (auto blender = FilunaBlender::acao(action, d)) // módulo Blender (beta), baixado só quando o cliente pede
+        return *blender;
     if (auto chaves = FilunaChaves::acao(action, d)) // funções novas ligadas pelo servidor: FilunaChaves.cpp
         return *chaves;
     if (auto fabricante = FilunaPerfisFabricante::acao(action, d)) // perfis dos fabricantes (item 5): FilunaPerfisFabricante.cpp

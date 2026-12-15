@@ -1,4 +1,5 @@
 #include "FilunaAssistente.hpp"
+#include "FilunaBlender.hpp"
 #include "FilunaIdioma.hpp"
 
 #include "FilunaPanel.hpp"
@@ -47,6 +48,7 @@
 #include <locale>
 #include <set>
 #include <sstream>
+#include <thread>
 
 namespace Slic3r { namespace GUI {
 
@@ -372,7 +374,7 @@ json analisar_pecas()
             {"placa", placa != nullptr ? placa->serialize() : std::string()},
             {"ferramentas", {"escalar", "escalar_eixos", "girar", "mover", "centralizar", "copias", "espelhar", "orientar", "arrumar",
                              "cortar", "booleana", "separar", "agrupar", "texto", "pintar", "suporte_pintar", "costura_pintar",
-                             "simplificar", "camadas_variaveis", "nova_mesa", "filamento_da_peca", "pausa", "ordem", "remover", "desfazer"}},
+                             "simplificar", "camadas_variaveis", "nova_mesa", "blender", "filamento_da_peca", "pausa", "ordem", "remover", "desfazer"}},
             {"mesa_mm", area.defined ? json{area.size().x(), area.size().y(), altura_max} : json()},
             {"impressora", bundle.printers.get_edited_preset().name},
             {"com_suporte", com_suporte},
@@ -511,7 +513,7 @@ json comando_na_mesa(const json& d)
     Model&             model  = plater.model();
     const std::string  acao   = d.value("acao", std::string());
     const int          peca   = d.value("peca", -1);
-    if (model.objects.empty())
+    if (model.objects.empty() && acao != "blender" && acao != "nova_mesa")
         throw std::runtime_error("Coloque um modelo na mesa primeiro.");
     if (peca >= int(model.objects.size()))
         throw std::runtime_error("Essa peça não existe na mesa.");
@@ -805,6 +807,17 @@ json comando_na_mesa(const json& d)
             o.layer_height_profile.set(layer_height_profile_adaptive(sp, o, q));
         }
         plater.changed_objects(alvos);
+    } else if (acao == "blender") {
+        // módulo Blender (beta): comandos fixos rodam fora da tela; a peça abre na Preparação quando ficar pronta
+        json pedido = d;
+        std::thread([pedido] {
+            try {
+                FilunaBlender::executar(pedido);
+            } catch (const std::exception& e) {
+                const std::string erro = e.what();
+                wxGetApp().CallAfter([erro] { FilunaPanel::broadcast("blender.erro", {{"erro", erro}}); });
+            }
+        }).detach();
     } else if (acao == "ordem") {
         DynamicPrintConfig c;
         c.set_deserialize_strict("print_sequence", d.value("valor", std::string()) == "por_objeto" ? "by object" : "by layer");
