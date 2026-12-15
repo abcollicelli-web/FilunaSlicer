@@ -102,6 +102,38 @@ bool ajuste_travado(const std::string& chave)
            chave == "filename_format" || chave.find("script") != std::string::npos;
 }
 
+// Placa de impressão (curr_bed_type): o mesmo caminho do seletor de placa da tela, e as mesas do projeto que traziam
+// placa própria (3MF de outro fatiador) passam a seguir a escolhida — com placa própria, trocar no seletor não mudava
+// nada (relato da Priscila, AD5X, 13/12/2026). Aceita o nome do Orca ("Textured PEI Plate") ou o número.
+json trocar_placa(const std::string& valor)
+{
+    const ConfigOptionDef* def = print_config_def.get("curr_bed_type");
+    BedType                bt  = btCount;
+    if (def != nullptr && def->enum_keys_map != nullptr)
+        for (const auto& [nome, v] : *def->enum_keys_map)
+            if (boost::iequals(nome, valor) || std::to_string(v) == valor)
+                bt = (BedType) v;
+    if (bt == btCount || bt == btDefault)
+        throw std::runtime_error("Placa desconhecida: \"" + valor + "\". Use, por exemplo, Textured PEI Plate, Cool Plate, Engineering Plate ou High Temp Plate.");
+    Plater&             p    = mesa();
+    PresetBundle&       pb   = *wxGetApp().preset_bundle;
+    DynamicPrintConfig& proj = pb.project_config;
+    const BedType       antes = proj.opt_enum<BedType>("curr_bed_type");
+    proj.set_key_value("curr_bed_type", new ConfigOptionEnum<BedType>(bt));
+    for (PartPlate* placa : p.get_partplate_list().get_plate_list())
+        if (placa != nullptr && placa->get_bed_type() != btDefault)
+            placa->set_bed_type(btDefault);
+    p.sidebar().set_bed_type_accord_combox(bt);
+    if (AppConfig* cfg = wxGetApp().app_config) {
+        cfg->set("curr_bed_type", std::to_string(int(bt)));
+        cfg->set_printer_setting(pb.printers.get_selected_preset_name(), "curr_bed_type", std::to_string(int(bt)));
+    }
+    p.on_bed_type_change(bt);
+    p.update_project_dirty_from_presets();
+    p.on_config_change(pb.full_config());
+    return {{"curr_bed_type", {{"antes", int(antes)}, {"agora", int(bt)}}}};
+}
+
 // Muda os ajustes pedidos de uma vez (como se o cliente tivesse mudado na lateral) e devolve os valores de antes, para o
 // Desfazer da tela. Vale qualquer ajuste do Processo ou do Filamento (temperatura, velocidade, ventilador, retração…);
 // os da lista AJUSTES ainda têm o intervalo conferido; os outros, o próprio Orca recusa se o valor não servir.
@@ -114,7 +146,12 @@ json ajustar_processo(const json& pedidos)
     Tab*               tabs[2]      = {&aba_processo(), wxGetApp().get_tab(Preset::TYPE_FILAMENT)};
     DynamicPrintConfig mudancas[2];
     json               antes = json::object();
+    json placa;
     for (const auto& [chave, bruto] : pedidos.items()) {
+        if (chave == "curr_bed_type") {   // placa: não é ajuste do Processo nem do Filamento (é do projeto)
+            placa = trocar_placa(bruto.is_string() ? bruto.get<std::string>() : bruto.dump());
+            continue;
+        }
         if (ajuste_travado(chave))
             throw std::runtime_error("Por segurança o assistente não muda \"" + chave + "\".");
         const int qual = std::find(do_processo.begin(), do_processo.end(), chave) != do_processo.end()   ? 0
@@ -157,7 +194,10 @@ json ajustar_processo(const json& pedidos)
             tabs[i]->load_config(mudancas[i]);
             mesa().on_config_change(*tabs[i]->get_config());
         }
-    return {{"antes", antes}, {"valores", ler_processo()}};
+    json r = {{"antes", antes}, {"valores", ler_processo()}};
+    if (!placa.is_null())
+        r["placa"] = placa;
+    return r;
 }
 
 // Troca impressora, filamento (primeira entrada) ou perfil de processo pelo nome do perfil, como na lateral.
