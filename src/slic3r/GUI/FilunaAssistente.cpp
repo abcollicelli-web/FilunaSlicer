@@ -6,6 +6,7 @@
 #include "GLCanvas3D.hpp"
 #include "GLToolbar.hpp"
 #include "Selection.hpp"
+#include "libslic3r/CustomGCode.hpp"
 #include "GUI.hpp"
 #include "GUI_App.hpp"
 #include "GUI_ObjectList.hpp"
@@ -436,6 +437,98 @@ json comando_na_mesa(const json& d)
             model.objects[i]->ensure_on_bed();
         }
         plater.changed_objects(alvos);
+    } else if (acao == "mover") {
+        // em mm, no plano da mesa (positivo = direita / fundo)
+        const double dx = d.value("x", d.value("x_mm", 0.)), dy = d.value("y", d.value("y_mm", 0.));
+        if (std::abs(dx) > 1000. || std::abs(dy) > 1000.)
+            throw std::runtime_error("Mover: até 1000 mm.");
+        plater.take_snapshot("Assistente: mover");
+        for (size_t i : alvos)
+            for (ModelInstance* inst : model.objects[i]->instances)
+                inst->set_offset(inst->get_offset() + Vec3d(dx, dy, 0.));
+        plater.changed_objects(alvos);
+    } else if (acao == "escalar_eixos") {
+        // fator do tamanho atual em cada eixo (1 = igual), como o site manda
+        const Vec3d f(d.value("x", 1.), d.value("y", 1.), d.value("z", 1.));
+        if (f.minCoeff() < 0.05 || f.maxCoeff() > 20.)
+            throw std::runtime_error("Escala por eixo de 5% a 2000%.");
+        plater.take_snapshot("Assistente: escala por eixo");
+        for (size_t i : alvos) {
+            for (ModelInstance* inst : model.objects[i]->instances)
+                inst->set_scaling_factor(inst->get_scaling_factor().cwiseProduct(f));
+            model.objects[i]->invalidate_bounding_box();
+            model.objects[i]->ensure_on_bed();
+        }
+        plater.changed_objects(alvos);
+    } else if (acao == "centralizar") {
+        // o conjunto das peças pedidas no centro da mesa (de verdade: pelo centro da área de impressão)
+        const BoundingBoxf mesa_bb = plater.build_volume().bounding_volume2d();
+        BoundingBoxf3      bb;
+        for (size_t i : alvos)
+            bb.merge(model.objects[i]->bounding_box_exact());
+        if (!bb.defined)
+            throw std::runtime_error("Nada para centralizar.");
+        const Vec2d desloc = mesa_bb.center() - to_2d(bb.center());
+        plater.take_snapshot("Assistente: centralizar");
+        for (size_t i : alvos)
+            for (ModelInstance* inst : model.objects[i]->instances)
+                inst->set_offset(inst->get_offset() + Vec3d(desloc.x(), desloc.y(), 0.));
+        plater.changed_objects(alvos);
+    } else if (acao == "filamento_da_peca") {
+        // cor/filamento por peça: a entrada (extrusora) N, de 1 ao número de filamentos da Preparação
+        const int n   = d.value("entrada", 0);
+        const int max = int(wxGetApp().preset_bundle->filament_presets.size());
+        if (n < 1 || n > max)
+            throw std::runtime_error("Entrada de filamento de 1 a " + std::to_string(max) + ".");
+        plater.take_snapshot("Assistente: filamento da peça");
+        for (size_t i : alvos) {
+            model.objects[i]->config.set_key_value("extruder", new ConfigOptionInt(n));
+            for (ModelVolume* v : model.objects[i]->volumes)
+                if (v->config.has("extruder"))
+                    v->config.erase("extruder");   // a peça inteira segue a entrada escolhida
+        }
+        plater.changed_objects(alvos);
+    } else if (acao == "separar") {
+        // "objetos": cada parte solta vira uma peça; "partes": partes da mesma peça
+        if (peca < 0)
+            throw std::runtime_error("Diga qual peça separar (índice).");
+        if (d.value("em", std::string("objetos")) == "partes") {
+            plater.canvas3D()->get_selection().add_object(unsigned(peca), true);
+            plater.split_volume();
+        } else
+            plater.split_object(peca);
+    } else if (acao == "agrupar") {
+        // todas as peças pedidas viram uma peça só (com partes), como "Juntar" da lista de objetos
+        if (alvos.size() < 2)
+            throw std::runtime_error("Agrupar precisa de pelo menos duas peças na mesa.");
+        Selection& sel = plater.canvas3D()->get_selection();
+        sel.clear();
+        for (size_t i : alvos)
+            sel.add_object(unsigned(i), false);
+        if (wxGetApp().obj_list() == nullptr)
+            throw std::runtime_error("Lista de objetos indisponível.");
+        wxGetApp().obj_list()->merge(true);
+    } else if (acao == "pausa") {
+        // pausa (M601/PAUSE da impressora) na altura pedida, na mesa atual: trocar filamento, pôr ímã ou porca
+        const double z = d.value("altura_mm", 0.);
+        if (!(z > 0. && z < 2000.))
+            throw std::runtime_error("Altura da pausa inválida.");
+        plater.take_snapshot("Assistente: pausa na altura");
+        const int placa = plater.get_partplate_list().get_curr_plate_index();
+        CustomGCode::Info& info = model.plates_custom_gcodes[placa];
+        CustomGCode::Item  item;
+        item.print_z  = z;
+        item.type     = CustomGCode::PausePrint;
+        item.extruder = 1;
+        item.extra    = d.value("mensagem", std::string("Pausa pedida pela Filuna"));
+        info.gcodes.push_back(item);
+        std::sort(info.gcodes.begin(), info.gcodes.end());
+        plater.schedule_background_process();
+    } else if (acao == "ordem") {
+        DynamicPrintConfig c;
+        c.set_deserialize_strict("print_sequence", d.value("valor", std::string()) == "por_objeto" ? "by object" : "by layer");
+        aba_processo().load_config(c);
+        plater.on_config_change(*aba_processo().get_config());
     } else if (acao == "remover") {
         if (peca < 0)
             throw std::runtime_error("Diga qual peça remover (índice).");
