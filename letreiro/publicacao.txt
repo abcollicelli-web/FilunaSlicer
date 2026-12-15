@@ -1,0 +1,5 @@
+Letreiro em Camadas 1.2.0 no beta (15/12 17:13 UTC)
+Pacote abre no Slicer (pacote-slicer.py)
+Duas imagens -> 3MF diferentes: 9f89dee9e394 / cbd4c03af14f
+Fatiado: 69 min, 60 camadas, 28,2 g, sem suporte
+Backup: /root/backups/antes-letreiro-1.2.0-20261215T171302Z.sqlite3
