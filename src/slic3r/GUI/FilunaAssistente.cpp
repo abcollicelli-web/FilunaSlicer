@@ -7,6 +7,7 @@
 #include "GLToolbar.hpp"
 #include "Selection.hpp"
 #include "libslic3r/CustomGCode.hpp"
+#include "libslic3r/MeshBoolean.hpp"
 #include "GUI.hpp"
 #include "GUI_App.hpp"
 #include "GUI_ObjectList.hpp"
@@ -524,6 +525,43 @@ json comando_na_mesa(const json& d)
         info.gcodes.push_back(item);
         std::sort(info.gcodes.begin(), info.gcodes.end());
         plater.schedule_background_process();
+    } else if (acao == "booleana") {
+        // entre duas peças da mesa (unir, subtrair, interseção), pelo mesmo motor da ferramenta Booleana da tela (mcut).
+        // A peça do campo "peca" recebe o resultado; a outra some (é a ferramenta do corte/união).
+        const int         com = d.value("com_peca", -1);
+        const std::string op  = d.value("operacao", std::string());
+        if (peca < 0 || com < 0 || com == peca || com >= int(model.objects.size()))
+            throw std::runtime_error("Booleana: diga as duas peças (peca e com_peca), diferentes.");
+        const char* modo = op == "unir" ? "UNION" : op == "subtrair" ? "A_NOT_B" : op == "intersecao" ? "INTERSECTION" : nullptr;
+        if (modo == nullptr)
+            throw std::runtime_error("Booleana: operacao unir, subtrair ou intersecao.");
+        auto malha_no_mundo = [](const ModelObject* o) {
+            TriangleMesh m;
+            for (const ModelVolume* v : o->volumes)
+                if (v->is_model_part()) {
+                    TriangleMesh mv = v->mesh();
+                    mv.transform(o->instances.front()->get_matrix() * v->get_matrix());
+                    m.merge(mv);
+                }
+            return m;
+        };
+        ModelObject* a = model.objects[peca];
+        TriangleMesh ma = malha_no_mundo(a), mb = malha_no_mundo(model.objects[com]);
+        std::vector<TriangleMesh> res;
+        MeshBoolean::mcut::make_boolean(ma, mb, res, modo);
+        if (res.empty() || res.front().empty())
+            throw std::runtime_error("A booleana não deu resultado (as peças não se tocam ou a malha está aberta).");
+        plater.take_snapshot("Assistente: booleana");
+        TriangleMesh r = std::move(res.front());
+        r.transform(a->instances.front()->get_matrix().inverse());
+        while (!a->volumes.empty())
+            a->delete_volume(a->volumes.size() - 1);
+        ModelVolume* nv = a->add_volume(std::move(r));
+        nv->name        = a->name;
+        a->invalidate_bounding_box();
+        a->ensure_on_bed();
+        plater.remove(size_t(com));
+        plater.changed_object(com < peca ? peca - 1 : peca);
     } else if (acao == "ordem") {
         DynamicPrintConfig c;
         c.set_deserialize_strict("print_sequence", d.value("valor", std::string()) == "por_objeto" ? "by object" : "by layer");
