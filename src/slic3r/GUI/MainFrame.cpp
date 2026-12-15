@@ -728,6 +728,17 @@ DPIFrame(NULL, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, BORDERLESS_FRAME_
     //Bind(wxEVT_MENU, [this](wxCommandEvent&) { m_plater->paste_from_clipboard(); }, wxID_HIGHEST + wxID_PASTE);
     //Bind(wxEVT_MENU, [this](wxCommandEvent&) { m_plater->cut_selection_to_clipboard(); }, wxID_HIGHEST + wxID_CUT);
     Bind(wxEVT_SIZE, [this](wxSizeEvent&) {
+#ifdef __WXGTK__
+        // Filuna: no Linux (GTK) cada Layout() daqui pede outro layout da janela, que volta aqui com o MESMO tamanho
+        // (ou de dentro deste mesmo tratamento); refazer tudo a cada vez prendia o programa num laço (100% de CPU,
+        // tela parada, abrir 3MF nunca terminava). Só refaz quando o tamanho muda de verdade e nunca dentro de si.
+        static bool dentro = false;
+        if (dentro || GetClientSize() == m_tamanho_abas)
+            return;
+        m_tamanho_abas = GetClientSize();
+        dentro = true;
+        struct Sai { bool& b; ~Sai() { b = false; } } sai{dentro};
+#endif
             BOOST_LOG_TRIVIAL(trace) << "mainframe: size changed, is maximized = " << this->IsMaximized();
 #ifndef __APPLE__
             if (this->IsMaximized()) {
@@ -743,13 +754,7 @@ DPIFrame(NULL, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, BORDERLESS_FRAME_
 #endif
         wxQueueEvent(wxGetApp().plater(), new SimpleEvent(EVT_NOTICE_CHILDE_SIZE_CHANGED));
 
-        // Filuna: no Linux (GTK) o Layout() da barra pede outro layout da janela, que chega aqui de novo com o MESMO
-        // tamanho; medir as abas a cada vez prendia o programa num laço (100% de CPU, tela parada). Só mede quando o
-        // tamanho da janela muda de verdade; as outras chamadas (troca de aba, impressora) continuam medindo sempre.
-        if (const wxSize agora = GetClientSize(); agora != m_tamanho_abas) {
-            m_tamanho_abas = agora;
-            fit_tab_labels(); // ORCA on resize
-        }
+        fit_tab_labels(); // ORCA on resize
         // Restarts the idle build so a hidden Prepare page is laid out at the new size.
         if (m_prebuild_started)
             m_idle.start();
