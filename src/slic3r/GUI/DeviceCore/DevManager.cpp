@@ -510,15 +510,17 @@ namespace Slic3r
         std::string version, std::string access_code)
     {
         MachineObject* obj;
+        // Filuna (15/12/2026): quem cadastra pelo IP já diz a marca (machine.printer_agent_id). Usar o agente ativo
+        // fazia uma Creality cadastrada com uma Flashforge selecionada virar Flashforge. Sem marca informada, vale o
+        // agente ativo (é a descoberta dele que está chamando).
+        const std::string agente = machine.printer_agent_id.empty() ? get_current_printer_agent_id() : machine.printer_agent_id;
         auto           it = localMachineList.find(machine.dev_id);
         if (it != localMachineList.end()) {
             obj = it->second;
-            // insert_local_device is called by the active agent, so a reused entry must follow
-            // that agent as well; otherwise the agent-scoped printer list hides it.
-            obj->printer_agent_id = get_current_printer_agent_id();
+            obj->printer_agent_id = agente;
         } else {
             obj = new MachineObject(this, m_agent, machine.dev_name, machine.dev_id, machine.dev_ip);
-            obj->printer_agent_id = get_current_printer_agent_id();
+            obj->printer_agent_id = agente;
             localMachineList.insert(std::make_pair(machine.dev_id, obj));
         }
         if (machine.printer_type.empty())
