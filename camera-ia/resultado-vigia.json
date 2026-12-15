@@ -1,0 +1,2455 @@
+{
+ "pronto": {
+  "tipo": "pronto",
+  "ok": true,
+  "erro": "",
+  "filunaIA": 1
+ },
+ "quadros": [
+  {
+   "foto": "espaguete-00.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    4.244495512386369e-11,
+    0.9999985928448903,
+    0.0000014071126647168614
+   ],
+   "ms": 49
+  },
+  {
+   "foto": "espaguete-01.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.1415001485207994e-11,
+    0.9999911105241073,
+    0.000008889464477732264
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-02.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.368603440727571e-10,
+    0.9999993704760342,
+    6.293871055199101e-7
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-03.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00019731554321134664,
+    0.9998025887860685,
+    9.567072010652627e-8
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-04.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.264073385333836e-13,
+    0.9999998660237048,
+    1.3397616890657302e-7
+   ],
+   "ms": 28
+  },
+  {
+   "foto": "espaguete-05.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.15593229729713243,
+    0.8440625981067312,
+    0.000005104596136287824
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-06.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    3.9700676009987935e-9,
+    0.9999980525970421,
+    0.0000019434328903319005
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-07.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.8949512974621269,
+    0.10504243675252467,
+    0.000006265785348397051
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-08.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.000012645590946783905,
+    0.9999871948162604,
+    1.595927929160589e-7
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-09.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.000037800898567582555,
+    0.9999617374070341,
+    4.616943983011292e-7
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-10.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0014016574018655375,
+    0.9985981476271374,
+    1.949709970062641e-7
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-11.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00007358304572444588,
+    0.9999262704693502,
+    1.4648492541590741e-7
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-12.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    2.0317832228244864e-11,
+    0.9999999912694578,
+    8.710224395219078e-9
+   ],
+   "ms": 28
+  },
+  {
+   "foto": "espaguete-13.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.055901401037716424,
+    0.9440969408472193,
+    0.000001658115064351567
+   ],
+   "ms": 29
+  },
+  {
+   "foto": "espaguete-14.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0001113881056040658,
+    0.9994664293363595,
+    0.0004221825580362944
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-15.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.000018682339197329728,
+    0.9999812347661586,
+    8.289464406287814e-8
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-16.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.440281954964862e-13,
+    0.9999996509624559,
+    3.490373999062331e-7
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-17.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    4.4997713872394535e-7,
+    0.999998358149628,
+    0.0000011918732332288318
+   ],
+   "ms": 32
+  },
+  {
+   "foto": "espaguete-18.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00003285541359749148,
+    0.9999639595482372,
+    0.0000031850381652051813
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-19.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00015185503314060783,
+    0.999848144118409,
+    8.48450352479806e-10
+   ],
+   "ms": 34
+  },
+  {
+   "foto": "espaguete-20.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00007676642251719342,
+    0.9999230330805683,
+    2.0049691467446891e-7
+   ],
+   "ms": 34
+  },
+  {
+   "foto": "espaguete-21.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00002718058205167945,
+    0.9999726632604478,
+    1.5615750055487254e-7
+   ],
+   "ms": 34
+  },
+  {
+   "foto": "espaguete-22.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00010653117356473976,
+    0.9998933000166862,
+    1.688097490715438e-7
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "espaguete-23.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00012926945146493477,
+    0.999870666635133,
+    6.39134020125157e-8
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-24.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00011244914478894248,
+    0.9998874417590471,
+    1.0909616386947642e-7
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-25.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00029342860256008346,
+    0.9997064055306032,
+    1.6586683676961652e-7
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-26.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.24944948175021078,
+    0.7505445489899617,
+    0.000005969259827723065
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-27.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00004046301317819941,
+    0.9999594561322352,
+    8.085458660582732e-8
+   ],
+   "ms": 28
+  },
+  {
+   "foto": "espaguete-28.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0002803222808084235,
+    0.9997195733560921,
+    1.0436309934523112e-7
+   ],
+   "ms": 29
+  },
+  {
+   "foto": "espaguete-29.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.2423473963500411e-11,
+    0.9999990038049077,
+    9.961826689052698e-7
+   ],
+   "ms": 30
+  },
+  {
+   "foto": "espaguete-30.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0006924684345071552,
+    0.9993067693966794,
+    7.621688133328696e-7
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-31.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.004871672297403245,
+    0.9951071073109179,
+    0.000021220391678978635
+   ],
+   "ms": 32
+  },
+  {
+   "foto": "espaguete-32.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    2.0655282142678124e-9,
+    0.9999999671280815,
+    3.080639047063144e-8
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-33.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00004299680221915476,
+    0.9999565298197054,
+    4.7337807542091505e-7
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "espaguete-34.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0050784219610720506,
+    0.9948054387591689,
+    0.00011613927975919826
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-35.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0000853082115621001,
+    0.999914648864772,
+    4.2923665983500335e-8
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-36.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.000003967671940964103,
+    0.9999949757136428,
+    0.0000010566144162198385
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-37.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00032966183426570966,
+    0.9996702908043122,
+    4.736142201267624e-8
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "espaguete-38.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.000254911061410742,
+    0.9997448796043145,
+    2.0933427467000153e-7
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-39.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    9.551357546247949e-7,
+    0.9999956895212777,
+    0.0000033553429678879218
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-40.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.000015249937988422015,
+    0.9999847364562012,
+    1.3605810369177285e-8
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-41.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0003372453824889563,
+    0.9996626098527922,
+    1.447647188480289e-7
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "espaguete-42.png",
+   "classe_real": "espaguete",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    3.653128230504964e-11,
+    0.9999608861977004,
+    0.00003911376576815578
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-00.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.999670882906333,
+    0.0001916437533004397,
+    0.0001374733403665146
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-01.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9996925852994031,
+    0.00022978152337503835,
+    0.00007763317722210016
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-02.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9998693482941375,
+    0.00013037454343245056,
+    2.7716243011289324e-7
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-03.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999951148848734,
+    0.000004884828718957889,
+    2.864076197810709e-10
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-04.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999543782280325,
+    0.000042216749613332775,
+    0.0000034050223541310957
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-05.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.997659441455665,
+    0.0023268279691236494,
+    0.000013730575211333928
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-06.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9972613044021366,
+    0.002727483410047935,
+    0.00001121218781547294
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-07.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999477502749422,
+    0.000052194909929165086,
+    5.481512858592138e-8
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-08.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9986075693277054,
+    0.001391931651349166,
+    4.990209454186021e-7
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-09.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.999867104076463,
+    0.00013288556104965396,
+    1.0362487447565398e-8
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-10.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9935447548939568,
+    0.006455240486182233,
+    4.6198607921607205e-9
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "ok-11.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999265039731762,
+    0.00006578479572047858,
+    0.000007711231103286632
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-12.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9997698216096519,
+    0.00022870293163306698,
+    0.0000014754587151286556
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-13.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999664543175307,
+    0.000032089354496371206,
+    0.0000014563279729127466
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "ok-14.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9998285934685037,
+    0.00012897517232303947,
+    0.00004243135917342177
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "ok-15.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.992501683786528,
+    0.0026687383688453617,
+    0.004829577844626564
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-16.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999210297459731,
+    0.00007874784818358799,
+    2.224058433995539e-7
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "ok-17.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9913157532917642,
+    0.008683873707286223,
+    3.730009495874331e-7
+   ],
+   "ms": 28
+  },
+  {
+   "foto": "ok-18.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9979612245158216,
+    0.0019883145230168205,
+    0.000050460961161456755
+   ],
+   "ms": 28
+  },
+  {
+   "foto": "ok-19.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9981890772985714,
+    0.0018054167109075635,
+    0.0000055059905210454595
+   ],
+   "ms": 31
+  },
+  {
+   "foto": "ok-20.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9781799272787686,
+    0.003087129965280842,
+    0.01873294275595041
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-21.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999836400025599,
+    0.000016328986134175258,
+    3.101130600139989e-8
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-22.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9978504840148967,
+    0.0010965709591073093,
+    0.0010529450259959912
+   ],
+   "ms": 33
+  },
+  {
+   "foto": "ok-23.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999965227105928,
+    0.0000021297744421365897,
+    0.0000013475149649275067
+   ],
+   "ms": 32
+  },
+  {
+   "foto": "ok-24.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999985080051543,
+    8.289810066784944e-7,
+    6.630138388752158e-7
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-25.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9974544119988877,
+    0.00005287101862717665,
+    0.00249271698248503
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-26.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999457388299123,
+    0.000054232077207958395,
+    2.9092879644631657e-8
+   ],
+   "ms": 30
+  },
+  {
+   "foto": "ok-27.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999851529815109,
+    0.000014843777373863293,
+    3.2411152514966e-9
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-28.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999212519650547,
+    0.00006694878177107374,
+    0.000011799253174134872
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-29.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9995679141106679,
+    0.00042691207241135767,
+    0.000005173816920659529
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-30.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999697481044972,
+    0.00002870447951108911,
+    0.0000015474159917561333
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-31.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999842980605624,
+    0.000015498846943355224,
+    2.0309249423825136e-7
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-32.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9998710796621454,
+    0.00010252406470129559,
+    0.00002639627315322662
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-33.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9981121290361976,
+    0.0018868112562492546,
+    0.000001059707552974316
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-34.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9984007907964233,
+    0.0015992019465106257,
+    7.257066225235767e-9
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-35.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999844554286882,
+    0.00001358248264757487,
+    0.000001962088664080792
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "ok-36.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.999817766362719,
+    0.00018041760559562832,
+    0.000001816031685414817
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "ok-37.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.997706071089866,
+    0.001307330141118397,
+    0.0009865987690156133
+   ],
+   "ms": 29
+  },
+  {
+   "foto": "ok-38.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999920008271499,
+    0.000007874690741371772,
+    1.2448210869174768e-7
+   ],
+   "ms": 32
+  },
+  {
+   "foto": "ok-39.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9997043643705833,
+    0.000292350980445229,
+    0.0000032846489714535397
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-40.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9769147610949912,
+    0.003047722428947931,
+    0.02003751647606088
+   ],
+   "ms": 30
+  },
+  {
+   "foto": "ok-41.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9978089022645402,
+    0.002189574041565257,
+    0.000001523693894471435
+   ],
+   "ms": 31
+  },
+  {
+   "foto": "ok-42.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9995194035562721,
+    0.0004797485913213657,
+    8.478524065993562e-7
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-43.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9998335371480405,
+    0.0001450366612888172,
+    0.00002142619067077254
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-44.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999977844078288,
+    0.0000022155836067472385,
+    8.564352525772871e-12
+   ],
+   "ms": 31
+  },
+  {
+   "foto": "ok-45.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9997140348508637,
+    0.00028584426153034176,
+    1.2088760579659397e-7
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-46.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9926691608446611,
+    0.007175465948279501,
+    0.0001553732070594256
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-47.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999360297516947,
+    0.00004441457476365884,
+    0.00001955567354161434
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-48.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9997852786399783,
+    0.00007717981618783059,
+    0.0001375415438338015
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-49.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.999847512924262,
+    0.00015221669556766403,
+    2.7038017037536265e-7
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-50.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9985137761523211,
+    0.001485627478939369,
+    5.963687396390135e-7
+   ],
+   "ms": 37
+  },
+  {
+   "foto": "ok-51.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999938360991146,
+    0.000006161498348320948,
+    2.4025370295610898e-9
+   ],
+   "ms": 30
+  },
+  {
+   "foto": "ok-52.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9997628421701318,
+    0.000237147563983643,
+    1.02658846224822e-8
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-53.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9994600725240469,
+    0.00007444268033470237,
+    0.00046548479561838026
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-54.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9958027241385302,
+    0.0038887692639925538,
+    0.0003085065974772656
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-55.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9991262242188853,
+    0.0007470993172452403,
+    0.00012667646386946554
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-56.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9999852370800904,
+    0.000014742358321567376,
+    2.0561587879144476e-8
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "ok-57.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.998983000617956,
+    0.0008908060727521615,
+    0.0001261933092920196
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-58.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9970013424960414,
+    0.002998592475651252,
+    6.50283073416941e-8
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "ok-59.png",
+   "classe_real": "ok",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.9994316210919281,
+    0.000475073326356006,
+    0.00009330558171596009
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "peca_solta-00.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    8.148671684142642e-8,
+    0.00010106320043405868,
+    0.999898855312849
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-01.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    4.038899661022861e-9,
+    0.00022254343072829904,
+    0.9997774525303722
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "peca_solta-02.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    2.6428742497464586e-8,
+    0.0007946526781500501,
+    0.9992053208931075
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "peca_solta-03.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.2588398644238014e-10,
+    0.0002791948226174624,
+    0.9997208050514985
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-04.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.000010979715840689474,
+    0.00018213653701304762,
+    0.9998068837471462
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-05.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    6.734353373676901e-8,
+    0.000031190430691042825,
+    0.9999687422257751
+   ],
+   "ms": 28
+  },
+  {
+   "foto": "peca_solta-06.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00023948963425577663,
+    0.0002565761844913171,
+    0.9995039341812528
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-07.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    2.5613587227334747e-8,
+    0.00007621890647854538,
+    0.9999237554799342
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-08.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    3.2291317886845533e-13,
+    0.000005408837811498392,
+    0.9999945911618655
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-09.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    3.1915515211040317e-9,
+    0.00007091734205050637,
+    0.999929079466398
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-10.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    4.554127525980064e-8,
+    0.000018499956739091302,
+    0.9999814545019857
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-11.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    5.413242110846027e-9,
+    0.0001627934911315779,
+    0.9998372010956263
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-12.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00002092303191346388,
+    0.00039532031954069425,
+    0.9995837566485459
+   ],
+   "ms": 29
+  },
+  {
+   "foto": "peca_solta-13.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    5.212518622071099e-9,
+    0.00031619465327005714,
+    0.9996838001342114
+   ],
+   "ms": 34
+  },
+  {
+   "foto": "peca_solta-14.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    9.348023902773446e-12,
+    0.0002587434524992936,
+    0.9997412565381526
+   ],
+   "ms": 33
+  },
+  {
+   "foto": "peca_solta-15.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    2.2759756917103087e-10,
+    0.0000335384557626245,
+    0.9999664613166398
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-16.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    2.596674518951064e-8,
+    0.000012938031256713078,
+    0.9999870360019981
+   ],
+   "ms": 28
+  },
+  {
+   "foto": "peca_solta-17.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.004461424924263961,
+    0.0006581291595056085,
+    0.9948804459162304
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-18.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.782929809021556e-8,
+    0.0021246478804123744,
+    0.9978753342902895
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-19.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    7.349291262608382e-12,
+    0.00020174040777687485,
+    0.9997982595848738
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-20.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    8.079774941456288e-9,
+    0.00004539599477666926,
+    0.9999545959254483
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-21.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.7961731859358028e-7,
+    0.000034796224639895956,
+    0.9999650241580416
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-22.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0008713129958941152,
+    0.00018683801527993096,
+    0.998941848988826
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-23.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0804004190810075,
+    0.0030991798045469903,
+    0.9165004011144454
+   ],
+   "ms": 25
+  },
+  {
+   "foto": "peca_solta-24.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.0479037685836213e-12,
+    0.000007615512359800938,
+    0.9999923844865923
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-25.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0020476275033434275,
+    0.0002966986585163787,
+    0.9976556738381402
+   ],
+   "ms": 28
+  },
+  {
+   "foto": "peca_solta-26.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    8.095266353729464e-11,
+    0.000036850539772483845,
+    0.9999631493792748
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-27.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.865984121722035e-11,
+    0.000005620139035373564,
+    0.9999943798423049
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-28.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    2.781718484525058e-8,
+    0.000008642256152682163,
+    0.9999913299266626
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-29.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.000032917146753314155,
+    0.000005585246350359816,
+    0.9999614976068963
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-30.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    5.657011085833919e-13,
+    0.00002256261245413241,
+    0.9999774373869801
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-31.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.7438630556058798e-7,
+    0.0001991238457523084,
+    0.9998007017679421
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-32.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    7.203194183792102e-11,
+    0.000011227402095357506,
+    0.9999887725258727
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-33.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    9.001994027902517e-7,
+    0.00016819018754965205,
+    0.9998309096130475
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-34.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.000007971503621024565,
+    0.00008089963742123708,
+    0.9999111288589577
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-35.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0000877847374869494,
+    0.0000449445746117494,
+    0.9998672706879014
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-36.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    9.093248899045302e-10,
+    0.0001633284725670275,
+    0.999836670618108
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-37.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.067363632921005e-12,
+    0.00002465703433110477,
+    0.9999753429646016
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-38.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.05773626866949527,
+    0.005553382736565577,
+    0.9367103485939392
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-39.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0001359738158145094,
+    0.00023220278303683897,
+    0.9996318234011485
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-40.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00079541344295836,
+    0.00008741343171424165,
+    0.9991171731253273
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-41.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.00010039728142141266,
+    0.00014930868496017459,
+    0.9997502940336184
+   ],
+   "ms": 34
+  },
+  {
+   "foto": "peca_solta-42.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0000021087065121653736,
+    0.00006117320120595778,
+    0.9999367180922819
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-43.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    2.3282847145880435e-9,
+    0.00016103191369839105,
+    0.999838965758017
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-44.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    6.272661983103664e-7,
+    0.00016373603935678096,
+    0.9998356366944449
+   ],
+   "ms": 30
+  },
+  {
+   "foto": "peca_solta-45.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.014700901751062126,
+    0.0008448247275121378,
+    0.9844542735214258
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-46.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    7.252179409566665e-9,
+    0.0000717543397917527,
+    0.9999282384080288
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-47.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    2.277158033058253e-11,
+    0.00008526526883188434,
+    0.9999147347083964
+   ],
+   "ms": 28
+  },
+  {
+   "foto": "peca_solta-48.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.5863621588086411e-9,
+    0.00021062965299471108,
+    0.9997893687606431
+   ],
+   "ms": 28
+  },
+  {
+   "foto": "peca_solta-49.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    3.028647120341819e-12,
+    0.0000029929634207886205,
+    0.9999970070335505
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-50.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    9.568005387268254e-7,
+    0.0000861336574419889,
+    0.9999129095420194
+   ],
+   "ms": 28
+  },
+  {
+   "foto": "peca_solta-51.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    2.5501649400951406e-8,
+    0.00016140955969520484,
+    0.9998385649386554
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-52.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    7.186572507014362e-9,
+    0.000007972697118772606,
+    0.9999920201163088
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-53.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.000006333893778672804,
+    0.004307134815365005,
+    0.9956865312908563
+   ],
+   "ms": 27
+  },
+  {
+   "foto": "peca_solta-54.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.168868570773698e-11,
+    0.00008344396557372747,
+    0.9999165560227375
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-55.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.0804271114014773e-9,
+    0.00001910012451123311,
+    0.9999808987950616
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-56.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.008957488511471658,
+    0.001280747972259166,
+    0.9897617635162691
+   ],
+   "ms": 26
+  },
+  {
+   "foto": "peca_solta-57.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    0.0025466529961548877,
+    0.00023235667112243483,
+    0.9972209903327226
+   ],
+   "ms": 32
+  },
+  {
+   "foto": "peca_solta-58.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    6.081504433026193e-9,
+    0.00007061468315413156,
+    0.9999293792353415
+   ],
+   "ms": 31
+  },
+  {
+   "foto": "peca_solta-59.png",
+   "classe_real": "peca_solta",
+   "classes": [
+    "ok",
+    "espaguete",
+    "peca_solta"
+   ],
+   "chances": [
+    1.473129089828605e-7,
+    0.000020514463940784523,
+    0.9999793382231503
+   ],
+   "ms": 26
+  }
+ ]
+}
