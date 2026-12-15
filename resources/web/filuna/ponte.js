@@ -448,7 +448,7 @@ var Filuna = (function () {
 		el.querySelector("#flCodigo").onclick = function () {
 			el.querySelector(".login").innerHTML = '<div class="lbl">Conta Filuna</div><div class="h1" style="font-size:22px;margin:6px 0 4px">Entrar com código</div>' +
 				'<div class="sub" style="margin-bottom:14px">Abra <a id="flSite">filuna3d.com/farm/slicer</a>, toque em "Gerar código" e digite aqui. Vale por 10 minutos.</div>' +
-				'<div class="campo"><label>Código de ligação</label><input id="flCod" maxlength="9" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em"></div>' +
+				'<div class="campo"><label>Código de ligação</label><input type="text" id="flCod" maxlength="9" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em"></div>' +
 				'<div id="flErro"></div><button class="btn primario" id="flLigar" style="width:100%">Entrar</button>' +
 				'<div class="ajuda" style="margin-top:10px"><a id="flVoltar">Voltar para e-mail e senha</a></div>';
 			el.querySelector("#flSite").onclick = function () { abrirLink("https://filuna3d.com/farm/slicer"); };
