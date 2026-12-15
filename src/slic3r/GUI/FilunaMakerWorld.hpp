@@ -32,6 +32,7 @@ private:
 
     wxWebView* m_browser{nullptr};
     bool       m_downloads_ok{false};
+    std::string m_inicio{"https://makerworld.com/"}; // comunidade escolhida (MakerWorld, Printables, Thingiverse)
 };
 
 // O link que o MakerWorld manda abrir num fatiador (bambustudioopen://, bambustudio://open?file=, orcaslicer://open?file=).

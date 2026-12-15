@@ -63,6 +63,50 @@
       "titulo": "Easier connection",
       "texto": "If the brand search doesn't find your printer, Filuna scans the network and connects by itself. Creality printers added by IP keep the right brand."
      }
+    },
+    {
+     "icone": "mundo",
+     "pt": {
+      "titulo": "Modelos da comunidade com um clique",
+      "texto": "Na aba MakerWorld, troque para Printables ou Thingiverse: o \"abrir no fatiador\" e o download vão direto para a Preparação."
+     },
+     "en": {
+      "titulo": "Community models in one click",
+      "texto": "In the MakerWorld tab, switch to Printables or Thingiverse: \"open in slicer\" and downloads go straight to Prepare."
+     }
+    },
+    {
+     "icone": "estrela",
+     "pt": {
+      "titulo": "Corrigir pra mim",
+      "texto": "Na conferência antes de imprimir, um botão faz todas as correções de uma vez: malha, posição, suporte e aba."
+     },
+     "en": {
+      "titulo": "Fix it for me",
+      "texto": "In the pre-print check, one button applies every fix at once: mesh, position, support and brim."
+     }
+    },
+    {
+     "icone": "ia",
+     "pt": {
+      "titulo": "A Filuna lembra de você",
+      "texto": "Ela guarda o que você contou (filamento preferido, onde fica a impressora). Veja e apague em Meu espaço › IA Filuna."
+     },
+     "en": {
+      "titulo": "Filuna remembers you",
+      "texto": "She keeps what you told her (favorite filament, where the printer is). See and delete it in My space › Filuna AI."
+     }
+    },
+    {
+     "icone": "inicio",
+     "pt": {
+      "titulo": "Entrar com código",
+      "texto": "Quem entra pelo Google pode ligar o Filuna à conta com um código gerado no site."
+     },
+     "en": {
+      "titulo": "Sign in with a code",
+      "texto": "If you sign in with Google, link Filuna to your account with a code from the website."
+     }
     }
    ]
   },

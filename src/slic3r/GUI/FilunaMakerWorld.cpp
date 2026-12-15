@@ -12,6 +12,8 @@
 #include "libslic3r/Utils.hpp"
 
 #include <boost/algorithm/string/case_conv.hpp>
+#include <boost/algorithm/string/predicate.hpp>
+#include <wx/menu.h>
 #include <boost/filesystem.hpp>
 #include <boost/log/trivial.hpp>
 
@@ -26,6 +28,9 @@
 
 #include <functional>
 
+#include <cstring>
+#include <iterator>
+
 namespace Slic3r { namespace GUI {
 
 namespace {
@@ -39,7 +44,9 @@ bool do_site(const wxString& url)
     // fica na aba, para o login terminar aqui dentro (no navegador de fora a conta ficaria lá, não no Filuna)
     for (const char* h : {"https://makerworld.com", "https://www.makerworld.com", "https://bambulab.com", "https://www.bambulab.com",
                           "https://api.bambulab.com", "https://passport.bambulab.com", "https://makerworld.bblmw.com",
-                          "https://accounts.google.com", "https://appleid.apple.com", "https://www.facebook.com", "https://m.facebook.com"})
+                          "https://accounts.google.com", "https://appleid.apple.com", "https://www.facebook.com", "https://m.facebook.com",
+                          "https://www.printables.com", "https://printables.com", "https://account.prusa3d.com",
+                          "https://www.thingiverse.com", "https://thingiverse.com", "https://accounts.thingiverse.com"})
         if (u.StartsWith(h))
             return true;
     return false;
@@ -125,7 +132,8 @@ std::string de_largo(LPCWSTR s) { return s ? wxString(s).ToStdString(wxConvUTF8)
 bool filuna_link_de_modelo(const wxString& url)
 {
     const wxString u = url.Lower();
-    return u.StartsWith("bambustudioopen://") || u.StartsWith("bambustudio://open") || u.StartsWith("orcaslicer://open");
+    return u.StartsWith("bambustudioopen://") || u.StartsWith("bambustudio://open") || u.StartsWith("orcaslicer://open") ||
+           u.StartsWith("prusaslicer://open");
 }
 
 namespace {
@@ -134,7 +142,7 @@ namespace {
 class BarraNavegador : public wxPanel
 {
 public:
-    enum { VOLTAR, AVANCAR, RECARREGAR, INICIO_MW, NAVEGADOR, NADA };
+    enum { VOLTAR, AVANCAR, RECARREGAR, INICIO_MW, NAVEGADOR, SITE, NADA };
     std::function<void(int)> ao_clicar;
 
     explicit BarraNavegador(wxWindow* pai) : wxPanel(pai, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE)
@@ -164,6 +172,12 @@ public:
         m_navegador = ligado;
         Refresh();
     }
+    void definir_site(const std::string& nome, const std::string& dica)
+    {
+        m_site = nome;
+        m_dica = dica;
+        Refresh();
+    }
 
 private:
     wxRect area(int i) const
@@ -171,12 +185,14 @@ private:
         const int l = FromDIP(30), y = (GetClientSize().y - l) / 2;
         if (i <= INICIO_MW)
             return wxRect(FromDIP(10) + i * (l + FromDIP(4)), y, l, l);
+        if (i == SITE)   // nome do site com a setinha: troca entre MakerWorld, Printables e Thingiverse
+            return wxRect(area(INICIO_MW).GetRight() + FromDIP(10), y, FromDIP(122), l);
         const int w = FromDIP(m_navegador ? 150 : 160);
         return wxRect(GetClientSize().x - w - FromDIP(12), y, w, l);
     }
     int sob(const wxPoint& p) const
     {
-        for (int i = VOLTAR; i <= NAVEGADOR; ++i)
+        for (int i = VOLTAR; i <= SITE; ++i)
             if (area(i).Contains(p))
                 return i;
         return NADA;
@@ -225,22 +241,32 @@ private:
         }
         // nome do site
         const int x = area(INICIO_MW).GetRight() + FromDIP(14);
-        gc->SetFont(fonte(this, 10., true), TINTA);
+        gc->SetFont(fonte(this, 10., true), m_sobre == SITE ? MAGENTA : TINTA);
         double tw = 0, th = 0;
-        gc->GetTextExtent(wxString::FromUTF8("MakerWorld"), &tw, &th);
-        gc->DrawText(wxString::FromUTF8("MakerWorld"), x, (s.y - th) / 2.);
+        const wxString nome = wxString::FromUTF8(m_site + "  \u25BE");
+        gc->GetTextExtent(nome, &tw, &th);
+        gc->DrawText(nome, x, (s.y - th) / 2.);
         gc->SetFont(fonte(this, 8., false), CINZA);
-        const int x2 = x + int(tw) + FromDIP(10), livre = area(NAVEGADOR).x - x2 - FromDIP(10);
-        gc->DrawText(caber(this, Filuna::trw("site oficial · entre com a sua conta Bambu · \"Open in Bambu Studio\" abre aqui na Preparação"),
-                           fonte(this, 8., false), livre),
-                     x2, (s.y - FromDIP(14)) / 2.);
+        const int x2 = std::max(x + int(tw), area(SITE).GetRight()) + FromDIP(10), livre = area(NAVEGADOR).x - x2 - FromDIP(10);
+        gc->DrawText(caber(this, Filuna::trw(m_dica), fonte(this, 8., false), livre), x2, (s.y - FromDIP(14)) / 2.);
         FilunaLateral::Botao b{Filuna::trw(m_navegador ? "Navegador: ligado" : "Usar meu navegador")};
         b.destaque = m_navegador;
         desenhar_botao(*gc, this, area(NAVEGADOR), b, m_sobre == NAVEGADOR, false);
     }
 
-    int  m_sobre{NADA};
-    bool m_navegador{false};
+    int         m_sobre{NADA};
+    bool        m_navegador{false};
+    std::string m_site{"MakerWorld"};
+    std::string m_dica{"site oficial · entre com a sua conta Bambu · \"Open in Bambu Studio\" abre aqui na Preparação"};
+};
+
+// Comunidades de modelos com um clique (pedido do dono, 15/12/2026): o "abrir no fatiador" e o download de cada uma
+// vêm direto para a Preparação.
+struct Comunidade { const char* nome; const char* url; const char* dica; };
+const Comunidade COMUNIDADES[] = {
+    {"MakerWorld", "https://makerworld.com/", "site oficial · entre com a sua conta Bambu · \"Open in Bambu Studio\" abre aqui na Preparação"},
+    {"Printables", "https://www.printables.com/", "site oficial da Prusa · \"Open in PrusaSlicer\" ou Download abre aqui na Preparação"},
+    {"Thingiverse", "https://www.thingiverse.com/", "site oficial · Download all files abre aqui na Preparação"},
 };
 
 // Navegador comum (Edge), sem a marca "BBL-Slicer" que o Orca põe: com ela o MakerWorld acha que está dentro do Bambu
@@ -286,7 +312,19 @@ FilunaMakerWorld::FilunaMakerWorld(wxWindow* parent) : wxPanel(parent, wxID_ANY)
         else if (i == BarraNavegador::AVANCAR && m_browser->CanGoForward())
             m_browser->GoForward();
         else if (i == BarraNavegador::INICIO_MW)
-            m_browser->LoadURL(wxString::FromUTF8(INICIO));
+            m_browser->LoadURL(wxString::FromUTF8(m_inicio));
+        else if (i == BarraNavegador::SITE) {
+            wxMenu menu;
+            for (int k = 0; k < int(std::size(COMUNIDADES)); ++k)
+                menu.Append(wxID_HIGHEST + 700 + k, wxString::FromUTF8(COMUNIDADES[k].nome));
+            const int escolha = topo->GetPopupMenuSelectionFromUser(menu);
+            const int k       = escolha - (wxID_HIGHEST + 700);
+            if (k >= 0 && k < int(std::size(COMUNIDADES))) {
+                m_inicio = COMUNIDADES[k].url;
+                topo->definir_site(COMUNIDADES[k].nome, COMUNIDADES[k].dica);
+                m_browser->LoadURL(wxString::FromUTF8(m_inicio));
+            }
+        }
         else if (i == BarraNavegador::RECARREGAR)
             m_browser->Reload();
     };
@@ -332,7 +370,10 @@ void FilunaMakerWorld::abrir_link(const wxString& url)
 {
     BOOST_LOG_TRIVIAL(info) << "Filuna MakerWorld: link de modelo " << url.ToStdString(wxConvUTF8);
     // o mesmo baixador dos links vindos do navegador: vai para a Preparação, baixa o 3MF e abre o projeto
-    const std::string u = url.ToStdString(wxConvUTF8);
+    std::string u = url.ToStdString(wxConvUTF8);
+    // Printables manda "prusaslicer://open?file=…": o mesmo formato do Orca, só muda o nome do programa
+    if (boost::istarts_with(u, "prusaslicer://"))
+        u = "orcaslicer://" + u.substr(std::strlen("prusaslicer://"));
     wxGetApp().CallAfter([u] { wxGetApp().start_download(u); });
 }
 
