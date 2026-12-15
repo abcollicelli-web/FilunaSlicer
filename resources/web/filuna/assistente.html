@@ -313,6 +313,29 @@ function etapa2(c) {
 	else if (noAr) h += item("ok", "✓", "Suporte ligado", "Só onde a peça fica no ar", st.desfazer.sup ? { t: "Desfazer", cinza: 1 } : null, "dsup");
 	if (base && !a.com_aba) h += item("av", "!", "Base pequena para a altura", "Pode soltar da mesa no meio da impressão", { t: "Pôr aba" }, "aba");
 	else if (base) h += item("ok", "✓", "Aba ligada", "Segura a peça na mesa", st.desfazer.aba ? { t: "Desfazer", cinza: 1 } : null, "daba");
+	// "Corrigir pra mim": tudo o que está em laranja, de uma vez, na ordem certa (malha, posição, suporte, aba)
+	var consertos = [];
+	a.pecas.forEach(function (p) {
+		if (p.bordas_abertas > 0 && consertos.indexOf("rep") < 0) consertos.push("rep");
+		if (!p.cabe_na_mesa && maiorQueAMesa(p, a.mesa_mm)) consertos.push("gir:" + p.indice);
+		else if (!p.cabe_na_mesa && consertos.indexOf("arr") < 0) consertos.push("arr");
+	});
+	if (noAr && !a.com_suporte) consertos.push("sup");
+	if (base && !a.com_aba) consertos.push("aba");
+	if (consertos.length > 1)
+		h = item("av", "★", "Corrigir pra mim", consertos.length + " coisas para acertar. O Filuna faz todas de uma vez e você confere depois.", { t: "Corrigir tudo" }, "tudo") + h;
+	acoes.tudo = function () {
+		st.ocupado = "Corrigindo tudo…"; desenhar();
+		var passos = consertos.map(function (k) {
+			if (k == "rep") return function () { return nat("modelo.reparar"); };
+			if (k == "arr") return function () { return nat("peca.arrumar").then(aguardarLivre); };
+			if (k == "sup") return function () { return ajustar({ enable_support: true, support_type: "tree(auto)" }, "sup"); };
+			if (k == "aba") return function () { return ajustar({ brim_type: "outer_only", brim_width: 5 }, "aba"); };
+			var i = +k.split(":")[1];
+			return function () { return girar(i); };
+		});
+		passos.reduce(function (pr, f) { return pr.then(f); }, Promise.resolve()).then(lerTudo).then(function () { st.ocupado = ""; desenhar(); }, falha);
+	};
 	c.innerHTML = cab("Assistente de impressão", "Etapa 2 de 5 · Conferir") + '<div class="pc"><h3>Conferência da peça</h3>' +
 		'<div class="txt">O Filuna olhou a peça antes de fatiar. Resolva o que estiver em laranja com um clique.</div>' + h + ocupadoHtml() + erroHtml() + "</div>" +
 		rodape([{ id: "volt", t: "Voltar" }, { id: "prox", t: "Próximo: fatiar", p: 1 }]);
@@ -352,6 +375,15 @@ function conferencia() {
 	if (+p.wall_loops > 0 && +p.wall_loops <= 2) {
 		h += item("av", "!", "Parede fina", p.wall_loops + " voltas: peça de encaixe ou que leva força costuma pedir 3 ou mais", { t: "3 voltas" }, "par");
 		acoes.par = function () { st.antes = st.resumo; ajustar({ wall_loops: 3 }, "par").then(fatiar).then(desenhar, falha); };
+	}
+	var ks = Object.keys(acoes);
+	if (ks.length > 1) {
+		h = item("av", "★", "Corrigir pra mim", "O Filuna aplica as " + ks.length + " sugestões e fatia de novo.", { t: "Corrigir tudo" }, "tudo4") + h;
+		acoes.tudo4 = function () {
+			st.antes = st.resumo;
+			var feitos = { par: function () { return ajustar({ wall_loops: 3 }, "par"); }, gir: function () { return girar(); } };
+			ks.reduce(function (pr, k) { return pr.then(feitos[k] || function () {}); }, Promise.resolve()).then(fatiar).then(desenhar, falha);
+		};
 	}
 	if (!h) h = item("ok", "✓", "Nada a corrigir", "O fatiador não deu aviso e os ajustes estão no padrão");
 	return { h: h, acoes: acoes };
