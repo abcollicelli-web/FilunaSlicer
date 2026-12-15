@@ -9,6 +9,12 @@
 #include "libslic3r/CustomGCode.hpp"
 #include "libslic3r/MeshBoolean.hpp"
 #include "libslic3r/CutUtils.hpp"
+#include "libslic3r/Emboss.hpp"
+#include "libslic3r/TextConfiguration.hpp"
+#include "libslic3r/TriangleSelector.hpp"
+#include "libslic3r/QuadricEdgeCollapse.hpp"
+#include "libslic3r/Slicing.hpp"
+#include "libslic3r/Utils.hpp"
 #include "GUI.hpp"
 #include "GUI_App.hpp"
 #include "GUI_ObjectList.hpp"
@@ -263,6 +269,22 @@ int copias_fora_das_mesas(PartPlateList& mesas, const ModelObject& obj, int indi
 }
 
 // Conferência da peça antes de fatiar: o que dá para ver só pela malha, sem fatiar.
+json partes_da_peca(const ModelObject& obj)
+{
+    json partes = json::array();
+    for (const ModelVolume* v : obj.volumes) {
+        const char* tipo = v->is_model_part() ? "peca" : v->is_negative_volume() ? "negativo" : v->is_modifier() ? "modificador"
+                         : v->is_support_enforcer() ? "forcar_suporte" : v->is_support_blocker() ? "bloquear_suporte" : "outro";
+        partes.push_back({{"nome", v->name},
+                          {"tipo", tipo},
+                          {"entrada", v->config.has("extruder") ? v->config.opt_int("extruder") : 0},
+                          {"pintada_cor", v->is_mm_painted()},
+                          {"suporte_pintado", v->is_fdm_support_painted()},
+                          {"costura_pintada", v->is_seam_painted()}});
+    }
+    return partes;
+}
+
 json analisar_pecas()
 {
     Plater&              plater  = mesa();
@@ -325,9 +347,32 @@ json analisar_pecas()
                          // alta e de base estreita: tomba ou solta da mesa no meio da impressão
                          {"base_pequena", altura > 15. && altura > 3. * std::sqrt(std::max(base, 1.)) && base < 600.},
                          {"escala_porcento", std::round(obj->instances.front()->get_scaling_factor().x() * 1000.) / 10.},
-                         {"copias", obj->instances.size()}});
+                         {"copias", obj->instances.size()},
+                         {"posicao_mm", {std::round(caixa.center().x() * 10.) / 10., std::round(caixa.center().y() * 10.) / 10.}},
+                         {"entrada", obj->config.has("extruder") ? obj->config.opt_int("extruder") : 1},
+                         {"partes", partes_da_peca(*obj)},
+                         {"pintada_cor", obj->is_mm_painted()},
+                         {"camadas_variaveis", !obj->layer_height_profile.empty()}});
     }
+    // filamentos (entradas) da Preparação, com a cor e o tipo
+    json filamentos = json::array();
+    const auto* cores = bundle.project_config.option<ConfigOptionStrings>("filament_colour");
+    for (size_t f = 0; f < bundle.filament_presets.size(); ++f) {
+        const Preset* fp = bundle.filaments.find_preset(bundle.filament_presets[f]);
+        filamentos.push_back({{"entrada", f + 1},
+                              {"nome", bundle.filament_presets[f]},
+                              {"cor", cores != nullptr && f < cores->values.size() ? cores->values[f] : std::string()},
+                              {"tipo", fp != nullptr && fp->config.has("filament_type") ? fp->config.option("filament_type")->serialize() : std::string()}});
+    }
+    PartPlateList& mesas = plater.get_partplate_list();
+    const auto* placa = bundle.project_config.option("curr_bed_type");
     return {{"pecas", lista},
+            {"filamentos", filamentos},
+            {"mesas", {{"total", mesas.get_plate_count()}, {"atual", mesas.get_curr_plate_index() + 1}}},
+            {"placa", placa != nullptr ? placa->serialize() : std::string()},
+            {"ferramentas", {"escalar", "escalar_eixos", "girar", "mover", "centralizar", "copias", "espelhar", "orientar", "arrumar",
+                             "cortar", "booleana", "separar", "agrupar", "texto", "pintar", "suporte_pintar", "costura_pintar",
+                             "simplificar", "camadas_variaveis", "nova_mesa", "filamento_da_peca", "pausa", "ordem", "remover", "desfazer"}},
             {"mesa_mm", area.defined ? json{area.size().x(), area.size().y(), altura_max} : json()},
             {"impressora", bundle.printers.get_edited_preset().name},
             {"com_suporte", com_suporte},
@@ -363,6 +408,103 @@ void orientar_pecas(Plater& plater, int peca)
 // Mexe nas peças da mesa como o cliente mexeria (cada comando vira um passo do Desfazer, Ctrl+Z):
 //   escalar  {fator} ou {maior_lado_mm}   girar {eixo: x|y|z, graus}   copias {quantidade: total de cópias}
 // "peca" = índice da peça (0 = primeira); ausente ou -1 = todas.
+// Pinta faces das partes da peça (cor = entrada N; suporte e costura = forçar) pelo critério pedido, em coordenadas do
+// mundo: "tudo", "topo", "base", "lados", "frente", "atras", "acima" (altura_mm) ou "abaixo" (altura_mm).
+int pintar_faces(ModelObject& obj, FacetsAnnotation ModelVolume::*campo, EnforcerBlockerType estado, const std::string& onde, double z_corte)
+{
+    int pintadas = 0;
+    const Transform3d inst = obj.instances.front()->get_matrix();
+    for (ModelVolume* v : obj.volumes) {
+        if (!v->is_model_part())
+            continue;
+        const Transform3d  t   = inst * v->get_matrix();
+        const Matrix3d     rn  = t.linear().inverse().transpose();
+        const auto&        its = v->mesh().its;
+        TriangleSelector   sel(v->mesh());
+        // começa do que já estava pintado nessa camada (pintar não apaga o resto)
+        sel.deserialize((v->*campo).get_data(), false);
+        for (int f = 0; f < int(its.indices.size()); ++f) {
+            const Vec3i32& i = its.indices[f];
+            const Vec3d a = t * its.vertices[i[0]].cast<double>(), b = t * its.vertices[i[1]].cast<double>(),
+                        c = t * its.vertices[i[2]].cast<double>();
+            const Vec3d n  = (rn * (its.vertices[i[1]] - its.vertices[i[0]]).cast<double>()
+                                     .cross((its.vertices[i[2]] - its.vertices[i[0]]).cast<double>())).normalized();
+            const double zc = (a.z() + b.z() + c.z()) / 3.;
+            bool sim = false;
+            if (onde == "tudo") sim = true;
+            else if (onde == "topo") sim = n.z() > 0.7071;
+            else if (onde == "base") sim = n.z() < -0.7071;
+            else if (onde == "lados") sim = std::abs(n.z()) <= 0.7071;
+            else if (onde == "frente") sim = n.y() < -0.7071;
+            else if (onde == "atras") sim = n.y() > 0.7071;
+            else if (onde == "acima") sim = zc >= z_corte;
+            else if (onde == "abaixo") sim = zc < z_corte;
+            else if (onde == "pendurado") sim = n.z() < -std::cos(z_corte * M_PI / 180.) && std::min({a.z(), b.z(), c.z()}) > 0.2;
+            else throw std::runtime_error("Pintar: onde = tudo, topo, base, lados, frente, atras, acima, abaixo.");
+            if (sim) {
+                sel.set_facet(f, estado);
+                ++pintadas;
+            }
+        }
+        (v->*campo).set(sel);
+    }
+    return pintadas;
+}
+
+// Texto em relevo (sai da peça) ou gravado (entra nela), na frente ou no topo, centralizado, com a fonte que vem no programa.
+void texto_na_peca(Plater& plater, ModelObject& obj, const json& d)
+{
+    const std::string texto = d.value("texto", std::string());
+    if (texto.empty() || texto.size() > 120)
+        throw std::runtime_error("Texto: de 1 a 120 letras.");
+    const double altura = std::clamp(d.value("altura_mm", 10.), 2., 200.);
+    const double prof   = std::clamp(d.value("profundidade_mm", 1.), 0.2, 20.);
+    const bool   gravar = d.value("modo", std::string("relevo")) == "gravado";
+    const std::string face = d.value("face", std::string("frente"));
+    if (face != "frente" && face != "topo" && face != "atras")
+        throw std::runtime_error("Texto: face frente, atras ou topo.");
+    const std::string fonte = resources_dir() + "/fonts/HarmonyOS_Sans_SC_Bold.ttf";
+    Emboss::FontFileWithCache font(Emboss::create_font_file(fonte.c_str()));
+    if (!font.has_value())
+        throw std::runtime_error("Fonte do texto não encontrada no programa.");
+    FontProp fp;
+    fp.size_in_mm = float(altura);
+    HealedExPolygons formas = Emboss::text2shapes(font, texto.c_str(), fp);
+    if (formas.expolygons.empty())
+        throw std::runtime_error("Não deu para desenhar esse texto com a fonte do programa.");
+    const double escala = Emboss::get_text_shape_scale(fp, *font.font_file);
+    Emboss::ProjectTransform proj(std::make_unique<Emboss::ProjectZ>(prof / escala),
+                                  Transform3d(Eigen::Scaling(escala)));
+    TriangleMesh m(Emboss::polygons2model(formas.expolygons, proj));
+    if (m.empty())
+        throw std::runtime_error("O texto não virou malha.");
+    // o texto nasce deitado (relevo para +Z); vira para a face pedida
+    if (face == "frente")
+        m.transform(Transform3d(Eigen::AngleAxisd(M_PI / 2., Vec3d::UnitX())));     // relevo para -Y
+    else if (face == "atras")
+        m.transform(Transform3d(Eigen::AngleAxisd(-M_PI / 2., Vec3d::UnitX()) * Eigen::AngleAxisd(M_PI, Vec3d::UnitZ())));
+    const BoundingBoxf3 bp = obj.instance_bounding_box(0);
+    BoundingBoxf3       bt = m.bounding_box();
+    Vec3d alvo = bp.center() - bt.center();
+    const double dentro = gravar ? prof : 0.2;   // gravado entra a profundidade toda; relevo encosta 0,2 mm para colar
+    if (face == "topo")
+        alvo.z() = bp.max.z() - dentro - bt.min.z();
+    else if (face == "frente")
+        alvo.y() = bp.min.y() + dentro - bt.max.y();
+    else
+        alvo.y() = bp.max.y() - dentro - bt.min.y();
+    if (face != "topo" && d.contains("altura_centro_mm"))
+        alvo.z() = bp.min.z() + d.value("altura_centro_mm", 0.) - bt.center().z();
+    m.translate(alvo.cast<float>());
+    m.transform(obj.instances.front()->get_matrix().inverse());
+    plater.take_snapshot("Assistente: texto na peça");
+    ModelVolume* v = obj.add_volume(std::move(m), gravar ? ModelVolumeType::NEGATIVE_VOLUME : ModelVolumeType::MODEL_PART);
+    v->name = "Texto: " + texto;
+    if (!gravar && d.value("entrada", 0) > 0)
+        v->config.set_key_value("extruder", new ConfigOptionInt(d.value("entrada", 0)));
+    obj.invalidate_bounding_box();
+}
+
 json comando_na_mesa(const json& d)
 {
     Plater&            plater = mesa();
@@ -592,6 +734,72 @@ json comando_na_mesa(const json& d)
         if (partes.size() < 2)
             throw std::runtime_error("O corte não separou a peça nessa posição.");
         plater.apply_cut_object_to_model(size_t(peca), partes);
+    } else if (acao == "texto") {
+        if (peca < 0)
+            throw std::runtime_error("Diga em qual peça vai o texto (índice).");
+        texto_na_peca(plater, *model.objects[peca], d);
+        plater.changed_object(peca);
+    } else if (acao == "pintar" || acao == "suporte_pintar" || acao == "costura_pintar") {
+        // as ferramentas de pintura da barra (cor, suporte, costura), por regra em vez do pincel
+        const std::string onde = d.value("onde", std::string(acao == "suporte_pintar" ? "pendurado" : "tudo"));
+        const double      z    = d.value("altura_mm", acao == "suporte_pintar" ? 45. : 0.);
+        FacetsAnnotation ModelVolume::*campo = &ModelVolume::mmu_segmentation_facets;
+        EnforcerBlockerType estado = EnforcerBlockerType::ENFORCER;
+        if (acao == "pintar") {
+            const int n   = d.value("entrada", 0);
+            const int max = std::min(int(wxGetApp().preset_bundle->filament_presets.size()), 16);
+            if (n < 1 || n > max)
+                throw std::runtime_error("Pintar: entrada de filamento de 1 a " + std::to_string(max) + ".");
+            estado = static_cast<EnforcerBlockerType>(int(EnforcerBlockerType::Extruder1) + n - 1);
+        } else if (acao == "suporte_pintar") {
+            campo = &ModelVolume::supported_facets;
+            if (d.value("bloquear", false))
+                estado = EnforcerBlockerType::BLOCKER;
+        } else
+            campo = &ModelVolume::seam_facets;
+        plater.take_snapshot("Assistente: pintar");
+        int total = 0;
+        for (size_t i : alvos)
+            total += pintar_faces(*model.objects[i], campo, estado, onde, z);
+        if (total == 0)
+            throw std::runtime_error("Nenhuma face da peça atende a esse critério de pintura.");
+        plater.changed_objects(alvos);
+    } else if (acao == "nova_mesa") {
+        plater.add_plate();
+    } else if (acao == "simplificar") {
+        // ferramenta Simplificar: reduz os triângulos para a % pedida (malha pesada, arquivo grande)
+        const double pct = std::clamp(d.value("porcento", 50.), 5., 95.);
+        plater.take_snapshot("Assistente: simplificar");
+        for (size_t i : alvos) {
+            for (ModelVolume* v : model.objects[i]->volumes) {   // como o Simplificar da barra: guarda e repõe a pintura
+                indexed_triangle_set its = v->mesh().its;
+                its_quadric_edge_collapse(its, uint32_t(its.indices.size() * pct / 100.));
+                auto pintura = v->save_painting();
+                v->set_mesh(TriangleMesh(std::move(its)));
+                v->restore_painting(pintura);
+                v->calculate_convex_hull();
+                v->invalidate_convex_hull_2d();
+                v->set_new_unique_id();
+            }
+            model.objects[i]->invalidate_bounding_box();
+            model.objects[i]->ensure_on_bed();
+            plater.changed_mesh(int(i));
+        }
+    } else if (acao == "camadas_variaveis") {
+        // altura de camada variável (adaptativa): fina nas curvas, grossa nas paredes retas; qualidade 0 (rápido) a 1 (fino)
+        const float q = float(std::clamp(d.value("qualidade", 0.5), 0., 1.));
+        const DynamicPrintConfig full = wxGetApp().preset_bundle->full_config();
+        plater.take_snapshot("Assistente: camadas variáveis");
+        for (size_t i : alvos) {
+            ModelObject& o = *model.objects[i];
+            if (d.value("desligar", false)) {
+                o.layer_height_profile.clear();
+                continue;
+            }
+            const SlicingParameters sp = PrintObject::slicing_parameters(full, o, float(o.instance_bounding_box(0).max.z()), Vec3d::Ones());
+            o.layer_height_profile.set(layer_height_profile_adaptive(sp, o, q));
+        }
+        plater.changed_objects(alvos);
     } else if (acao == "ordem") {
         DynamicPrintConfig c;
         c.set_deserialize_strict("print_sequence", d.value("valor", std::string()) == "por_objeto" ? "by object" : "by layer");
