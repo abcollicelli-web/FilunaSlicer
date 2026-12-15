@@ -75,6 +75,11 @@ class CC2:
         self.bico, self.mesa = 25, 25
         self.arquivos: dict[str, dict] = {}
         self.uploads: dict[str, bytearray] = {}
+        # roteiro de homologação (--roteiro): depois do início da impressão a impressora passa pelos estados reais da CC2
+        # (nivelando, operando o Canvas na troca de cor...) ou fica muda (sinal perdido), na hora marcada
+        self.roteiro = json.loads(Path(a.roteiro).read_text(encoding="utf-8")) if getattr(a, "roteiro", None) else []
+        self.inicio = None
+        self.mudo = False
 
     def status(self):
         return {"error_code": 0, "machine_status": {"status": self.estado, "sub_status": self.sub},
@@ -97,11 +102,15 @@ class CC2:
                     self.clientes.remove(c)
 
     def empurrar(self):
+        if self.mudo:
+            return
         self.pub(f"elegoo/{self.a.serial}/api_status", {"id": 0, "method": 6000, "result": self.status()})
 
     def metodo(self, cid, req):
         m, p = int(req.get("method", 0)), req.get("params") or {}
         log(self.a, "metodo", metodo=m, params=p)
+        if self.mudo:
+            return None
         if m == 1001:
             r = {"error_code": 0, "machine_model": "Centauri Carbon 2", "sn": self.a.serial, "firmware_version": "1.0.0-emulador",
                  "protocol_version": "1.0"}
@@ -116,6 +125,7 @@ class CC2:
             else:
                 self.estado, self.sub, self.prog, self.arquivo = 2, 0, 1, nome
                 self.bico, self.mesa = 220, 60
+                self.inicio = time.time()
                 log(self.a, "impressao_iniciada", arquivo=nome, slot_map=(p.get("config") or {}).get("slot_map"))
                 r = {"error_code": 0}
         elif m == 1021 and self.estado == 2:
@@ -270,6 +280,7 @@ def main():
     ap.add_argument("--descoberta", type=int, default=52700)
     ap.add_argument("--pasta", default="/tmp/cc2")
     ap.add_argument("--log")
+    ap.add_argument("--roteiro", help='JSON: [{"t": s depois do início, "status": N, "sub": N} | {"t": s, "mudo": true}]')
     a = ap.parse_args()
     Path(a.pasta).mkdir(parents=True, exist_ok=True)
     cc = CC2(a)
@@ -278,6 +289,17 @@ def main():
     log(a, "pronto", serial=a.serial)
     while True:
         time.sleep(1)
+        if cc.roteiro and cc.inicio is not None:
+            passou = time.time() - cc.inicio
+            while cc.roteiro and cc.roteiro[0]["t"] <= passou:
+                ev = cc.roteiro.pop(0)
+                if ev.get("mudo"):
+                    cc.mudo = True
+                else:
+                    cc.estado, cc.sub = int(ev["status"]), int(ev.get("sub", 0))
+                log(a, "roteiro", **ev)
+            if cc.estado != 2 and not cc.mudo:
+                cc.empurrar()
         if cc.estado == 2 and cc.sub == 0:
             cc.prog = min(100, cc.prog + 5)
             if cc.prog >= 100:

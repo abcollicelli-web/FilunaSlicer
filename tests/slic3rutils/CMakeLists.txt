@@ -153,3 +153,6 @@ orcaslicer_discover_tests(${_TEST_NAME}_tests)
 # (lab/oem_homolog); não é teste do CTest, roda pelo script do laboratório.
 add_executable(filuna_sonda_moonraker ${CMAKE_SOURCE_DIR}/lab/oem_homolog/sonda/sonda_moonraker.cpp)
 target_link_libraries(filuna_sonda_moonraker libslic3r_gui libslic3r)
+# e a do estado da Centauri Carbon 2 durante a impressão, contra o emulador com --roteiro (nivelando, Canvas, sinal perdido)
+add_executable(filuna_sonda_cc2_roteiro ${CMAKE_SOURCE_DIR}/lab/oem_homolog/sonda/sonda_cc2_roteiro.cpp)
+target_link_libraries(filuna_sonda_cc2_roteiro libslic3r_gui libslic3r)
