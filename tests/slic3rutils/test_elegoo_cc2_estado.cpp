@@ -52,3 +52,12 @@ TEST_CASE("CC2: livre só depois de confirmar alguns segundos", "[filuna][cc2]")
     CHECK(estado(leitura(1), ant, 20 + FilunaElegooCC2Agent::LIVRE_CONFIRMA_S + 1, livre) == "IDLE");
     CHECK(estado(leitura(3), ant, 40, livre) == "PREPARE");   // fora da impressão, ocupado não é "livre"
 }
+
+TEST_CASE("CC2: alerta com nome, sem número", "[filuna][cc2]")
+{
+    CHECK(FilunaElegooCC2Agent::texto_do_erro({707}, false).find("tampa frontal") != std::string::npos);
+    CHECK(FilunaElegooCC2Agent::texto_do_erro({704}, true).rfind("Pausa automática", 0) == 0);
+    CHECK(FilunaElegooCC2Agent::texto_do_erro({704}, false).find("nivelamento") != std::string::npos);
+    const std::string d = FilunaElegooCC2Agent::texto_do_erro({9999}, false);
+    CHECK(d.find_first_of("0123456789") == std::string::npos);
+}

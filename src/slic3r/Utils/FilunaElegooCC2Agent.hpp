@@ -17,6 +17,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <vector>
 #include <thread>
 
 #include <nlohmann/json.hpp>
@@ -83,6 +84,8 @@ public:
     // anterior: o gcode_state da última leitura; livre_desde: quando a impressora começou a dizer livre (0 = não diz).
     static nlohmann::json estado_seguro(const nlohmann::json& push, const std::string& anterior, double agora_s, double& livre_desde);
     static constexpr double LIVRE_CONFIRMA_S = 8.0;
+    // Nome do problema para o cliente, sem número (o código fica no Raio X).
+    static std::string texto_do_erro(const std::vector<long long>& codigos, bool no_meio_da_impressao);
     // Devolve {} se o comando não tem equivalente na CC2.
     static nlohmann::json to_cc2_request(const nlohmann::json& device_manager_command, int request_id);
     // Lê a resposta ao {"method":7000} e devolve o JSON de descoberta do DeviceManager.

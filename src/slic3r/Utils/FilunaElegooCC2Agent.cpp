@@ -321,10 +321,15 @@ void FilunaElegooCC2Agent::on_mqtt(const std::string& topic, const std::string& 
         const json ms = snapshot.value("machine_status", json::object());
         if (ms.contains("exception_status") && ms["exception_status"].is_array()) {
             std::string cods;
+            std::vector<long long> lista;
             for (const auto& c : ms["exception_status"])
-                if (c.is_number())
-                    cods += (cods.empty() ? "" : ", ") + std::to_string(c.get<long long>());
-            Filuna::set_erro(m_sn, cods.empty() ? std::string() : "A impressora informou um erro (código " + cods + ")");
+                if (c.is_number()) {
+                    lista.push_back(c.get<long long>());
+                    cods += (cods.empty() ? "" : ", ") + std::to_string(lista.back());
+                }
+            // O cliente vê o nome do problema, sem número (pedido do dono, 15/12/2026); o código vai só para o Raio X (bruto).
+            const bool no_meio = m_gs_anterior == "RUNNING" || m_gs_anterior == "PAUSE";
+            Filuna::set_erro(m_sn, lista.empty() ? std::string() : texto_do_erro(lista, no_meio));
         }
     }
     Filuna::set_bruto(m_sn, snapshot.dump()); // Raio X: relatório da CC2 inteiro
@@ -332,6 +337,51 @@ void FilunaElegooCC2Agent::on_mqtt(const std::string& topic, const std::string& 
     json ps = estado_seguro(to_push_status(snapshot), m_gs_anterior, agora, m_livre_desde);
     m_gs_anterior = ps.value("gcode_state", std::string());
     dispatch(ps.dump());
+}
+
+std::string FilunaElegooCC2Agent::texto_do_erro(const std::vector<long long>& codigos, bool no_meio_da_impressao)
+{
+    // Textos da Elegoo (wiki da Centauri Carbon 2) em português simples — os mesmos do site (traducao_erros.py).
+    static const std::map<long long, const char*> T = {
+        {101, "Erro na mesa aquecida: confira a mesa e os cabos com a impressora desligada"},
+        {102, "O sensor de temperatura da mesa está desconectado"},
+        {103, "O bico não esquentou como esperado"},
+        {104, "O sensor de temperatura do bico está desconectado"},
+        {109, "O filtro de ar está perto do fim: troque o filtro"},
+        {304, "Erro no motor do eixo Z: confira o motor e os cabos com a impressora desligada"},
+        {605, "Erro nos dados do sensor de pressão"},
+        {701, "Erro na ventoinha da placa principal: confira a ventoinha e os cabos"},
+        {702, "Erro na ventoinha do dissipador do cabeçote: confira a ventoinha e os cabos com a impressora desligada"},
+        {703, "Erro na ventoinha da peça: confira a ventoinha e os cabos"},
+        {704, "O nivelamento da mesa falhou: tente de novo"},
+        {705, "Erro na ventoinha auxiliar"},
+        {706, "Erro na ventoinha da câmara: confira a ventoinha e os cabos"},
+        {707, "A tampa frontal do cabeçote está solta: encaixe a tampa e confira se os ímãs ainda seguram"},
+        {801, "Erro de comunicação entre o extrusor e a placa: confira as conexões com a impressora desligada"},
+        {802, "Erro de comunicação do sensor de nivelamento"},
+        {1101, "A saída de ar não abriu: veja se está bloqueada"},
+        {1102, "A saída de ar não fechou: veja se está travada"},
+        {1211, "O filamento acabou no CANVAS: coloque filamento na mesma entrada e toque em Continuar"},
+        {1220, "Filamento anormal no extrusor: retire manualmente"},
+        {1231, "O corte do filamento falhou: confira se o bloco do cortador foi retirado"},
+        {1241, "Erro ao carregar o filamento: o tubo de PTFE pode estar solto"},
+        {1242, "Falha ao descarregar o filamento no cabeçote: ele pode ter escorregado ou travado no CANVAS"},
+        {1243, "Falha ao extrudar no cabeçote: confira se o bico está entupido"},
+        {1251, "Falha ao descarregar o filamento no cabeçote: ele pode ter partido ou travado no CANVAS"},
+        {1252, "Falha ao descarregar o filamento no cabeçote: o bico pode estar entupido ou o filamento preso no extrusor"},
+        {1263, "Falha ao extrudar no cabeçote: o filamento pode estar embolado"},
+        {1265, "O cabeçote não detectou o filamento: ele pode estar travado; tente retirar à mão"},
+        {1266, "Leitura anormal da placa de detecção de filamento durante a impressão"},
+        {1267, "Leitura anormal da placa de detecção de filamento durante a impressão"},
+    };
+    for (long long c : codigos) {
+        // 704 só é "nivelamento" antes de imprimir; no meio da impressão é a pausa por objeto detectado na mesa
+        if (c == 704 && no_meio_da_impressao)
+            return "Pausa automática: objeto detectado na mesa. Tire o objeto e toque em Continuar";
+        if (auto it = T.find(c); it != T.end())
+            return it->second;
+    }
+    return "A impressora parou e avisou um problema. Olhe a tela da impressora para ver o que ela pede";
 }
 
 json FilunaElegooCC2Agent::estado_seguro(const json& push, const std::string& anterior, double agora_s, double& livre_desde)
