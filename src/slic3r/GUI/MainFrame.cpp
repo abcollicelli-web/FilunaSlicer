@@ -743,7 +743,13 @@ DPIFrame(NULL, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, BORDERLESS_FRAME_
 #endif
         wxQueueEvent(wxGetApp().plater(), new SimpleEvent(EVT_NOTICE_CHILDE_SIZE_CHANGED));
 
-        fit_tab_labels(); // ORCA on resize
+        // Filuna: no Linux (GTK) o Layout() da barra pede outro layout da janela, que chega aqui de novo com o MESMO
+        // tamanho; medir as abas a cada vez prendia o programa num laço (100% de CPU, tela parada). Só mede quando o
+        // tamanho da janela muda de verdade; as outras chamadas (troca de aba, impressora) continuam medindo sempre.
+        if (const wxSize agora = GetClientSize(); agora != m_tamanho_abas) {
+            m_tamanho_abas = agora;
+            fit_tab_labels(); // ORCA on resize
+        }
         // Restarts the idle build so a hidden Prepare page is laid out at the new size.
         if (m_prebuild_started)
             m_idle.start();

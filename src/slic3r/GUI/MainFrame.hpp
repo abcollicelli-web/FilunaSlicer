@@ -174,6 +174,7 @@ class MainFrame : public DPIFrame
     wxTimer* m_reset_title_text_colour_timer{ nullptr };
     IdleScheduler         m_idle;
     bool                  m_prebuild_started{ false };
+    wxSize                m_tamanho_abas{ -1, -1 }; // Filuna: tamanho da janela da última medida das abas (evento de tamanho)
     // Loads the Prepare canvas's GL resources while its page is hidden.
     class GLResourcesPrebuild : public LazyBase
     {
