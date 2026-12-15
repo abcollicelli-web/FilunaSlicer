@@ -8,6 +8,7 @@
 #include "Selection.hpp"
 #include "libslic3r/CustomGCode.hpp"
 #include "libslic3r/MeshBoolean.hpp"
+#include "libslic3r/CutUtils.hpp"
 #include "GUI.hpp"
 #include "GUI_App.hpp"
 #include "GUI_ObjectList.hpp"
@@ -562,6 +563,35 @@ json comando_na_mesa(const json& d)
         a->ensure_on_bed();
         plater.remove(size_t(com));
         plater.changed_object(com < peca ? peca - 1 : peca);
+    } else if (acao == "cortar") {
+        // corte reto, como a ferramenta Cortar: eixo z (altura) ou x/y, na posição em % da peça; as duas partes ficam
+        // na mesa, a de cima deitada pelo corte (imprime sem suporte)
+        if (peca < 0)
+            throw std::runtime_error("Diga qual peça cortar (índice).");
+        ModelObject*      mo   = model.objects[peca];
+        const std::string eixo = d.value("eixo", std::string("z"));
+        const double      pos  = std::clamp(d.value("posicao", 50.), 1., 99.) / 100.;
+        const BoundingBoxf3 bb = mo->instance_bounding_box(0);
+        Vec3d centro = bb.center();
+        Transform3d rot = Transform3d::Identity();
+        if (eixo == "z")
+            centro.z() = bb.min.z() + bb.size().z() * pos;
+        else if (eixo == "x") {
+            centro.x() = bb.min.x() + bb.size().x() * pos;
+            rot = Eigen::AngleAxisd(M_PI / 2., Vec3d::UnitY());
+        } else if (eixo == "y") {
+            centro.y() = bb.min.y() + bb.size().y() * pos;
+            rot = Eigen::AngleAxisd(-M_PI / 2., Vec3d::UnitX());
+        } else
+            throw std::runtime_error("Cortar: eixo x, y ou z.");
+        const Transform3d mcorte = Geometry::translation_transform(centro - mo->instances.front()->get_offset()) * rot;
+        plater.take_snapshot("Assistente: cortar");
+        Cut corte(mo, 0, mcorte, ModelObjectCutAttribute::KeepUpper | ModelObjectCutAttribute::KeepLower |
+                                     ModelObjectCutAttribute::PlaceOnCutUpper | ModelObjectCutAttribute::InvalidateCutInfo);
+        const ModelObjectPtrs& partes = corte.perform_with_plane();
+        if (partes.size() < 2)
+            throw std::runtime_error("O corte não separou a peça nessa posição.");
+        plater.apply_cut_object_to_model(size_t(peca), partes);
     } else if (acao == "ordem") {
         DynamicPrintConfig c;
         c.set_deserialize_strict("print_sequence", d.value("valor", std::string()) == "por_objeto" ? "by object" : "by layer");
