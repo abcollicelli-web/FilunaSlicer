@@ -1,0 +1,10 @@
+{"t": 1797354042.709, "evento": "pronto", "ip": "0.0.0.0", "porta": 7125, "perfil": "creality-ke"}
+{"t": 1797354166.057, "evento": "http", "metodo": "GET", "caminho": "/printer/info"}
+{"t": 1797354212.361, "evento": "http", "metodo": "GET", "caminho": "/server/info"}
+{"t": 1797354212.363, "evento": "http", "metodo": "GET", "caminho": "/printer/objects/query"}
+{"t": 1797354212.364, "evento": "ws_conectado"}
+{"t": 1797354212.365, "evento": "http", "metodo": "GET", "caminho": "/server/webcams/list"}
+{"t": 1797354212.366, "evento": "ws_rpc", "metodo": "server.connection.identify"}
+{"t": 1797354212.365, "evento": "http", "metodo": "GET", "caminho": "/printer/objects/list"}
+{"t": 1797354212.368, "evento": "http", "metodo": "GET", "caminho": "/server/files/directory"}
+{"t": 1797354212.368, "evento": "ws_rpc", "metodo": "printer.objects.subscribe"}

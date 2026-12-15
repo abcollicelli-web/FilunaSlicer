@@ -1,0 +1,12 @@
+1.3 e 1.5 — Creality Ender-3 V3 KE emulada (Moonraker 7125 + /info na porta 80 com modelo F005 + websocket 9999 sem CFS + Fluidd 4408),
+na rede isolada 10.89.50.0/24 do servidor de teste. Catálogo de marcas e módulo Creality 7.3.1.6378 servidos pelo site de teste
+(cópia do catálogo assinado; o programa confere a assinatura com a chave fixa).
+Antes de cada teste, a impressora selecionada no Preparar era a Flashforge AD5X 0.4.
+1) Assistente › Creality › Ender-3 V3 KE: a busca na rede achou "Ender-3 V3 KE-5A1C (10.89.50.20)"; um toque conectou (fotos 46, 47, 49).
+2) Dispositivo › "Impressoras na sua rede": o scan de portas mostrou "Creality 10.89.50.20 · Conectar"; abriu direto na Creality com o IP
+   achado e conectou sem digitar nada (fotos 50, 52, 54, 55).
+3) Outros meios › IP digitado 10.89.50.20 (o caminho do defeito): conectou (fotos 58, 59).
+Nos três, o cadastro ficou: printer_type "Creality Ender-3 V3 KE", agente "crealityprint", e o Preparar trocou para
+"Creality Ender-3 V3 KE 0.4 nozzle". Nunca Flashforge.
+Protocolos Creality: KE/K1/K2 = Moonraker + /info (porta 80) + websocket 9999 (emulados). K2 com CFS: perfil creality-cfs do mesmo emulador
+(caixas de filamento pelo websocket). As Creality sem rede (Ender-3 V3 SE, CR-10 etc.) não conectam por rede.
