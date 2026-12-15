@@ -14,19 +14,19 @@ json leitura(int status, int sub = 0) { return json{{"machine_status", json{{"st
 std::string estado(const json& cc2, std::string& anterior, double agora, double& livre)
 {
     const json p = FilunaElegooCC2Agent::estado_seguro(FilunaElegooCC2Agent::to_push_status(cc2), anterior, agora, livre);
-    anterior     = p.value("gcode_state", std::string());
+    anterior     = p["print"].value("gcode_state", std::string());
     return anterior;
 }
 } // namespace
 
 TEST_CASE("CC2 codigos reais viram o estado certo", "[filuna][cc2]")
 {
-    CHECK(FilunaElegooCC2Agent::to_push_status(leitura(1))["gcode_state"] == "IDLE");
-    CHECK(FilunaElegooCC2Agent::to_push_status(leitura(2, 2075))["gcode_state"] == "RUNNING");
-    CHECK(FilunaElegooCC2Agent::to_push_status(leitura(2, 2502))["gcode_state"] == "PAUSE");
-    CHECK(FilunaElegooCC2Agent::to_push_status(leitura(2, 2077))["gcode_state"] == "FINISH");
-    CHECK(FilunaElegooCC2Agent::to_push_status(leitura(14))["gcode_state"] == "FAILED");
-    CHECK(FilunaElegooCC2Agent::to_push_status(leitura(3, 1133))["gcode_state"] == "INCERTO");
+    CHECK(FilunaElegooCC2Agent::to_push_status(leitura(1))["print"]["gcode_state"] == "IDLE");
+    CHECK(FilunaElegooCC2Agent::to_push_status(leitura(2, 2075))["print"]["gcode_state"] == "RUNNING");
+    CHECK(FilunaElegooCC2Agent::to_push_status(leitura(2, 2502))["print"]["gcode_state"] == "PAUSE");
+    CHECK(FilunaElegooCC2Agent::to_push_status(leitura(2, 2077))["print"]["gcode_state"] == "FINISH");
+    CHECK(FilunaElegooCC2Agent::to_push_status(leitura(14))["print"]["gcode_state"] == "FAILED");
+    CHECK(FilunaElegooCC2Agent::to_push_status(leitura(3, 1133))["print"]["gcode_state"] == "INCERTO");
 }
 
 TEST_CASE("CC2 status inesperado ou leitura parcial no meio da impressao nao vira livre", "[filuna][cc2]")

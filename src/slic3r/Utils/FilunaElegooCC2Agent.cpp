@@ -335,7 +335,7 @@ void FilunaElegooCC2Agent::on_mqtt(const std::string& topic, const std::string& 
     Filuna::set_bruto(m_sn, snapshot.dump()); // Raio X: relatório da CC2 inteiro
     const double agora = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     json ps = estado_seguro(to_push_status(snapshot), m_gs_anterior, agora, m_livre_desde);
-    m_gs_anterior = ps.value("gcode_state", std::string());
+    m_gs_anterior = ps.contains("print") ? ps["print"].value("gcode_state", std::string()) : std::string();
     dispatch(ps.dump());
 }
 
@@ -386,14 +386,17 @@ std::string FilunaElegooCC2Agent::texto_do_erro(const std::vector<long long>& co
 
 json FilunaElegooCC2Agent::estado_seguro(const json& push, const std::string& anterior, double agora_s, double& livre_desde)
 {
-    json p = push;
+    json saida = push;   // to_push_status devolve {"print": {...}}: o estado fica dentro de "print"
+    if (!saida.contains("print") || !saida["print"].is_object())
+        return saida;
+    json& p = saida["print"];
     const std::string gs = p.value("gcode_state", std::string());
     const bool imprimia  = anterior == "RUNNING" || anterior == "PAUSE";
     if (gs == "INCERTO") {
         // no meio da impressão continua imprimindo (a tela avisa "estado incerto"); fora dela, nada de "livre" inventado
-        p["gcode_state"]   = imprimia ? anterior : (anterior.empty() || anterior == "INCERTO" ? "PREPARE" : anterior);
+        p["gcode_state"]   = imprimia ? anterior : "PREPARE";   // ocupada fora da impressão: preparando, nunca "livre"
         p["filuna_incerto"] = true;
-        return p;
+        return saida;
     }
     if (gs == "IDLE" && imprimia) {
         // livre só depois de a impressora confirmar por alguns segundos; até lá mantém imprimindo (sem fechar o trabalho)
@@ -402,12 +405,12 @@ json FilunaElegooCC2Agent::estado_seguro(const json& push, const std::string& an
         if (agora_s - livre_desde < LIVRE_CONFIRMA_S) {
             p["gcode_state"]    = anterior;
             p["filuna_incerto"] = true;
-            return p;
+            return saida;
         }
     }
     if (gs != "IDLE")
         livre_desde = 0;
-    return p;
+    return saida;
 }
 
 void FilunaElegooCC2Agent::dispatch(const std::string& payload)
