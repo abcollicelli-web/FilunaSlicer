@@ -406,6 +406,20 @@ def creality_extras(e: Estado):
             self.end_headers()
 
     threading.Thread(target=ThreadingHTTPServer((a.ip, a.porta_info), Info).serve_forever, daemon=True).start()
+    if a.perfil == "creality-ke" and a.porta_fluidd:
+        # KE/K1: a página Fluidd da Creality responde na 4408 (o scan do Filuna reconhece a marca por ela e pela 9999)
+        class Fluidd(BaseHTTPRequestHandler):
+            def log_message(self, *x):
+                pass
+
+            def do_GET(self):
+                d = b"<!DOCTYPE html><html><head><title>Fluidd</title></head><body>Creality emulada</body></html>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(d)))
+                self.end_headers()
+                self.wfile.write(d)
+        threading.Thread(target=ThreadingHTTPServer((a.ip, a.porta_fluidd), Fluidd).serve_forever, daemon=True).start()
     srv = socket.create_server((a.ip, a.porta_ws))
 
     def atende(s):
@@ -419,7 +433,7 @@ def creality_extras(e: Estado):
             chave = [l.split(b":", 1)[1].strip() for l in pedido.split(b"\r\n") if l.lower().startswith(b"sec-websocket-key")][0].decode()
             aceite = base64.b64encode(hashlib.sha1((chave + GUID).encode()).digest()).decode()
             s.sendall(f"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {aceite}\r\n\r\n".encode())
-            ws_enviar(s, json.dumps({"cfsConnect": 1, "state": 0}))
+            ws_enviar(s, json.dumps({"cfsConnect": 0 if a.perfil == "creality-ke" else 1, "state": 0}))
             while True:
                 r = ws_ler(s)
                 if r is None or r[0] == 8:
@@ -452,18 +466,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ip", default="127.0.0.1")
     ap.add_argument("--porta", type=int, default=7125)
-    ap.add_argument("--perfil", default="generico", choices=["generico", "snapmaker-u1", "qidi-box", "anycubic-ace", "elegoo-neptune", "creality-cfs"])
+    ap.add_argument("--perfil", default="generico", choices=["generico", "snapmaker-u1", "qidi-box", "anycubic-ace", "elegoo-neptune", "creality-cfs", "creality-ke"])
     ap.add_argument("--modelo", default="Klipper")
     ap.add_argument("--nome", default="emulada-filuna")
     ap.add_argument("--api-key", default="")
     ap.add_argument("--pasta", default="/tmp/moonraker-gcodes")
     ap.add_argument("--porta-info", type=int, default=80)
     ap.add_argument("--porta-ws", type=int, default=9999)
+    ap.add_argument("--porta-fluidd", type=int, default=4408)
     ap.add_argument("--log")
     a = ap.parse_args()
     Path(a.pasta).mkdir(parents=True, exist_ok=True)
     e = Estado(a)
-    if a.perfil == "creality-cfs":
+    if a.perfil in ("creality-cfs", "creality-ke"):   # creality-ke: Ender-3 V3 KE (F005), sem CFS
         creality_extras(e)
     srv = ThreadingHTTPServer((a.ip, a.porta), fabrica_handler(e))
 
