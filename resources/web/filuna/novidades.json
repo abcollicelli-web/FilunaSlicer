@@ -3,7 +3,7 @@
  "sobre": "Novidades do Filuna Slicer mostradas ao cliente uma vez, na primeira abertura depois de uma atualização. Cada versão (três números, como 2.5.93) tem seus itens; cada item tem o texto em português (pt) e em inglês (en), um ícone (ia, cores, atualizar, mundo, inicio, impressora, loja, estrela) e, se quiser, \"abrir\" com a aba do botão Experimentar (home, design, prepare, filuna.dispositivo, filuna.espaco, filuna.loja, filuna.farm, filuna.parametricos, filuna.modelos) e a seção. O site (Admin › Novidades) pode trocar os textos de uma versão sem lançar outra.",
  "versoes": [
   {
-   "versao": "2.5.107",
+   "versao": "2.5.108",
    "itens": [
     {
      "icone": "ia",
