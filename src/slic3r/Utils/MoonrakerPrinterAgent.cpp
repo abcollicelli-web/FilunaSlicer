@@ -2702,6 +2702,8 @@ void MoonrakerPrinterAgent::perform_connection_async(const std::string& dev_id, 
                 }
             } else
                 BOOST_LOG_TRIVIAL(info) << "MoonrakerPrinterAgent: sem lista de câmeras: " << cam_erro;
+            if (cam_url.empty())
+                cam_url = camera_padrao(base_url);
             Filuna::set_camera_url(dev_id, cam_url);
         }
 

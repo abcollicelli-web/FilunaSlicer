@@ -122,6 +122,8 @@ protected:
     void build_ams_payload(int ams_count, int max_lane_index, const std::vector<AmsTrayData>& trays);
     // Name shown for a filament unit, or empty for the AMS Lite name
     virtual std::string ams_unit_name(int /*ams_id*/) const { return {}; }
+    // Filuna: câmera da marca quando o Moonraker não lista nenhuma (/server/webcams/list vazio), ou vazio
+    virtual std::string camera_padrao(const std::string& /*base_url*/) const { return {}; }
 
     // Methods that derived classes may need to override or access
     virtual bool init_device_info(const std::string& dev_id, const std::string& dev_ip, const std::string& username, const std::string& password, bool use_ssl, const std::string& port);
