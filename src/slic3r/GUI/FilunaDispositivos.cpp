@@ -1026,7 +1026,7 @@ namespace {
 const std::vector<std::pair<unsigned short, std::string>> PORTAS_MARCAS = {
     {8883, "Bambu Lab (MQTT)"},  {990, "Bambu Lab (arquivos)"},  {8898, "Flashforge (API local)"}, {8899, "Flashforge (G-code)"},
     {7125, "Klipper/Moonraker (Creality, Qidi, Snapmaker)"},      {1883, "Elegoo Centauri Carbon 2 (MQTT)"},
-    {18910, "Anycubic (Modo LAN)"}, {80, "página web da impressora"}};
+    {18910, "Anycubic (Modo LAN)"}, {9999, "Creality (Creality Print)"}, {4408, "Creality (Fluidd)"}, {80, "página web da impressora"}};
 
 // Portas abertas num IP, todas testadas ao mesmo tempo.
 std::set<unsigned short> portas_do_ip(const std::string& ip, std::chrono::milliseconds espera)

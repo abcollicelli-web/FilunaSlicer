@@ -990,7 +990,7 @@ function carregarFotos() {
 // nada vai ao servidor). Cada impressora achada vira um cartão; clicar abre "Conectar nova impressora" já na marca certa,
 // que baixa o módulo dela, e o IP fica guardado para o passo do IP.
 // Ordem importa: Klipper (7125) primeiro, porque a Snapmaker U1 também abre a 8883 (MQTT) e não é Bambu.
-var MARCA_DA_PORTA = [[7125, "", "Klipper"], [990, "bambu", "Bambu Lab"], [8883, "bambu", "Bambu Lab"], [8898, "flashforge", "Flashforge"], [8899, "flashforge", "Flashforge"],
+var MARCA_DA_PORTA = [[9999, "creality", "Creality"], [4408, "creality", "Creality"], [7125, "", "Klipper"], [990, "bambu", "Bambu Lab"], [8883, "bambu", "Bambu Lab"], [8898, "flashforge", "Flashforge"], [8899, "flashforge", "Flashforge"],
 	[18910, "anycubic", "Anycubic"], [1883, "elegoo", "Elegoo"]];
 function redeProcurar(forcar) {
 	if (estado.rede && estado.rede.procurando) return;
@@ -1147,6 +1147,7 @@ function assistente(app) {
 	} else if (a.passo == "procurar") {
 		html += '<div class="h1">' + E(a.modelo.nome) + '</div><div class="sub">' + (a.achadas.length ? "Escolha a sua impressora." : a.tentativas >= 8 ? "Não achei sozinho. Conecte pelo endereço IP e o código da impressora." : "Procurando na sua rede local…") + '</div></div>';
 		html += '<div class="caixa"><h3>' + (a.achadas.length ? "Impressoras encontradas" : '<span class="spin"></span>Verificando a rede LAN') + '</h3><p>A impressora precisa estar ligada, na mesma rede e com o modo LAN ativo.</p>' +
+			(!a.achadas.length && (a.ipsScan || []).length ? '<p>Achei pela rede (toque para conectar):</p><div class="achadas">' + a.ipsScan.map(function (ip) { return '<div class="achada" data-ipscan="' + E(ip) + '"><div class="nm">' + E(a.marca.nome || "Impressora") + '</div><div class="ip">' + E(ip) + '</div></div>'; }).join("") + "</div>" : "") +
 			(a.achadas.length ? '<div class="achadas">' + a.achadas.map(function (d) { return '<div class="achada" data-d="' + E(d.dev_id) + '"><div class="nm">' + E(d.nome) + '</div><div class="ip">' + E((d.modelo_nome || d.modelo || "") + " · " + d.ip) + (d.precisa_codigo && a.marca && a.marca.id == "bambu" ? " · pede código de acesso" : "") + '</div></div>'; }).join("") + "</div>" : "") +
 			(a.pedirCodigo ? '<div class="campo" style="margin-top:14px"><label>Código de acesso (está na tela da impressora)</label><input type="text" id="codigo" value="' + E(a.codigo) + '"></div><div class="acoes"><button class="btn primario" id="conectarCod">Conectar</button></div>' : "") +
 			'<div class="acoes">' + (a.tentativas >= 8 && !a.achadas.length ? '<button class="btn primario" id="outros">Conectar pelo IP e código</button>' : a.achadas.length ? '<button class="btn" id="outros">Não achei · outros meios</button>' : "") + '<button class="btn" id="procurar">Procurar de novo</button><button class="btn" id="trocarMarca">Trocar fabricante</button></div>' + (a.erro ? '<div class="erro">' + E(a.erro) + "</div>" : "") + "</div>";
@@ -1214,6 +1215,7 @@ function assistente(app) {
 		a.ip = app.querySelector("#ip").value.trim(); a.codigo = app.querySelector("#codigo").value.trim(); a.nome = app.querySelector("#nome").value.trim(); a.erro = "";
 		Filuna.nativo("dispositivos.conectar_ip", { fabricante: a.marca.id, modelo: a.modelo.nome, ip: a.ip, codigo: a.codigo, nome: a.nome }).then(function (r) { if (r.erro) { a.erro = r.erro; desenhar(); return; } concluir(r.impressora); }).catch(function (e) { a.erro = e.message; desenhar(); });
 	};
+	app.querySelectorAll("[data-ipscan]").forEach(function (x) { x.onclick = function () { a.ip = x.dataset.ipscan; conectarIp(a.ip); }; });
 	app.querySelectorAll("[data-d]").forEach(function (x) { x.onclick = function () {
 		var d = a.achadas.filter(function (y) { return y.dev_id == x.dataset.d; })[0]; if (!d) return;
 		a.escolhida = d; a.erro = "";
@@ -1233,12 +1235,36 @@ function assistente(app) {
 			a.perfil = r.perfil; a.agente = r.agente || ""; procurarCiclo();
 		}).catch(function (e) { a.erro = e.message; desenhar(); });
 	}
+	// A busca da marca não achou: o scan da rede (portas) acha pelo IP. Uma impressora só da marca escolhida: conecta
+	// direto por esse IP (antes o cliente esperava o erro e digitava o IP à mão).
+	function porScan() {
+		if (a.scanFeito || a.passo != "procurar") return;
+		a.scanFeito = true;
+		Filuna.nativo("rede.procurar").then(function (r) {
+			if (estado.vista != "assistente" || a.passo != "procurar" || (a.achadas || []).length) return;
+			var ips = [];
+			((r && r.aparelhos) || []).forEach(function (ap) {
+				var m = ap.flashforge ? "flashforge" : null;
+				MARCA_DA_PORTA.forEach(function (x) { if (!m && x[1] && (ap.portas || []).indexOf(x[0]) >= 0) m = x[1]; });
+				if (m == a.marca.id) ips.push(ap.ip);
+			});
+			if (ips.length == 1 && a.marca.id != "flashforge" && a.marca.id != "bambu") { a.ip = ips[0]; conectarIp(ips[0]); }
+			else if (ips.length) { a.ipsScan = ips; desenhar(); }
+		}).catch(function () {});
+	}
+	function conectarIp(ip) {
+		a.erro = "";
+		Filuna.nativo("dispositivos.conectar_ip", { fabricante: a.marca.id, modelo: a.modelo.nome, ip: ip, codigo: a.codigo || codigoPadrao(a), nome: a.nome })
+			.then(function (r) { if (r.erro) { a.erro = r.erro; a.pedirCodigo = !!r.precisa_codigo; desenhar(); return; } concluir(r.impressora); })
+			.catch(function (e) { a.erro = e.message; desenhar(); });
+	}
 	function procurarCiclo() {
 		if (estado.vista != "assistente" || a.passo != "procurar") return;
 		daMarca(a).then(function (r) {
 			var achadas = (r.impressoras || []);
 			if (achadas.length) { a.achadas = achadas; desenhar(); return; }
 			a.tentativas++;
+			if (a.tentativas == 3) porScan();
 			if (a.tentativas == 8) { semImpressoraNaRede(a, r); desenhar(); } // ~16 s sem resposta: oferece outros meios, mas segue procurando
 			if (a.tentativas < 90) setTimeout(procurarCiclo, a.tentativas < 8 ? 2000 : 3000);
 		}).catch(function (e) { a.erro = e.message; desenhar(); });
