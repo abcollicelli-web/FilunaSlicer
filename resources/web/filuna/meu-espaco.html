@@ -455,7 +455,25 @@ function oficina() {
 
 // Financeiro › compras de filamento (pedido do dono, 29/11/2026): o cadastro rápido da bobina na impressora pede só o
 // valor pago; nota fiscal, data da compra e loja ficam para completar aqui, sem pressa (pendência até completar).
+// Notas fiscais lançadas pela Filuna (IA leu a foto ou o PDF da nota): site estoque_notas.py
+function notasDaFiluna() {
+	if (!Filuna.temToken()) return;
+	Filuna.api("GET", "/estoque/notas").then(function (r) {
+		var n = (r && r.notas) || [];
+		if (!n.length || st.secao != "financeiro") return;
+		var d = document.createElement("div");
+		d.className = "pc"; d.style.marginTop = "16px";
+		d.innerHTML = "<h3>Notas lançadas pela Filuna</h3>" + n.map(function (x) {
+			return '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #EAE3D8"><span>' +
+				E((x.fornecedor || "Nota") + (x.numero ? " · nº " + x.numero : "") + (x.data ? " · " + x.data : "")) + "<br><small>" +
+				E((x.itens || []).map(function (i) { return i.quantidade + "× " + i.material + " " + i.cor_nome; }).join(", ")) + "</small></span><b>" +
+				E(Filuna.dinheiro ? Filuna.dinheiro(x.total) : x.total) + "</b></div>";
+		}).join("");
+		el().appendChild(d);
+	}, function () {});
+}
 function financeiro() {
+	setTimeout(notasDaFiluna, 300);
 	el().innerHTML = '<div class="h1">Financeiro</div><div class="sub">Suas compras de filamento. Complete a nota fiscal e a data quando der: fica tudo guardadinho aqui.</div>' +
 		'<div id="finPend"></div><div class="bloco" style="margin-top:18px" id="finLista"></div>';
 	Promise.all([Filuna.nativo("estoque.listar", { incluir_arquivadas: true }), Filuna.lerLocal("financeiro.compras")]).then(function (rr) {
