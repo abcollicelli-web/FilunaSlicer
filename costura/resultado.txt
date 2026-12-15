@@ -1,0 +1,4 @@
+1.8 Costura em cachecol (scarf) pela IA, fatiado no Filuna Slicer (Linux, servidor de teste), A1 mini 0.4, copo 40x40x30 modelado pelo Blender:
+- com seam_position=back e seam_slope_type=external: 1639 movimentos de parede externa com subida de Z e extrusão juntos (a rampa do cachecol) em 149 camadas; tempo 29 min, 8 g
+- mesma peça com seam_slope_type=none: 0 movimentos de rampa
+Cabeçalho do G-code: different_settings_to_system = seam_position;seam_slope_type
