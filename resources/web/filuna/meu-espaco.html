@@ -205,14 +205,14 @@ var E = Filuna.esc;
 // Seis grupos no menu (antes eram 13 itens soltos); dentro de cada grupo, abas. SECOES continua sendo a lista de
 // seções que o Post nas redes (midia-espaco.js) completa com "marca" e "posts" quando a conta tem a ferramenta.
 var SECOES = [["visao", "Início"], ["modelos", "Projetos"], ["historico", "Histórico"], ["perfis", "Perfis salvos"], ["reparacao", "Reparar modelo"],
-	["estoque", "Estoque"], ["oficina", "Assistência técnica"], ["fila", "Fila da Farm"], ["painel", "Números"], ["financeiro", "Financeiro"], ["ofertas", "Ofertas"], ["loja", "Minha loja"], ["ia", "IA Filuna"]];
+	["estoque", "Estoque"], ["oficina", "Assistência técnica"], ["fila", "Fila da Farm"], ["painel", "Números"], ["financeiro", "Financeiro"], ["ofertas", "Ofertas"], ["loja", "Minha loja"], ["ia", "IA Filuna"], ["memoria", "O que a Filuna lembra"]];
 var GRUPOS = [
 	{ id: "inicio", nome: "Início", icone: "casa", abas: ["visao"] },
 	{ id: "projetos", nome: "Projetos", icone: "pasta", abas: ["modelos", "historico", "perfis", "reparacao"] },
 	{ id: "filamentos", nome: "Filamentos", icone: "bobina", abas: ["estoque"] },
 	{ id: "impressoras", nome: "Impressoras", icone: "impressora", abas: ["oficina", "fila"] },
 	{ id: "negocio", nome: "Negócio", icone: "grafico", abas: ["painel", "financeiro", "ofertas", "loja", "marca", "posts"] },
-	{ id: "ia", nome: "IA Filuna", icone: "faisca", abas: ["ia"] }
+	{ id: "ia", nome: "IA Filuna", icone: "faisca", abas: ["ia", "memoria"] }
 ];
 var FERRAMENTAS = []; // compatibilidade: o menu antigo tinha um segundo bloco
 function nomeSecao(id) { var x = SECOES.filter(function (s) { return s[0] == id; })[0]; return x ? x[1].replace(/^✦ /, "") : id; }
@@ -265,6 +265,27 @@ function iniciais() {
 	]);
 }
 
+// O que a Filuna lembra do cliente (site: memoria_cliente.py). O cliente vê e apaga um item ou tudo.
+function memoria() {
+	el().innerHTML = '<div class="pc"><h3>O que a Filuna lembra de você</h3><div class="txt">O que você contou e que ajuda nas próximas conversas. ' +
+		'Ela nunca guarda senha, cartão ou documento.</div><div id="memLista">Carregando…</div></div>';
+	function ler() {
+		Filuna.api("GET", "/memoria").then(function (r) {
+			var it = (r && r.itens) || [], l = document.getElementById("memLista");
+			if (!l) return;
+			l.innerHTML = it.length ? it.map(function (i) {
+				return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #EAE3D8">' +
+					"<span>" + E(i.texto) + '</span><button class="btn" data-mem="' + i.id + '">Apagar</button></div>';
+			}).join("") + '<p style="margin-top:12px"><button class="btn" data-mem="tudo">Apagar tudo</button></p>'
+				: "A Filuna ainda não guardou nada sobre você.";
+			l.querySelectorAll("[data-mem]").forEach(function (b) {
+				b.onclick = function () { Filuna.api("DELETE", "/memoria?id=" + encodeURIComponent(b.dataset.mem)).then(ler, ler); };
+			});
+		}, function (e) { var l = document.getElementById("memLista"); if (l) l.textContent = (e && e.erro) || "Não deu para ler agora."; });
+	}
+	ler();
+}
+
 function el() { return document.getElementById("tela"); }
 function titulo(lbl, t, sub) { return '<div class="lbl">' + E(lbl) + '</div><div class="h1" style="margin-top:6px">' + E(t) + "</div>" + (sub ? '<div class="sub">' + E(sub) + "</div>" : ""); }
 function falha(e) { el().insertAdjacentHTML("beforeend", '<div class="erro">' + E(e.erro || e.message) + "</div>"); }
@@ -281,7 +302,7 @@ function prefs() {
 function desenhar() {
 	if (st.secao == "loja") { location.href = "loja.html"; return; }
 	menu();
-	({ visao: visao, estoque: estoque, historico: historico, painel: painel, perfis: perfis, fila: fila, modelos: modelos, reparacao: reparacao, ofertas: ofertas, ia: ia, financeiro: financeiro,
+	({ visao: visao, estoque: estoque, historico: historico, painel: painel, perfis: perfis, fila: fila, modelos: modelos, reparacao: reparacao, ofertas: ofertas, ia: ia, memoria: memoria, financeiro: financeiro,
 		oficina: oficina, marca: window.midiaMarca, posts: window.midiaPosts }[st.secao] || visao)();
 	// abas do grupo no alto da tela (Projetos › Projetos | Histórico | Perfis salvos | Reparar modelo...)
 	var abas = abasDoGrupo(grupoDe(st.secao));
