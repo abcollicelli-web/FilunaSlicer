@@ -25,7 +25,7 @@
 
 	var SECOES = [
 		["inicio", "Início"], ["online", "Quem está online"], ["avisos", "Avisos"], ["central", "Central"],
-		["autorizacoes", "Autorizações"], ["pessoas", "Pessoas e planos"], ["vendas", "Vendas"],
+		["autorizacoes", "Autorizações"], ["pessoas", "Pessoas e planos"], ["vendas", "Vendas"], ["impressoes", "Impressões e homologação"],
 		["servidor", "Servidor e segurança"], ["atualizacao", "Atualização"]
 	];
 
@@ -103,7 +103,7 @@
 	// ---------- seções ----------
 	var carregar = function () {
 		({ inicio: inicio, online: online, avisos: avisos, central: central, autorizacoes: autorizacoes, pessoas: pessoas,
-			vendas: vendas, servidor: servidor, atualizacao: atualizacao })[secao]();
+			vendas: vendas, impressoes: impressoes, servidor: servidor, atualizacao: atualizacao })[secao]();
 	};
 
 	function inicio() {
@@ -260,6 +260,25 @@
 					api("/pessoas/" + q(id) + "/acao", { acao: b.getAttribute("data-a") }).then(function () { abrirPessoa(id); }, function (e) { b.disabled = false; falhou(e); });
 				};
 			});
+		}, falhou);
+	}
+
+	// Estatística das impressões que o Filuna enviou e acompanhou, com o selo da homologação automática (site: estatistica_impressao.py)
+	function impressoes() {
+		carregando("Impressões e homologação");
+		api("/estatistica-impressao").then(function (r) {
+			var t = r.total || {};
+			var h = '<h1>Impressões e homologação</h1><p class="sub">Só o que o Filuna enviou e acompanhou.</p><div class="grade">' +
+				num("Impressões", t.total || 0) + num("Terminaram", t.concluidas || 0) + num("Falharam", t.falhas || 0, 1) +
+				num("Sucesso", t.sucesso_pct == null ? "—" : t.sucesso_pct + "%") + "</div>";
+			h += lista("Por modelo", (r.modelos || []).map(function (m) {
+				return linha({ pt: m.falhas ? "aviso" : "ok", titulo: m.modelo + (m.homologacao ? " · " + m.homologacao : ""),
+					texto: m.total + " impressões · " + m.concluidas + " terminaram · " + m.falhas + " falharam · " + m.canceladas + " canceladas · sucesso " +
+						(m.sucesso_pct == null ? "—" : m.sucesso_pct + "%") + " · nota " + (m.nota_media == null ? "—" : m.nota_media) +
+						(m.ultimas_falhas && m.ultimas_falhas.length ? " · última falha: " + m.ultimas_falhas[0].resumo : ""),
+					q: m.clientes + (m.clientes == 1 ? " cliente" : " clientes") });
+			}), "Nenhuma impressão acompanhada ainda.");
+			corpo().innerHTML = h;
 		}, falhou);
 	}
 
