@@ -1,0 +1,21 @@
+{
+ "presets_antes": {
+  "machine": "Flashforge AD5X 0.4 nozzle"
+ },
+ "presets_depois": {
+  "filaments": null,
+  "machine": "Creality Ender-3 V3 KE 0.4 nozzle"
+ },
+ "local_machines": {
+  "ip-10.89.50.20": {
+   "access_code": "lan",
+   "dev_ip": "10.89.50.20:7125",
+   "dev_name": "Ender-3 V3 KE-5A1C (10.89.50.20)",
+   "printer_agent_id": "crealityprint",
+   "printer_type": "Creality Ender-3 V3 KE"
+  }
+ },
+ "filuna_ao_vivo": {
+  "ip-10.89.50.20": "{\"agente\":\"crealityprint\",\"codigo\":\"lan\",\"ip\":\"10.89.50.20:7125\"}"
+ }
+}

@@ -1,0 +1,14 @@
+{"t": 1797352927.955, "evento": "pronto", "ip": "0.0.0.0", "porta": 7125, "perfil": "creality-ke"}
+{"t": 1797352930.991, "evento": "creality_info"}
+{"t": 1797352930.992, "evento": "http", "metodo": "GET", "caminho": "/printer/info"}
+{"t": 1797352997.685, "evento": "creality_info"}
+{"t": 1797352997.691, "evento": "http", "metodo": "GET", "caminho": "/server/info"}
+{"t": 1797353555.379, "evento": "http", "metodo": "GET", "caminho": "/printer/info"}
+{"t": 1797353603.178, "evento": "http", "metodo": "GET", "caminho": "/server/info"}
+{"t": 1797353603.179, "evento": "http", "metodo": "GET", "caminho": "/printer/objects/query"}
+{"t": 1797353603.181, "evento": "http", "metodo": "GET", "caminho": "/server/webcams/list"}
+{"t": 1797353603.181, "evento": "ws_conectado"}
+{"t": 1797353603.181, "evento": "ws_rpc", "metodo": "server.connection.identify"}
+{"t": 1797353603.182, "evento": "http", "metodo": "GET", "caminho": "/printer/objects/list"}
+{"t": 1797353603.183, "evento": "http", "metodo": "GET", "caminho": "/server/files/directory"}
+{"t": 1797353603.183, "evento": "ws_rpc", "metodo": "printer.objects.subscribe"}
