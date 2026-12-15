@@ -639,8 +639,13 @@ json comando_na_mesa(const json& d)
         if (d.value("em", std::string("objetos")) == "partes") {
             plater.canvas3D()->get_selection().add_object(unsigned(peca), true);
             plater.split_volume();
-        } else
-            plater.split_object(peca);
+        } else {
+            // Plater::split_object(int) só está declarado; o público seleciona a peça e separa a seleção
+            Selection& sel = plater.canvas3D()->get_selection();
+            sel.clear();
+            sel.add_object(unsigned(peca), true);
+            plater.split_object();
+        }
     } else if (acao == "agrupar") {
         // todas as peças pedidas viram uma peça só (com partes), como "Juntar" da lista de objetos
         if (alvos.size() < 2)
