@@ -78,6 +78,11 @@ public:
 
     // Tradução de estado e de comandos, expostas para os testes.
     static nlohmann::json to_push_status(const nlohmann::json& cc2_status);
+    // Estado com memória (pedido do dono, 15/12/2026): status desconhecido ou leitura parcial no meio de uma impressão
+    // NÃO vira "livre"; só vira livre depois de a impressora dizer livre por LIVRE_CONFIRMA_S seguidos.
+    // anterior: o gcode_state da última leitura; livre_desde: quando a impressora começou a dizer livre (0 = não diz).
+    static nlohmann::json estado_seguro(const nlohmann::json& push, const std::string& anterior, double agora_s, double& livre_desde);
+    static constexpr double LIVRE_CONFIRMA_S = 8.0;
     // Devolve {} se o comando não tem equivalente na CC2.
     static nlohmann::json to_cc2_request(const nlohmann::json& device_manager_command, int request_id);
     // Lê a resposta ao {"method":7000} e devolve o JSON de descoberta do DeviceManager.
@@ -109,6 +114,8 @@ private:
     std::condition_variable             m_wait_cv;
     std::map<int, nlohmann::json>       m_wait;       // id -> resposta (null enquanto não chega)
     nlohmann::json                      m_status = nlohmann::json::object(); // estado completo, mesclado
+    std::string                         m_gs_anterior;      // último gcode_state mandado à tela (estado_seguro)
+    double                              m_livre_desde = 0;  // quando a CC2 começou a dizer livre depois de imprimir
     Ports                               m_ports;
     std::map<std::string, std::string>  m_seen;
     std::atomic<bool>                   m_discovering{false};

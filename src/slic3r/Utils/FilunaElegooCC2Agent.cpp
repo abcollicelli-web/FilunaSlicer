@@ -93,9 +93,16 @@ json FilunaElegooCC2Agent::to_push_status(const json& s)
     const auto ms    = s.value("machine_status", json::object());
     const int  st    = ms.value("status", -1);
     const int  sub   = ms.value("sub_status", 0);
-    std::string gs   = "IDLE";
+    // Códigos reais da CC2 (adaptador aberto elegoo-link, elegoo_fdm_cc2_message_adapter): 0 iniciando, 1 livre, 2 imprimindo,
+    // 3/4/13 operando filamento, 5 nivelando, 6 PID, 7 ressonância, 8 autoteste, 9 atualizando, 10 home, 11 recebendo
+    // arquivo, 12 vídeo, 14 parada de emergência, 15 retomando após queda de energia. Sub do 2: 2501/2502/2505 pausa,
+    // 2077 concluída, 2503/2504 parando/parada. Os ocupados (3 a 13, 15) e a leitura sem machine_status são "INCERTO":
+    // no meio da impressão continuam imprimindo (troca de cor do Canvas, nivelamento) — antes viravam "livre".
+    std::string gs   = "INCERTO";
     if (st == 2)
-        gs = (sub == 2501 || sub == 2502 || sub == 2505) ? "PAUSE" : "RUNNING";
+        gs = (sub == 2501 || sub == 2502 || sub == 2505) ? "PAUSE" : sub == 2077 ? "FINISH" : (sub == 2503 || sub == 2504) ? "FAILED" : "RUNNING";
+    else if (st == 1)
+        gs = "IDLE";
     else if (st == 14)
         gs = "FAILED";
     else if (st == 0)
@@ -321,7 +328,36 @@ void FilunaElegooCC2Agent::on_mqtt(const std::string& topic, const std::string& 
         }
     }
     Filuna::set_bruto(m_sn, snapshot.dump()); // Raio X: relatório da CC2 inteiro
-    dispatch(to_push_status(snapshot).dump());
+    const double agora = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    json ps = estado_seguro(to_push_status(snapshot), m_gs_anterior, agora, m_livre_desde);
+    m_gs_anterior = ps.value("gcode_state", std::string());
+    dispatch(ps.dump());
+}
+
+json FilunaElegooCC2Agent::estado_seguro(const json& push, const std::string& anterior, double agora_s, double& livre_desde)
+{
+    json p = push;
+    const std::string gs = p.value("gcode_state", std::string());
+    const bool imprimia  = anterior == "RUNNING" || anterior == "PAUSE";
+    if (gs == "INCERTO") {
+        // no meio da impressão continua imprimindo (a tela avisa "estado incerto"); fora dela, nada de "livre" inventado
+        p["gcode_state"]   = imprimia ? anterior : (anterior.empty() || anterior == "INCERTO" ? "PREPARE" : anterior);
+        p["filuna_incerto"] = true;
+        return p;
+    }
+    if (gs == "IDLE" && imprimia) {
+        // livre só depois de a impressora confirmar por alguns segundos; até lá mantém imprimindo (sem fechar o trabalho)
+        if (livre_desde <= 0)
+            livre_desde = agora_s;
+        if (agora_s - livre_desde < LIVRE_CONFIRMA_S) {
+            p["gcode_state"]    = anterior;
+            p["filuna_incerto"] = true;
+            return p;
+        }
+    }
+    if (gs != "IDLE")
+        livre_desde = 0;
+    return p;
 }
 
 void FilunaElegooCC2Agent::dispatch(const std::string& payload)
