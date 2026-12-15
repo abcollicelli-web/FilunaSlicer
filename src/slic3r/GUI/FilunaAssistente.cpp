@@ -740,7 +740,23 @@ json comando_na_mesa(const json& d)
         const ModelObjectPtrs& partes = corte.perform_with_plane();
         if (partes.size() < 2)
             throw std::runtime_error("O corte não separou a peça nessa posição.");
+        const size_t k = partes.size();
         plater.apply_cut_object_to_model(size_t(peca), partes);
+        // as partes nascem no mesmo lugar (o arrumar depois do corte está desligado no Orca): cada uma vai para o lado
+        // da anterior, para não ficarem sobrepostas na mesa
+        const size_t n = model.objects.size();
+        double       x_livre = -1e9;
+        for (size_t i = n - std::min(k, n); i < n; ++i) {
+            ModelObject* o = model.objects[i];
+            if (o->instances.empty())
+                continue;
+            const BoundingBoxf3 b = o->instance_bounding_box(0);
+            if (b.min.x() < x_livre) {
+                o->translate_instances(Vec3d(x_livre - b.min.x(), 0., 0.));
+                plater.changed_object(int(i));
+            }
+            x_livre = o->instance_bounding_box(0).max.x() + 5.;
+        }
     } else if (acao == "texto") {
         if (peca < 0)
             throw std::runtime_error("Diga em qual peça vai o texto (índice).");
