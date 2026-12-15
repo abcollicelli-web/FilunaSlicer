@@ -35,3 +35,12 @@ def test_sha_do_roteiro_confere_com_o_programa():
     texto = open(os.path.join(raiz, "resources", "filuna", "blender", "filuna_blender.py"), "rb").read().replace(b"\r", b"")
     cpp = open(os.path.join(raiz, "src", "slic3r", "GUI", "FilunaBlender.cpp"), encoding="utf-8").read()
     assert re.search(r'SHA_ROTEIRO = "([0-9a-f]{64})"', cpp).group(1) == hashlib.sha256(texto).hexdigest()
+
+
+def test_pares_de_treino_passam_no_validar(tmp_path):
+    import subprocess
+    saida = tmp_path / "p.jsonl"
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "gerar_pares.py"), "--saida", str(saida), "--quantidade", "300"], check=True)
+    import json
+    linhas = [json.loads(l) for l in saida.read_text(encoding="utf-8").splitlines()]
+    assert len(linhas) == 300 and all(fb.validar({"comandos": p["comandos"]}) for p in linhas)

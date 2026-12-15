@@ -1,0 +1,91 @@
+"""Filuna IA — treino no Kaggle: modelo do Google (Gemma 3, 1B instruções) aprende a transformar o pedido do cliente
+nos comandos fixos do módulo Blender do Filuna (resources/filuna/blender/filuna_blender.py).
+
+Entradas (fontes do kernel):
+  - dataset andersonbarroso/filuna-blender-pares: pares.jsonl (gerar_pares.py) e filuna_blender.py (para validar)
+  - modelo google/gemma-3 / transformers / gemma-3-1b-it (o dono aceita os termos do Gemma no Kaggle uma vez)
+Saída em /kaggle/working: adaptador LoRA, relatorio.json (acertos no conjunto separado, antes e depois do treino).
+
+Acerto = a resposta é um JSON que passa no validar() do roteiro do Blender e tem as mesmas operações do esperado.
+"""
+import glob
+import json
+import os
+import random
+import sys
+import time
+
+import subprocess
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "peft==0.13.2", "trl==0.12.2"], check=False)
+
+import torch
+from datasets import Dataset
+from peft import LoraConfig
+from transformers import AutoModelForCausalLM, AutoTokenizer
+from trl import SFTConfig, SFTTrainer
+
+T0 = time.time()
+ENT = "/kaggle/input"
+SAIDA = "/kaggle/working"
+pares_arq = glob.glob(f"{ENT}/**/pares.jsonl", recursive=True)[0]
+sys.path.insert(0, os.path.dirname(glob.glob(f"{ENT}/**/filuna_blender.py", recursive=True)[0]))
+import filuna_blender  # noqa: E402
+
+modelo_dir = [d for d in glob.glob(f"{ENT}/**/config.json", recursive=True) if "gemma" in d.lower()]
+if not modelo_dir:
+    raise SystemExit("Gemma não encontrado nas entradas: aceite os termos do Gemma no Kaggle e adicione o modelo ao kernel.")
+MODELO = os.path.dirname(modelo_dir[0])
+
+SISTEMA = ("Você é a Filuna. Transforme o pedido do cliente em comandos do módulo Blender do Filuna. Responda só com JSON "
+           "{\"comandos\": [...]} usando apenas: cubo, cilindro, esfera, cone, toro, texto, mover, girar, escalar, booleana, "
+           "chanfro, suavizar, matriz, casca, apagar. Medidas em mm.")
+
+pares = [json.loads(l) for l in open(pares_arq, encoding="utf-8")]
+random.Random(42).shuffle(pares)
+teste, treino = pares[:200], pares[200:]
+
+
+def conversa(p, com_resposta=True):
+    m = [{"role": "user", "content": SISTEMA + "\n\nPedido: " + p["pedido"]}]
+    if com_resposta:
+        m.append({"role": "assistant", "content": json.dumps({"comandos": p["comandos"]}, ensure_ascii=False)})
+    return m
+
+
+tok = AutoTokenizer.from_pretrained(MODELO)
+modelo = AutoModelForCausalLM.from_pretrained(MODELO, torch_dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16,
+                                              device_map="auto", attn_implementation="eager")
+
+
+def avaliar(n=200):
+    ok, validos = 0, 0
+    modelo.eval()
+    for p in teste[:n]:
+        ids = tok.apply_chat_template(conversa(p, False), add_generation_prompt=True, return_tensors="pt").to(modelo.device)
+        with torch.no_grad():
+            out = modelo.generate(ids, max_new_tokens=700, do_sample=False)
+        txt = tok.decode(out[0][ids.shape[1]:], skip_special_tokens=True).strip().strip("`").removeprefix("json").strip()
+        try:
+            cmds = filuna_blender.validar(json.loads(txt))
+            validos += 1
+            ok += [c["op"] for c in cmds] == [c["op"] for c in p["comandos"]]
+        except Exception:
+            pass
+    return {"json_valido": validos / n, "mesmas_operacoes": ok / n}
+
+
+antes = avaliar(50)
+print("antes", antes, flush=True)
+ds = Dataset.from_list([{"messages": conversa(p)} for p in treino])
+cfg = SFTConfig(output_dir=f"{SAIDA}/treino", num_train_epochs=2, per_device_train_batch_size=4, gradient_accumulation_steps=4,
+                learning_rate=2e-4, logging_steps=25, save_strategy="no", report_to=[], max_seq_length=1024,
+                bf16=torch.cuda.is_bf16_supported(), fp16=not torch.cuda.is_bf16_supported())
+lora = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, target_modules="all-linear", task_type="CAUSAL_LM")
+tr = SFTTrainer(model=modelo, args=cfg, train_dataset=ds, peft_config=lora, processing_class=tok)
+tr.train()
+modelo = tr.model   # com o LoRA
+depois = avaliar(200)
+print("depois", depois, flush=True)
+modelo.save_pretrained(f"{SAIDA}/filuna-blender-lora")
+json.dump({"modelo_base": "google/gemma-3-1b-it", "pares_treino": len(treino), "pares_teste": len(teste), "antes_50": antes,
+           "depois_200": depois, "minutos": round((time.time() - T0) / 60, 1)}, open(f"{SAIDA}/relatorio.json", "w"), indent=1)
