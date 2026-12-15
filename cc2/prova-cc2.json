@@ -1,0 +1,117 @@
+{
+ "agente": "elegoo-cc2",
+ "amostras": [
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 6,
+   "t": 1
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 11,
+   "t": 2
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 16,
+   "t": 3
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 21,
+   "t": 4
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 26,
+   "t": 5
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 31,
+   "t": 6
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 36,
+   "t": 17
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 41,
+   "t": 18
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 46,
+   "t": 19
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 51,
+   "t": 20
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 56,
+   "t": 21
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 61,
+   "t": 22
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 66,
+   "t": 35
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 71,
+   "t": 36
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 76,
+   "t": 41
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 81,
+   "t": 42
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 86,
+   "t": 43
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 91,
+   "t": 44
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 96,
+   "t": 45
+  },
+  {
+   "gcode_state": "RUNNING",
+   "mc_percent": 100,
+   "t": 46
+  },
+  {
+   "gcode_state": "IDLE",
+   "mc_percent": 100,
+   "t": 54
+  }
+ ],
+ "conexao": [
+  {
+   "msg": "",
+   "status": 0,
+   "t": 0
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{"t": 1797345890.71, "evento": "pronto", "serial": "F01ELEGOOCC2EMU01"}
+{"t": 1797345892.644, "evento": "mqtt_conexao", "cliente": "filuna6581", "usuario": "elegoo", "aceito": true}
+{"t": 1797345892.645, "evento": "registro", "req": {"client_id": "filuna6581", "request_id": "filuna6581"}}
+{"t": 1797345892.645, "evento": "metodo", "metodo": 1001, "params": {}}
+{"t": 1797345892.645, "evento": "metodo", "metodo": 1002, "params": {}}
+{"t": 1797345892.645, "evento": "metodo", "metodo": 2005, "params": {}}
+{"t": 1797345892.645, "evento": "metodo", "metodo": 1042, "params": {}}
+{"t": 1797345892.645, "evento": "metodo", "metodo": 0, "params": {}}
+{"t": 1797345894.647, "evento": "arquivo_recebido", "arquivo": "peca.3mf", "bytes": 1036, "md5_ok": true}
+{"t": 1797345894.648, "evento": "metodo", "metodo": 1020, "params": {"config": {"bedlevel_force": false, "delay_video": false, "print_layout": "A", "printer_check": false, "slot_map": [{"canvas_id": 0, "t": 0, "tray_id": 0}, {"canvas_id": 0, "t": 1, "tray_id": 1}, {"canvas_id": 0, "t": 2, "tray_id": 2}, {"canvas_id": 0, "t": 3, "tray_id": 3}]}, "filename": "peca.3mf", "storage_media": "local"}}
+{"t": 1797345894.648, "evento": "impressao_iniciada", "arquivo": "peca.3mf", "slot_map": [{"canvas_id": 0, "t": 0, "tray_id": 0}, {"canvas_id": 0, "t": 1, "tray_id": 1}, {"canvas_id": 0, "t": 2, "tray_id": 2}, {"canvas_id": 0, "t": 3, "tray_id": 3}]}
+{"t": 6, "evento": "roteiro", "status": 5}
+{"t": 1797345902.713, "evento": "metodo", "metodo": 1042, "params": {}}
+{"t": 16, "evento": "roteiro", "status": 2, "sub": 0}
+{"t": 1797345912.717, "evento": "metodo", "metodo": 1042, "params": {}}
+{"t": 22, "evento": "roteiro", "status": 3}
+{"t": 1797345917.718, "evento": "metodo", "metodo": 0, "params": {}}
+{"t": 1797345922.72, "evento": "metodo", "metodo": 1042, "params": {}}
+{"t": 34, "evento": "roteiro", "status": 2, "sub": 0}
+{"t": 36, "evento": "roteiro", "status": 1}
+{"t": 1797345932.723, "evento": "metodo", "metodo": 1042, "params": {}}
+{"t": 40, "evento": "roteiro", "status": 2, "sub": 0}
+{"t": 1797345942.726, "evento": "metodo", "metodo": 0, "params": {}}
+{"t": 1797345942.726, "evento": "metodo", "metodo": 1042, "params": {}}
+{"t": 1797345952.729, "evento": "metodo", "metodo": 1042, "params": {}}
+{"t": 1797345962.732, "evento": "metodo", "metodo": 1042, "params": {}}
+{"t": 1797345967.733, "evento": "metodo", "metodo": 0, "params": {}}
+{"t": 75, "evento": "roteiro", "mudo": true}
