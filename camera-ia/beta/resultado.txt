@@ -1,0 +1,28 @@
+OK    A: com a chave camera_ia_beta a IA carrega (modelo real, ONNX real)
+OK    A: sem aceite, espaguete 3 vezes: a vigia não olha e não avisa
+OK    A: link diz 'IA da câmera (beta)'
+OK    A: aviso de beta com o texto combinado
+OK    A: botões 'Entendi, ativar a vigia beta' e 'Agora não', sem os ajustes antes do aceite
+OK    A: 'Agora não' fecha sem abrir os ajustes
+OK    A: depois do 'Agora não' a vigia continua desligada
+OK    A: contagem 'recusou' (sem foto): [{"a":"ia.contar","d":{"evento":"recusou","detalhe":"","modelo":"0.0.1"}}]
+OK    B: depois do aceite abrem os ajustes (beta)
+OK    B: pausa automática e foto continuam escondidas (chaves desligadas)
+OK    B: aceite guardado neste PC
+OK    B: com aceite, espaguete 2 vezes: aviso, sem foto ao servidor
+OK    B: contagem 'ativou'
+OK    B: 'Desativar a vigia beta' para a vigia e conta 'desativou'
+OK    C: IA não abriu: aviso 'A vigia não está ativa neste computador.'
+OK    C: link diz 'IA da câmera: não está ativa'
+OK    C: ajustes com a faixa 'não está ativa' e sem 'carregando…'
+OK    C: contagem 'inativa' uma vez
+OK    D: IA lenta abriu
+OK    D: 2 quadros lentos ainda não param
+OK    D: 3º quadro lento: para e avisa 'não deu conta'
+OK    D: depois de parar, não pega mais quadros (não gasta o PC)
+OK    E: no começo, sem resposta ainda não é erro
+OK    E: 90 s sem ficar pronta: 'A vigia não está ativa neste computador.'
+OK    F: cliente que não ativou não vê aviso de 'não está ativa'
+OK    G: chave camera_ia da equipe continua funcionando
+OK    G: sem nenhuma chave, nada da IA
+TUDO CERTO
