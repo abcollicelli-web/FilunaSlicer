@@ -17,6 +17,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #else
+#include <sys/wait.h>
 #include <unistd.h>
 #endif
 
@@ -40,11 +41,21 @@ namespace fs = boost::filesystem;
 
 namespace {
 
-// Blender 4.5 LTS (suporte até julho de 2027), versão portátil oficial para Windows x64.
+// Blender 4.5 LTS (suporte até julho de 2027), versão portátil oficial (Windows x64; no Linux, para o servidor de teste).
 constexpr const char* VERSAO = "4.5.18";
+#ifdef _WIN32
 constexpr const char* URL    = "https://download.blender.org/release/Blender4.5/blender-4.5.18-windows-x64.zip";
 constexpr const char* SHA256 = "a30713554b8fe83e92114d7792a75cbc5204333b6edd886852c82195572a6c34";
 constexpr const char* PASTA_ZIP = "blender-4.5.18-windows-x64";
+constexpr const char* EXT_PACOTE = ".zip";
+constexpr const char* EXE = "blender.exe";
+#else
+constexpr const char* URL    = "https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz";
+constexpr const char* SHA256 = "1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad";
+constexpr const char* PASTA_ZIP = "blender-4.5.18-linux-x64";
+constexpr const char* EXT_PACOTE = ".tar.xz";
+constexpr const char* EXE = "blender";
+#endif
 // sha256 do roteiro resources/filuna/blender/filuna_blender.py (sem \r); lab/blender/test_filuna_blender.py confere
 constexpr const char* SHA_ROTEIRO = "d274af58ef2abdc01da35112fae7c802bfcc6bf4c3b6d65882d1c8465aa52001";
 constexpr double      MEMORIA_MIN_GB = 8.0;   // abaixo disso funciona, mas avisa que pode ficar lento
@@ -58,7 +69,7 @@ json              g_progresso = json::object();
 long long         g_tamanho   = -1;          // tamanho real do download (HEAD), lido uma vez
 
 fs::path pasta() { return fs::path(data_dir()) / "filuna" / "blender"; }
-fs::path exe() { return pasta() / PASTA_ZIP / "blender.exe"; }
+fs::path exe() { return pasta() / PASTA_ZIP / EXE; }
 bool     instalado()
 {
     boost::system::error_code ec;
@@ -159,6 +170,12 @@ std::string baixar_zip(const fs::path& destino)
 
 std::string extrair(const fs::path& zip)
 {
+#ifndef _WIN32
+    // Linux (servidor de teste): o pacote oficial é .tar.xz; o tar do sistema abre na pasta de dados do Filuna
+    avisar({{"etapa", "abrindo"}, {"feito", 0}, {"total", 1}});
+    const std::string cmd = "tar -xJf '" + zip.string() + "' -C '" + pasta().string() + "'";
+    return std::system(cmd.c_str()) == 0 ? std::string() : std::string("não deu para abrir o Blender na pasta de dados");
+#endif
     mz_zip_archive a{};
     if (!open_zip_reader(&a, zip.string()))
         return "o arquivo do Blender veio estragado";
@@ -196,7 +213,7 @@ std::string extrair(const fs::path& zip)
 void instalar()
 {
     g_cancelar = false;
-    const fs::path zip = pasta() / (std::string(PASTA_ZIP) + ".zip");
+    const fs::path zip = pasta() / (std::string(PASTA_ZIP) + EXT_PACOTE);
     boost::system::error_code ec;
     fs::create_directories(pasta(), ec);
     std::string erro = baixar_zip(zip);
@@ -244,9 +261,12 @@ int rodar(const std::vector<std::string>& args, int limite_s)
     ::CloseHandle(pi.hProcess);
     return int(codigo);
 #else
-    (void) args;
-    (void) limite_s;
-    return -1; // o módulo é só para Windows nesta versão
+    // Linux (servidor de teste): mesmo pedido, com limite de tempo pelo timeout do sistema
+    std::string linha = "timeout " + std::to_string(limite_s) + " '" + exe().string() + "'";
+    for (const std::string& a : args)
+        linha += " '" + a + "'";
+    const int rc = std::system((linha + " > /dev/null 2>&1").c_str());
+    return WIFEXITED(rc) ? (WEXITSTATUS(rc) == 124 ? 2 : WEXITSTATUS(rc)) : 1;
 #endif
 }
 
@@ -265,9 +285,6 @@ json estado()
                          "grandes podem demorar. O recomendado é 8 GB ou mais.");
     if (esp > 0. && esp < ESPACO_MIN_GB)
         avisos.push_back("Pouco espaço livre no disco: o Blender precisa de cerca de 2 GB para baixar e abrir.");
-#ifndef _WIN32
-    avisos.push_back("O módulo Blender desta versão é só para Windows.");
-#endif
     json p;
     {
         std::lock_guard<std::mutex> l(g_m);
