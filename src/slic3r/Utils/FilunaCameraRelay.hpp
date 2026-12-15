@@ -9,6 +9,8 @@
 // Vale para qualquer marca: o agente só precisa informar o endereço da câmera (Filuna::set_camera_url).
 
 #include <atomic>
+#include <chrono>
+#include <ctime>
 #include <cstdint>
 #include <cstring>
 #include <map>
@@ -149,6 +151,11 @@ private:
             if (metodo != "GET" || alvo.compare(0, chave.size(), chave) != 0 ||
                 !destino_valido(url_decodificar(alvo.substr(chave.size())), host, port, caminho)) {
                 responder("400 Bad Request");
+                return;
+            }
+            if (caminho.compare(0, 32, "/server/files/camera/monitor.jpg") == 0) {
+                camera_snapmaker(cli, host, port);
+                cli.close(ec);
                 return;
             }
             asio::io_context ioc;
@@ -362,6 +369,107 @@ private:
                 asio::write(cli, asio::buffer(std::string("\r\n")), ec);
         }
         imp.next_layer().close(ec);
+    }
+
+    // Snapmaker U1 (firmware de fábrica): a câmera grava uma foto em /server/files/camera/monitor.jpg, mas só enquanto
+    // alguém pede "camera.start_monitor" pelo websocket do Moonraker; sem isso a foto para. O repasse acorda a câmera a
+    // cada 10 s e entrega a foto mais recente como MJPEG (multipart/x-mixed-replace), que o <img> da tela mostra direto.
+    static void acordar_snapmaker(const std::string& host, const std::string& port)
+    {
+        namespace asio = boost::asio;
+        using tcp      = asio::ip::tcp;
+        boost::system::error_code ec;
+        asio::io_context          ioc;
+        tcp::resolver             res(ioc);
+        tcp::socket               s(ioc);
+        asio::connect(s, res.resolve(host, port, ec), ec);
+        if (ec)
+            return;
+        const std::string up = "GET /websocket HTTP/1.1\r\nHost: " + host + ":" + port +
+                               "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ZmlsdW5hY2FtZXJhMDAxMg==\r\n"
+                               "Sec-WebSocket-Version: 13\r\n\r\n";
+        asio::write(s, asio::buffer(up), ec);
+        asio::streambuf r;
+        if (!ec)
+            asio::read_until(s, r, "\r\n\r\n", ec);
+        std::string linha;
+        std::istream rs(&r);
+        std::getline(rs, linha);
+        if (ec || linha.find(" 101") == std::string::npos)
+            return;
+        const std::string msg = "{\"jsonrpc\":\"2.0\",\"method\":\"camera.start_monitor\",\"params\":{\"domain\":\"lan\",\"interval\":0},\"id\":"
+                                + std::to_string(std::time(nullptr) % 100000) + "}";
+        // quadro de texto do cliente: sempre mascarado (RFC 6455)
+        std::string q;
+        q += char(0x81);
+        q += char(0x80 | 126);
+        q += char((msg.size() >> 8) & 0xff);
+        q += char(msg.size() & 0xff);
+        const unsigned char m[4] = {0x46, 0x69, 0x6c, 0x75};
+        q.append(reinterpret_cast<const char*>(m), 4);
+        for (std::size_t i = 0; i < msg.size(); ++i)
+            q += char(msg[i] ^ m[i % 4]);
+        asio::write(s, asio::buffer(q), ec);
+        std::this_thread::sleep_for(std::chrono::milliseconds(300)); // deixa o pedido chegar antes de fechar
+        s.close(ec);
+    }
+
+    static bool foto_snapmaker(const std::string& host, const std::string& port, std::string& jpg)
+    {
+        namespace asio = boost::asio;
+        using tcp      = asio::ip::tcp;
+        boost::system::error_code ec;
+        asio::io_context          ioc;
+        tcp::resolver             res(ioc);
+        tcp::socket               s(ioc);
+        asio::connect(s, res.resolve(host, port, ec), ec);
+        if (ec)
+            return false;
+        const std::string get = "GET /server/files/camera/monitor.jpg HTTP/1.1\r\nHost: " + host + ":" + port +
+                                "\r\nAccept: image/jpeg\r\nConnection: close\r\n\r\n";
+        asio::write(s, asio::buffer(get), ec);
+        std::string tudo;
+        char        buf[16384];
+        while (!ec && tudo.size() < 8u * 1024u * 1024u) {
+            const std::size_t n = s.read_some(asio::buffer(buf), ec);
+            tudo.append(buf, n);
+        }
+        const std::size_t fim = tudo.find("\r\n\r\n");
+        if (fim == std::string::npos || tudo.substr(0, tudo.find("\r\n")).find(" 200") == std::string::npos)
+            return false;
+        jpg = tudo.substr(fim + 4);
+        return jpg.size() > 2 && static_cast<unsigned char>(jpg[0]) == 0xFF && static_cast<unsigned char>(jpg[1]) == 0xD8;
+    }
+
+    static void camera_snapmaker(boost::asio::ip::tcp::socket& cli, const std::string& host, const std::string& port)
+    {
+        namespace asio = boost::asio;
+        boost::system::error_code ec;
+        const std::string cab = "HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=filunaquadro\r\n"
+                                "Access-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
+        asio::write(cli, asio::buffer(cab), ec);
+        auto acordado = std::chrono::steady_clock::time_point{};
+        const auto inicio = std::chrono::steady_clock::now();
+        auto        ultima_foto = inicio;
+        std::string jpg;
+        // até 2 h por tela aberta; sem nenhuma foto por 1 min, desiste (a tela mostra "sem câmera")
+        while (!ec && std::chrono::steady_clock::now() - inicio < std::chrono::hours(2) &&
+               std::chrono::steady_clock::now() - ultima_foto < std::chrono::minutes(1)) {
+            if (std::chrono::steady_clock::now() - acordado > std::chrono::seconds(10)) {
+                acordar_snapmaker(host, port);
+                acordado = std::chrono::steady_clock::now();
+            }
+            if (foto_snapmaker(host, port, jpg)) {
+                ultima_foto = std::chrono::steady_clock::now();
+                const std::string parte = "--filunaquadro\r\nContent-Type: image/jpeg\r\nContent-Length: " + std::to_string(jpg.size()) + "\r\n\r\n";
+                asio::write(cli, asio::buffer(parte), ec);
+                if (!ec)
+                    asio::write(cli, asio::buffer(jpg), ec);
+                if (!ec)
+                    asio::write(cli, asio::buffer(std::string("\r\n")), ec);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(700));
+        }
     }
 
     boost::asio::io_context                         m_ioc;

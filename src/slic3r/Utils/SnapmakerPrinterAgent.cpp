@@ -232,4 +232,9 @@ bool SnapmakerPrinterAgent::fetch_filament_info(std::string dev_id, FilamentSync
     return true;
 }
 
+std::string SnapmakerPrinterAgent::camera_padrao(const std::string& base_url) const
+{
+    return join_url(base_url, "/server/files/camera/monitor.jpg");
+}
+
 } // namespace Slic3r
