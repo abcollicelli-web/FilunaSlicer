@@ -1607,7 +1607,7 @@ json troca_vista(const std::string& dev_id)
 // quando a câmera manda JPEG (Bambu A1). Ninguém assistindo: para sozinho. Nada é gravado aqui nem no servidor.
 namespace camsite {
 
-const char* const BASE = "https://filuna3d.com/api/slicer/v1/camera/";
+std::string camera_base() { return filuna_site_base() + "/api/slicer/v1/camera/"; }
 
 std::mutex& mtx()
 {
@@ -1634,7 +1634,7 @@ bool enviar(const std::string& tk, const std::string& chave, const std::string& 
 {
     bool ok    = false;
     assistindo = false;
-    Http::post(std::string(BASE) + Http::url_encode(chave) + "/fluxo" + (inicio ? "?inicio=1" : ""))
+    Http::post(camera_base() + Http::url_encode(chave) + "/fluxo" + (inicio ? "?inicio=1" : ""))
         .header("Authorization", "Bearer " + tk)
         .header("X-Tipo", tipo)
         .header("Content-Type", "application/octet-stream")
@@ -1766,7 +1766,7 @@ void iniciar()
             if (tk.empty())
                 continue;
             std::set<std::string> lista;
-            Http::get(std::string(BASE) + "pedidos")
+            Http::get(camera_base() + "pedidos")
                 .header("Authorization", "Bearer " + tk)
                 .timeout_connect(5)
                 .timeout_max(10)

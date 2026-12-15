@@ -690,7 +690,8 @@ void imprimir(int plate_idx)
 // ============================================================================================================
 namespace {
 namespace fsf = boost::filesystem;
-const char* const FARM_API = "https://filuna3d.com/api/slicer/v1";
+// API do Slicer no site; segue FILUNA_SITE_TESTE (só localhost ou *.filuna3d.com) para a homologação no servidor de teste
+std::string farm_api() { return filuna_site_base() + "/api/slicer/v1"; }
 
 // Caminhos em UTF-8 nos argumentos (pasta do usuário com acento no Windows não pode quebrar o fatiamento)
 std::string utf8_de(const fsf::path& p)
@@ -735,7 +736,7 @@ FarmResp farm_http(const std::string& metodo, const std::string& rota, const jso
 {
     FarmResp    r;
     std::string texto;
-    Http        http = metodo == "POST" ? Http::post(std::string(FARM_API) + rota) : Http::get(std::string(FARM_API) + rota);
+    Http        http = metodo == "POST" ? Http::post(farm_api() + rota) : Http::get(farm_api() + rota);
     http.tls_verify(true);
     http.timeout_connect(15);
     http.timeout_max(salvar.empty() ? 60 : 1800);

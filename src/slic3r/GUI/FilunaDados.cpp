@@ -889,7 +889,7 @@ void terminou(const std::string& trabalho, bool concluida)
     if (tk.empty())
         return;
     std::thread([tk] {
-        const std::string base   = "https://filuna3d.com/api/slicer/v1";
+        const std::string base   = filuna_site_base() + "/api/slicer/v1";
         bool              deixou = false;
         Http::get(base + "/homologacao/permissao")
             .header("Authorization", "Bearer " + tk)

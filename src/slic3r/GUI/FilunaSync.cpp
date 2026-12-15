@@ -1,4 +1,5 @@
 #include "FilunaSync.hpp"
+#include "FilunaPanel.hpp"
 
 #include "slic3r/Filuna/FilunaDb.hpp"
 #include "slic3r/Utils/Http.hpp"
@@ -23,7 +24,8 @@ namespace {
 using nlohmann::json;
 using Clock = std::chrono::steady_clock;
 
-const char* const API          = "https://filuna3d.com/api/slicer/v1/sync";
+// sincronização no site; segue FILUNA_SITE_TESTE (homologação), como o resto da API do Slicer
+std::string api_sync() { return filuna_site_base() + "/api/slicer/v1/sync"; }
 constexpr auto    ESPERA       = std::chrono::seconds(5);   // agrupa rajadas de gravação
 constexpr auto    PERIODO      = std::chrono::minutes(5);   // mesmo sem mudança, confere o servidor
 constexpr int     LOTE_ENVIO   = 200;
@@ -145,7 +147,7 @@ struct FilunaSync::Impl
                 seqs.push_back(i.seq);
             }
             corpo += "]}";
-            Http http = Http::post(std::string(API) + "/enviar");
+            Http http = Http::post(api_sync() + "/enviar");
             http.header("Content-Type", "application/json");
             http.set_post_body(corpo);
             const Resposta r = chamar(std::move(http), conta);
@@ -171,7 +173,7 @@ struct FilunaSync::Impl
             rev = std::stoll(db->config_local("sync_rev").empty() ? "0" : db->config_local("sync_rev"));
         } catch (const std::exception&) {}
         for (int pagina = 0; pagina < 200; ++pagina) {
-            const Resposta r = chamar(Http::get(std::string(API) + "/receber?desde=" + std::to_string(rev) +
+            const Resposta r = chamar(Http::get(api_sync() + "/receber?desde=" + std::to_string(rev) +
                                                 "&limite=" + std::to_string(LOTE_RECEBER) + "&pc_id=" + pc),
                                       conta);
             if (r.status == 401)
