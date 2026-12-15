@@ -40,6 +40,7 @@ class Estado:
         self.a = a
         self.mx = threading.Lock()
         self.ws: list = []
+        self.camera_ate = 0.0  # snapmaker-u1: até quando a câmera fica acordada
         self.arquivo = ""
         self.estado = "standby"
         self.progresso = 0.0
@@ -259,6 +260,18 @@ def fabrica_handler(e: Estado):
                     self.end_headers()
                     return self.wfile.write(corpo)
                 return self.responder({"error": {"code": 404, "message": "not found"}}, 404)
+            if u.path == "/server/files/camera/monitor.jpg" and a.perfil == "snapmaker-u1":
+                # U1 de fábrica: a foto só se renova enquanto alguém pede camera.start_monitor (aqui: 30 s depois do pedido)
+                if time.time() > e.camera_ate or not a.camera_foto:
+                    log_evento(a, "camera_u1_dormindo")
+                    return self.responder({"error": {"code": 404, "message": "monitor.jpg not found"}}, 404)
+                corpo = open(a.camera_foto, "rb").read()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(corpo)))
+                self.end_headers()
+                log_evento(a, "camera_u1_foto")
+                return self.wfile.write(corpo)
             if u.path == "/webcam/?action=snapshot" or u.path.startswith("/webcam"):
                 corpo = base64.b64decode("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP////////////////////////////////////////////////////////////////////////////////////8AAAsIAAEAAQEBEQD/xAAUAAEAAAAAAAAAAAAAAAAAAAAI/9oACAEBAAA/AFL/2Q==")
                 self.send_response(200)
@@ -369,6 +382,10 @@ def fabrica_handler(e: Estado):
                         res = "ok"
                     elif m == "server.info":
                         res = {"klippy_state": "ready"}
+                    elif m == "camera.start_monitor" and a.perfil == "snapmaker-u1":
+                        e.camera_ate = time.time() + 30
+                        log_evento(a, "camera_u1_acordou", params=req.get("params"))
+                        res = {"state": "success"}
                     else:
                         res = None
                     ws_enviar(s, json.dumps({"jsonrpc": "2.0", "result": res, "id": rid}))
@@ -466,6 +483,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ip", default="127.0.0.1")
     ap.add_argument("--porta", type=int, default=7125)
+    ap.add_argument("--camera-foto", default="", help="snapmaker-u1: JPEG entregue em /server/files/camera/monitor.jpg depois de camera.start_monitor")
     ap.add_argument("--perfil", default="generico", choices=["generico", "snapmaker-u1", "qidi-box", "anycubic-ace", "elegoo-neptune", "creality-cfs", "creality-ke"])
     ap.add_argument("--modelo", default="Klipper")
     ap.add_argument("--nome", default="emulada-filuna")

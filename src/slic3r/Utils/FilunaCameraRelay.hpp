@@ -400,11 +400,16 @@ private:
         const std::string msg = "{\"jsonrpc\":\"2.0\",\"method\":\"camera.start_monitor\",\"params\":{\"domain\":\"lan\",\"interval\":0},\"id\":"
                                 + std::to_string(std::time(nullptr) % 100000) + "}";
         // quadro de texto do cliente: sempre mascarado (RFC 6455)
+        // tamanho no menor formato (RFC 6455 5.2): até 125 bytes cabe no próprio cabeçalho
         std::string q;
         q += char(0x81);
-        q += char(0x80 | 126);
-        q += char((msg.size() >> 8) & 0xff);
-        q += char(msg.size() & 0xff);
+        if (msg.size() < 126)
+            q += char(0x80 | msg.size());
+        else {
+            q += char(0x80 | 126);
+            q += char((msg.size() >> 8) & 0xff);
+            q += char(msg.size() & 0xff);
+        }
         const unsigned char m[4] = {0x46, 0x69, 0x6c, 0x75};
         q.append(reinterpret_cast<const char*>(m), 4);
         for (std::size_t i = 0; i < msg.size(); ++i)
