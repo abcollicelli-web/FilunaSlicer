@@ -1201,7 +1201,10 @@ struct FilunaIaFila : std::enable_shared_from_this<FilunaIaFila>
     bool                   tudo{true};
     std::chrono::steady_clock::time_point inicio;
 
-    static constexpr int kOrcamentoSeg = 120;
+    // 2.5.110: era 120 s e um pedido de 37 passos (tampa com dobradiças) perdia os passos do 22 em diante. Agora os
+    // cálculos rodam fora da tela (DesignPanel::recompute_off_ui), então o pedido longo termina: 8 min, abaixo dos
+    // 10 min em que o site considera o pedido interrompido.
+    static constexpr int kOrcamentoSeg = 480;
 
     void ligar()
     {

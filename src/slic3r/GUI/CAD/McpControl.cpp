@@ -45,6 +45,9 @@
 #include "libslic3r/CAD/CadDocument.hpp"
 #include "libslic3r/CAD/SketchEngine.hpp"
 #include "libslic3r/CAD/GeometryEngine.hpp"
+#include "libslic3r/CAD/SketchImport.hpp"
+#include "libslic3r/CAD/SketchEngine.hpp"
+#include "slic3r/Utils/WxFontUtils.hpp"
 #include "libslic3r/CAD/CadAnalise.hpp"
 #include "libslic3r/CAD/CadRaster.hpp"
 #include "libslic3r/Config.hpp"
@@ -406,6 +409,20 @@ json describe_tools()
                      json{{"name", "body"}, {"type", "integer"}, {"default", 0}},
                      json{{"name", "plane"}, {"type", "string"}, {"enum", json::array({"XY", "XZ", "YZ"})}, {"default", "XY"}},
                      json{{"name", "offset"}, {"type", "number"}, {"unit", "mm"}, {"default", 0}},
+                 })}},
+            json{{"name", "text"}, {"summary", "Real lettering from a font (never draw letters with strokes): relief (added) or engraved (cut) text, on a plane or centred on a face of a body. Check the result with 'ver'."},
+                 {"params", json::array({
+                     json{{"name", "text"}, {"type", "string"}},
+                     json{{"name", "font"}, {"type", "string"}, {"default", "Noto Sans"}},
+                     json{{"name", "bold"}, {"type", "boolean"}, {"default", true}},
+                     json{{"name", "italic"}, {"type", "boolean"}, {"default", false}},
+                     json{{"name", "size"}, {"type", "number"}, {"unit", "mm"}, {"default", 10}},
+                     json{{"name", "depth"}, {"type", "number"}, {"unit", "mm"}, {"default", 1}},
+                     json{{"name", "mode"}, {"type", "string"}, {"enum", json::array({"relief", "engrave"})}, {"default", "relief"}},
+                     json{{"name", "plane"}, {"type", "string"}, {"enum", json::array({"XY", "XZ", "YZ"})}, {"default", "XY"}},
+                     json{{"name", "at"}, {"type", "array"}, {"unit", "mm"}},
+                     json{{"name", "face"}, {"type", "integer"}},
+                     json{{"name", "body"}, {"type", "integer"}},
                  })}},
             json{{"name", "import_step"}, {"summary", "Import a STEP file as native B-rep bodies (the reference part to measure)."},
                  {"params", json::array({
@@ -858,6 +875,73 @@ json action_extrude(DesignPanel* panel, const json& params)
     panel->mcp_after_change();
     return json{{"ok", ok}, {"sketch_index", s}, {"extrude_index", e}, {"end", end},
                 {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
+}
+
+// Texto com fonte de verdade (2.5.110, pedido do Anderson): o contorno das letras sai da fonte (Noto Sans Bold por
+// padrão), como no botão Texto do Design, e vira relevo (soma) ou gravação (corte) na peça. Nada de letra desenhada a traço.
+// params: text, font (nome da fonte), bold (true), italic, size (altura em mm), depth (mm), mode "relief"|"engrave",
+//         plane XY/XZ/YZ + at [x,y] (mm) — ou face + body (de query_topology) para ficar centrado numa face da peça.
+json action_text(DesignPanel* panel, const json& params)
+{
+    const std::string txt = params.value("text", std::string());
+    if (txt.empty()) throw std::runtime_error("text needs 'text'");
+    const double size  = params.value("size", 10.0);
+    const double depth = params.value("depth", 1.0);
+    if (size <= 0 || depth <= 0) throw std::runtime_error("size and depth must be > 0");
+    const std::string mode = params.value("mode", std::string("relief"));
+    if (mode != "relief" && mode != "engrave") throw std::runtime_error("mode must be 'relief' or 'engrave'");
+    wxFontInfo info(12);
+    info.FaceName(wxString::FromUTF8(params.value("font", std::string("Noto Sans")))).Bold(params.value("bold", true)).Italic(params.value("italic", false));
+    wxFont font(info);
+    std::shared_ptr<const Emboss::FontFile> ff;
+    if (font.IsOk() && WxFontUtils::can_load(font))
+        ff = WxFontUtils::create_font_file(font);
+    if (!ff) throw std::runtime_error("this font cannot be loaded on this computer; try another 'font' (e.g. 'Noto Sans', 'Arial')");
+    const ImportRegions regions = text_to_regions(txt, size, ff);
+    if (regions.empty()) throw std::runtime_error("the font has no outline for this text");
+
+    CadDocument& doc = panel->mcp_doc();
+    SketchPlane pl   = plane_from(params, doc);
+    Vec2d       off(0, 0);
+    int         face_body = -1;
+    if (params.contains("face")) {
+        const int bi = params.value("body", int(doc.bodies.size()) - 1);
+        if (bi < 0 || bi >= int(doc.bodies.size())) throw std::runtime_error("body index out of range");
+        const TopoDS_Face face = GeometryEngine::face_by_index(doc.bodies[bi].shape, params.value("face", -1));
+        if (face.IsNull()) throw std::runtime_error("face id not found on that body (read query_topology again)");
+        pl        = SketchPlane::from_face(face);
+        off       = pl.project(GeometryEngine::face_centroid_world(face), pl.normal);
+        face_body = bi;
+    }
+    if (params.contains("at") && params["at"].is_array() && params["at"].size() >= 2)
+        off += Vec2d(params["at"][0].get<double>(), params["at"][1].get<double>());
+
+    doc.checkpoint();
+    CadFeature f;
+    f.type             = CadFeatureType::Sketch;
+    f.name             = "Text";
+    f.plane            = pl;
+    f.import_offset    = off;
+    f.import_on_face   = face_body >= 0;
+    f.import_face_body = face_body;
+    f.imported_regions = regions;
+    f.text_string      = txt;
+    f.text_font        = WxFontUtils::store_wxFont(font);
+    f.text_height      = size;
+    doc.features.push_back(f);
+    const int s = int(doc.features.size()) - 1;
+    const bool engrave = mode == "engrave";
+    const int  e = doc.add_extrude(s, depth, false, engrave ? BooleanMode::Cut : (doc.bodies.empty() ? BooleanMode::New : BooleanMode::Add), engrave ? "Engrave" : "Emboss");
+    doc.features[e].flip = engrave ? !params.value("flip", false) : params.value("flip", false);   // gravar = entrar na peça
+    bool ok = DesignPanel::recompute_off_ui(doc);
+    if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
+    panel->mcp_after_change();
+    double lo_x = 1e9, lo_y = 1e9, hi_x = -1e9, hi_y = -1e9;
+    for (const auto& r : regions) for (const auto& c : r) for (const Vec2d& p : c) {
+        lo_x = std::min(lo_x, p.x()); hi_x = std::max(hi_x, p.x()); lo_y = std::min(lo_y, p.y()); hi_y = std::max(hi_y, p.y());
+    }
+    return json{{"ok", ok}, {"sketch_index", s}, {"extrude_index", e}, {"mode", mode},
+                {"text_size_mm", json::array({hi_x - lo_x, hi_y - lo_y})}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
 }
 
 json action_revolve(DesignPanel* panel, const json& params)
@@ -2676,6 +2760,7 @@ std::string handle_on_main(const std::string& method, const json& params, const 
         if (method == "import_mesh")    return rpc_result(id, import_mesh(panel, params));
         if (method == "validate_against") return rpc_result(id, validate_against(panel, params));
         if (method == "extrude")        return rpc_result(id, action_extrude(panel, params));
+        if (method == "text")           return rpc_result(id, action_text(panel, params));
         if (method == "revolve")        return rpc_result(id, action_revolve(panel, params));
         if (method == "fillet")         return rpc_result(id, action_fillet(panel, params));
         if (method == "chamfer")        return rpc_result(id, action_chamfer(panel, params));
