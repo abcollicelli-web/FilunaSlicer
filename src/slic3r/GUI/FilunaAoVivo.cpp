@@ -325,6 +325,8 @@ json estado_de(const std::string& dev_id)
                          : gs == "FAILED"                                        ? "falhou"
                                                                                  : "livre";
     r["progresso"]  = int(num(p, "mc_percent"));
+    if (p.contains("subtask_name") && p["subtask_name"].is_string())
+        r["peca"] = p["subtask_name"].get<std::string>(); // 2.5.109: o nome do arquivo diz se a impressão saiu pelo Filuna
     r["restante_s"] = int(num(p, "mc_remaining_time") * 60);
     r["etapa"]      = int(num(p, "stg_cur")); // etapa Bambu: aquecendo, trocando filamento, parada por erro (avisos do WhatsApp)
     r["bico"]       = {{"atual", num(p, "nozzle_temper")}, {"alvo", num(p, "nozzle_target_temper")}};
