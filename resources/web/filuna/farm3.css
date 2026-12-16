@@ -78,3 +78,9 @@
 .ff-msg{font-size:12.5px;color:var(--ink2)}
 .ff-topo .btn{align-self:flex-end}
 .ff-cat-linha{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0}.ff-cat-linha small{display:block;color:var(--ink2);font-size:13px}
+
+/* 2.5.110: cartão igual ao desenho aprovado */
+.ff-topo-bts{display:flex;gap:10px;align-items:center}
+.ff-cam img.peca{object-fit:cover}
+.ff-b.forte{background:#1D1A17;color:#fff;border-color:#1D1A17}
+.ff-horario-form[hidden]{display:none}

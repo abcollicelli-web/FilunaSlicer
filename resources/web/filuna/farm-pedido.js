@@ -322,6 +322,24 @@ function fotos() {
 }
 
 function extrasFF() {   // Farm fácil: salvar o horário e pular peça (dois toques)
+	// 2.5.110: horário recolhido, abre pelo link do topo; Pausar/Continuar/Cancelar direto no cartão; Pausar a farm
+	var ah = document.getElementById("ffAbrirHorario"), fh = document.getElementById("ffHorario");
+	if (ah && fh) ah.onclick = function (e) { e.preventDefault(); fh.hidden = !fh.hidden; if (!fh.hidden) fh.scrollIntoView({ block: "center", behavior: "smooth" }); };
+	document.querySelectorAll("[data-ffcmd]").forEach(function (b) {
+		b.onclick = function () {
+			var c = b.getAttribute("data-ffcmd"), nome = { pausar: "Pausar", retomar: "Continuar", cancelar: "Cancelar" }[c];
+			if (b.getAttribute("data-confirmado") != "1") { b.setAttribute("data-confirmado", "1"); b.textContent = nome + "? Toque de novo"; b.classList.add("forte"); return; }
+			b.disabled = true; b.textContent = "Enviando…";
+			Filuna.api("POST", "/impressoras/" + encodeURIComponent(b.getAttribute("data-imp")) + "/comando", { comando: c }).then(function () { b.textContent = "Pedido enviado"; setTimeout(desenhar, 4000); },
+				function (e) { b.disabled = false; b.textContent = (e && e.erro) || "Não foi possível"; });
+		};
+	});
+	var fl = document.getElementById("ffFarmLigar");
+	if (fl && window.Filuna && Filuna.nativo) Filuna.nativo("farm.estado").then(function (r) {
+		var desenhaBt = function (lig) { fl.hidden = false; fl.textContent = lig ? "Pausar a farm" : "Ligar a farm"; fl.title = lig ? "Para de mandar mesas novas; as impressões em andamento continuam" : "Volta a mandar as mesas da fila"; };
+		desenhaBt(r && r.ligada);
+		fl.onclick = function () { Filuna.nativo("farm.ligar", { ligar: !(r && r.ligada) }).then(function (r2) { r = r2; desenhaBt(r2 && r2.ligada); }); };
+	}).catch(function () {});
 	var bt = document.getElementById("ffSalvarHorario");
 	if (bt) bt.onclick = function () {
 		var dias = ""; document.querySelectorAll(".ffDia").forEach(function (x) { if (x.checked) dias += x.value; });

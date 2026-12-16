@@ -1657,6 +1657,12 @@ json ler_json(const fsf::path& p)
 
 json farm_acao(const std::string& acao, const json& d, std::function<void(const std::string&, const json&)> evento)
 {
+    if (acao == "farm.estado") // 2.5.110: botão "Pausar a farm" do painel
+        return json{{"ligada", farm_ligada()}, {"impressoras", farm_impressoras()}};
+    if (acao == "farm.ligar") {
+        farm_ligar(d.value("ligar", true));
+        return json{{"ligada", farm_ligada()}, {"impressoras", farm_impressoras()}};
+    }
     if (acao == "farm.escolher") {
         wxFileDialog dlg(wxGetApp().mainframe, Filuna::trw("Escolha o projeto para a Farm"), wxEmptyString, wxEmptyString,
                          wxString::FromUTF8("Modelos 3D (*.stl;*.3mf;*.zip)|*.stl;*.3mf;*.zip;*.STL;*.3MF;*.ZIP"), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
