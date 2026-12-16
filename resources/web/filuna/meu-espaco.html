@@ -205,14 +205,14 @@ var E = Filuna.esc;
 // Configurações não ficam aqui: estão na engrenagem da barra (Configurações do programa › Filuna).
 // Seis grupos no menu (antes eram 13 itens soltos); dentro de cada grupo, abas. SECOES continua sendo a lista de
 // seções que o Post nas redes (midia-espaco.js) completa com "marca" e "posts" quando a conta tem a ferramenta.
-var SECOES = [["portfolio", "Meu portfólio"], ["visao", "Início"], ["modelos", "Projetos"], ["historico", "Histórico"], ["perfis", "Perfis salvos"], ["reparacao", "Reparar modelo"],
+var SECOES = [["portfolio", "Meu portfólio"], ["vitrine", "Vitrine"], ["visao", "Início"], ["modelos", "Projetos"], ["historico", "Histórico"], ["perfis", "Perfis salvos"], ["reparacao", "Reparar modelo"],
 	["estoque", "Estoque"], ["oficina", "Assistência técnica"], ["fila", "Fila da Farm"], ["painel", "Números"], ["financeiro", "Financeiro"], ["ofertas", "Ofertas"], ["loja", "Minha loja"], ["ia", "IA Filuna"], ["memoria", "O que a Filuna lembra"]];
 var GRUPOS = [
 	{ id: "inicio", nome: "Início", icone: "casa", abas: ["visao"] },
 	{ id: "projetos", nome: "Projetos", icone: "pasta", abas: ["modelos", "historico", "perfis", "reparacao"] },
 	{ id: "filamentos", nome: "Filamentos", icone: "bobina", abas: ["estoque"] },
 	{ id: "impressoras", nome: "Impressoras", icone: "impressora", abas: ["oficina", "fila"] },
-	{ id: "negocio", nome: "Negócio", icone: "grafico", abas: ["painel", "financeiro", "ofertas", "loja", "portfolio", "marca", "posts"] },
+	{ id: "negocio", nome: "Negócio", icone: "grafico", abas: ["painel", "financeiro", "ofertas", "loja", "portfolio", "vitrine", "marca", "posts"] },
 	{ id: "ia", nome: "IA Filuna", icone: "faisca", abas: ["ia", "memoria"] }
 ];
 var FERRAMENTAS = []; // compatibilidade: o menu antigo tinha um segundo bloco
@@ -304,7 +304,7 @@ function desenhar() {
 	if (st.secao == "loja") { location.href = "loja.html"; return; }
 	menu();
 	({ visao: visao, estoque: estoque, historico: historico, painel: painel, perfis: perfis, fila: fila, modelos: modelos, reparacao: reparacao, ofertas: ofertas, ia: ia, memoria: memoria, financeiro: financeiro,
-		oficina: oficina, portfolio: portfolio, marca: window.midiaMarca, posts: window.midiaPosts }[st.secao] || visao)();
+		oficina: oficina, portfolio: portfolio, vitrine: vitrine, marca: window.midiaMarca, posts: window.midiaPosts }[st.secao] || visao)();
 	// abas do grupo no alto da tela (Projetos › Projetos | Histórico | Perfis salvos | Reparar modelo...)
 	var abas = abasDoGrupo(grupoDe(st.secao));
 	if (abas.length > 1) {
@@ -493,6 +493,53 @@ function pfDesenhar(e, base) {
 	var t = document.getElementById("pfTirar"); if (t) t.onclick = function () { if (confirmar(t, "Confirmar: tirar do ar")) Filuna.api("POST", "/portfolio/despublicar", {}).then(function (n) { pfDesenhar(n, base); }, erro); };
 	var a = document.getElementById("pfAbrir"); if (a) a.onclick = function () { Filuna.abrirLink(url); };
 	var c = document.getElementById("pfCopiar"); if (c) c.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { c.textContent = "Copiado"; }, function () { prompt("Copie o link:", url); }); };
+}
+
+// Negócio › Vitrine (2.5.109): fotos das peças prontas e avaliações dos clientes. Nada vai ao portfólio sem o dono ligar.
+function vitrine() {
+	if (!Filuna.temToken()) { el().innerHTML = titulo("Meu espaço", "Vitrine", "Entre na sua conta Filuna para ver as avaliações."); return; }
+	el().innerHTML = titulo("Meu espaço", "Vitrine", "Fotos reais das suas peças e o que os seus clientes disseram. Só aparece no portfólio o que você ligar.") + '<div id="vtBox" style="margin-top:18px"><div class="carregando">Carregando…</div></div>';
+	Filuna.api("GET", "/vitrine").then(vtDesenhar, function (e) { var b = document.getElementById("vtBox"); if (b) b.innerHTML = '<div class="erro">' + E(e.erro || "Não consegui abrir a vitrine.") + "</div>"; });
+}
+var vtFotos = {};
+function vtDesenhar(v) {
+	var b = document.getElementById("vtBox"); if (!b) return;
+	var est = function (n) { return '<span style="color:#F5A623;letter-spacing:1px">' + "★★★★★".slice(0, n) + '</span><span style="color:#DDD">' + "★★★★★".slice(0, 5 - n) + "</span>"; };
+	var dist = v.distribuicao || {}, tot = v.total || 0;
+	var h = '<div class="bloco"><div class="bb" style="display:flex;gap:22px;align-items:center;flex-wrap:wrap"><div><div style="font-size:40px;font-weight:800;line-height:1">' + (v.nota != null ? String(v.nota).replace(".", ",") : "—") + "</div>" +
+		(v.nota != null ? est(Math.round(v.nota)) : "") + '<div class="ajuda">' + tot + (tot == 1 ? " avaliação" : " avaliações") + "</div></div>" +
+		'<div style="flex:1;min-width:200px">' + ["5", "4", "3", "2", "1"].map(function (k) { var n = dist[k] || 0; return '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2)"><span style="width:10px">' + k + '</span><span style="flex:1;height:6px;border-radius:6px;background:#EFEAE4;overflow:hidden"><i style="display:block;height:100%;background:#F5A623;width:' + (tot ? Math.round(n * 100 / tot) : 0) + '%"></i></span><span style="width:22px">' + n + "</span></div>"; }).join("") + "</div>" +
+		'<div style="width:250px"><div class="ajuda" style="margin-bottom:6px">Pedir avaliação para quem comprou</div><input id="vtNome" placeholder="Nome do cliente" style="width:100%;margin-bottom:6px"><input id="vtPeca" placeholder="Peça (ex.: Luminária Lua)" style="width:100%;margin-bottom:6px"><input id="vtTel" placeholder="WhatsApp (opcional)" style="width:100%;margin-bottom:6px">' +
+		'<button class="btn primario peq" id="vtPedir">Criar link de avaliação</button><div id="vtLink" class="ajuda" style="margin-top:6px"></div></div></div></div>';
+	var fotos = v.fotos || [];
+	h += '<div class="bloco"><div class="bh"><span class="lbl">Fotos das peças prontas</span><span class="ajuda">Da câmera da impressora ao terminar, ou mandadas pelo cliente</span></div><div class="bb">' +
+		(fotos.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">' + fotos.map(function (f) {
+			return '<div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff"><img data-vtf="' + E(f.url) + '" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--side)"><div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;font-size:12px"><span>' + (f.origem == "camera" ? "Câmera" : "Do cliente") + '</span><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-vtpub="' + E(f.id) + '"' + (f.publicada ? " checked" : "") + "> no portfólio</label></div></div>";
+		}).join("") + "</div>" : '<div class="vazio">As fotos aparecem aqui quando a Farm termina uma impressão com câmera ou quando um cliente manda foto na avaliação.</div>') + "</div></div>";
+	var avs = (v.avaliacoes || []).filter(function (a) { return a.estado != "pedida"; }), pedidas = (v.avaliacoes || []).filter(function (a) { return a.estado == "pedida"; });
+	h += '<div class="bloco"><div class="bh"><span class="lbl">Avaliações</span><span class="ajuda">Nada é publicado sem você aprovar</span></div><div class="bb">' +
+		(avs.length ? avs.map(function (a) {
+			return '<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><b>' + E(a.cliente_nome) + "</b> " + est(a.estrelas || 0) + (a.estado == "recebida" ? ' <span class="tag at">nova</span>' : a.estado == "publicada" ? ' <span class="tag" style="background:#E3F5EC;color:#1f8f5f">no portfólio</span>' : ' <span class="tag">guardada</span>') +
+				'<div style="margin-top:3px">' + E(a.texto || "(sem texto)") + '</div><div class="ajuda">' + E(a.peca || "") + "</div></div>" +
+				(a.estado != "publicada" ? '<button class="btn primario peq" data-vta="publicar" data-id="' + E(a.id) + '">Publicar</button>' : "") + (a.estado != "guardada" ? '<button class="btn peq" data-vta="guardar" data-id="' + E(a.id) + '">' + (a.estado == "publicada" ? "Tirar do portfólio" : "Guardar") + "</button>" : "") + "</div>";
+		}).join("") : '<div class="vazio">Nenhuma avaliação ainda. Crie um link acima e mande para quem comprou.</div>') +
+		(pedidas.length ? '<div class="ajuda" style="margin-top:10px">' + pedidas.length + (pedidas.length == 1 ? " link enviado esperando resposta" : " links enviados esperando resposta") + "</div>" : "") + "</div></div>";
+	b.innerHTML = h;
+	document.querySelectorAll("img[data-vtf]").forEach(function (im) {
+		var u = im.getAttribute("data-vtf");
+		if (vtFotos[u]) { im.src = vtFotos[u]; return; }
+		Filuna.imagem(u.replace("/api/slicer/v1", "")).then(function (bl) { vtFotos[u] = URL.createObjectURL(bl); im.src = vtFotos[u]; }, function () {});
+	});
+	document.querySelectorAll("[data-vtpub]").forEach(function (x) { x.onchange = function () { Filuna.api("POST", "/vitrine/fotos/" + x.dataset.vtpub, { publicada: x.checked }).then(vtDesenhar); }; });
+	document.querySelectorAll("[data-vta]").forEach(function (x) { x.onclick = function () { Filuna.api("POST", "/vitrine/avaliacoes/" + x.dataset.id, { acao: x.dataset.vta }).then(vtDesenhar); }; });
+	document.getElementById("vtPedir").onclick = function () {
+		var out = document.getElementById("vtLink");
+		Filuna.api("POST", "/vitrine/pedir", { cliente_nome: document.getElementById("vtNome").value, peca: document.getElementById("vtPeca").value, whatsapp: document.getElementById("vtTel").value }).then(function (r) {
+			out.innerHTML = 'Link criado: <a id="vtCopiar">copiar link</a> · <a id="vtWa">mandar pelo WhatsApp</a>';
+			document.getElementById("vtCopiar").onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(r.link) : Promise.reject()).then(function () { out.firstChild.textContent = "Link copiado: "; }, function () { prompt("Copie o link:", r.link); }); };
+			document.getElementById("vtWa").onclick = function () { Filuna.abrirLink(r.whatsapp); };
+		}, function (e) { out.textContent = (e && e.erro) || "Não consegui criar o link."; });
+	};
 }
 
 // Impressoras › Raio X e manutenção: cada impressora com os erros em aberto, as horas e as impressões; abre o Raio X.
