@@ -2,9 +2,12 @@
 #include "FilunaIdioma.hpp"
 #include "libslic3r/miniz_extension.hpp"
 #include "FilunaAoVivo.hpp"
+#include "FilunaDados.hpp"
+#include "FilunaDispositivos.hpp"
 
 #include "FilunaManutencao.hpp"
 #include "slic3r/Filuna/FilunaAnalise.hpp"
+#include "slic3r/Filuna/FilunaDb.hpp"
 #include "FilunaCameraIA.hpp"
 #include "slic3r/Filuna/FilunaAjuste.hpp"
 #include "GUI_App.hpp"
@@ -991,6 +994,39 @@ FarmPerfis farm_perfis(const std::string& material, const fsf::path& pasta)
 
 // Perfis para uma impressora ao vivo que não é a da Preparação: o perfil de sistema do modelo dela, com processo e
 // filamento compatíveis (sem trocar a impressora escolhida na Preparação). Linha da tela.
+// O bico de cada extrusora do perfil não é igual (perfil de cabeças com bicos diferentes)
+static bool perfil_bicos_misturados(const Preset& p)
+{
+    const auto* d = p.config.option<ConfigOptionFloats>("nozzle_diameter");
+    if (d == nullptr)
+        return false;
+    for (double v : d->values)
+        if (std::abs(v - d->values.front()) > 1e-6)
+            return true;
+    return false;
+}
+
+// Perfil de fábrica do modelo (pelo nome do modelo ou pelo código): o de bico 0,4 com todos os bicos iguais primeiro
+static const Preset* farm_perfil_do_modelo(PresetBundle& b, const std::string& modelo)
+{
+    if (modelo.empty())
+        return nullptr;
+    const Preset* melhor = nullptr;
+    int           nota   = -1;
+    for (const Preset& x : b.printers) {
+        if (!x.is_system || !x.config.has("printer_model"))
+            continue;
+        if (x.config.opt_string("printer_model") != modelo && const_cast<Preset&>(x).get_printer_type(&b) != modelo)
+            continue;
+        const auto* d = x.config.option<ConfigOptionFloats>("nozzle_diameter");
+        const bool  b04 = d != nullptr && !d->values.empty() && std::abs(d->values.front() - 0.4) < 1e-6;
+        const int   n   = (b04 ? 2 : 0) + (perfil_bicos_misturados(x) ? 0 : 1);
+        if (n > nota)
+            nota = n, melhor = &x;
+    }
+    return melhor;
+}
+
 FarmPerfis farm_perfis_ao_vivo(const std::string& material, const fsf::path& pasta, const FarmMaquina& m)
 {
     FarmPerfis     r;
@@ -1001,12 +1037,30 @@ FarmPerfis farm_perfis_ao_vivo(const std::string& material, const fsf::path& pas
         r.erro = "a impressora não está na lista do programa";
         return r;
     }
-    const Preset* pr = get_printer_preset(o);
+    // 2.5.110: Klipper/Moonraker e outras marcas não dizem o modelo — o objeto guarda o modelo do perfil que estava aberto
+    // na hora de conectar (a Ender-3 V3 KE fatiava como Snapmaker U1 e a mesa falhava). Para essas, vale o modelo do
+    // cadastro da impressora; a Bambu continua pelo modelo que ela mesma informa.
+    const Preset* pr = nullptr;
+    if (o->printer_agent_id.rfind("filuna_bambu", 0) != 0 && o->printer_agent_id != "bbl") {
+        std::string modelo_cad;
+        const std::string cad = FilunaDispositivos::cadastro_de(o->get_dev_id());
+        if (!cad.empty())
+            try {
+                for (const auto& imp : filuna_db().impressoras())
+                    if (imp.id == cad)
+                        modelo_cad = imp.modelo;
+            } catch (const std::exception&) {}
+        if (!modelo_cad.empty())
+            pr = farm_perfil_do_modelo(*b, modelo_cad);
+    }
     if (pr == nullptr)
-        for (const Preset& x : b->printers)
-            if (x.is_system && x.config.has("printer_model") && x.config.opt_string("printer_model") == o->printer_type &&
-                (pr == nullptr || x.name.find("0.4") != std::string::npos))
-                pr = &x;
+        pr = get_printer_preset(o);
+    // perfil com bicos misturados (ex.: "Snapmaker U1 (0.4+0.6 nozzle)") não fatia a mesa: troca pelo de bico 0,4
+    if (pr != nullptr && pr->config.has("printer_model"))
+        if (const Preset* simples = farm_perfil_do_modelo(*b, pr->config.opt_string("printer_model")); simples != nullptr && perfil_bicos_misturados(*pr))
+            pr = simples;
+    if (pr == nullptr)
+        pr = farm_perfil_do_modelo(*b, o->printer_type);
     if (pr == nullptr) {
         r.erro = "não há perfil instalado para o modelo desta impressora (" + o->printer_type + ")";
         return r;
