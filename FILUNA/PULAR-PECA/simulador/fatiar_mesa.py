@@ -6,10 +6,11 @@ import trimesh
 from app.fatiamento import motor, perfis, impressoras
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 6
 ALT = float(sys.argv[2]) if len(sys.argv) > 2 else 20
+ESC = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
 P = Path('/root/trabalho/pular-peca'); T = P / 'tmp'; shutil.rmtree(T, ignore_errors=True); T.mkdir()
 stls = []
 for i in range(N):
-    m = trimesh.creation.cylinder(radius=9, height=ALT, sections=48) if i % 2 else trimesh.creation.box((18, 18, ALT))
+    m = trimesh.creation.cylinder(radius=9*ESC, height=ALT, sections=48) if i % 2 else trimesh.creation.box((18*ESC, 18*ESC, ALT))
     f = P / 'stl' / f'peca{i+1}.stl'; m.export(f); stls.append(str(f))
 imp = impressoras.POR_ID['elegoo-cc2']
 maq = perfis.gravar(imp['fabricante'], imp['maquina'], T / 'maquina.json')
@@ -24,5 +25,5 @@ r = subprocess.run([motor.ORCA, '--datadir', str(casa / 'dados'), '--load-settin
 dt = time.time() - t0
 g = T / 'saida' / 'plate_1.gcode'
 print('orca rc', r.returncode, 'tempo de fatiar %.1fs' % dt, 'gcode', g.exists() and g.stat().st_size)
-if g.exists(): shutil.copy(g, P / f'mesa{N}.gcode')
+if g.exists(): shutil.copy(g, P / (f'mesa{N}.gcode' if ESC == 1 else f'mesa{N}g.gcode'))
 else: print(r.stdout[-800:], r.stderr[-800:])

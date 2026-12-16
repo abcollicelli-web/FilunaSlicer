@@ -149,3 +149,51 @@ Regra de construção:
 - R19. Separar a tela do envio: a tela devolve a lista de peças escolhidas; cada agente de impressora (`IPrinterAgent` e os `Filuna*Agent` em `src/slic3r/Utils/`) ganha duas funções: "listar peças da impressão atual" e "pular estas peças". Bambu usa o caminho que já existe; Klipper manda `EXCLUDE_OBJECT`; Anycubic manda o comando dela; Elegoo de fábrica responde "não tem" (botão não aparece, R6).
 - R20. A fonte do desenho da mesa hoje é o arquivo da Bambu. Para as outras, alimentar a mesma tela com os contornos `EXCLUDE_OBJECT_DEFINE ... POLYGON=` do G-code (o Orca já grava) ou com `exclude_object.objects` do Moonraker.
 - R21. Antes de mexer, conferir se a tela da Bambu abre e funciona no Filuna de hoje com a `FilunaBambuLanAgent` (pode estar escondida ou presa ao caminho de nuvem da Bambu). Não foi conferido rodando o programa.
+
+## 11. Situação em 16/12/2026 à tarde e sistema para as impressoras SEM o comando
+
+### O que a outra sessão já fez (lido no ramo `filuna/update-2.5.109`, sem mexer)
+- Klipper/Moonraker (Snapmaker U1, Creality K, Qidi e Klipper em geral): lê as peças por `exclude_object` e pula com `EXCLUDE_OBJECT NAME=...` (`FilunaImpressao.cpp`, bloco "Farm fácil (2.5.109)"). Mesa para pular peça no painel da Farm.
+- Bambu: o sinal `pular_ok` (`is_support_partskip`) já vai para o site; o envio sai no update dela.
+- Para as outras marcas o código diz: "ainda não deixam pular pela rede: a Farm diz que não dá".
+
+Este projeto passa a cuidar **só dessas outras**: Elegoo (SDCP e CC2), Anycubic, Flashforge, PrusaLink.
+
+### Estratégia E — "parar em cima da peça ruim" (resolve a camada fechada sem saber a linha exata)
+
+Problema achado na seção 4: sem a linha exata da parada, sobra camada em dobro ou faltando.
+Solução: **o Filuna escolhe o momento da parada.** Ele acompanha a posição do bico (X,Y) que a impressora informa e manda pausar quando o bico **entra na peça ruim**. Se a parada cai dentro da visita à peça ruim:
+- tudo o que vem antes dessa visita, naquela camada, está feito;
+- tudo o que vem depois não está;
+- o que ficou pela metade é justamente a peça que vai ser descartada.
+
+O arquivo de continuação começa logo depois do bloco da peça ruim. Camada fechada, sem dobra e sem falta.
+
+Se a parada passar do ponto e cair numa peça boa, o Filuna percebe (pela posição) e **não continua sozinho**: retoma a impressão normal (comando continuar) e tenta de novo na camada seguinte. Nunca gera arquivo com dúvida.
+
+Simulação (`simulador/estrategia_e.py`, 60 paradas por caso):
+
+| Mesa | Leitura da posição | Parou em cima da peça ruim |
+|---|---|---|
+| 6 peças pequenas (18 mm; visita de ~2,8 s) | a cada 1 s | 54/60 |
+| idem | a cada 0,5 s | 57/60 |
+| idem | a cada 2 s | 26/60 |
+| 6 peças médias (45 mm; visita de ~12 s) | a cada 1 s | 60/60 |
+| idem | a cada 0,5 s | 60/60 |
+| idem | a cada 2 s | 56/60 |
+
+Todas as paradas "em cima" deram conferência perfeita (cada peça boa com cada camada uma vez só).
+Espera entre o cliente pedir e a impressora parar: ~10 s nas pequenas, ~35 s nas médias.
+Os atrasos (0,3–3 s) são suposições; medir na impressora real.
+
+Regras:
+- R22. Só oferecer se a impressora informar a posição do bico pelo menos 1 vez por segundo. A CC2 informa (`gcode_move` no estado que a `FilunaElegooCC2Agent` já recebe). SDCP (CC1) tem campo de coordenada no estado; conferir a frequência.
+- R23. Parada que não caiu em cima da peça ruim: continuar a impressão e tentar de novo. Máximo de 5 tentativas; depois avisar o cliente.
+- R24. Peça muito pequena (visita menor que 2 vezes o atraso medido): avisar que não dá para pular com segurança.
+- R25. Valem R10 a R17. A exigência 3 (não calibrar com peça na mesa) continua dependendo do teste físico da seção 6. **Sem esse teste aprovado, nada disso é ligado para cliente.**
+
+### Por marca
+- **Elegoo CC2** (`FilunaElegooCC2Agent`): melhor candidata. Fala parecido com Klipper por MQTT e informa posição. Conferir também se aceita `EXCLUDE_OBJECT` em algum método; se aceitar, vira caminho A.
+- **Elegoo CC1 / SDCP** (`FilunaElegooSDCPAgent`): só começar/pausar/continuar/parar. Estratégia E + arquivo de continuação.
+- **Anycubic**: tem comando próprio (caminho A); falta achar o texto exato.
+- **Flashforge e PrusaLink**: não estudados ainda.
