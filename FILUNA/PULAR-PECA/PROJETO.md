@@ -134,3 +134,18 @@ Usa o Orca e os perfis do site (`/srv/filuna-v2/atual/app/fatiamento`).
 - Pedido de "skip object" na CC2: github.com/elegooofficial/CentauriCarbon2/issues/5
 - Anycubic LAN: github.com/ianloic/anycubic-orca-plugin, github.com/thysson2701/KX-Bridge
 - Retomar impressão sem achar a posição: github.com/xboxhacker/klipper_start_at_layer, github.com/ddann/gcode-recovery
+
+## 10. Reaproveitar o que o Orca já tem (ideia do Anderson, 16/12/2026)
+
+Conferido no ramo `filuna/v1-teste-fisico`: **a tela e o comando de pular peça da Bambu já estão dentro do nosso código**, herdados do Orca.
+
+- Tela: `src/slic3r/GUI/PartSkipDialog.cpp/.hpp` e `SkipPartCanvas.cpp/.hpp` (mesa vista de cima, peças clicáveis). Chamada a partir de `StatusPanel.cpp`.
+- Comando: `MachineObject::command_task_partskip(part_ids)` em `DeviceManager.cpp` (monta `print.command = "skip_objects"`).
+- Leitura dos já pulados: `m_partskip_ids` (campo `s_obj` do relatório).
+- Sinal de suporte: `is_support_partskip` (bit 49 de `fun`).
+
+Regra de construção:
+- R18. **Não escrever tela nova.** Reaproveitar `PartSkipDialog` + `SkipPartCanvas` como a tela única de "pular peça" do Filuna, em português, com a identidade do Filuna.
+- R19. Separar a tela do envio: a tela devolve a lista de peças escolhidas; cada agente de impressora (`IPrinterAgent` e os `Filuna*Agent` em `src/slic3r/Utils/`) ganha duas funções: "listar peças da impressão atual" e "pular estas peças". Bambu usa o caminho que já existe; Klipper manda `EXCLUDE_OBJECT`; Anycubic manda o comando dela; Elegoo de fábrica responde "não tem" (botão não aparece, R6).
+- R20. A fonte do desenho da mesa hoje é o arquivo da Bambu. Para as outras, alimentar a mesma tela com os contornos `EXCLUDE_OBJECT_DEFINE ... POLYGON=` do G-code (o Orca já grava) ou com `exclude_object.objects` do Moonraker.
+- R21. Antes de mexer, conferir se a tela da Bambu abre e funciona no Filuna de hoje com a `FilunaBambuLanAgent` (pode estar escondida ou presa ao caminho de nuvem da Bambu). Não foi conferido rodando o programa.
