@@ -84,8 +84,10 @@ std::string SnapmakerPrinterAgent::combine_filament_type(const std::string& type
     const std::string base = trim_and_upper(type);
     const std::string sub  = trim_and_upper(sub_type);
 
+    // Filuna 2.5.110: tipo que a impressora não informou fica em branco (antes virava "PLA" e o cliente via PLA na
+    // entrada que tinha PETG). Em branco, a tela pede para o cliente escolher o material dessa entrada.
     if (base.empty())
-        return "PLA";
+        return std::string();
 
     if (sub.empty() || sub == "NONE")
         return base;
@@ -198,7 +200,9 @@ bool SnapmakerPrinterAgent::fetch_filament_info(std::string dev_id, FilamentSync
             auto* bundle = (wxTheApp ? GUI::wxGetApp().preset_bundle : nullptr);
             // Try to find a matching preset for this filament based on vendor, type and color.
             // If not found, default to traditional search by type only or generic type mapping.
-            if (bundle) {
+            if (tray.tray_type.empty()) {
+                BOOST_LOG_TRIVIAL(warning) << "SnapmakerPrinterAgent::fetch_filament_info: slot " << i << " sem tipo de filamento informado";
+            } else if (bundle) {
                 std::string vendor      = safe_at(filament_vendor, i, empty_str);
                 std::string filament_id = find_closest_color_preset_by_vendor_and_type(bundle->filaments, vendor, tray.tray_type,
                                                                                        tray.tray_color);
