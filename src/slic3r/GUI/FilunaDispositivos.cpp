@@ -468,7 +468,11 @@ json card(MachineObject* o)
     // 2.5.110: Bambu em modo LAN — o cartão mostra "Trocar código de acesso" e pede o código quando a impressora o recusou
     if (o->printer_agent_id == "filuna_bambu_lan") {
         c["troca_codigo"]    = true;
-        c["codigo_recusado"] = Filuna::MqttClient::codigo_recusado(o->get_dev_ip());
+        // recusado pela impressora, ou nem há código guardado (caso Rudney, 16/12: chegou em branco e o cartão só dizia
+        // "desligada"; sem código o agente nem tenta conectar, então a impressora não chega a recusar)
+        const std::string cod = o->get_access_code();
+        c["codigo_vazio"]    = cod.empty() || cod == "lan";
+        c["codigo_recusado"] = Filuna::MqttClient::codigo_recusado(o->get_dev_ip()) || c["codigo_vazio"].get<bool>();
     }
     if (DevBed* bed = o->GetBed())
         c["mesa"] = {{"atual", bed->GetBedTemp()}};

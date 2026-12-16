@@ -2988,6 +2988,11 @@ wxBoxSizer* MainFrame::create_side_tools()
                 if (!m_print_enable) {
                     // Filuna: o botão não fica mudo; diz por que não dá para enviar ainda.
                     const bool todas = wxGetApp().plater()->get_preview_canvas3D()->is_all_plates_selected();
+                    const std::string motivo = todas ? std::string() : filuna_motivo_bloqueio();
+                    if (!motivo.empty()) {
+                        MessageDialog(this, wxString::FromUTF8(motivo), Filuna::trw("Imprimir placa"), wxOK | wxICON_WARNING).ShowModal();
+                        return;
+                    }
                     MessageDialog(this,
                                   todas ? Filuna::trw("Escolha uma placa na lista de placas (à esquerda) para imprimir: com \"todas as placas\" selecionado não dá para enviar uma placa só. Para mandar todas, use \"Imprimir tudo\" na seta do botão.")
                                         : Filuna::trw("Fatie a placa antes de imprimir (botão Fatiar placa). Se ela já foi fatiada, confira os avisos da Visualização: algum problema impede o envio."),
@@ -3136,6 +3141,34 @@ bool MainFrame::get_enable_slice_status()
 
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << boost::format(": m_slice_select %1%, enable= %2% ")%m_slice_select %enable;
     return enable;
+}
+
+// Filuna 2.5.110 (caso Rudney, P2S, 16/12): a placa fatiou mas o envio está bloqueado. Devolve o motivo em palavras
+// simples (vazio = não está nesse caso). O botão Imprimir fica clicável para o cliente ler o motivo, em vez de ficar
+// apagado sem explicação.
+std::string MainFrame::filuna_motivo_bloqueio()
+{
+    if (m_plater == nullptr || (m_print_select != ePrintPlate && m_print_select != eSendGcode && m_print_select != eSendToPrinter))
+        return {};
+    PartPlate* plate = m_plater->get_partplate_list().get_curr_plate();
+    if (plate == nullptr || !plate->is_slice_result_valid() || plate->is_slice_result_ready_for_print())
+        return {};
+    GCodeProcessorResult* r = plate->get_slice_result();
+    if (r == nullptr)
+        return {};
+    if (r->toolpath_outside)
+        return Filuna::tr("Uma parte da impressão sai da área da mesa. Mova ou diminua a peça e fatie de novo.");
+    if (r->gcode_check_result.error_code != 0)
+        return Filuna::tr("Uma parte da impressão fica numa área que este bico não alcança. Mova a peça e fatie de novo.");
+    if (r->filament_printable_reuslt.has_value()) {
+        std::string lista;
+        for (int f : r->filament_printable_reuslt.conflict_filament)
+            lista += (lista.empty() ? "" : ", ") + std::to_string(f + 1);
+        return Filuna::tr_valores("O filamento {0} não pode ser impresso direto na placa escolhida em MESA (a temperatura da mesa "
+                                  "para essa placa é 0 no perfil do filamento). Escolha em MESA a placa que está na impressora, "
+                                  "ou troque o filamento, e fatie de novo.", {lista});
+    }
+    return {};
 }
 
 bool MainFrame::get_enable_print_status()
@@ -3352,7 +3385,10 @@ void MainFrame::update_slice_print_status(SlicePrintEventType event, bool can_sl
     bool old_slice_status = m_slice_btn->IsEnabled();
 
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << boost::format(" m_slice_select %1%: can_slice= %2%, can_print %3%, enable_slice %4%, enable_print %5% ")%m_slice_select % can_slice %can_print %enable_slice %enable_print;
-    m_print_btn->Enable(enable_print);
+    const std::string motivo_bloqueio = can_print ? filuna_motivo_bloqueio() : std::string();
+    if (!motivo_bloqueio.empty())
+        BOOST_LOG_TRIVIAL(warning) << "Filuna: placa fatiada mas o envio está bloqueado: " << motivo_bloqueio;
+    m_print_btn->Enable(enable_print || !motivo_bloqueio.empty());   // Filuna: clicável para mostrar o motivo
     m_slice_btn->Enable(enable_slice);
     m_slice_enable = enable_slice;
     m_print_enable = enable_print;

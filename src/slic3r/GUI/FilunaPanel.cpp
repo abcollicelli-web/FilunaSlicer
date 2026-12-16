@@ -296,6 +296,10 @@ json slice_summary()
     const json fil = filament_info();
     const double density = fil.value("filament_density", 1.24) > 0 ? fil.value("filament_density", 1.24) : 1.24;
     r["fatiado"]  = true;
+    // 2.5.110: fatiou mas o envio está bloqueado (placa x filamento, fora da mesa...): o suporte remoto vê o motivo
+    if (MainFrame* mf = wxGetApp().mainframe)
+        if (const std::string b = mf->filuna_motivo_bloqueio(); !b.empty())
+            r["bloqueio"] = b;
     r["tempo_s"]  = stats.modes[static_cast<size_t>(PrintEstimatedStatistics::ETimeMode::Normal)].time;
     r["volumes"]  = {{"peca", model}, {"suporte", support}, {"torre", tower}, {"purga", flush}};
     r["material"] = fil.value("material", std::string("PLA"));
