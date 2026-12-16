@@ -86,7 +86,7 @@ std::string SnapmakerPrinterAgent::combine_filament_type(const std::string& type
 
     // Filuna 2.5.110: tipo que a impressora não informou fica em branco (antes virava "PLA" e o cliente via PLA na
     // entrada que tinha PETG). Em branco, a tela pede para o cliente escolher o material dessa entrada.
-    if (base.empty())
+    if (base.empty() || base == "NONE")   // o firmware do U1 (u1-klipper 2.2.0) usa "NONE" para "não informado"
         return std::string();
 
     if (sub.empty() || sub == "NONE")
