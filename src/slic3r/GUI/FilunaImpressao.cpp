@@ -63,6 +63,8 @@
 #include <wx/utils.h>
 
 #include <algorithm>
+#include <cctype>
+#include <set>
 #include <atomic>
 #include <cctype>
 #include <cstdlib>
@@ -789,7 +791,7 @@ struct FarmMaquina
 {
     bool        ok{false};
     bool        ao_vivo{false}; // true = acompanhada em segundo plano (não é a selecionada no programa)
-    std::string dev_id, ref, agente, status, erro;
+    std::string dev_id, ref, agente, status, erro, ip;
     bool        online{false}, imprimindo{false}, pausada{false};
     int         progresso{0}, resta_s{0};
     json        cores = json::array();
@@ -806,6 +808,7 @@ FarmMaquina farm_maquina()
     m.dev_id     = o->get_dev_id();
     m.ref        = wxGetApp().app_config->get("filuna_dispositivo_" + m.dev_id);
     m.agente     = o->printer_agent_id;
+    m.ip         = o->get_dev_ip();
     m.status     = o->print_status;
     m.online     = o->is_online();
     m.imprimindo = o->is_in_printing();
@@ -835,6 +838,7 @@ std::vector<FarmMaquina> farm_maquinas()
         m.dev_id     = l.dev_id;
         m.ref        = wxGetApp().app_config->get("filuna_dispositivo_" + l.dev_id);
         m.agente     = l.agente;
+        m.ip         = FilunaAoVivo::ip_de(l.dev_id);
         m.status     = gs;
         m.online     = true;
         m.imprimindo = gs == "RUNNING" || gs == "PREPARE" || gs == "SLICING" || gs == "PAUSE";
@@ -1406,6 +1410,116 @@ void farm_comandos(const std::string& token, const std::vector<FarmMaquina>& ms)
     }
 }
 
+// ---- Farm fácil (2.5.109): as peças da mesa e o pular peça -------------------------------------------------------
+// Klipper (Moonraker: Snapmaker U1, Creality K, Qidi e Klipper em geral): o objeto exclude_object diz as peças da
+// mesa (nome e contorno, das etiquetas que o fatiador põe no G-code), qual está sendo feita e quais foram puladas;
+// pular é "EXCLUDE_OBJECT NAME=...". As outras marcas ainda não deixam pular pela rede: a Farm diz que não dá.
+bool farm_klipper(const std::string& agente) { return agente == "snapmaker" || agente == "qidi" || agente == "crealityprint" || agente == "moonraker"; }
+
+json farm_moonraker_get(const std::string& ip, const std::string& caminho)
+{
+    if (ip.empty())
+        return json();
+    std::vector<std::string> bases;
+    if (ip.find(':') != std::string::npos)
+        bases.push_back("http://" + ip);
+    else {
+        bases.push_back("http://" + ip + ":7125");
+        bases.push_back("http://" + ip);
+    }
+    for (const std::string& b : bases) {
+        json   r;
+        bool   ok = false;
+        Http::get(b + caminho)
+            .timeout_connect(3)
+            .timeout_max(6)
+            .on_complete([&](std::string body, unsigned st) {
+                if (st != 200)
+                    return;
+                r  = json::parse(body, nullptr, false);
+                ok = !r.is_discarded();
+            })
+            .perform_sync();
+        if (ok)
+            return r;
+    }
+    return json();
+}
+
+// As peças da mesa de uma impressora Klipper: [{id, nome, estado, caixa [xmin,ymin,xmax,ymax]}]
+json farm_objetos_klipper(const std::string& ip)
+{
+    const json r = farm_moonraker_get(ip, "/printer/objects/query?exclude_object");
+    json       out = json::array();
+    if (!r.is_object() || !r.contains("result"))
+        return out;
+    const json eo = r["result"].value("status", json::object()).value("exclude_object", json::object());
+    std::set<std::string> puladas;
+    for (const auto& n : eo.value("excluded_objects", json::array()))
+        if (n.is_string())
+            puladas.insert(n.get<std::string>());
+    const std::string atual = eo.contains("current_object") && eo["current_object"].is_string() ? eo["current_object"].get<std::string>() : std::string();
+    for (const auto& o : eo.value("objects", json::array())) {
+        if (!o.is_object() || !o.contains("name") || !o["name"].is_string())
+            continue;
+        const std::string nome = o["name"].get<std::string>();
+        json item{{"id", nome}, {"nome", nome}, {"estado", puladas.count(nome) ? "pulada" : nome == atual ? "agora" : "espera"}};
+        double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        for (const auto& pt : o.value("polygon", json::array()))
+            if (pt.is_array() && pt.size() >= 2 && pt[0].is_number() && pt[1].is_number()) {
+                x0 = std::min(x0, pt[0].get<double>()); y0 = std::min(y0, pt[1].get<double>());
+                x1 = std::max(x1, pt[0].get<double>()); y1 = std::max(y1, pt[1].get<double>());
+            }
+        if (x1 > x0 && y1 > y0)
+            item["caixa"] = json::array({x0, y0, x1, y1});
+        out.push_back(item);
+    }
+    return out;
+}
+
+// Uma volta: manda ao site as peças das mesas que estão imprimindo e executa os pedidos de pular peça.
+void farm_pecas_e_pulos(const std::string& token, const std::vector<FarmMaquina>& ms)
+{
+    json lista = json::array();
+    for (const FarmMaquina& m : ms) {
+        if (!m.imprimindo || m.ref.empty())
+            continue;
+        const bool klipper = farm_klipper(m.agente);
+        const json ob      = klipper ? farm_objetos_klipper(m.ip) : json::array();
+        lista.push_back({{"ref", m.ref}, {"objetos", ob}, {"pular_suportado", klipper && !ob.empty()}});
+    }
+    if (!lista.empty())
+        farm_http("POST", "/farm-ao-vivo", {{"impressoras", lista}}, token);
+    FarmResp r = farm_http("GET", "/pulos", json(), token);
+    if (r.status != 200 || !r.corpo.is_object())
+        return;
+    for (const auto& pq : r.corpo.value("pulos", json::array())) {
+        const std::string pid = texto_de(pq, "id"), objeto = texto_de(pq, "objeto");
+        const std::string ref = pq.is_object() && pq.contains("impressora") ? texto_de(pq["impressora"], "ref") : std::string();
+        const auto        m   = std::find_if(ms.begin(), ms.end(), [&ref](const FarmMaquina& x) { return !ref.empty() && x.ref == ref; });
+        // só nome de etiqueta comum (letras, números, _ - . e espaço): nada que vire outro comando no G-code
+        const bool seguro = !objeto.empty() && objeto.size() < 120 &&
+                            std::all_of(objeto.begin(), objeto.end(), [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-' || c == '.'; });
+        int rc = -1;
+        if (m != ms.end() && seguro && farm_klipper(m->agente)) {
+            const std::string g = "EXCLUDE_OBJECT NAME=" + objeto;
+            if (m->ao_vivo)
+                rc = FilunaAoVivo::comando(m->dev_id, "gcode:" + g);
+            else
+                na_janela<int>([g, dev_id = m->dev_id]() -> int {
+                    DeviceManager* dev = wxGetApp().getDeviceManager();
+                    MachineObject* o   = dev != nullptr ? dev->get_selected_machine() : nullptr;
+                    if (o == nullptr || o->get_dev_id() != dev_id)
+                        return -1;
+                    return o->publish_json(json{{"print", {{"command", "gcode_line"}, {"param", g + "\n"}, {"sequence_id", "0"}}}}, 1);
+                }, rc);
+        }
+        farm_http("POST", "/pulos/" + pid, {{"estado", rc == 0 ? "feito" : "falhou"}}, token);
+        if (rc == 0)
+            farm_avisar(Filuna::tr_valores("peça {0} pulada na mesa", {objeto}));
+    }
+}
+
 // Acompanha a mesa que uma impressora está fazendo. true = a mesa saiu desta impressora (concluída ou falhou).
 bool farm_acompanhar(FarmAtivo& ativo, const FarmMaquina& m, const std::string& token)
 {
@@ -1449,6 +1563,7 @@ void farm_volta(FarmAtivos& ativos)
     if (ms.empty())
         return;
     farm_comandos(token, ms);
+    farm_pecas_e_pulos(token, ms);
     bool mudou = false;
     for (const FarmMaquina& m : ms) {
         auto it = ativos.find(m.dev_id);

@@ -83,18 +83,64 @@ function situacao(s) { return { pronta: '<span class="pilula ok">Pronta</span>',
 function pq(exp, k) { return exp && exp[k] ? '<div class="fm-pq"><p><b>Por quê:</b> ' + E(exp[k][0]) + '</p><p class="res"><b>Resultado:</b> ' + E(exp[k][1]) + "</p></div>" : ""; }
 
 // ---------------- telas do site ----------------
+// ---- Farm fácil (2.5.109): o mesmo painel do site (farm2/painel.html + _c.html cartao), com os dados de d.farm ----
+function cartaoFF(c) {
+	var t = c.trabalho, cl = { imprimindo: "imp", limpar_mesa: "pro", pausada: "err", offline: "off" }[c.estado] || (c.motivo ? "par" : "liv");
+	var mostraT = t && ["imprimindo", "pausada", "limpar_mesa"].indexOf(c.estado) >= 0, pct = c.estado == "limpar_mesa" ? 100 : (t ? t.progresso : 0);
+	var h = '<article class="ff-cartao' + (c.alerta ? " alerta" : "") + '"><a class="ff-cam" href="/farm/impressoras/' + E(c.id) + '">' +
+		(c.camera && ["imprimindo", "pausada", "limpar_mesa"].indexOf(c.estado) >= 0 ? '<img data-cam="' + E(c.id) + '" alt="Câmera de ' + E(c.nome) + '">' : c.capa ? '<img class="capa" data-capa="' + E(c.capa) + '" alt="">' : "") +
+		'<span class="ff-st ' + (c.alerta ? "err" : cl) + '">' + E(c.alerta && c.estado == "pausada" ? "Pausada pela vigia" : c.estado_nome) + '</span><span class="ff-nome">' + E(c.nome) + "</span>" +
+		(mostraT ? '<span class="ff-prog' + (c.estado == "limpar_mesa" ? " cheio" : "") + '"><i style="width:' + pct + '%"></i></span><span class="ff-pct">' + pct + "%</span>" : "") + '</a><div class="ff-info">';
+	if (c.alerta) h += '<p class="ff-aviso-ia"><b>' + E(c.alerta.texto) + "</b> Olhe a câmera antes de continuar.</p>";
+	if (c.motivo && !c.alerta) h += '<p class="ff-motivo">' + E(c.motivo) + "</p>";
+	if (t) {
+		h += '<div class="ff-peca"><b>' + E(t.peca) + "</b><span>Pedido nº " + E(t.pedido) + (t.pedido_nome ? " · " + E(t.pedido_nome) : "") + " · mesa " + t.mesa + " de " + t.mesas + "</span></div>";
+		if (c.estado == "imprimindo") h += '<div class="ff-linha"><span class="ff-tempo">' + horas(t.resta_s || 0) + "</span>" + (t.termina ? '<span class="ff-fim' + (t.passa_do_horario ? " tarde" : "") + '">termina ' + E(t.termina) + (t.passa_do_horario ? ", depois de fechar" : "") + "</span>" : "") + "</div>";
+		else if (c.estado == "limpar_mesa") h += '<div class="ff-linha"><span class="ff-tempo">' + (t.terminou ? "Terminou às " + E(t.terminou) : "Terminou") + "</span></div>";
+	} else h += '<div class="ff-peca"><b>' + E(c.nome) + "</b><span>" + E(c.modelo || "Impressora") + " · " + (c.na_fila ? c.na_fila + " mesa" + pl_(c.na_fila, "", "s") + " na fila" : "nada na fila") + "</span></div>";
+	h += '<div class="ff-chips">';
+	if (t && t.material) h += '<span><i class="ff-dot" style="background:' + E(t.cor || "#ddd") + '"></i>' + E(t.material + " " + (t.cor_nome || "")) + (t.gramas ? " · " + g(t.gramas) : "") + "</span>";
+	if (!t) (c.slots || []).slice(0, 4).forEach(function (sl) { h += '<span><i class="ff-dot" style="background:' + E(sl.cor || "#ddd") + '"></i>' + E(sl.material + " " + (sl.cor_nome || "")) + "</span>"; });
+	var tp = c.temperaturas || {};
+	if (tp.bico || tp.mesa) h += "<span>" + (tp.bico ? "Bico " + tp.bico.atual + "°" : "") + (tp.bico && tp.mesa ? " · " : "") + (tp.mesa ? "Mesa " + tp.mesa.atual + "°" : "") + "</span>";
+	h += '</div><div class="ff-bts">';
+	if (c.estado == "limpar_mesa") h += botao("mesa_limpa", "Mesa limpa, mandar a próxima", { impressora_id: c.id }, "ff-b forte");
+	else if (c.estado == "imprimindo" && c.pular) h += '<a class="ff-b" href="/farm/impressoras/' + E(c.id) + '">Pular peça</a>';
+	else if (c.estado == "pausada") h += '<a class="ff-b forte" href="/farm/impressoras/' + E(c.id) + '">Ver câmera agora</a>';
+	return h + '<a class="ff-b" href="/farm/impressoras/' + E(c.id) + '">Abrir</a></div></div></article>';
+}
+
+function painelFF(d) {
+	var f = d.farm || { cartoes: [], resumo: {}, horario: {}, proximas: [], acabando: [] }, r = f.resumo, hz = f.horario;
+	var h = '<nav class="ff-pulso" aria-label="Resumo da farm"><span class="ff-pz on"><b>' + r.impressoras + "</b> impressora" + pl_(r.impressoras, "", "s") + "</span>" +
+		'<span class="ff-pz imp"><b>' + r.imprimindo + '</b> imprimindo</span><span class="ff-pz par"><b>' + r.parada + "</b> parada" + pl_(r.parada, "", "s") + "</span>" +
+		'<span class="ff-pz pro"><b>' + r.pronta + "</b> pronta" + pl_(r.pronta, "", "s") + ' para retirar</span><span class="ff-pz err"><b>' + r.alerta + '</b> com alerta</span><span class="ff-sep"></span>' +
+		'<span class="ff-pz"><b>' + r.na_fila + '</b> na fila</span><span class="ff-pz mat"><b>' + r.bobinas_acabando + "</b> bobina" + pl_(r.bobinas_acabando, "", "s") + " acabando</span></nav>";
+	h += '<div class="ff-miolo"><section class="ff-grade">';
+	f.cartoes.forEach(function (c) { h += cartaoFF(c); });
+	h += '<a class="ff-cartao ff-novo" href="/farm/impressoras"><b>' + (f.cartoes.length ? "Adicionar impressora" : "Cadastrar a primeira impressora") + "</b><small>ou conecte no Dispositivo: ela entra sozinha</small></a></section>";
+	h += '<aside class="ff-trilho"><a class="ff-soltar" href="/farm/novo"><b>Enviar um 3MF</b><span>A Filuna acha as peças, as cores e o material, coloca na fila e, se você quiser, no catálogo.</span></a><h2>Próximas na fila</h2><ol class="ff-fila">';
+	(f.proximas || []).forEach(function (q) { h += "<li>" + foto(q.peca_id, q.cor_hex, true) + "<div><b>" + E(q.descricao) + "</b><span>" + q.quantidade + " un. · " + E(q.impressora || "qualquer impressora") + (q.tempo_s ? " · " + horas(q.tempo_s) : "") + "</span></div></li>"; });
+	if (!(f.proximas || []).length) h += '<li class="ff-vazio">A fila está vazia.</li>';
+	h += "</ol>";
+	if ((f.acabando || []).length) { h += '<div class="ff-acaba"><b>Bobinas acabando</b>'; f.acabando.forEach(function (b) { h += '<div class="ff-bob"><i class="ff-dot" style="background:' + E(b.cor_hex) + '"></i>' + E(b.material + " " + (b.cor_nome || "") + " nº " + b.numero) + "<span>" + g(b.restante_g) + "</span></div>"; }); h += "</div>"; }
+	var dias = [["0", "Seg"], ["1", "Ter"], ["2", "Qua"], ["3", "Qui"], ["4", "Sex"], ["5", "Sáb"], ["6", "Dom"]];
+	h += '<div class="ff-horario-form" id="ffHorario"><h2>Horário de funcionamento</h2><label class="ff-check"><input type="checkbox" id="ffAtivo"' + (hz.ativo ? " checked" : "") + "> Fora do horário, não começar mesa nova</label>" +
+		'<div class="ff-horas"><label>Abre <input type="time" id="ffAbre" value="' + E(hz.abre || "08:00") + '"></label><label>Fecha <input type="time" id="ffFecha" value="' + E(hz.fecha || "22:00") + '"></label></div><div class="ff-dias">' +
+		dias.map(function (x) { return '<label><input type="checkbox" class="ffDia" value="' + x[0] + '"' + ((hz.dias || "0123456").indexOf(x[0]) >= 0 ? " checked" : "") + ">" + x[1] + "</label>"; }).join("") +
+		'</div><button class="ff-b" id="ffSalvarHorario">Salvar horário</button><span class="ff-msg" id="ffMsg"></span></div></aside></div>';
+	return h;
+}
+
 function vPainel(d) {
-	var lim = d.lim, kpi = d.kpi, h = '<div class="cab-pag"><div><h1>Farm</h1><p>Plano ' + E(lim.plano) + " · " + kpi.total + " de " + lim.farm_impressoras + " impressora" + pl_(lim.farm_impressoras, "", "s") +
-		' · Filuna Slicer ligado</p></div>' + (lim.farm_impressoras ? '<a class="btn btn-mag" href="/farm/novo">+ Adicionar projeto</a>' : "") + "</div>";
+	var lim = d.lim, kpi = d.kpi, hz = (d.farm || {}).horario || {};
+	var h = '<header class="ff-topo"><div><h1>Farm</h1><p class="ff-horario"><span class="ff-luz' + (hz.aberta === false ? " fechada" : "") + '"></span>' + E(hz.texto || "Sem horário de funcionamento") + " " + (hz.falta ? "<em>" + E(hz.falta) + "</em>" : "") +
+		'<a href="#ffHorario">' + (hz.ativo ? "Mudar horário" : "Definir horário") + "</a></p></div>" + (lim.farm_impressoras ? '<a class="btn btn-mag" href="/farm/novo">+ Enviar impressão</a>' : "") + "</header>";
 	if (!lim.farm_impressoras) return h + sem_plano(lim);
 	var pj = d.projetos || [], gasto = 0, previsto = 0, ausentes = 0, resta = 0;
 	pj.forEach(function (p) { gasto += p.gasto_g || 0; previsto += p.previsto_g || 0; ausentes += p.ausentes || 0; resta = Math.max(resta, p.resta_s || 0); });
 	var av = d.avisos || [], falhou = av.filter(function (a) { return a.tipo == "falhou"; });
-	h += '<div class="fm-kpis fd-kpis"><div class="fm-kpi"><span>Imprimindo agora</span><b>' + kpi.imprimindo + "<small> de " + kpi.total + "</small></b><small>impressora" + pl_(kpi.total, "", "s") + "</small></div>" +
-		'<div class="fm-kpi"><span>Tempo restante</span><b>' + (resta ? horas(resta) : "—") + "</b><small>" + pj.length + " projeto" + pl_(pj.length, "", "s") + " na fila</small></div>" +
-		'<div class="fm-kpi"><span>Material gasto</span><b>' + (gasto ? g(gasto) : "0 g") + "</b><small>de " + (previsto ? g(previsto) : "0 g") + " previstos</small></div>" +
-		'<div class="fm-kpi"><span>Peças ausentes</span><b class="' + (ausentes ? "fd-warn" : "") + '">' + ausentes + "</b><small>esperando cor ou filamento</small></div>" +
-		'<div class="fm-kpi"><span>Alertas</span><b class="fd-kpi-ico">' + (av.length ? icone((falhou[0] || av[0]).tipo) : "") + av.length + "</b><small>" + (av.length ? "precisam de você" : "nada pendente") + "</small></div></div>";
+	h += painelFF(d);
 	if (av.length) {
 		h += '<section class="fd-alertas" aria-label="Alertas">';
 		av.forEach(function (a) {
@@ -129,21 +175,7 @@ function vPainel(d) {
 		});
 		h += "</div></article>";
 	});
-	h += '<div class="fm-tit" style="margin-top:8px"><h2>Impressoras</h2><a href="/farm/impressoras">Cadastrar ou editar</a></div>';
-	if (!d.imps.length) h += '<section class="bloco"><p class="vazio">Nenhuma impressora ainda. <a href="/farm/impressoras">Cadastre a primeira</a> ou conecte a impressora no Dispositivo para ela entrar sozinha.</p></section>';
-	h += '<div class="fm-grade">';
-	d.imps.forEach(function (i) {
-		var t = i.trabalho;
-		h += '<article class="fm-imp' + (i.estado == "pausada" || (t && t.estado == "falhou") ? " fd-imp-erro" : "") + '"><a class="fm-imp-link" href="/farm/impressoras/' + E(i.id) + '"><div class="fm-imp-cab"><div><b>' + E(i.nome) + "</b><small>" + E(i.modelo_nome || "Impressora") + " · mesa " + cm(i.mesa_w) + " × " + cm(i.mesa_d) + " cm</small></div>" + estado_imp(i, d.estados) + "</div>" +
-			'<div class="fm-job">' + foto(t ? t.peca_id : null, t ? t.cor_hex : "") + "<div>" +
-			(t ? "<b>" + E(t.descricao) + "</b><small>mesa " + t.numero + " de " + t.total + " · " + t.quantidade + " peça" + pl_(t.quantidade, "", "s") + " · pedido #" + E(t.pedido_numero) + "</small>"
-				: i.na_fila ? "<b>" + i.na_fila + " mesa" + pl_(i.na_fila, "", "s") + " esperando</b><small>" + horas(i.carga_s) + " de impressão</small>" : "<b>Sem trabalho</b><small>Nenhuma peça dessa cor na fila</small>") + "</div></div>";
-		if (t && (i.estado == "imprimindo" || i.estado == "pausada")) h += '<div class="fm-barra"><i style="width:' + Math.round(t.progresso || 0) + '%"></i></div><div class="fm-prog"><span>' + Math.round(t.progresso || 0) + "% concluído</span><span>resta " + horas(t.resta_s || 0) + "</span></div>";
-		h += '<div class="fm-slots">';
-		(i.slots || []).forEach(function (s) { h += '<div class="fm-slot">' + cor(s.cor_hex) + "<div><b>" + E(s.material ? s.material + " " + (s.cor_nome || "") : "Sem bobina") + "</b><small>" + (s.bobina_id ? "bobina nº " + E(s.bobina_numero) + " · restam " + g(s.restante_g) : s.material ? "bobina não cadastrada no estoque" : "posição " + s.posicao + " vazia") + "</small></div></div>"; });
-		h += '</div><span class="fm-abrir">Abrir impressora · bobinas e controle</span></a>' + (i.estado == "limpar_mesa" ? botao("mesa_limpa", "Mesa limpa", { impressora_id: i.id }, "btn btn-ink btn-sm btn-block") : "") + "</article>";
-	});
-	h += '</div><details class="bloco fd-fila"><summary><b>Fila separada por cor</b><span>' + kpi.mesas + " mesa" + pl_(kpi.mesas, "", "s") + " · " + kpi.pecas + " peça" + pl_(kpi.pecas, "", "s") + " · prazo " + (kpi.prazo_s ? horas(kpi.prazo_s) : "—") +
+	h += '<details class="bloco fd-fila"><summary><b>Fila separada por cor</b><span>' + kpi.mesas + " mesa" + pl_(kpi.mesas, "", "s") + " · " + kpi.pecas + " peça" + pl_(kpi.pecas, "", "s") + " · prazo " + (kpi.prazo_s ? horas(kpi.prazo_s) : "—") +
 		'</span></summary><div class="fm-rola"><table class="tab"><tr><th>Cor e material</th><th>Peça · pedido</th><th>Peças</th><th>Mesas</th><th>Impressora</th><th>Filamento</th><th>Tempo</th></tr>';
 	(d.fila || []).forEach(function (q) {
 		h += '<tr><td><span class="fm-cornome">' + cor(q.cor_hex) + "<b>" + E(q.material + " " + (q.cor_nome || "")) + '</b></span></td><td><a class="fm-peca" href="/farm/pedidos/' + E(q.pedido_id) + '">' + foto(q.peca_id, q.cor_hex, true) + "<span>" + E(q.descricao) + "<small>Pedido #" + E(q.pedido_numero) + " · " + E(q.arquivo) + "</small></span></a></td><td>" + q.pecas + "</td><td>" + q.mesas + "</td><td>" + E(q.impressoras || "—") +
@@ -186,6 +218,21 @@ function vImpressoras(d) {
 	return h;
 }
 
+// Farm fácil: a mesa com as peças, para pular uma (1º toque marca, 2º pula). Klipper e Bambu; as outras dizem que não dá.
+function mesaFF(d) {
+	var av = d.ao_vivo || {}, ob = av.objetos || [], imp = d.imp;
+	if (!ob.length) return "";
+	var W = imp.mesa_w || 256, D = imp.mesa_d || 256, h = '<section class="bloco" id="mesa"><h2>Peças na mesa</h2><p class="ff-pular-aviso" id="ffPularAviso" role="status">' +
+		(av.pular ? "Toque numa peça para pular. A impressora deixa de fazer só essa peça e continua as outras. Funciona mesmo em modo LAN." : "Esta impressora não deixa pular peça pela rede.") + '</p><div class="ff-mesa"><div class="ff-placa"></div>';
+	ob.forEach(function (o, k) {
+		if (!o.caixa) return;
+		var x0 = 6 + o.caixa[0] / W * 88, y0 = 6 + (D - o.caixa[3]) / D * 88, w = Math.max(5, (o.caixa[2] - o.caixa[0]) / W * 88), hh = Math.max(5, (o.caixa[3] - o.caixa[1]) / D * 88);
+		h += '<button class="ff-obj ' + E(o.estado) + '" data-objeto="' + E(o.id) + '" data-imp="' + E(imp.id) + '" style="left:' + x0.toFixed(1) + "%;top:" + y0.toFixed(1) + "%;width:" + w.toFixed(1) + "%;height:" + hh.toFixed(1) + '%"' +
+			(o.estado == "feito" || o.estado == "pulada" || !av.pular ? " disabled" : "") + ' title="' + E(o.nome) + '">' + (k + 1) + "<small>" + E((o.nome || "").slice(0, 14)) + "</small></button>";
+	});
+	return h + '</div><div class="ff-leg"><span><i style="background:#2fbf7f"></i>Pronta</span><span><i style="background:#6EA0F0"></i>Imprimindo agora</span><span><i style="background:#9aa0a6"></i>Na vez</span><span><i style="background:#FF4F93"></i>Pulada</span></div></section>';
+}
+
 function vImpressora(d) {
 	var imp = d.imp, t = imp.trabalho, h = '<div class="cab-pag"><div><h1>' + E(imp.nome) + " " + estado_imp(imp, d.estados) + "</h1><p>" + E(imp.modelo_nome || "Impressora") + " · mesa " + cm(imp.mesa_w) + " × " + cm(imp.mesa_d) + " × " + cm(imp.mesa_h) + " cm · " + E((d.multicor || {})[imp.multicor] || "") +
 		(imp.visto_em ? " · vista pelo Slicer em " + quando(imp.visto_em) : "") + '</p></div></div><div class="fm-duas"><div class="fm-principal"><section class="bloco"><h2>Trabalho atual</h2>';
@@ -201,7 +248,7 @@ function vImpressora(d) {
 			botao("concluir", "Marcar como concluída", { trabalho_id: t.id }) + botao("falhou", "Marcar como falhou", { trabalho_id: t.id }) + "</div>";
 		if (d.comando) h += '<p class="fm-nota">Último comando: ' + E(d.comando.comando) + " — " + E({ pendente: "esperando o Filuna Slicer buscar", entregue: "entregue ao Filuna Slicer", feito: "feito", falhou: "não foi possível" }[d.comando.estado] || "") + " (" + quando(d.comando.atualizado_em) + ").</p>";
 	}
-	h += '</section><section class="bloco"><h2>Fila desta impressora</h2><div class="fm-rola"><table class="tab"><tr><th>Peça · pedido</th><th>Mesa</th><th>Peças</th><th>Filamento</th><th>Tempo</th><th>Estado</th><th></th></tr>';
+	h += '</section>' + mesaFF(d) + '<section class="bloco"><h2>Fila desta impressora</h2><div class="fm-rola"><table class="tab"><tr><th>Peça · pedido</th><th>Mesa</th><th>Peças</th><th>Filamento</th><th>Tempo</th><th>Estado</th><th></th></tr>';
 	(d.fila || []).forEach(function (f, k) {
 		h += '<tr><td><span class="fm-peca">' + foto(f.peca_id, f.cor_hex, true) + "<span>" + E(f.descricao) + '<small><a href="/farm/pedidos/' + E(f.pedido_id) + '">Pedido #' + E(f.pedido_numero) + "</a> · " + E(f.arquivo) + "</small></span></span></td><td>" + f.numero + " de " + f.total + "</td><td>" + f.quantidade + "</td><td>" + (f.gramas ? g(f.gramas) : "a medir") + "</td><td>" + (f.tempo_s ? horas(f.tempo_s) : "a medir") + "</td><td>" + estado_trab(f, d.bloqueios) + "</td><td>" +
 			((f.estado == "aguardando" || f.estado == "enviado") && imp.estado == "livre" && k == 0 ? botao("iniciar", "Comecei a imprimir", { trabalho_id: f.id }) : f.estado == "falhou" ? botao("repetir", "Repetir", { trabalho_id: f.id }) : "") + "</td></tr>";

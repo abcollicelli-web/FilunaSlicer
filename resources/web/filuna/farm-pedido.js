@@ -305,6 +305,11 @@ function desenhar() {
 }
 
 function fotos() {
+	document.querySelectorAll("img[data-cam]").forEach(function (im) {   // Farm fácil: última foto da câmera
+		Filuna.imagem("/impressoras/" + encodeURIComponent(im.getAttribute("data-cam")) + "/camera.jpg").then(function (b) { im.src = URL.createObjectURL(b); }).catch(function () { im.remove(); });
+	});
+	var capas = document.querySelectorAll("img[data-capa]");
+	if (capas.length) Filuna.nativo("site.base").then(function (r) { var base = (r && r.base) || "https://filuna3d.com"; capas.forEach(function (im) { im.src = base + im.getAttribute("data-capa"); }); }, function () {});
 	document.querySelectorAll("img[data-foto]").forEach(function (im) {
 		var id = im.getAttribute("data-foto");
 		if (im.getAttribute("src")) return;
@@ -313,7 +318,35 @@ function fotos() {
 	});
 }
 
+function extrasFF() {   // Farm fácil: salvar o horário e pular peça (dois toques)
+	var bt = document.getElementById("ffSalvarHorario");
+	if (bt) bt.onclick = function () {
+		var dias = ""; document.querySelectorAll(".ffDia").forEach(function (x) { if (x.checked) dias += x.value; });
+		var msg = document.getElementById("ffMsg");
+		Filuna.api("POST", "/farm-horario", { ativo: document.getElementById("ffAtivo").checked, abre: document.getElementById("ffAbre").value, fecha: document.getElementById("ffFecha").value,
+			dias: dias, fuso_min: -new Date().getTimezoneOffset() }).then(function () { if (msg) msg.textContent = "Horário salvo."; setTimeout(desenhar, 600); },
+			function (e) { if (msg) msg.textContent = (e && e.erro) || "Não foi possível salvar."; });
+	};
+	document.querySelectorAll(".ff-obj[data-objeto]").forEach(function (b) {
+		b.onclick = function () {
+			if (b.disabled) return;
+			var aviso = document.getElementById("ffPularAviso");
+			if (b.getAttribute("data-confirmado") != "1") {
+				document.querySelectorAll(".ff-obj[data-confirmado]").forEach(function (x) { x.removeAttribute("data-confirmado"); x.classList.remove("confirmar"); });
+				b.setAttribute("data-confirmado", "1"); b.classList.add("confirmar");
+				if (aviso) aviso.textContent = "Toque de novo na peça " + b.firstChild.textContent + " para pular. A impressora continua as outras.";
+				return;
+			}
+			b.disabled = true;
+			Filuna.api("POST", "/impressoras/" + encodeURIComponent(b.getAttribute("data-imp")) + "/pular", { objeto: b.getAttribute("data-objeto") }).then(function () {
+				if (aviso) aviso.textContent = "Pedido enviado: a impressora pula a peça em alguns segundos."; b.classList.remove("confirmar"); b.classList.add("pulada");
+			}, function (e) { b.disabled = false; if (aviso) aviso.textContent = (e && e.erro) || "Não foi possível pular."; });
+		};
+	});
+}
+
 function extras() {   // pagina-farm.js do site: atalhos de quantidade e plano refeito ao trocar a opção
+	extrasFF();
 	var v3d = document.getElementById("fw3d");
 	if (v3d && st.mesa3d && window.FarmMesa3D) window.FarmMesa3D.montar(v3d, st.mesa3d.encaixe, st.mesa3d.imps, st.mesa3d.umaPorMesa);
 	var qtd = document.querySelector("[data-fw-qtd]");

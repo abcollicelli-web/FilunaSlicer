@@ -371,6 +371,13 @@ void esquecer(const std::string& dev_id)
         cfg->erase(SECAO, dev_id);
 }
 
+std::string ip_de(const std::string& dev_id)
+{
+    std::lock_guard<std::mutex> l(mtx());
+    auto                        it = mapa().find(dev_id);
+    return it == mapa().end() ? std::string() : it->second.acesso.ip;
+}
+
 std::vector<Ligada> ligadas()
 {
     std::lock_guard<std::mutex> l(mtx());

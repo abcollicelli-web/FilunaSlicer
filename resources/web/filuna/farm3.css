@@ -1,0 +1,79 @@
+/* Farm fácil (update 2.5.109): painel com um cartão por impressora. Mesma cara no site, no Filuna Slicer e no app. */
+.ff-topo{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between}
+.ff-topo h1{font-size:34px;letter-spacing:-.03em;margin:0;line-height:1}
+.ff-horario{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0;font-size:15px;color:var(--ink2)}
+.ff-horario em{font-style:normal;font-weight:600;color:var(--ink)}
+.ff-horario a{color:var(--mag-deep);font-weight:600;text-decoration:none}
+.ff-luz{width:9px;height:9px;border-radius:50%;background:#1f8f5f;box-shadow:0 0 0 4px #E3F5EC}
+.ff-luz.fechada{background:#9A948C;box-shadow:0 0 0 4px #EFEBE6}
+.ff-pulso{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px}
+.ff-pz{border-radius:9px;padding:8px 13px;font-size:14px;color:var(--ink2);display:flex;align-items:baseline;gap:6px;text-decoration:none}
+.ff-pz b{font-size:17px;color:var(--ink);font-weight:800}
+.ff-pz.on{background:var(--ink);color:#D9D4CD}.ff-pz.on b{color:#fff}
+.ff-pz.imp b{color:#2563C9}.ff-pz.par b{color:#B7791F}.ff-pz.pro b{color:#1f8f5f}.ff-pz.err b{color:#D6336C}.ff-pz.mat b{color:#D9480F}
+.ff-sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.ff-miolo{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start;scroll-margin-top:80px}
+.ff-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.ff-cartao{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;color:inherit;text-decoration:none}
+.ff-cartao.alerta{border-color:#F3A6C2;box-shadow:0 0 0 3px #FDE3EC}
+.ff-cam{position:relative;display:block;aspect-ratio:16/8.4;background:#1B1F22;overflow:hidden}
+.ff-cam img{width:100%;height:100%;object-fit:cover;display:block}
+.ff-cam img.capa{object-fit:contain;background:#F3EFE9;padding:8px;box-sizing:border-box}
+.ff-st{position:absolute;left:10px;top:10px;font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:7px;background:rgba(255,255,255,.94);color:var(--ink)}
+.ff-st::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:currentColor}
+.ff-st.imp{color:#2563C9}.ff-st.pro{color:#1f8f5f}.ff-st.par{color:#9A5B00}.ff-st.liv{color:#1f8f5f}.ff-st.off{color:#6B6660}
+.ff-st.err{color:#fff;background:#D6336C}
+.ff-nome{position:absolute;right:10px;top:10px;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#fff;background:rgba(20,20,20,.55);padding:4px 8px;border-radius:7px}
+.ff-prog{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.3)}
+.ff-prog i{display:block;height:100%;background:var(--mag)}.ff-prog.cheio i{background:#2fbf7f}
+.ff-pct{position:absolute;right:10px;bottom:11px;font-size:13.5px;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.ff-info{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.ff-peca b{display:block;font-size:16px}.ff-peca span{font-size:13px;color:var(--ink2)}
+.ff-linha{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.ff-tempo{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.ff-fim{font-size:13px;color:var(--ink2)}.ff-fim.tarde{color:#D9480F;font-weight:600}
+.ff-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ff-chips span{font-size:12.5px;color:var(--ink2);background:#F5F2EE;border-radius:7px;padding:4px 8px;display:flex;align-items:center;gap:5px}
+.ff-dot{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid rgba(0,0,0,.1);flex:none}
+.ff-bts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:2px}
+.ff-bts form{display:inline-flex;margin:0}
+.ff-b{display:inline-flex;align-items:center;min-height:40px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 13px;font:600 13.5px/1 inherit;font-family:inherit;color:var(--ink);text-decoration:none;cursor:pointer}
+.ff-b.forte{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ff-aviso-ia{margin:0;font-size:13.5px;line-height:1.45;background:#FFF0F5;color:#8F1D4A;border-radius:10px;padding:9px 11px}
+.ff-aviso-ia b{color:#B0154F}
+.ff-motivo{margin:0;font-size:13.5px;line-height:1.45;color:#7A4A00;background:#FFF5E1;border-radius:10px;padding:9px 11px;font-weight:500}
+.ff-novo{align-items:center;justify-content:center;gap:6px;padding:26px;text-align:center;border-style:dashed;min-height:200px}
+.ff-novo small{color:var(--ink2)}
+.ff-trilho{display:flex;flex-direction:column;gap:12px}
+.ff-trilho h2{font-size:16px;margin:4px 0 0}
+.ff-soltar{border:1.5px dashed #E2B6C9;background:#FFF8FB;border-radius:16px;padding:16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px;color:inherit;text-decoration:none}
+.ff-soltar b{font-size:15px}.ff-soltar span{font-size:13px;color:var(--ink2);line-height:1.4}
+.ff-fila{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ff-fila li{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px}
+.ff-fila li img,.ff-fila li .fm-foto{width:42px;height:42px;border-radius:9px;flex:none}
+.ff-fila b{font-size:14px;display:block}.ff-fila span{font-size:12.5px;color:var(--ink2)}
+.ff-fila .ff-vazio{color:var(--ink2);font-size:13.5px;justify-content:center}
+.ff-acaba{background:#FFF3EA;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:7px}
+.ff-acaba>b{font-size:14px;color:#9A3D0A}
+.ff-bob{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}.ff-bob span{margin-left:auto;font-weight:500;color:#9A3D0A;font-size:12.5px}
+.ff-horario-form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;scroll-margin-top:80px}
+.ff-check{display:flex;gap:8px;align-items:flex-start;font-size:13.5px}
+.ff-horas{display:flex;gap:10px}.ff-horas label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink2);flex:1}
+.ff-horas input{height:40px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font:inherit}
+.ff-dias{display:flex;flex-wrap:wrap;gap:6px}.ff-dias label{display:flex;gap:4px;align-items:center;font-size:13px;background:#F5F2EE;border-radius:8px;padding:5px 8px}
+/* mesa: pular peça (tablet e computador) */
+.ff-mesa{position:relative;background:#2A2E33;border-radius:18px;aspect-ratio:1/1;max-width:560px;width:100%;overflow:hidden}
+.ff-mesa .ff-placa{position:absolute;inset:6%;border-radius:10px;background:repeating-linear-gradient(0deg,#3A3F45 0 1px,transparent 1px 10%),repeating-linear-gradient(90deg,#3A3F45 0 1px,transparent 1px 10%),#31363C}
+.ff-obj{position:absolute;border-radius:10px;display:grid;place-items:center;text-align:center;font-weight:800;font-size:15px;color:#fff;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);cursor:pointer;font-family:inherit;padding:2px}
+.ff-obj small{display:block;font-size:11px;font-weight:600;opacity:.85}
+.ff-obj.feito{background:rgba(47,191,127,.35);border-color:#2fbf7f;cursor:default}
+.ff-obj.agora{background:rgba(37,99,201,.45);border-color:#6EA0F0}
+.ff-obj.pulada{background:repeating-linear-gradient(135deg,rgba(214,51,108,.45) 0 10px,rgba(214,51,108,.2) 10px 20px);border-color:#FF4F93;cursor:default}
+.ff-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--ink2);margin-top:8px}
+.ff-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+@media (max-width:1100px){.ff-miolo{grid-template-columns:1fr}}
+@media (max-width:560px){.ff-topo h1{font-size:28px}.ff-pz{padding:6px 9px;font-size:13px}.ff-grade{grid-template-columns:1fr}}
+.ff-obj.confirmar{outline:3px solid #fff;outline-offset:3px;background:rgba(214,51,108,.55);border-color:#FF4F93}
+.ff-pular-aviso{min-height:1.2em;margin:4px 0 10px;font-weight:600;color:#B0154F}
+.ff-msg{font-size:12.5px;color:var(--ink2)}
+.ff-topo .btn{align-self:flex-end}

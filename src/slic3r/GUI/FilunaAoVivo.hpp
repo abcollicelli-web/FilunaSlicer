@@ -49,6 +49,8 @@ int comando(const std::string& dev_id, const std::string& acao);
 // Manda um pedido JSON (formato dos agentes) direto pelo conector desta impressora acompanhada. 0 = aceito.
 // Usado pelo diagnóstico ({"filuna":{"command":"diagnostico"}}, ajustes de teste).
 int enviar(const std::string& dev_id, const std::string& json_str);
+// IP (com a porta, se tiver) guardado desta impressora acompanhada; vazio se não é acompanhada.
+std::string ip_de(const std::string& dev_id);
 
 }} // namespace GUI::FilunaAoVivo
 } // namespace Slic3r
