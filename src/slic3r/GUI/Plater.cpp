@@ -7759,6 +7759,12 @@ void Sidebar::filuna_editar_impressora()
     dlg.CenterOnParent();
     dlg.ShowModal();
     if (abrir_editor && p->combo_printer) {
+        // "à mão" é tudo: no modo Simples o editor esconde Z-hop, G-code de início e fim e velocidades
+        if (wxGetApp().get_mode() == comSimple) {
+            if (ParamsPanel* pp = wxGetApp().params_panel())
+                pp->filuna_modo(2);
+            if (p->fl_modo) p->fl_modo->selecionar(2, true);
+        }
         p->editing_filament = -1;
         if (p->combo_printer->switch_to_tab())
             p->editing_filament = 0;
