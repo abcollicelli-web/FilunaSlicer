@@ -79,6 +79,27 @@ AgentInfo SnapmakerPrinterAgent::get_agent_info_static()
     return AgentInfo{"snapmaker", "Snapmaker", SNAPMAKER_AGENT_VERSION, "Snapmaker printer agent"};
 }
 
+// Filuna 2.5.110: perfil de fábrica compatível com o tipo exato (depois o tipo base, "PLA MATTE" -> "PLA"); os visíveis
+// primeiro, depois os escondidos. Vazio quando não há nenhum do tipo (nunca troca por outro material).
+static std::string filament_id_por_tipo(const PresetCollection& col, const std::string& tipo)
+{
+    auto achar = [&col](const std::string& alvo, bool so_visiveis) -> std::string {
+        for (const Preset& p : col.get_presets())
+            if (p.is_system && p.is_compatible && (!so_visiveis || p.is_visible) && !p.filament_id.empty() &&
+                p.config.has("filament_type") && p.config.opt_string("filament_type", 0u) == alvo)
+                return p.filament_id;
+        return std::string();
+    };
+    std::vector<std::string> alvos{tipo};
+    if (const auto sp = tipo.find(' '); sp != std::string::npos)
+        alvos.push_back(tipo.substr(0, sp));
+    for (const std::string& alvo : alvos)
+        for (bool vis : {true, false})
+            if (std::string id = achar(alvo, vis); !id.empty())
+                return id;
+    return std::string();
+}
+
 std::string SnapmakerPrinterAgent::combine_filament_type(const std::string& type, const std::string& sub_type)
 {
     const std::string base = trim_and_upper(type);
@@ -212,7 +233,11 @@ bool SnapmakerPrinterAgent::fetch_filament_info(std::string dev_id, FilamentSync
                     BOOST_LOG_TRIVIAL(warning) << "Filament sync: Found manufacturer-specific profile for slot " << i << ": "
                                                << filament_id;
                 } else {
-                    tray.tray_info_idx = bundle->filaments.filament_id_by_type(tray.tray_type);
+                    // Filuna 2.5.110: a busca padrão cai em "qualquer perfil visível" (PLA) quando o PETG da impressora não está
+                    // na lista do cliente — o PETG virava PLA. Procura também os perfis de fábrica escondidos.
+                    tray.tray_info_idx = filament_id_por_tipo(bundle->filaments, tray.tray_type);
+                    if (tray.tray_info_idx.empty())
+                        tray.tray_info_idx = bundle->filaments.filament_id_by_type(tray.tray_type);
                 }
             } else {
                 tray.tray_info_idx = map_filament_type_to_generic_id(tray.tray_type);
