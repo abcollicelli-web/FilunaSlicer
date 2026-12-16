@@ -243,11 +243,15 @@ function vImpressora(d) {
 	} else h += '<p class="vazio">Nenhuma impressão em andamento.</p>';
 	h += '<h3 class="fm-h3">Controle</h3>';
 	if (imp.estado == "limpar_mesa") h += '<div class="fm-aviso violeta"><b>' + (t && t.estado == "falhou" ? "Impressão falhou" : "Impressão concluída") + " — limpar a mesa</b><p>A próxima mesa só é enviada depois que você confirmar.</p>" + botao("mesa_limpa", "Mesa limpa, enviar a próxima", { impressora_id: imp.id }, "btn btn-ink btn-sm") + "</div>";
-	if ((imp.estado == "imprimindo" || imp.estado == "pausada") && t) {
+	// 2.5.110: Pausar, Retomar e Cancelar aparecem em toda impressão, também na que não saiu pela Farm (antes sumiam).
+	if (imp.estado == "imprimindo" || imp.estado == "pausada") {
 		h += '<div class="fm-acoes">' + (imp.estado == "imprimindo" ? botao("pausar", "Pausar", {}, "btn btn-ink btn-sm") : botao("retomar", "Retomar", {}, "btn btn-ink btn-sm")) + botao("cancelar", "Cancelar impressão") +
-			botao("concluir", "Marcar como concluída", { trabalho_id: t.id }) + botao("falhou", "Marcar como falhou", { trabalho_id: t.id }) + "</div>";
-		if (d.comando) h += '<p class="fm-nota">Último comando: ' + E(d.comando.comando) + " — " + E({ pendente: "esperando o Filuna Slicer buscar", entregue: "entregue ao Filuna Slicer", feito: "feito", falhou: "não foi possível" }[d.comando.estado] || "") + " (" + quando(d.comando.atualizado_em) + ").</p>";
-	}
+			(t ? botao("concluir", "Marcar como concluída", { trabalho_id: t.id }) + botao("falhou", "Marcar como falhou", { trabalho_id: t.id }) : "") + "</div>";
+		if (d.comando && d.comando.estado == "falhou")
+			h += '<div class="fm-aviso"><b>Esta impressora ainda não aceita ' + E(d.comando.comando == "retomar" ? "retomar" : d.comando.comando == "cancelar" ? "cancelar" : "pausar") + ' pelo Filuna.</b><p>O dispositivo ainda não é compatível com esse comando pela rede. Use a tela da impressora.</p></div>';
+		else if (d.comando) h += '<p class="fm-nota">Último comando: ' + E(d.comando.comando) + " — " + E({ pendente: "esperando o Filuna Slicer buscar", entregue: "entregue ao Filuna Slicer", feito: "feito" }[d.comando.estado] || "") + " (" + quando(d.comando.atualizado_em) + ").</p>";
+	} else if (!t && imp.estado == "offline")
+		h += '<p class="fm-nota">Conecte esta impressora no Dispositivo para pausar, retomar ou cancelar pelo Filuna.</p>';
 	h += '</section>' + mesaFF(d) + '<section class="bloco"><h2>Fila desta impressora</h2><div class="fm-rola"><table class="tab"><tr><th>Peça · pedido</th><th>Mesa</th><th>Peças</th><th>Filamento</th><th>Tempo</th><th>Estado</th><th></th></tr>';
 	(d.fila || []).forEach(function (f, k) {
 		h += '<tr><td><span class="fm-peca">' + foto(f.peca_id, f.cor_hex, true) + "<span>" + E(f.descricao) + '<small><a href="/farm/pedidos/' + E(f.pedido_id) + '">Pedido #' + E(f.pedido_numero) + "</a> · " + E(f.arquivo) + "</small></span></span></td><td>" + f.numero + " de " + f.total + "</td><td>" + f.quantidade + "</td><td>" + (f.gramas ? g(f.gramas) : "a medir") + "</td><td>" + (f.tempo_s ? horas(f.tempo_s) : "a medir") + "</td><td>" + estado_trab(f, d.bloqueios) + "</td><td>" +
