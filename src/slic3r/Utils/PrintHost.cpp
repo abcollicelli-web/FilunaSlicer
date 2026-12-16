@@ -49,6 +49,7 @@
 #include "ElegooLink.hpp"
 #include "3DPrinterOS.hpp"
 #include "Moonraker.hpp"
+#include "slic3r/GUI/FilunaImpressao.hpp"
 
 namespace fs = boost::filesystem;
 using Slic3r::GUI::PrintHostQueueDialog;
@@ -568,6 +569,9 @@ void PrintHostJobQueue::priv::perform_job(PrintHostJob the_job)
 
     if (success) {
         emit_progress(100);
+        // Filuna 2.5.109 (item 18): envio pelo Filuna (Klipper, OctoPrint, Creality...): o admin vê "Enviado pelo Filuna"
+        if (the_job.printhost)
+            GUI::FilunaImpressao::envio_marcar({}, the_job.printhost->get_host(), the_job.upload_data.upload_path.filename().string());
         if (the_job.switch_to_device_tab) {
             const auto mainframe = GUI::wxGetApp().mainframe;
             mainframe->request_select_tab(TAB_ID_MONITOR);

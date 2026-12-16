@@ -39,6 +39,7 @@
 #include "slic3r/GUI/I18N.hpp"
 #include "slic3r/GUI/Jobs/SendJob.hpp"
 #include "slic3r/GUI/FilunaManutencao.hpp"
+#include "slic3r/GUI/FilunaImpressao.hpp"
 #include <boost/filesystem.hpp>
 
 namespace fs = boost::filesystem;
@@ -734,6 +735,8 @@ void PrintJob::process(Ctl &ctl)
         // wait for printer mqtt ready the same job id
 
         BOOST_LOG_TRIVIAL(error) << "print_job: send ok.";
+        // Filuna 2.5.109 (item 18): esta impressão saiu pelo Filuna (admin mostra "Enviado pelo Filuna")
+        FilunaImpressao::envio_marcar(m_dev_id, m_dev_ip, params.project_name);
         wxCommandEvent* evt = new wxCommandEvent(m_print_job_completed_id);
         if (!m_completed_evt_data.empty())
             evt->SetString(m_completed_evt_data);

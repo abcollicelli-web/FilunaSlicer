@@ -36,6 +36,11 @@ void atualizar();
 // A vigia está liberada para esta conta: chave camera_ia (equipe) ou camera_ia_beta (clientes, com o aceite na tela).
 bool liberada();
 
+// 2.5.109 (item 18): a vigia está olhando esta impressora? (chave, aceite do cliente e "Vigiar esta impressora")
+bool vigiando(const std::string& dev_id);
+// A vigia pode pausar a impressão sozinha (chave camera_ia_pausa e a opção do cliente)?
+bool pausa_automatica();
+
 // Ações da tela ("ia.*"). Nada quando a ação não é daqui.
 std::optional<nlohmann::json> acao(const std::string& nome, const nlohmann::json& dados);
 

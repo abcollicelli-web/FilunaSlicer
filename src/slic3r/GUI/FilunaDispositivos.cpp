@@ -11,6 +11,7 @@
 #include "FilunaAtualizacao.hpp"
 #include "FilunaDados.hpp"
 #include "FilunaPanel.hpp"
+#include "FilunaImpressao.hpp"
 #include "FilunaPerfilBobina.hpp"
 #include "GUI_App.hpp"
 #include "HMS.hpp"
@@ -475,6 +476,7 @@ json card(MachineObject* o)
     c["camada"]  = o->curr_layer;
     c["camadas"] = o->total_layers;
     c["peca"]    = o->subtask_name; // Filuna Home: o aviso diz qual peça terminou
+    c["pular_ok"] = o->is_support_partskip; // Bambu: a impressora deixa pular peça da mesa
     if (o->print_error != 0 && unsigned(o->print_error) != 0x0300400Cu && unsigned(o->print_error) != 0x0500400Eu)
         c["codigo_erro"] = o->get_print_error_str();
     auto ctl = CONTROLES.find(o->printer_agent_id);
@@ -2035,13 +2037,29 @@ void sincronizar_estado(const json& estado, const std::string& token)
                          // Raio X do equipamento: coolers/velocidade como a impressora informa e as medidas extras
                          // (câmara, alvo da mesa, umidade das caixas, HMS, firmware, potência e rotação no Klipper)
                          {"ajustes", c.value("ajustes", json::object())}, {"extra", c.value("extra", json::object())},
-                         {"agente", c.value("agente", std::string())}});
+                         {"agente", c.value("agente", std::string())},
+                         // 2.5.109 (item 18): de onde saiu a impressão e o que o Filuna faz por ela
+                         {"peca", c.value("peca", std::string())},
+                         {"filuna", FilunaImpressao::envio_origem(c.value("dev_id", std::string()), c.value("ip", std::string()),
+                                                                  c.value("peca", std::string()),
+                                                                  c.value("estado", std::string()) == "imprimindo" ||
+                                                                      c.value("estado", std::string()) == "pausada",
+                                                                  c.value("camera", false) || !c.value("camera_url", std::string()).empty(),
+                                                                  c.value("pular_ok", false))}});
     std::thread([corpo, token] {
         Http http = Http::post(site() + "/api/slicer/v1/dispositivos/estado");
         http.header("Authorization", "Bearer " + token).header("Content-Type", "application/json")
             .set_post_body(json({{"impressoras", corpo}}).dump())
             .timeout_connect(5).timeout_max(15)
             .on_error([](std::string, std::string erro, unsigned) { BOOST_LOG_TRIVIAL(debug) << "Filuna: dispositivos/estado: " << erro; })
+            .on_complete([](std::string corpo, unsigned) {
+                // 2.5.109 (item 18): o suporte ligou ou desligou a vigia de uma impressora pelo admin
+                const json r = json::parse(corpo, nullptr, false);
+                if (r.is_object() && r.contains("vigia_remota") && r["vigia_remota"].is_object() && !r["vigia_remota"].empty()) {
+                    const json v = r["vigia_remota"];
+                    wxGetApp().CallAfter([v] { FilunaPanel::broadcast("camera_ia.remoto", v); });
+                }
+            })
             .perform_sync();
     }).detach();
 }

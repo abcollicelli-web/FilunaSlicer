@@ -5,6 +5,7 @@
 
 #include "FilunaManutencao.hpp"
 #include "slic3r/Filuna/FilunaAnalise.hpp"
+#include "FilunaCameraIA.hpp"
 #include "slic3r/Filuna/FilunaAjuste.hpp"
 #include "GUI_App.hpp"
 #include "MainFrame.hpp"
@@ -662,6 +663,7 @@ void imprimir(int plate_idx)
         rc = and_->rc, msg = and_->msg;
     }
     if (rc == BAMBU_NETWORK_SUCCESS) {
+        envio_marcar(o->get_dev_id(), o->get_dev_ip(), p.task_name.empty() ? nome : p.task_name); // origem: IA, site ou o botão
         if (!so_envio)
 #ifdef _WIN32
             analise_comecar(o->get_dev_id(), boost::nowide::narrow(origem.wstring()), nome, o->get_dev_name());
@@ -1383,6 +1385,7 @@ std::string farm_imprimir_mesa(const json& t, const std::string& token, const Fa
         return msg_envio.empty() ? "a impressora recusou a mesa: confira se ela está ligada, livre e com a mesa limpa"
                                  : "a impressora recusou a mesa (" + msg_envio + ")";
     farm_http("POST", "/trabalhos/" + tid, {{"estado", "enviado"}}, token);
+    envio_marcar(m.dev_id, m.ip, p.task_name, "farm");
     analise_comecar(m.dev_id, utf8_de(envio), texto_de(t, "descricao").empty() ? envio.stem().string() : texto_de(t, "descricao"),
                     t.is_object() && t.contains("impressora") ? texto_de(t["impressora"], "nome") : std::string(), tid);
     ativo.id = tid, ativo.dev_id = m.dev_id, ativo.desde = (long long) std::time(nullptr), ativo.gramas = gramas, ativo.posicao = posicao;
@@ -1488,6 +1491,14 @@ json farm_objetos_klipper(const std::string& ip)
     return out;
 }
 
+std::mutex                  g_pular_trava;
+std::map<std::string, bool> g_pular_visto; // impressora Klipper com as peças da mesa conhecidas (dá para pular)
+void envio_pular_visto(const std::string& dev_id, bool ok)
+{
+    std::lock_guard<std::mutex> g(g_pular_trava);
+    g_pular_visto[dev_id] = ok;
+}
+
 // Uma volta: manda ao site as peças das mesas que estão imprimindo e executa os pedidos de pular peça.
 void farm_pecas_e_pulos(const std::string& token, const std::vector<FarmMaquina>& ms)
 {
@@ -1498,6 +1509,7 @@ void farm_pecas_e_pulos(const std::string& token, const std::vector<FarmMaquina>
         const bool klipper = farm_klipper(m.agente);
         const json ob      = klipper ? farm_objetos_klipper(m.ip) : json::array();
         lista.push_back({{"ref", m.ref}, {"objetos", ob}, {"pular_suportado", klipper && !ob.empty()}});
+        envio_pular_visto(m.dev_id, klipper && !ob.empty());
     }
     if (!lista.empty())
         farm_http("POST", "/farm-ao-vivo", {{"impressoras", lista}}, token);
@@ -1801,7 +1813,7 @@ json farm_acao(const std::string& acao, const json& d, std::function<void(const 
                 evento("modelo3d.erro", {{"erro", d.erro.empty() ? std::string("o modelo não foi baixado") : d.erro}});
                 return;
             }
-            wxGetApp().CallAfter([arq, eid, titulo, token, evento] {
+            wxGetApp().CallAfter([acao, arq, eid, titulo, token, evento] {
                 boost::system::error_code ec2;
                 Plater* plater = wxGetApp().plater();
                 if (plater == nullptr || plater->new_project() == wxID_CANCEL) {
@@ -1817,6 +1829,8 @@ json farm_acao(const std::string& acao, const json& d, std::function<void(const 
                 // paramétrico: só o modelo (as cores já estão nos filamentos); modelo do catálogo: como sempre, com a config
                 plater->load_files(std::vector<fsf::path>{arq}, parametrico ? LoadStrategy::LoadModel : LoadStrategy::LoadModel | LoadStrategy::LoadConfig);
                 proteger_modelo(true); // projeto novo: tudo na mesa é o modelo do catálogo
+                if (acao == "modelo3d.abrir")
+                    envio_pendente("site", 30 * 60); // 2.5.109 (item 18): mandado pelo site ou app; a impressão sai por aqui
                 fsf::remove(arq, ec2); // o arquivo original não fica no computador
                 if (auto* nm = plater->get_notification_manager())
                     nm->push_notification(Filuna::tr_valores("{0}: modelo do catálogo Filuna aberto para imprimir (não pode ser exportado; o projeto se salva protegido).", {titulo}));
@@ -2010,6 +2024,163 @@ json impressao_teste_estado()
 {
     std::lock_guard<std::mutex> l(g_teste_trava);
     return g_teste;
+}
+
+// ---------------- Origem das impressões (item 18) ----------------
+namespace {
+struct Envio
+{
+    std::string dev_id, ip, arquivo, origem;
+    long long   em{0};
+};
+std::mutex         g_envios_trava;
+std::vector<Envio> g_envios;
+bool               g_envios_lidos{false};
+std::string        g_pendente;
+long long          g_pendente_ate{0};
+
+fsf::path envios_arquivo() { return fsf::path(data_dir()) / "filuna" / "envios.json"; }
+
+void envios_ler()
+{
+    if (g_envios_lidos)
+        return;
+    g_envios_lidos = true;
+    fsf::ifstream i(envios_arquivo(), std::ios::binary);
+    const json    j = json::parse(std::string(std::istreambuf_iterator<char>(i), std::istreambuf_iterator<char>()), nullptr, false);
+    if (!j.is_array())
+        return;
+    for (const auto& e : j)
+        if (e.is_object())
+            g_envios.push_back({e.value("dev_id", std::string()), e.value("ip", std::string()), e.value("arquivo", std::string()),
+                                e.value("origem", std::string()), e.value("em", 0LL)});
+}
+
+void envios_gravar()
+{
+    json j = json::array();
+    for (const Envio& e : g_envios)
+        j.push_back({{"dev_id", e.dev_id}, {"ip", e.ip}, {"arquivo", e.arquivo}, {"origem", e.origem}, {"em", e.em}});
+    boost::system::error_code ec;
+    fsf::create_directories(envios_arquivo().parent_path(), ec);
+    fsf::ofstream o(envios_arquivo(), std::ios::binary | std::ios::trunc);
+    o << j.dump();
+}
+
+// nome comparável: sem pasta, sem extensões de impressão, só letras e números, minúsculo
+std::string nome_comparavel(std::string s)
+{
+    const auto barra = s.find_last_of("/\\");
+    if (barra != std::string::npos)
+        s = s.substr(barra + 1);
+    for (const char* ext : {".gcode.3mf", ".3mf", ".gcode", ".bgcode", ".gco", ".g"})
+        if (boost::iends_with(s, ext)) {
+            s.resize(s.size() - std::strlen(ext));
+            break;
+        }
+    std::string r;
+    for (unsigned char c : s)
+        if (std::isalnum(c) || c >= 0x80)
+            r += (char) std::tolower(c);
+    return r;
+}
+
+// "http://192.168.2.175:7125/x" -> "192.168.2.175"
+std::string so_o_host(std::string h)
+{
+    const auto esq = h.find("://");
+    if (esq != std::string::npos)
+        h = h.substr(esq + 3);
+    const auto fim = h.find_first_of(":/?");
+    if (fim != std::string::npos)
+        h.resize(fim);
+    boost::algorithm::to_lower(h);
+    return h;
+}
+
+const char* nome_da_origem(const std::string& o)
+{
+    if (o == "ia")
+        return "IA da Filuna";
+    if (o == "site")
+        return "site do Filuna";
+    if (o == "farm")
+        return "Farm do Filuna";
+    if (o == "teste")
+        return "impressão de teste do suporte";
+    return "botão Imprimir do Filuna Slicer";
+}
+} // namespace
+
+void envio_pendente(const std::string& origem, int segundos)
+{
+    std::lock_guard<std::mutex> g(g_envios_trava);
+    g_pendente     = origem;
+    g_pendente_ate = (long long) std::time(nullptr) + std::max(10, segundos);
+}
+
+void envio_marcar(const std::string& dev_id, const std::string& ip, const std::string& arquivo, const std::string& origem)
+{
+    if (dev_id.empty() && ip.empty())
+        return;
+    try {
+        std::lock_guard<std::mutex> g(g_envios_trava);
+        envios_ler();
+        const long long agora = (long long) std::time(nullptr);
+        std::string     o     = origem;
+        if (o.empty() && !g_pendente.empty() && agora <= g_pendente_ate) {
+            o = g_pendente;
+            g_pendente.clear();
+        }
+        if (o.empty())
+            o = "fatiador";
+        g_envios.push_back({dev_id, so_o_host(ip), arquivo, o, agora});
+        g_envios.erase(std::remove_if(g_envios.begin(), g_envios.end(), [agora](const Envio& e) { return agora - e.em > 7 * 86400; }),
+                       g_envios.end());
+        if (g_envios.size() > 200)
+            g_envios.erase(g_envios.begin(), g_envios.end() - 200);
+        envios_gravar();
+        BOOST_LOG_TRIVIAL(info) << "Filuna envio: " << arquivo << " -> " << (dev_id.empty() ? ip : dev_id) << " pelo " << o;
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(warning) << "Filuna envio: não marcado: " << e.what();
+    }
+}
+
+json envio_origem(const std::string& dev_id, const std::string& ip, const std::string& peca, bool imprimindo, bool camera, bool pular)
+{
+    json r = {{"camera", camera}, {"vigia", camera && FilunaCameraIA::vigiando(dev_id)}, {"pausa_auto", camera && FilunaCameraIA::pausa_automatica()}};
+    {
+        std::lock_guard<std::mutex> g(g_pular_trava);
+        const auto                  it = g_pular_visto.find(dev_id);
+        r["pular"] = pular || (it != g_pular_visto.end() && it->second);
+    }
+    r["acompanhando"] = imprimindo && wxGetApp().app_config != nullptr && wxGetApp().app_config->get("filuna_analise") != "0" && Filuna::Monitor::get().plano(dev_id).has_value();
+    if (!imprimindo)
+        return r;
+    std::lock_guard<std::mutex> g(g_envios_trava);
+    envios_ler();
+    const long long   agora = (long long) std::time(nullptr);
+    const std::string alvo  = nome_comparavel(peca), host = so_o_host(ip);
+    for (auto it = g_envios.rbegin(); it != g_envios.rend(); ++it) {
+        if (!((!dev_id.empty() && it->dev_id == dev_id) || (!host.empty() && it->ip == host)) || agora - it->em > 3 * 86400)
+            continue;
+        const std::string meu = nome_comparavel(it->arquivo);
+        bool              bate;
+        if (!alvo.empty() && meu.size() >= 3)
+            bate = alvo.find(meu) != std::string::npos || meu.find(alvo) != std::string::npos;
+        else
+            bate = agora - it->em < 2 * 3600; // a impressora não diz o nome: vale o envio recente
+        if (!bate)
+            continue;
+        r["enviado_filuna"] = true;
+        r["por"]            = it->origem;
+        r["por_nome"]       = nome_da_origem(it->origem);
+        r["enviado_em"]     = it->em;
+        r["arquivo"]        = it->arquivo;
+        return r;
+    }
+    r["enviado_filuna"] = false; // imprimindo algo que não saiu por este computador
+    return r;
 }
 
 bool farm_ligada()

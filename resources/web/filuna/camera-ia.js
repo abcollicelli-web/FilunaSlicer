@@ -45,7 +45,13 @@
 		c.webcams = c.webcams || {}; c.zonas = c.zonas || {}; c.desligadas = c.desligadas || {};
 		return c;
 	}
-	function gravar(c) { try { localStorage.setItem("fl.camia", JSON.stringify(c)); } catch (e) {} }
+	function gravar(c) { try { localStorage.setItem("fl.camia", JSON.stringify(c)); } catch (e) {} informar(c); }
+	// 2.5.109: o programa conta ao site se a vigia olha cada impressora (Admin › Impressoras dos clientes)
+	function informar(c) {
+		c = c || conf();
+		if (window.Filuna && Filuna.nativo)
+			Filuna.nativo("ia.vigia_conf", { aceite: !!c.aceite, geral: c.ligada !== false, pausa_auto: !!c.pausa_auto, desligadas: c.desligadas || {} }).catch(function () {});
+	}
 
 	// ---------- página da IA (quadro escondido) ----------
 	function montarPagina() {
@@ -392,6 +398,15 @@
 		Filuna.ouvir("camera_ia.tique", tique);
 		Filuna.ouvir("camera_ia.modelo", function () { if (st.ligada) Filuna.nativo("ia.estado").then(function (e) { st.estado = e || st.estado; }).then(enviarModelo).catch(function () {}); });
 		Filuna.ouvir("chaves", function () { iniciar(); }); // a chave pode ligar depois da tela abrir
+		// 2.5.109: o suporte da Filuna ligou ou desligou a vigia de uma impressora pelo admin. Sem o aceite do cliente
+		// a vigia não começa: a tela mostra o aviso de beta para ele decidir.
+		Filuna.ouvir("camera_ia.remoto", function (d) {
+			var n = conf(), ligar = false;
+			Object.keys(d || {}).forEach(function (k) { if (d[k]) { delete n.desligadas[k]; n.ligada = true; ligar = true; } else n.desligadas[k] = 1; });
+			gravar(n);
+			if (ligar && !n.aceite && st.ligada && !document.querySelector(".camia-fundo")) aceitar();
+		});
+		setTimeout(informar, 1500);
 	}
 	window.CameraIA = {
 		iniciar: iniciar,

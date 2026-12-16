@@ -300,10 +300,40 @@ void atualizar()
     }).detach();
 }
 
+namespace {
+std::mutex g_conf_trava;
+json       g_conf = json::object(); // os ajustes da vigia que a tela guarda neste PC (aceite, ligada, desligadas, pausa)
+} // namespace
+
+bool vigiando(const std::string& dev_id)
+{
+    if (!liberada_())
+        return false;
+    std::lock_guard<std::mutex> g(g_conf_trava);
+    if (!g_conf.value("aceite", false) || !g_conf.value("geral", true))
+        return false;
+    const json des = g_conf.value("desligadas", json::object());
+    return !(des.is_object() && des.contains(dev_id));
+}
+
+bool pausa_automatica()
+{
+    if (!liberada_() || !FilunaChaves::ligada("camera_ia_pausa"))
+        return false;
+    std::lock_guard<std::mutex> g(g_conf_trava);
+    return g_conf.value("aceite", false) && g_conf.value("pausa_auto", false);
+}
+
 std::optional<json> acao(const std::string& nome, const json& d)
 {
     if (nome.rfind("ia.", 0) != 0)
         return std::nullopt;
+    if (nome == "ia.vigia_conf") { // a tela conta como está a vigia (vale também com a chave desligada: aí não vigia)
+        std::lock_guard<std::mutex> g(g_conf_trava);
+        g_conf = json{{"aceite", d.value("aceite", false)}, {"geral", d.value("geral", true)}, {"pausa_auto", d.value("pausa_auto", false)},
+                      {"desligadas", d.contains("desligadas") && d["desligadas"].is_object() ? d["desligadas"] : json::object()}};
+        return json{{"ok", true}};
+    }
     const bool ligada = liberada_();
     if (nome == "ia.estado") {
         json r{{"ligada", ligada}};

@@ -43,6 +43,13 @@ void farm_iniciar();
 // Modo Farm (2.5.109): a Farm roda também com a janela escondida perto do relógio. O site recebe um pulso por minuto
 // e avisa o celular se o computador sumir. Ligada = conta conectada e filuna_farm_auto diferente de "0".
 bool farm_ligada();
+// Origem das impressões (2.5.109, item 18): cada envio que sai pelo Filuna (botão Imprimir, IA da Filuna, site, Farm)
+// fica marcado neste computador. O estado que vai ao site diz, para a impressão em andamento, se ela saiu pelo Filuna
+// e por onde, ou se veio de outro programa (Bambu Studio, Orca do cliente...), e o que o Filuna está fazendo por ela.
+void envio_pendente(const std::string& origem, int segundos = 180); // "ia" ou "site": o próximo envio veio daí
+void envio_marcar(const std::string& dev_id, const std::string& ip, const std::string& arquivo, const std::string& origem = {});
+nlohmann::json envio_origem(const std::string& dev_id, const std::string& ip, const std::string& peca, bool imprimindo, bool camera,
+                            bool pular);
 void farm_ligar(bool ligar);
 int  farm_impressoras();
 void farm_marcar_escondida(bool escondida);

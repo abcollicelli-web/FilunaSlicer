@@ -1,3 +1,4 @@
+#include "FilunaImpressao.hpp"
 #include "FilunaAssistente.hpp"
 #include "CAD/DesignPanel.hpp"
 #include "FilunaBlender.hpp"
@@ -1182,6 +1183,8 @@ std::optional<json> filuna_assistente_acao(const std::string& acao, const json& 
         if (mesa().model().objects.empty())
             throw std::runtime_error("Coloque um modelo na mesa primeiro.");
         const bool fatiar = acao == "fatiar";
+        if (!fatiar)
+            FilunaImpressao::envio_pendente("ia"); // 2.5.109 (item 18): o envio que sair daqui foi pedido pela IA da Filuna
         wxGetApp().CallAfter([fatiar] {
             if (Plater* plater = wxGetApp().plater())
                 wxPostEvent(plater, SimpleEvent(fatiar ? EVT_GLTOOLBAR_SLICE_PLATE : EVT_GLTOOLBAR_PRINT_PLATE));
