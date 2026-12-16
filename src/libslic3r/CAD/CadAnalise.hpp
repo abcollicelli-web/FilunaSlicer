@@ -71,7 +71,7 @@ struct Orientacao {
     double                altura_mm{0};
 };
 std::vector<Orientacao> orientacoes(const TopoDS_Shape& shape);
-// Index of the best one: least support, then most contact, then lowest. Ties (within 5%) keep the current one.
+// Index of the best one: least support, then most contact, then lowest. Ties (within 15%) keep the current one.
 int melhor_orientacao(const std::vector<Orientacao>& os);
 
 // Cylindrical faces grouped by diameter: holes (the material is outside) and pins (the material is inside).

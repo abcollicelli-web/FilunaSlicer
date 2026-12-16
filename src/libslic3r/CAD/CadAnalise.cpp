@@ -340,10 +340,10 @@ int melhor_orientacao(const std::vector<Orientacao>& os)
     if (os.empty()) return -1;
     auto melhor = [](const Orientacao& a, const Orientacao& b) {   // is a clearly better than b?
         const double ds = b.suporte_mm2 - a.suporte_mm2, ref = std::max({a.suporte_mm2, b.suporte_mm2, 25.0});
-        if (std::abs(ds) > 0.05 * ref) return ds > 0;
+        if (std::abs(ds) > 0.15 * ref) return ds > 0;
         const double da = a.apoio_mm2 - b.apoio_mm2, refa = std::max({a.apoio_mm2, b.apoio_mm2, 25.0});
-        if (std::abs(da) > 0.05 * refa) return da > 0;
-        return a.altura_mm < b.altura_mm * 0.95;
+        if (std::abs(da) > 0.15 * refa) return da > 0;
+        return a.altura_mm < b.altura_mm * 0.85;
     };
     int m = 0;
     for (int i = 1; i < int(os.size()); ++i)
