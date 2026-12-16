@@ -226,7 +226,7 @@ json guardar_retorno(const json& d)
 }
 
 // a vigia vale com qualquer uma das duas chaves: camera_ia (equipe) ou camera_ia_beta (clientes, com aceite na tela)
-bool liberada() { return FilunaChaves::ligada("camera_ia") || FilunaChaves::ligada("camera_ia_beta"); }
+bool liberada_() { return FilunaChaves::ligada("camera_ia") || FilunaChaves::ligada("camera_ia_beta"); }
 
 void ligar_tique()
 {
@@ -234,7 +234,7 @@ void ligar_tique()
         return;
     g_tique = std::make_unique<wxTimer>();
     g_tique->Bind(wxEVT_TIMER, [](wxTimerEvent&) {
-        if (liberada())
+        if (liberada_())
             FilunaPanel::broadcast("camera_ia.tique");
     });
     g_tique->Start(TIQUE_MS);
@@ -254,7 +254,7 @@ json modelo()
 
 void atualizar()
 {
-    if (!liberada() || g_perguntando.exchange(true))
+    if (!liberada_() || g_perguntando.exchange(true))
         return;
     const std::string base  = filuna_site_base();
     AppConfig*        cfg   = wxGetApp().app_config;
@@ -304,7 +304,7 @@ std::optional<json> acao(const std::string& nome, const json& d)
 {
     if (nome.rfind("ia.", 0) != 0)
         return std::nullopt;
-    const bool ligada = liberada();
+    const bool ligada = liberada_();
     if (nome == "ia.estado") {
         json r{{"ligada", ligada}};
         if (!ligada)
@@ -382,5 +382,7 @@ std::optional<json> acao(const std::string& nome, const json& d)
     }
     return std::nullopt;
 }
+
+bool liberada() { return liberada_(); }
 
 }}} // namespace Slic3r::GUI::FilunaCameraIA

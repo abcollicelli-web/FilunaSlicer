@@ -33,6 +33,9 @@ nlohmann::json modelo();
 // Pergunta ao servidor por um modelo mais novo (em segundo plano). Nada com a chave desligada.
 void atualizar();
 
+// A vigia está liberada para esta conta: chave camera_ia (equipe) ou camera_ia_beta (clientes, com o aceite na tela).
+bool liberada();
+
 // Ações da tela ("ia.*"). Nada quando a ação não é daqui.
 std::optional<nlohmann::json> acao(const std::string& nome, const nlohmann::json& dados);
 

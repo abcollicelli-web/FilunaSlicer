@@ -1022,7 +1022,9 @@ json FilunaPanel::handle(const std::string& action, const json& d)
     if (auto fabricante = FilunaPerfisFabricante::acao(action, d)) // perfis dos fabricantes (item 5): FilunaPerfisFabricante.cpp
         return *fabricante;
     if (action == "ia.preparar") { // item 7: a página da IA da câmera em https://ia.filuna.local/ (módulos e wasm não rodam de file://)
-        if (!FilunaChaves::ligada("camera_ia"))
+        // 2.5.108 olhava só a chave da equipe: para os clientes (camera_ia_beta) a página da IA nunca abria e a vigia
+        // dizia "não está ativa" (8 avisos de clientes em 16/12, contagem do beta)
+        if (!FilunaCameraIA::liberada())
             return json{{"ligada", false}};
         const bool mapeou = mapear_ia(m_browser);
         return json{{"ligada", true}, {"url", mapeou ? std::string("https://") + FilunaCameraIA::HOST + "/vigia.html" : std::string()}};
