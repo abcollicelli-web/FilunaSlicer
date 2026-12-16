@@ -66,6 +66,7 @@
 #include <cctype>
 #include <set>
 #include <atomic>
+#include <wx/notifmsg.h>
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
@@ -1128,6 +1129,8 @@ std::string farm_arquivo_local(const std::string& tid)
     const json j = farm_indice_ler();
     return j.contains(tid) && j[tid].is_string() ? j[tid].get<std::string>() : std::string();
 }
+std::atomic<int>  g_farm_qtd{0};          // impressoras vistas na última volta da Farm
+std::atomic<bool> g_farm_escondida{false}; // janela escondida perto do relógio (Modo Farm)
 std::map<std::string, long long> g_farm_recusadas; // mesa -> quando foi recusada (tenta de novo depois de 10 min)
 std::string       g_farm_ultimo_aviso;
 
@@ -1141,6 +1144,11 @@ void farm_avisar(const std::string& texto)
         if (Plater* pl = wxGetApp().plater())
             if (auto* nm = pl->get_notification_manager())
                 nm->push_notification("Farm: " + Filuna::tr(texto));
+        // Modo Farm: com a janela escondida, o aviso aparece no canto da tela (notificação do Windows)
+        if (wxGetApp().mainframe != nullptr && !wxGetApp().mainframe->IsShown()) {
+            wxNotificationMessage aviso(Filuna::trw("Filuna Farm"), wxString::FromUTF8(Filuna::tr(texto)), wxGetApp().mainframe);
+            aviso.Show(wxNotificationMessage::Timeout_Auto);
+        }
     });
 }
 
@@ -1563,6 +1571,7 @@ void farm_volta(FarmAtivos& ativos)
     if (!na_janela<std::vector<FarmMaquina>>([] { return farm_maquinas(); }, ms))
         return;
     ms.erase(std::remove_if(ms.begin(), ms.end(), [](const FarmMaquina& m) { return !m.ok || m.ref.empty(); }), ms.end());
+    g_farm_qtd = (int) ms.size();
     if (ms.empty())
         return;
     farm_comandos(token, ms);
@@ -2003,6 +2012,40 @@ json impressao_teste_estado()
     return g_teste;
 }
 
+bool farm_ligada()
+{
+    AppConfig* cfg = wxGetApp().app_config;
+    return cfg != nullptr && !cfg->get("filuna_token").empty() && cfg->get("filuna_farm_auto") != "0";
+}
+
+void farm_ligar(bool ligar)
+{
+    if (AppConfig* cfg = wxGetApp().app_config) {
+        cfg->set("filuna_farm_auto", ligar ? "1" : "0");
+        cfg->save();
+    }
+    if (ligar)
+        g_farm_agora = true;
+}
+
+int farm_impressoras() { return g_farm_qtd.load(); }
+
+void farm_marcar_escondida(bool escondida) { g_farm_escondida = escondida; }
+
+namespace {
+// Pulso da Farm: o site sabe que este computador está rodando a Farm. Se parar de chegar por 5 min com mesas na fila,
+// o celular recebe "A Farm parou". Só manda com a Farm ligada; não leva nada do cliente além da versão e do modo.
+void farm_pulso()
+{
+    if (!farm_ligada())
+        return;
+    const std::string token = wxGetApp().app_config->get("filuna_token");
+    farm_http("POST", "/farm-pulso",
+              json{{"versao", std::string(SLIC3R_VERSION)}, {"modo", g_farm_escondida ? "bandeja" : "janela"}, {"impressoras", g_farm_qtd.load()}},
+              token);
+}
+} // namespace
+
 void farm_iniciar()
 {
     if (g_farm_iniciada.exchange(true))
@@ -2012,12 +2055,21 @@ void farm_iniciar()
     std::thread([salvos, salvo] {
         FarmAtivos ativos = farm_ler_ativos(salvos, salvo);
         std::this_thread::sleep_for(std::chrono::seconds(40));
+        long long ultimo_pulso = 0;
         for (;;) {
             try {
                 farm_volta(ativos);
             } catch (const std::exception& e) {
                 BOOST_LOG_TRIVIAL(warning) << "Filuna Farm: " << e.what();
             } catch (...) {
+            }
+            const long long agora = (long long) std::time(nullptr);
+            if (agora - ultimo_pulso >= 60) {
+                ultimo_pulso = agora;
+                try {
+                    farm_pulso();
+                } catch (...) {
+                }
             }
             for (int k = 0; k < 20 && !g_farm_agora.exchange(false); ++k)
                 std::this_thread::sleep_for(std::chrono::seconds(1));

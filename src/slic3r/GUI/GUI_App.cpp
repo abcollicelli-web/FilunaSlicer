@@ -3972,6 +3972,12 @@ bool GUI_App::on_init_inner()
 #endif
     if (scrn) { scrn->SetText(_L("Showing main window") + dots, 95); wxYield(); }
     mainframe->Show(true);
+    // Filuna 2.5.109 (Modo Farm): ligado junto com o Windows, o Filuna vai direto para perto do relógio e a Farm segue
+    if (MainFrame::filuna_ligou_com_windows() && FilunaImpressao::farm_ligada())
+        CallAfter([this] {
+            if (mainframe != nullptr)
+                mainframe->filuna_ir_para_bandeja();
+        });
     // Close the splash now that the main UI is visible.
     if (scrn) { scrn->SetText(_L("Showing main window") + dots, 100); scrn->Destroy(); scrn = nullptr; }
     BOOST_LOG_TRIVIAL(info) << "main frame firstly shown";

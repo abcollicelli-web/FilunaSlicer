@@ -40,6 +40,12 @@ bool agente_entrada_fixa();
 // Filuna Farm: o Slicer imprime as mesas da fila do site pela impressora conectada (fila, fatiamento sem tela,
 // envio e andamento). Desliga com filuna_farm_auto=0 no app_config.
 void farm_iniciar();
+// Modo Farm (2.5.109): a Farm roda também com a janela escondida perto do relógio. O site recebe um pulso por minuto
+// e avisa o celular se o computador sumir. Ligada = conta conectada e filuna_farm_auto diferente de "0".
+bool farm_ligada();
+void farm_ligar(bool ligar);
+int  farm_impressoras();
+void farm_marcar_escondida(bool escondida);
 // Reparo pelo suporte remoto: esquece as mesas que o programa acha que estão em andamento (mesa presa depois de a
 // impressora sumir). As mesas continuam no site; a próxima volta da Farm recomeça do estado real das impressoras.
 void farm_destravar();

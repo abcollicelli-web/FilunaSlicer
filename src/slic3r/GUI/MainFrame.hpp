@@ -614,6 +614,7 @@ public:
     bool                           m_filuna_sair_de_vez{false};
     void filuna_ir_para_bandeja();
     void filuna_voltar_da_bandeja();
+    static bool filuna_ligou_com_windows();
     void filuna_fechar_de_vez();
 
 #ifdef _WIN32

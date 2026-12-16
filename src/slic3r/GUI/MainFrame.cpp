@@ -422,7 +422,23 @@ public:
     {
         auto*     menu  = new wxMenu;
         const int abrir = wxWindow::NewControlId(), perguntar = wxWindow::NewControlId(), sair = wxWindow::NewControlId();
+        const int estado = wxWindow::NewControlId(), farm = wxWindow::NewControlId(), windows = wxWindow::NewControlId();
         menu->Append(abrir, Filuna::trw("Abrir o Filuna"));
+        menu->AppendSeparator();
+        // Modo Farm (2.5.109): a Farm continua com a janela escondida
+        const bool ligada = FilunaImpressao::farm_ligada();
+        menu->Append(estado, ligada ? wxString::Format(Filuna::trw("Farm ligada · %d impressora(s)"), FilunaImpressao::farm_impressoras())
+                                    : Filuna::trw("Farm desligada"))->Enable(false);
+        menu->Append(farm, ligada ? Filuna::trw("Parar a Farm") : Filuna::trw("Ligar a Farm"));
+#ifdef _WIN32
+        menu->Append(windows, Filuna::trw("Ligar junto com o Windows…"));
+        menu->Bind(wxEVT_MENU, [](wxCommandEvent&) { ::ShellExecuteW(nullptr, L"open", L"ms-settings:startupapps", nullptr, nullptr, SW_SHOWNORMAL); }, windows);
+#endif
+        menu->Bind(wxEVT_MENU, [ligada, this](wxCommandEvent&) {
+            FilunaImpressao::farm_ligar(!ligada);
+            filuna_dica();
+        }, farm);
+        menu->AppendSeparator();
         menu->Append(perguntar, Filuna::trw("Perguntar de novo ao fechar"));
         menu->AppendSeparator();
         menu->Append(sair, Filuna::trw("Fechar o Filuna"));
@@ -438,6 +454,13 @@ public:
         return menu;
     }
 
+    // O texto ao passar o mouse no ícone diz se a Farm está ligada
+    void filuna_dica()
+    {
+        SetIcon(m_frame->GetIcon(), FilunaImpressao::farm_ligada() ? Filuna::trw("Filuna — Farm ligada. Clique para abrir")
+                                                                   : Filuna::trw("Filuna — clique para abrir"));
+    }
+
 private:
     MainFrame* m_frame;
 };
@@ -445,13 +468,43 @@ private:
 
 void MainFrame::filuna_ir_para_bandeja()
 {
-    if (!m_filuna_bandeja) {
+    if (!m_filuna_bandeja)
         m_filuna_bandeja = std::make_unique<FilunaBandeja>(this);
-        m_filuna_bandeja->SetIcon(GetIcon(), Filuna::trw("Filuna — clique para abrir"));
-    }
+    static_cast<FilunaBandeja*>(m_filuna_bandeja.get())->filuna_dica();
     Hide();
+    FilunaImpressao::farm_marcar_escondida(true);
 #if wxUSE_TASKBARICON_BALLOONS
-    m_filuna_bandeja->ShowBalloon(Filuna::trw("O Filuna continua aqui"), Filuna::trw("Estou perto do relógio, acompanhando as impressões. Clique para abrir."), 4000);
+    if (FilunaImpressao::farm_ligada())
+        m_filuna_bandeja->ShowBalloon(Filuna::trw("A Farm continua imprimindo"),
+                                      Filuna::trw("Estou perto do relógio, mandando as mesas da fila e avisando aqui. Clique para abrir."), 4000);
+    else
+        m_filuna_bandeja->ShowBalloon(Filuna::trw("O Filuna continua aqui"), Filuna::trw("Estou perto do relógio, acompanhando as impressões. Clique para abrir."), 4000);
+#endif
+}
+
+// Modo Farm: o Windows abriu o Filuna sozinho ao ligar o computador (tarefa "Filuna Farm" ligada pelo cliente em
+// Configurações › Aplicativos › Inicialização)? Só no pacote da Microsoft Store; fora dele devolve false.
+bool MainFrame::filuna_ligou_com_windows()
+{
+#ifdef _WIN32
+    if (::GetTickCount64() > 5ull * 60 * 1000)
+        return false; // o computador ligou há mais de 5 min: foi o cliente que abriu
+    using Fn = LONG(WINAPI*)(UINT32*, PWSTR);
+    auto fn = reinterpret_cast<Fn>(::GetProcAddress(::GetModuleHandleW(L"kernel32.dll"), "GetCurrentPackageFamilyName"));
+    if (fn == nullptr)
+        return false;
+    wchar_t familia[256] = {0};
+    UINT32  n            = 256;
+    if (fn(&n, familia) != 0)
+        return false; // não é o pacote da loja
+    const std::wstring chave = std::wstring(L"Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\SystemAppData\\") +
+                               familia + L"\\FilunaFarm";
+    DWORD estado = 0, tam = sizeof(estado);
+    if (::RegGetValueW(HKEY_CURRENT_USER, chave.c_str(), L"State", RRF_RT_REG_DWORD, nullptr, &estado, &tam) != ERROR_SUCCESS)
+        return false;
+    return estado == 2 || estado == 4; // ligada pelo cliente ou pela empresa
+#else
+    return false;
 #endif
 }
 
@@ -461,6 +514,7 @@ void MainFrame::filuna_voltar_da_bandeja()
         Iconize(false);
     Show();
     Raise();
+    FilunaImpressao::farm_marcar_escondida(false);
     if (m_filuna_bandeja) {
         m_filuna_bandeja->RemoveIcon();
         m_filuna_bandeja.reset();

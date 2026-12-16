@@ -4,7 +4,8 @@
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
-  IgnorableNamespaces="uap rescap desktop2">
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  IgnorableNamespaces="uap rescap desktop2 uap5">
 
   <Identity
     Name="AndersonBarroso.FilunaSlicer"
@@ -51,6 +52,10 @@
             </uap:SupportedFileTypes>
           </uap:FileTypeAssociation>
         </uap:Extension>
+        <!-- Filuna 2.5.109: Modo Farm. Desligado de fábrica; o cliente liga em Configurações › Aplicativos › Inicialização. -->
+        <uap5:Extension Category="windows.startupTask" Executable="FilunaSlicer.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:StartupTask TaskId="FilunaFarm" Enabled="false" DisplayName="Filuna Farm" />
+        </uap5:Extension>
       </Extensions>
     </Application>
   </Applications>
