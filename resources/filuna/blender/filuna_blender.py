@@ -14,6 +14,8 @@ Comandos:
   cone      nome, raio, raio_topo (0), altura, lados (64)
   toro      nome, raio, espessura
   texto     nome, texto, tamanho, profundidade
+  texto_na_face  nome (a peça que recebe), texto, face topo|base|frente|tras|esquerda|direita, tamanho, profundidade,
+                 modo relevo|gravado (padrão relevo), desloca [u, v] no plano da face, giro (graus no plano)
   mover     nome, xyz [x,y,z]          (desloca a peça; o fatiador põe tudo na mesa ao abrir)
   girar     nome, graus [x,y,z]
   escalar   nome, xyz [fx,fy,fz]
@@ -31,7 +33,8 @@ import sys
 LIMITE_COMANDOS = 200
 LIMITE_MM = 2000.0
 OPS = {"cubo", "cilindro", "esfera", "cone", "toro", "texto", "mover", "girar", "escalar", "booleana", "chanfro",
-       "suavizar", "matriz", "casca", "apagar"}
+       "suavizar", "matriz", "casca", "apagar", "texto_na_face"}
+FACES = ("topo", "base", "frente", "tras", "esquerda", "direita")
 
 
 class Recusa(Exception):
@@ -116,6 +119,18 @@ def validar(pedido):
             _num(c, "espessura", minimo=0.2, maximo=50)
         elif op == "apagar":
             existentes.discard(nome)
+        elif op == "texto_na_face":
+            t = c.get("texto")
+            if not isinstance(t, str) or not t.strip() or len(t) > 120:
+                raise Recusa("texto_na_face: de 1 a 120 letras")
+            if c.get("face", "topo") not in FACES:
+                raise Recusa("texto_na_face: face topo, base, frente, tras, esquerda ou direita")
+            if c.get("modo", "relevo") not in ("relevo", "gravado"):
+                raise Recusa("texto_na_face: modo relevo ou gravado")
+            _num(c, "tamanho", 10, 1, 500); _num(c, "profundidade", 1, 0.2, 50); _num(c, "giro", 0, -360, 360)
+            d = c.get("desloca", [0, 0])
+            if not isinstance(d, list) or len(d) != 2 or not all(isinstance(x, (int, float)) and not isinstance(x, bool) and abs(x) <= LIMITE_MM for x in d):
+                raise Recusa("texto_na_face: 'desloca' precisa ser [u, v] em mm")
     if not existentes:
         raise Recusa("No fim não sobrou nenhuma peça para exportar")
     return cmds
@@ -145,6 +160,52 @@ def executar(cmds, saida):
         zs = [(obj.matrix_world @ v.co).z for v in obj.data.vertices]
         if zs:
             obj.location.z -= min(zs)
+
+    def texto_na_face(alvo, c):
+        """Texto em relevo ou gravado no centro de uma face da caixa que envolve a peça (mais desloca [u, v])."""
+        from mathutils import Matrix, Vector
+        bpy.context.view_layer.update()
+        pts = [alvo.matrix_world @ v.co for v in alvo.data.vertices]
+        lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        meio = (lo + hi) / 2
+        face = c.get("face", "topo")
+        # giro que leva a normal do texto (+Z) para a face, de modo que ele fique de pé e legível de fora
+        rx = lambda g: Matrix.Rotation(math.radians(g), 4, "X")  # noqa: E731
+        rz = lambda g: Matrix.Rotation(math.radians(g), 4, "Z")  # noqa: E731
+        base_rot = {"topo": Matrix.Identity(4), "base": rx(180), "frente": rx(90), "tras": rz(180) @ rx(90),
+                    "direita": rz(90) @ rx(90), "esquerda": rz(-90) @ rx(90)}[face]
+        normal = {"topo": Vector((0, 0, 1)), "base": Vector((0, 0, -1)), "frente": Vector((0, -1, 0)), "tras": Vector((0, 1, 0)),
+                  "direita": Vector((1, 0, 0)), "esquerda": Vector((-1, 0, 0))}[face]
+        centro = Vector((meio.x, meio.y, meio.z))
+        if normal.x: centro.x = hi.x if normal.x > 0 else lo.x
+        if normal.y: centro.y = hi.y if normal.y > 0 else lo.y
+        if normal.z: centro.z = hi.z if normal.z > 0 else lo.z
+        prof, folga = float(c.get("profundidade", 1)), 0.05
+        gravado = c.get("modo", "relevo") == "gravado"
+        bpy.ops.object.text_add(location=(0, 0, 0))
+        t = bpy.context.active_object
+        t.data.body = c["texto"]
+        t.data.size = float(c.get("tamanho", 10))
+        t.data.extrude = (prof + folga) / 2          # espessura total prof + folga, centrada em z = 0
+        t.data.align_x = "CENTER"
+        t.data.align_y = "CENTER"
+        ativo(t)
+        bpy.ops.object.convert(target="MESH")
+        t = bpy.context.active_object
+        u, v = c.get("desloca", [0, 0])
+        # no plano do texto: desloca e gira; depois deita na face e leva até ela
+        sinal = -1 if gravado else 1
+        local = Matrix.Translation((u, v, sinal * (prof - folga) / 2)) @ rz(float(c.get("giro", 0)))
+        t.matrix_world = Matrix.Translation(centro) @ base_rot @ local
+        ativo(t)
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        m = alvo.modifiers.new("filuna_texto", "BOOLEAN")
+        m.operation = "DIFFERENCE" if gravado else "UNION"
+        m.object = t
+        m.solver = "EXACT"
+        aplicar(alvo, m)
+        bpy.data.objects.remove(t, do_unlink=True)
 
     for c in cmds:
         op, nome = c["op"], c["nome"].strip()
@@ -229,6 +290,8 @@ def executar(cmds, saida):
             aplicar(o, m)
         elif op == "apagar":
             bpy.data.objects.remove(pecas.pop(nome), do_unlink=True)
+        elif op == "texto_na_face":
+            texto_na_face(o, c)
 
     bpy.ops.object.select_all(action="DESELECT")
     for o in pecas.values():

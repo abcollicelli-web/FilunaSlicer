@@ -57,7 +57,7 @@ constexpr const char* EXT_PACOTE = ".tar.xz";
 constexpr const char* EXE = "blender";
 #endif
 // sha256 do roteiro resources/filuna/blender/filuna_blender.py (sem \r); lab/blender/test_filuna_blender.py confere
-constexpr const char* SHA_ROTEIRO = "d274af58ef2abdc01da35112fae7c802bfcc6bf4c3b6d65882d1c8465aa52001";
+constexpr const char* SHA_ROTEIRO = "0cf0f5de762494351ffa10851655a6f4b94a3d636fb2bf1274181e3a841182b5";
 constexpr double      MEMORIA_MIN_GB = 8.0;   // abaixo disso funciona, mas avisa que pode ficar lento
 constexpr double      ESPACO_MIN_GB  = 2.0;   // zip + pasta aberta
 constexpr int         LIMITE_S       = 180;   // um pedido não pode passar disso
