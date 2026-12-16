@@ -374,7 +374,7 @@ function enviar() {
 	}, erro);
 }
 
-carregar();
+Filuna.iniciar().then(function () { carregar(); });
 setInterval(function () { if (Filuna.temToken() && !document.getElementById("extra").innerHTML) api("GET", "").then(function (d) { st.projetos = d.projetos; st.agenda = d.agenda; st.conta = d.conta; avisarNovas(); if (document.querySelector(".pj")) { var ct = document.getElementById("ct"), y = ct ? ct.scrollTop : 0; var foco = document.activeElement && document.activeElement.id; if (!foco || foco == "raiz") { desenhar(); var c2 = document.getElementById("ct"); if (c2) c2.scrollTop = y; } } }); }, 60000);
 </script>
 </body>

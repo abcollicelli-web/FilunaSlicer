@@ -87,5 +87,7 @@
 	}
 
 	window.FilunaOfertasCard = { atualizar: talvez, _mostrar: mostrar, _tirar: tirar };
-	setTimeout(talvez, 4000);
+	// a página lê a conta do programa sem pressa (Filuna.iniciar): espera o token aparecer, até 25 s
+	function esperar(n) { if (Filuna.temToken && Filuna.temToken()) return talvez(); if (n > 0) setTimeout(function () { esperar(n - 1); }, 1000); }
+	setTimeout(function () { esperar(22); }, 3000);
 })();
