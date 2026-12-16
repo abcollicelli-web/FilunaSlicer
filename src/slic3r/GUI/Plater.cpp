@@ -12963,6 +12963,41 @@ std::string imex_placement_error(PartPlate* plate)
 
 } // namespace
 
+static DynamicPrintConfig filuna_config_ajustada(Plater* q, DynamicPrintConfig cfg)
+{
+    const auto& preset_bundle = wxGetApp().preset_bundle;
+    // Filuna: arquivo que já vem fatiado (.gcode.3mf) ou só G-code fica como veio. A limpeza do bico abaixo
+    // mudava a saia de um arquivo fatiado sem saia, o fatiamento via a configuração diferente, jogava fora o
+    // G-code do arquivo e a Visualização abria vazia.
+    if (q->only_gcode_mode() || q->using_exported_file())
+        return cfg;
+    if (auto* device_manager = wxGetApp().getDeviceManager()) {
+        if (auto* device = device_manager->get_selected_machine()) {
+            const auto* model = preset_bundle->printers.get_selected_preset().config
+                .option<ConfigOptionString>("printer_model");
+            const bool is_a1_preset = model && model->value == "Bambu Lab A1";
+            const bool is_a1_device = Filuna::Bambu::A1Module::accepts(device->printer_type);
+            if (is_a1_preset && is_a1_device) {
+                const unsigned translated = Filuna::Bambu::apply_a1_slicing_defaults(cfg);
+                BOOST_LOG_TRIVIAL(info) << "FILUNA OEM: Bambu A1 config applied at Print::apply"
+                                        << " translated=" << translated
+                                        << " (Bambu GCode planner parity still under QA)";
+            }
+        }
+    }
+    // Filuna — limpeza do bico antes da peça, para TODOS os modelos: o que escorre do bico durante o
+    // aquecimento grudava no começo da peça. A saia (voltas em torno da peça, na primeira camada) passa a ter
+    // no mínimo 3 voltas e 80 mm de filamento, então a sobra fica nela e o bico chega limpo à peça. Não
+    // depende do G-code de início de cada impressora. Desliga em "?" › Limpeza extra do bico.
+    if (wxGetApp().app_config->get("filuna_pref_limpeza_bico") != "false") {
+        if (auto* voltas = cfg.option<ConfigOptionInt>("skirt_loops"); voltas != nullptr && voltas->value < 3)
+            voltas->value = 3;
+        if (auto* comprimento = cfg.option<ConfigOptionFloat>("min_skirt_length"); comprimento != nullptr && comprimento->value < 80.)
+            comprimento->value = 80.;
+    }
+    return cfg;
+}
+
 unsigned int Plater::priv::update_background_process(bool force_validation, bool postpone_error_messages, bool switch_print)
 {
     // bitmap of enum UpdateBackgroundProcessReturnState
@@ -12996,38 +13031,10 @@ unsigned int Plater::priv::update_background_process(bool force_validation, bool
     // ACTUAL background-process config handoff, not just in reslice logging.
     // This is intentionally scoped to a selected registered A1 AND an A1
     // print preset. Leave non-Bambu jobs and customized nondefault values alone.
-    auto filuna_config_for_selected_device = [&](DynamicPrintConfig cfg) {
-        // Filuna: arquivo que já vem fatiado (.gcode.3mf) ou só G-code fica como veio. A limpeza do bico abaixo
-        // mudava a saia de um arquivo fatiado sem saia, o fatiamento via a configuração diferente, jogava fora o
-        // G-code do arquivo e a Visualização abria vazia.
-        if (q->only_gcode_mode() || q->using_exported_file())
-            return cfg;
-        if (auto* device_manager = wxGetApp().getDeviceManager()) {
-            if (auto* device = device_manager->get_selected_machine()) {
-                const auto* model = preset_bundle->printers.get_selected_preset().config
-                    .option<ConfigOptionString>("printer_model");
-                const bool is_a1_preset = model && model->value == "Bambu Lab A1";
-                const bool is_a1_device = Filuna::Bambu::A1Module::accepts(device->printer_type);
-                if (is_a1_preset && is_a1_device) {
-                    const unsigned translated = Filuna::Bambu::apply_a1_slicing_defaults(cfg);
-                    BOOST_LOG_TRIVIAL(info) << "FILUNA OEM: Bambu A1 config applied at Print::apply"
-                                            << " translated=" << translated
-                                            << " (Bambu GCode planner parity still under QA)";
-                }
-            }
-        }
-        // Filuna — limpeza do bico antes da peça, para TODOS os modelos: o que escorre do bico durante o
-        // aquecimento grudava no começo da peça. A saia (voltas em torno da peça, na primeira camada) passa a ter
-        // no mínimo 3 voltas e 80 mm de filamento, então a sobra fica nela e o bico chega limpo à peça. Não
-        // depende do G-code de início de cada impressora. Desliga em "?" › Limpeza extra do bico.
-        if (wxGetApp().app_config->get("filuna_pref_limpeza_bico") != "false") {
-            if (auto* voltas = cfg.option<ConfigOptionInt>("skirt_loops"); voltas != nullptr && voltas->value < 3)
-                voltas->value = 3;
-            if (auto* comprimento = cfg.option<ConfigOptionFloat>("min_skirt_length"); comprimento != nullptr && comprimento->value < 80.)
-                comprimento->value = 80.;
-        }
-        return cfg;
-    };
+    // Filuna 2.5.110: o mesmo ajuste em todos os caminhos que aplicam a configuração (fatiar, Imprimir placa, trocar de
+    // placa). Antes só o fatiamento aplicava; o Imprimir via a saia diferente, desfazia o fatiamento e pedia "Fatie a placa
+    // antes de imprimir" (caso P2S do Rudney, 16/12).
+    auto filuna_config_for_selected_device = [&](DynamicPrintConfig cfg) { return filuna_config_ajustada(q, std::move(cfg)); };
     if (preset_bundle->get_printer_extruder_count() > 1) {
         PartPlate* cur_plate = background_process.get_current_plate();
         std::vector<int> f_maps = cur_plate->get_real_filament_maps(preset_bundle->project_config);
@@ -24593,10 +24600,10 @@ void Plater::apply_background_progress()
         if (f_volume_maps.empty()) {
             f_volume_maps = preset_bundle->get_default_nozzle_volume_types_for_filaments(f_maps);
         }
-        invalidated = p->background_process.apply(this->model(), preset_bundle->full_config(false, f_maps, f_volume_maps));
+        invalidated = p->background_process.apply(this->model(), filuna_config_ajustada(this, preset_bundle->full_config(false, f_maps, f_volume_maps)));
     }
     else
-        invalidated = p->background_process.apply(this->model(), preset_bundle->full_config(false));
+        invalidated = p->background_process.apply(this->model(), filuna_config_ajustada(this, preset_bundle->full_config(false)));
 
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << boost::format(" %1%: plate %2%, after apply, invalidated= %3%, previous result_valid %4% ") % __LINE__ % plate_index % invalidated % result_valid;
     if ((invalidated & PrintBase::APPLY_STATUS_INVALIDATED) && result_valid) {
@@ -24649,10 +24656,10 @@ int Plater::select_plate(int plate_index, bool need_slice)
             if (f_volume_maps.empty()) {
                 f_volume_maps = preset_bundle->get_default_nozzle_volume_types_for_filaments(f_maps);
             }
-            invalidated = p->background_process.apply(this->model(), preset_bundle->full_config(false, f_maps, f_volume_maps));
+            invalidated = p->background_process.apply(this->model(), filuna_config_ajustada(this, preset_bundle->full_config(false, f_maps, f_volume_maps)));
         }
         else
-            invalidated = p->background_process.apply(this->model(), preset_bundle->full_config(false));
+            invalidated = p->background_process.apply(this->model(), filuna_config_ajustada(this, preset_bundle->full_config(false)));
         bool model_fits, validate_err;
 
         BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << boost::format(" %1%: plate %2%, after apply, invalidated= %3%, previous result_valid %4% ")%__LINE__ %plate_index  %invalidated %result_valid;
@@ -25305,10 +25312,10 @@ int Plater::select_plate_by_hover_id(int hover_id, bool right_click, bool isModi
                 if (f_volume_maps.empty()) {
                     f_volume_maps = preset_bundle->get_default_nozzle_volume_types_for_filaments(f_maps);
                 }
-                invalidated = p->background_process.apply(this->model(), preset_bundle->full_config(false, f_maps, f_volume_maps));
+                invalidated = p->background_process.apply(this->model(), filuna_config_ajustada(this, preset_bundle->full_config(false, f_maps, f_volume_maps)));
             }
             else
-                invalidated = p->background_process.apply(this->model(), preset_bundle->full_config(false));
+                invalidated = p->background_process.apply(this->model(), filuna_config_ajustada(this, preset_bundle->full_config(false)));
             bool model_fits, validate_err;
             validate_current_plate(model_fits, validate_err);
 
