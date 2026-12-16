@@ -354,7 +354,7 @@ function visao() {
 	document.getElementById("novaBobina").onclick = function () { novaBobina(); };
 	var kp = function (k, valor, legenda, classe) {
 		var c = document.querySelectorAll("#iniK .kp")[k]; if (!c) return;
-		c.className = "kp" + (classe ? " " + classe : ""); c.querySelector("b").innerHTML = valor; if (legenda != null) c.insertAdjacentHTML("beforeend", "<small>" + legenda + "</small>");
+		c.className = "kp" + (classe ? " " + classe : ""); c.querySelector("b").innerHTML = valor; if (legenda != null) { var sm = c.querySelector("small"); if (sm) sm.innerHTML = legenda; else c.insertAdjacentHTML("beforeend", "<small>" + legenda + "</small>"); }
 	};
 
 	Filuna.nativo("projetos.recentes").then(function (r) {
