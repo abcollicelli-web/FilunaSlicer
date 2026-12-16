@@ -478,12 +478,19 @@ function pfDesenhar(e, base) {
 		(s != (e.slug || "") ? salvar({ slug: s }) : Promise.resolve()).then(function () { pfSite("/conta/portfolio/previa?modelo=" + e.modelo); }, function () {});
 	};
 	document.getElementById("pfEditar").onclick = function () { pfSite("/conta/portfolio"); };
+	// confirmação na própria tela (a caixa de confirmação do navegador não aparece em todo sistema): o 1º clique pergunta
+	function confirmar(btn, pergunta) {
+		if (btn.dataset.armado) return true;
+		btn.dataset.armado = "1"; btn.dataset.rotulo = btn.textContent; btn.textContent = pergunta;
+		setTimeout(function () { if (btn.isConnected) { delete btn.dataset.armado; btn.textContent = btn.dataset.rotulo; } }, 6000);
+		return false;
+	}
 	document.getElementById("pfPub").onclick = function () {
 		var s = document.getElementById("pfSlug").value.trim().toLowerCase();
-		if (!confirm("Publicar o portfólio em filuna3d.com/" + s + "? Todo mundo com o link vai poder ver.")) return;
+		if (!confirmar(this, "Confirmar: publicar em filuna3d.com/" + s)) return;
 		(s != (e.slug || "") ? salvar({ slug: s }) : Promise.resolve()).then(function () { return Filuna.api("POST", "/portfolio/publicar", {}); }).then(function (n) { pfDesenhar(n, base); }, erro);
 	};
-	var t = document.getElementById("pfTirar"); if (t) t.onclick = function () { if (confirm("Tirar o portfólio do ar?")) Filuna.api("POST", "/portfolio/despublicar", {}).then(function (n) { pfDesenhar(n, base); }, erro); };
+	var t = document.getElementById("pfTirar"); if (t) t.onclick = function () { if (confirmar(t, "Confirmar: tirar do ar")) Filuna.api("POST", "/portfolio/despublicar", {}).then(function (n) { pfDesenhar(n, base); }, erro); };
 	var a = document.getElementById("pfAbrir"); if (a) a.onclick = function () { Filuna.abrirLink(url); };
 	var c = document.getElementById("pfCopiar"); if (c) c.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { c.textContent = "Copiado"; }, function () { prompt("Copie o link:", url); }); };
 }

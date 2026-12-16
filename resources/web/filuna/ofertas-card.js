@@ -1,12 +1,13 @@
 /* Filuna Slicer 2.5.109 — card de ofertas no canto das telas do Filuna (as que abrem com o menu do lado).
- * Nunca na Preparação (lá não há página web), nunca em cima de texto ou menu: o card fica no canto de baixo e a página
- * ganha um espaço do tamanho dele no fim. Um card só, uma oferta só, da mesma fonte das ofertas da IA (o site escolhe
+ * Nunca na Preparação (lá não há página web), nunca em cima de texto ou menu: o card só aparece quando o canto de baixo
+ * está livre (confere o que há embaixo ao abrir, ao rolar e ao mudar o tamanho). Sem espaço, vira um botão pequeno no
+ * canto; se nem ele cabe, some até o canto ficar livre. Clicar no botão abre o card (escolha do cliente). Um card só, uma oferta só, da mesma fonte das ofertas da IA (o site escolhe
  * pelo que serve na impressora e no estoque do cliente, com o cupom da loja). Fechar some por 24 h em todas as telas;
  * "Não mostrar ofertas" desliga a preferência "Mostrar ofertas de filamentos e peças" (Preferências do programa). */
 (function () {
 	"use strict";
 	if (!window.Filuna || window.FilunaOfertasCard) return;
-	var CHAVE_FECHADO = "ofertas.card.fechado_em", DIA = 24 * 3600 * 1000, card = null, espaco = null;
+	var CHAVE_FECHADO = "ofertas.card.fechado_em", DIA = 24 * 3600 * 1000, card = null, espaco = null, pilula = null, aberto = false, ouvindo = false;
 
 	function esc(s) { return Filuna.esc ? Filuna.esc(s) : String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
 	function ler(k) { return Filuna.nativo("armazem.ler", { chave: k }).then(function (r) { return r && r.valor; }).catch(function () { return null; }); }
@@ -28,12 +29,43 @@
 			".fl-of .ver{display:block;width:100%;margin-top:8px;background:#FF2E8A;color:#fff;border-color:#FF2E8A;font-weight:600;padding:8px}" +
 			".fl-of .x{position:absolute;top:8px;right:8px;border:0;background:none;font-size:18px;line-height:1;padding:2px 6px;color:#777}" +
 			".fl-of .nao{display:block;margin-top:8px;border:0;background:none;color:#777;font-size:12px;text-decoration:underline;padding:0}" +
-			"@media (max-width:900px),(max-height:560px){.fl-of{display:none}}";
+			".fl-of-p{position:fixed;right:18px;bottom:18px;width:46px;height:46px;border-radius:50%;border:0;background:#FF2E8A;color:#fff;font:700 18px system-ui,sans-serif;" +
+			"box-shadow:0 6px 18px rgba(255,46,138,.35);cursor:pointer;z-index:40}" +
+			"@media (max-width:900px),(max-height:560px){.fl-of,.fl-of-p{display:none}}";
 		document.head.appendChild(s);
 	}
 
+	// o que está embaixo de um ponto é "vazio"? (fundo da página ou contêiner grande sem texto próprio)
+	function vazio(el) {
+		if (!el || el === document.documentElement || el === document.body) return true;
+		if ((card && card.contains(el)) || (pilula && pilula.contains(el))) return true;
+		if (/^(img|button|input|select|textarea|svg|canvas|video|a|label|path|circle|rect|text|iframe)$/i.test(el.tagName)) return false;
+		for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) return false;
+		var r = el.getBoundingClientRect();
+		if (r.width * r.height > window.innerWidth * window.innerHeight * 0.35) return true;   // contêiner da página
+		var cs = getComputedStyle(el), bg = cs.backgroundColor;
+		if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") return false;          // cartão ou painel com fundo
+		return !(parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderLeftWidth) > 0 || parseFloat(cs.borderBottomWidth) > 0);
+	}
+	function livre(r) {
+		var xs = [r.left + 3, (r.left + r.right) / 2, r.right - 3], ys = [r.top + 3, (r.top + r.bottom) / 2, r.bottom - 3];
+		for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) if (!vazio(document.elementFromPoint(xs[i], ys[j]))) return false;
+		return true;
+	}
+	function ajustar() {
+		if (!card) return;
+		if (aberto) { card.style.visibility = ""; if (pilula) pilula.style.visibility = "hidden"; return; }
+		card.style.visibility = "hidden"; if (pilula) pilula.style.visibility = "hidden";
+		if (card.offsetWidth && livre(card.getBoundingClientRect())) { card.style.visibility = ""; return; }
+		if (pilula && pilula.offsetWidth && livre(pilula.getBoundingClientRect())) pilula.style.visibility = "";
+	}
+	var pendente = 0;
+	function aoMudar() { if (pendente) return; pendente = setTimeout(function () { pendente = 0; ajustar(); }, 150); }
+
 	function tirar() {
 		if (card) { card.remove(); card = null; }
+		if (pilula) { pilula.remove(); pilula = null; }
+		aberto = false;
 		if (espaco) { espaco.remove(); espaco = null; }
 	}
 
@@ -59,6 +91,17 @@
 		espaco.style.height = (card.offsetHeight + 30) + "px";
 		espaco.setAttribute("aria-hidden", "true");
 		document.body.appendChild(espaco);
+		pilula = document.createElement("button");
+		pilula.className = "fl-of-p"; pilula.textContent = "%"; pilula.title = "Oferta para você"; pilula.setAttribute("aria-label", "Ver a oferta para você");
+		pilula.style.visibility = "hidden";
+		pilula.onclick = function () { aberto = true; ajustar(); };
+		document.body.appendChild(pilula);
+		if (!ouvindo) {
+			ouvindo = true;
+			document.addEventListener("scroll", aoMudar, true); window.addEventListener("resize", aoMudar);
+			setInterval(ajustar, 2000);
+		}
+		ajustar();
 		card.querySelector(".x").onclick = function () { gravar(CHAVE_FECHADO, String(Date.now())); tirar(); };
 		card.querySelector(".ver").onclick = function () { Filuna.abrirLink ? Filuna.abrirLink(o.link) : window.open(o.link, "_blank"); };
 		card.querySelector(".nao").onclick = function () {
