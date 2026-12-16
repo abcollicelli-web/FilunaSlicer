@@ -215,6 +215,8 @@ function carregar() {
 // Pedido de outra tela (Início › Farm › cartão da impressora): "unidade:<nome>" abre essa unidade.
 // "raiox:<nome>" (Meu espaço › Impressoras) abre direto o Raio X dela.
 function abrirPedido(secao) {
+	var vg = /^vigia:(.*)$/.exec(secao || "");
+	if (vg) { vigiaPendente = { dev_id: vg[1] }; setTimeout(vigiaOferecer, 500); return; }
 	// primeira tela do programa sem impressora cadastrada: já abre o assistente de conexão
 	if (secao == "adicionar") { setTimeout(function () { if (!estado.assist) abrirAssistente(); }, 0); return; }
 	var m = /^(unidade|raiox):(.*)$/.exec(secao || "");
@@ -1346,7 +1348,27 @@ function camera(iid) {
 
 Filuna.ouvir("mostrar", function () { Filuna.nativo("dispositivos.observar", { ligado: true }).catch(function () {}); carregar(); });
 Filuna.ouvir("impressoras", carregar);   // cadastrada agora em "Adicionar impressora"
-Filuna.ouvir("secao", function (d) { if (/^(unidade|raiox):/.test(d.secao || "")) Filuna.nativo("secao.pendente").catch(function () {}); abrirPedido(d.secao); carregar(); });
+// 2.5.110 (item 5): último passo do envio pelo Preparar ou pela Farm — oferece ligar a vigia daquela impressora.
+// Com a tela escondida, o pedido espera e aparece quando o cliente abrir o Dispositivo.
+var vigiaPendente = null, dispVisivel = true;
+function vigiaOferecer() {
+	var d = vigiaPendente;
+	if (!d || !dispVisivel) return;
+	var achar = function () {
+		return (estado.unidades || []).filter(function (x) { return x.viva && ((d.dev_id && x.viva.dev_id == d.dev_id) || (d.ip && x.viva.ip == d.ip)); })[0];
+	};
+	var tentar = function (n) {
+		var u = achar();
+		if (!u) { if (n < 6) setTimeout(function () { carregar(); tentar(n + 1); }, 1500); else vigiaPendente = null; return; }
+		vigiaPendente = null;
+		if (window.CameraIA && CameraIA.oferecerNoEnvio) CameraIA.oferecerNoEnvio(Object.assign({}, u.viva, { nome: u.nome, peca: d.peca || "" }));
+	};
+	tentar(0);
+}
+Filuna.ouvir("vigia.passo_final", function (d) { if (!d || d.origem == "farm") return; vigiaPendente = d; vigiaOferecer(); });   // a Farm avisa na própria tela
+Filuna.ouvir("esconder", function () { dispVisivel = false; });
+Filuna.ouvir("mostrar", function () { dispVisivel = true; setTimeout(vigiaOferecer, 800); });
+Filuna.ouvir("secao", function (d) { if (/^(unidade|raiox|vigia):/.test(d.secao || "")) Filuna.nativo("secao.pendente").catch(function () {}); abrirPedido(d.secao); carregar(); });
 Filuna.iniciar().then(function () { if (window.CameraIA) CameraIA.iniciar().then(function (l) { if (l) desenhar(); }); }).then(function () { return Filuna.nativo("secao.pendente").then(function (r) { abrirPedido(r.secao); }).catch(function () {}); }).then(carregar);
 setInterval(function () { if (!document.hidden && !estado.confirmar && document.activeElement.id != "busca") carregar(); }, 15000);
 </script>

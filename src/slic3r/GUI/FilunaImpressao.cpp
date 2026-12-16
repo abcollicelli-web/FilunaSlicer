@@ -2172,6 +2172,11 @@ void envio_marcar(const std::string& dev_id, const std::string& ip, const std::s
             g_envios.erase(g_envios.begin(), g_envios.end() - 200);
         envios_gravar();
         BOOST_LOG_TRIVIAL(info) << "Filuna envio: " << arquivo << " -> " << (dev_id.empty() ? ip : dev_id) << " pelo " << o;
+        // 2.5.110 (item 5): último passo do envio — as telas oferecem ligar a vigia (o teste de impressão não pergunta)
+        if (o != "teste") {
+            const json v = {{"dev_id", dev_id}, {"ip", so_o_host(ip)}, {"peca", arquivo}, {"origem", o}};
+            wxGetApp().CallAfter([v] { FilunaPanel::broadcast("vigia.passo_final", v); });
+        }
     } catch (const std::exception& e) {
         BOOST_LOG_TRIVIAL(warning) << "Filuna envio: não marcado: " << e.what();
     }

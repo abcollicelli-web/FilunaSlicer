@@ -495,5 +495,19 @@ Filuna.iniciar().then(function () { return Filuna.nativo("secao.pendente").then(
 Filuna.ouvir("conta", function () { st.dados = null; desenhar(); });
 Filuna.ouvir("secao", function (d) { if (d.secao && d.secao.indexOf("/farm") == 0) { Filuna.nativo("secao.pendente").catch(function () {}); ir(d.secao); } });
 Filuna.ouvir("mostrar", function () { if (!/local|novo/.test(st.rota)) desenhar(); });
+// 2.5.110 (item 5): impressão saiu pela Farm — oferece ligar a vigia (só um aviso; abre o Dispositivo se o cliente quiser)
+Filuna.ouvir("vigia.passo_final", function (d) {
+	if (!d || d.origem != "farm" || !d.dev_id) return;
+	var c = {}; try { c = JSON.parse(localStorage.getItem("fl.camia") || "{}") || {}; } catch (e) {}
+	if (c.nao_perguntar_envio || (c.aceite && c.ligada !== false && !(c.desligadas || {})[d.dev_id])) return;
+	var velho = document.getElementById("ffVigia"); if (velho) velho.remove();
+	var t = document.createElement("div"); t.id = "ffVigia"; t.className = "ff-vigia";
+	t.innerHTML = '<b>Impressão enviada</b><span>' + String(d.peca || "").replace(/[&<>"']/g, "") + '</span><span>Quer ligar a vigia com a câmera?</span>' +
+		'<div><button class="ff-b" data-v="nao">Agora não</button><button class="ff-b ff-prim" data-v="sim">Ligar a vigia</button></div>';
+	document.body.appendChild(t);
+	t.querySelector('[data-v="nao"]').onclick = function () { t.remove(); };
+	t.querySelector('[data-v="sim"]').onclick = function () { t.remove(); Filuna.nativo("aba.abrir", { aba: "filuna.dispositivo", secao: "vigia:" + d.dev_id }).catch(function () {}); };
+	setTimeout(function () { if (t.parentNode) t.remove(); }, 60000);
+});
 window.FarmPedido = { vPedido: vPedido, ctxLocal: ctxLocal, planoLocal: planoLocal, acaoLocal: acaoLocal };
 })();

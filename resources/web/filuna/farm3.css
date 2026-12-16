@@ -105,3 +105,7 @@
 @media (max-width:820px){.fp-grade{grid-template-columns:1fr}}
 
 button.ff-b{font:inherit;font-weight:600;cursor:pointer}
+
+.ff-vigia{position:fixed;right:20px;bottom:20px;z-index:9999;width:320px;background:#fff;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.22);border-top:5px solid #FF2E8A;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.ff-vigia div{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.ff-vigia .ff-prim{background:#FF2E8A;color:#fff;border-color:#FF2E8A}

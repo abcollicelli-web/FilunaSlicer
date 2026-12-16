@@ -218,7 +218,15 @@
 	function estilo() {
 		if (document.getElementById("camia-css")) return;
 		var s = document.createElement("style"); s.id = "camia-css";
-		s.textContent = ".camia-aviso{position:fixed;right:20px;top:20px;width:360px;z-index:9999;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden;border-top:6px solid #FF2E8A;font-size:14px}" +
+		s.textContent = ".camia-final{width:min(980px,94vw)}.cf-passos{font-size:12.5px;color:#9A948C;margin:6px 0 12px}.cf-passos .ok{color:#1f8f5f}" +
+			".cf-grade{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,1fr);gap:18px}.cf-guia{border:2px dashed #7CF2B6!important;border-radius:10px}" +
+			".cf-guia span{position:absolute;top:-22px;left:0;background:#1f8f5f;color:#fff;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap}" +
+			".cf-nota{border:1px solid #ECE8E2;border-radius:12px;padding:12px 14px;margin:10px 0}.cf-topo{display:flex;justify-content:space-between;align-items:baseline}.cf-topo span{font-size:20px;font-weight:800}" +
+			".cf-barra{height:8px;border-radius:6px;background:#F3F0EC;margin:8px 0 10px;overflow:hidden}.cf-barra i{display:block;height:100%}" +
+			".cf-it{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-top:1px solid #F6F3EF}.cf-it span:last-child{font-weight:600}" +
+			".cf-av{background:#FFF1D6;border-radius:10px;padding:10px 12px;font-size:12.8px;color:#7A5200;margin-top:10px}" +
+			"@media(max-width:760px){.cf-grade{grid-template-columns:1fr}}" +
+			".camia-aviso{position:fixed;right:20px;top:20px;width:360px;z-index:9999;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden;border-top:6px solid #FF2E8A;font-size:14px}" +
 			".camia-aviso img{display:block;width:100%;max-height:220px;object-fit:contain;background:#111}.camia-aviso .c{padding:14px 16px}.camia-aviso h3{margin:0 0 4px;font-size:16px}" +
 			".camia-aviso .tipo{color:#C2185B;font-weight:600}.camia-aviso .linha{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.camia-aviso .mudo{color:#777;font-size:12px;margin-top:8px}" +
 			".camia-fundo{position:fixed;inset:0;background:rgba(20,10,30,.45);z-index:9998;display:flex;align-items:center;justify-content:center}" +
@@ -382,6 +390,74 @@
 		setTimeout(foto, 0);
 	}
 
+	// ---------- último passo do envio (2.5.110, item 5): ligar a vigia ----------
+	// Depois que a impressão sai pelo Preparar ou pela Farm: imagem da câmera com a linha da mesa, confiança da vigia pela
+	// resolução e pela luz, pausa sozinha e o aviso de beta. "Imprimir sem vigia" não muda nada.
+	function confianca(fr) {
+		if (!fr) return { nota: 0, res: "sem imagem", luz: "sem imagem", resOk: 0, luzOk: 0 };
+		var w = fr.width || 0, h = fr.height || 0, resOk = w >= 1280 ? 2 : w >= 960 ? 1 : 0;
+		var luzOk = 1, brilho = 0;
+		try {
+			var c = document.createElement("canvas"); c.width = 64; c.height = 36; var x = c.getContext("2d"); x.drawImage(fr, 0, 0, 64, 36);
+			var d = x.getImageData(0, 0, 64, 36).data, soma = 0;
+			for (var i = 0; i < d.length; i += 4) soma += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+			brilho = soma / (d.length / 4); luzOk = brilho < 45 ? 0 : brilho < 85 ? 1 : brilho > 235 ? 1 : 2;
+		} catch (e) {}
+		var nota = Math.round(((resOk + luzOk) / 4) * 100);
+		return { nota: nota, res: w + " × " + h + " · " + ["fraca", "média", "boa"][resOk], luz: ["escuro", "um pouco escura", "boa"][luzOk], resOk: resOk, luzOk: luzOk };
+	}
+	function passoFinal(v) {
+		if (!v || !v.dev_id || document.querySelector(".camia-fundo")) return;
+		estilo();
+		var c = conf(), fundo = document.createElement("div"); fundo.className = "camia-fundo";
+		if (!v.camera) {
+			fundo.innerHTML = '<div class="camia-jan" role="dialog"><h2>Esta impressora não tem câmera</h2><p>Sem câmera a vigia não pode ligar. A impressão continua normalmente.</p>' +
+				'<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn primario" id="ia-ok">Entendi</button></div></div>';
+			document.body.appendChild(fundo); fundo.querySelector("#ia-ok").onclick = function () { fundo.remove(); };
+			return;
+		}
+		fundo.innerHTML = '<div class="camia-jan camia-final" role="dialog" aria-label="Ligar a vigia"><h2>Ligar a vigia?</h2>' +
+			'<div class="ajuda">' + E(v.nome || "Impressora") + (v.peca ? " — " + E(v.peca) : "") + '</div>' +
+			'<div class="cf-passos"><span class="ok">✓ Arquivo enviado</span> · <span class="ok">✓ Impressora começou</span> · <b>3. Vigia</b></div>' +
+			'<div class="cf-grade"><div><div class="camia-zona" id="cf-zona"><canvas width="480" height="270"></canvas><div class="r cf-guia"><span>A mesa inteira está no quadro</span></div></div>' +
+			'<div class="ajuda">Enquadre a mesa inteira dentro da linha verde. A vigia só olha o que está dentro dela.</div></div>' +
+			'<div><b style="font-size:16px">A vigia olha a impressão por você</b><div class="ajuda">Ela roda no seu computador e avisa se vir espaguete ou peça solta.</div>' +
+			'<div class="cf-nota"><div class="cf-topo"><b>Confiança da vigia</b><span id="cf-valor">…</span></div><div class="cf-barra"><i id="cf-barra"></i></div>' +
+			'<div class="cf-it"><span>Resolução da câmera</span><span id="cf-res">…</span></div><div class="cf-it"><span>Luz no ambiente</span><span id="cf-luz">…</span></div>' +
+			'<a class="ajuda" id="cf-luzbt" style="cursor:pointer;color:#C2185B;font-weight:600">Acender a luz da impressora</a></div>' +
+			'<label class="sw"><input type="checkbox" id="cf-pausa"' + (c.pausa_auto ? " checked" : "") + '> <span><b>Pausar sozinha</b> se tiver certeza de que a peça soltou ou virou espaguete</span></label>' +
+			'<div class="cf-av"><b>Atenção:</b> a vigia está em beta. Ela pode não ver um problema ou avisar sem motivo. Não deixe a impressora sozinha por muito tempo.</div>' +
+			'<div id="cf-baixa" class="ajuda" style="display:none;color:#C2185B">Com essa imagem a vigia pode errar muito. Acenda a luz ou aproxime a câmera. Dá para ligar mesmo assim.</div>' +
+			'<div style="display:flex;gap:10px;margin-top:12px"><button class="btn" id="cf-nao" style="flex:1">Imprimir sem vigia</button><button class="btn primario" id="cf-sim" style="flex:1">Ligar a vigia</button></div>' +
+			'<label class="ajuda" style="display:block;margin-top:8px"><input type="checkbox" id="cf-nunca"> Não perguntar de novo depois de cada envio</label></div></div></div>';
+		document.body.appendChild(fundo);
+		var q = function (sel) { return fundo.querySelector(sel); }, cv = q("#cf-zona canvas"), guia = q("#cf-zona .r");
+		function pintar(fr) {
+			var x = cv.getContext("2d");
+			if (fr) { cv.width = fr.width; cv.height = fr.height; x.drawImage(fr, 0, 0); }
+			var z = c.zonas[v.dev_id] || zonaSugerida(st.mesa, cv.width, cv.height), W = cv.clientWidth || cv.width, H = cv.clientHeight || cv.height;
+			guia.style.left = z.x * W + "px"; guia.style.top = z.y * H + "px"; guia.style.width = z.w * W + "px"; guia.style.height = z.h * H + "px";
+			var k = confianca(fr), cor = k.nota >= 70 ? "#1f8f5f" : k.nota >= 40 ? "#B76E00" : "#C2185B";
+			q("#cf-valor").textContent = k.nota >= 70 ? "Boa" : k.nota >= 40 ? "Média" : "Baixa"; q("#cf-valor").style.color = cor;
+			q("#cf-barra").style.width = Math.max(8, k.nota) + "%"; q("#cf-barra").style.background = cor;
+			q("#cf-res").textContent = k.res; q("#cf-luz").textContent = k.luz; q("#cf-baixa").style.display = k.nota < 40 ? "" : "none";
+		}
+		quadro(v, { webcams: c.webcams }).then(pintar, function () { pintar(null); });
+		q("#cf-luzbt").onclick = function () { Filuna.nativo("dispositivos.controle", { dev_id: v.dev_id, tipo: "luz", ligar: true }).catch(function () {}); setTimeout(function () { quadro(v, { webcams: c.webcams }).then(pintar, function () {}); }, 2500); };
+		function fechar() { if (q("#cf-nunca").checked) { var n = conf(); n.nao_perguntar_envio = true; gravar(n); } fundo.remove(); }
+		q("#cf-nao").onclick = function () { contar("passo_final_sem_vigia"); fechar(); };
+		q("#cf-sim").onclick = function () {
+			var ligar = function () { var n = conf(); delete n.desligadas[v.dev_id]; n.ligada = true; n.pausa_auto = q("#cf-pausa").checked; gravar(n); contar("passo_final_ligou"); fechar(); };
+			if (!conf().aceite) { var n = conf(); n.aceite = true; gravar(n); }   // o aviso de beta está nesta tela
+			ligar();
+		};
+	}
+	function oferecerNoEnvio(v) {
+		var c = conf();
+		if (!v || c.nao_perguntar_envio || (c.aceite && c.ligada && !c.desligadas[v.dev_id])) return;   // já vigia ou o cliente não quer a pergunta
+		passoFinal(v);
+	}
+
 	// ---------- partida ----------
 	function iniciar() {
 		if (st.ligada || st.iniciando || !window.Filuna || !Filuna.chave || !(Filuna.chave("camera_ia") || Filuna.chave("camera_ia_beta"))) return Promise.resolve(false);
@@ -411,6 +487,8 @@
 	window.CameraIA = {
 		iniciar: iniciar,
 		ajustes: ajustes,
+		passoFinal: passoFinal,
+		oferecerNoEnvio: oferecerNoEnvio,
 		link: rotulo,
 		_st: st, _parar: parar, _lento: lento, _aceitar: aceitar, _zonaSugerida: zonaSugerida, _decidir: decidir, _mostrarAviso: mostrarAviso
 	};
