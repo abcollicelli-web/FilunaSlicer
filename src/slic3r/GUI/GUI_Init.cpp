@@ -1,5 +1,9 @@
 #include "GUI_Init.hpp"
 
+#include <boost/log/core.hpp>
+#include <cstdio>
+#include <cstdlib>
+
 #include "libslic3r/AppConfig.hpp"
 
 #include "slic3r/GUI/GUI_App.hpp"
@@ -67,16 +71,26 @@ int GUI_Run(GUI_InitParams &params)
         register_mac_deep_link_handler();
 #endif
 
+        int rc;
         if (params.argc > 1) {
             // STUDIO-273 wxWidgets report error when opening some files with specific names
             // wxWidgets does not handle parameters, so intercept parameters here, only keep the app name
             int                 argc = 1;
             std::vector<char *> argv;
             argv.push_back(params.argv[0]);
-            return wxEntry(argc, argv.data());
+            rc = wxEntry(argc, argv.data());
         } else {
-            return wxEntry(params.argc, params.argv);
+            rc = wxEntry(params.argc, params.argv);
         }
+#ifdef _WIN32
+        // Filuna 2.5.110: depois que a janela fechou e as configurações foram salvas (OnExit), a saída do processo
+        // quebrava nos destrutores estáticos (crash_*.log em execute_onexit_table, desde a 2.5.108) e o Windows
+        // registrava uma queda. Tudo já está gravado aqui: esvazia o registro e sai sem rodar esses destrutores.
+        boost::log::core::get()->flush();
+        std::fflush(nullptr);
+        std::_Exit(rc);
+#endif
+        return rc;
     } catch (const Slic3r::Exception &ex) {
         BOOST_LOG_TRIVIAL(error) << ex.what() << std::endl;
         wxMessageBox(boost::nowide::widen(ex.what()), _L("Orca Slicer GUI initialization failed"), wxICON_STOP);
