@@ -104,7 +104,8 @@ def impressora(a):
     estado = {"luz": 0, "caixa": [{"index": i, "status": 5, "type": "PLA", "color": [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]][i]}
                                    for i in range(4)], "carregada": -1}
     base_rep = f"{PREFIXO}/printer/public/{MODELO_ID}/{APARELHO}"
-    c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="kobra-emu")
+    c = (mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="kobra-emu") if hasattr(mqtt, "CallbackAPIVersion")
+         else mqtt.Client(client_id="kobra-emu"))   # paho 1.x (Ubuntu 24.04) ou 2.x
 
     def relatar(tipo, acao, data):
         c.publish(f"{base_rep}/{tipo}/report", json.dumps({"type": tipo, "action": acao, "timestamp": int(time.time() * 1000),
