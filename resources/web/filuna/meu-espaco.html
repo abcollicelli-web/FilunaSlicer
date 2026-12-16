@@ -799,8 +799,10 @@ function novaBobina() {
 	el().innerHTML = '<div class="etop"><div>' + FilunaVoltar.html("Voltar aos filamentos", { id: "voltar", style: "margin-bottom:14px" }) + '<div class="h1">Adicionar filamento</div>' +
 		'<div class="sub">Cadastre uma ou várias bobinas iguais de uma vez. Fica guardado neste computador e funciona sem internet.</div></div></div>' +
 		'<div class="bloco" style="margin-top:20px;max-width:760px"><div class="bb" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 18px">' +
+		// 2.5.110: marca → material → linha (nome da etiqueta), da lista da Filuna; marca ou linha nova fica com "perfil pendente"
+		'<div class="campo"><label>Marca</label><select id="fMarcaSel"><option value="">Carregando marcas…</option></select><input type="text" id="fMarca" placeholder="Nome da marca" style="display:none;margin-top:6px"></div>' +
 		'<div class="campo"><label>Material</label><select id="fMat">' + MATERIAIS.map(function (m) { return "<option>" + m + "</option>"; }).join("") + "</select></div>" +
-		'<div class="campo"><label>Marca</label><input type="text" id="fMarca" placeholder="Ex.: eSun"></div>' +
+		'<div class="campo"><label>Linha (nome na etiqueta)</label><select id="fLinhaSel"><option value="">Escolha a marca</option></select><input type="text" id="fLinha" placeholder="Ex.: PLA-Matte" style="display:none;margin-top:6px"><div class="ajuda" id="fPerfil" style="margin-top:4px"></div></div>' +
 		'<div class="campo"><label>Cor</label><div class="linha"><span id="fPrev">' + Filuna.bobinaSVG("#FFFFFF", 56) + '</span><input type="color" id="fCor" value="#FFFFFF" style="width:54px;height:40px;padding:3px">' +
 		'<input type="text" id="fHex" value="#FFFFFF" maxlength="7" style="width:96px" aria-label="Cor em hexadecimal"><input type="text" id="fNomeCor" placeholder="Nome da cor (ex.: Branco)"></div></div>' +
 		'<div class="campo"><label>Preço por kg (' + Filuna.simbolo() + ')</label><input type="number" id="fPreco" min="0" step="0.01" placeholder="Opcional"></div>' +
@@ -817,6 +819,28 @@ function novaBobina() {
 	var pintar = function (c) { fPrev.innerHTML = Filuna.bobinaSVG(c, 56); };
 	fCor.oninput = function () { fHex.value = fCor.value.toUpperCase(); pintar(fCor.value); };
 	fHex.oninput = function () { var v = fHex.value.trim(); if (!/^#/.test(v)) v = "#" + v; if (/^#[0-9a-fA-F]{6}$/.test(v)) { fCor.value = v; pintar(v); } };
+	// catálogo de filamentos da Filuna (sem internet: digita a marca e a linha à mão)
+	var CAT = null, fMS = document.getElementById("fMarcaSel"), fM = document.getElementById("fMarca"), fLS = document.getElementById("fLinhaSel"), fL = document.getElementById("fLinha"),
+		fMat0 = document.getElementById("fMat"), fPerf = document.getElementById("fPerfil");
+	var linhas = function () {
+		var mc = CAT && CAT.marcas.filter(function (m) { return m.nome == fMS.value; })[0], mat = baseDoTipo(fMat0.value) || fMat0.value;
+		var ls = mc ? ((mc.materiais.filter(function (x) { return x.material == mat; })[0] || {}).linhas || []) : [];
+		fLS.innerHTML = (ls.length ? ls.map(function (l) { return '<option value="' + E(l.linha) + '" data-perfil="' + (l.perfil ? 1 : 0) + '">' + E(l.linha + " · " + l.acabamento) + "</option>"; }).join("") : "") +
+			'<option value="__outra">Outra linha (digitar)</option>';
+		mudouLinha();
+	};
+	var mudouLinha = function () {
+		var outra = fLS.value == "__outra" || fMS.value == "__outra"; fL.style.display = outra ? "" : "none";
+		var op = fLS.options[fLS.selectedIndex], tem = op && op.getAttribute("data-perfil") == "1" && !outra;
+		fPerf.innerHTML = fMS.value ? (tem ? "Perfil conferido pela Filuna para esta linha." : '<b style="color:#B76E00">Perfil pendente:</b> a bobina fica cadastrada, mas a Filuna ainda vai pesquisar a temperatura desta linha. Até lá ela não imprime com perfil genérico.') : "";
+	};
+	fMS.onchange = function () { fM.style.display = fMS.value == "__outra" ? "" : "none"; linhas(); };
+	fMat0.addEventListener("change", linhas); fLS.onchange = mudouLinha;
+	Filuna.api("GET", "/filamentos/catalogo").then(function (c) {
+		CAT = c;
+		fMS.innerHTML = '<option value="">Escolha a marca</option>' + c.marcas.map(function (m) { return '<option value="' + E(m.nome) + '">' + E(m.nome) + "</option>"; }).join("") + '<option value="__outra">Outra marca (digitar)</option>';
+		linhas();
+	}, function () { fMS.innerHTML = '<option value="__outra">Digitar a marca</option>'; fM.style.display = ""; fLS.innerHTML = '<option value="__outra">Digitar a linha</option>'; fL.style.display = ""; });
 	var sit = document.getElementById("fSit");
 	sit.onchange = function () {
 		document.getElementById("cQtd").style.display = sit.value == "nova" ? "" : "none";
@@ -826,7 +850,8 @@ function novaBobina() {
 	document.getElementById("fSalvar").onclick = function () {
 		var b = this, v = function (id) { return document.getElementById(id).value; };
 		var peso = Number(v("fPeso") || 1000), tara = Number(v("fTara") || 0);
-		var dados = { material: v("fMat"), marca: v("fMarca").trim(), cor_hex: v("fCor").toUpperCase(), cor_nome: v("fNomeCor").trim(),
+		var marca = fMS.value && fMS.value != "__outra" ? fMS.value : v("fMarca").trim(), linha = fLS.value && fLS.value != "__outra" ? fLS.value : v("fLinha").trim();
+		var dados = { material: v("fMat"), marca: marca, cor_hex: v("fCor").toUpperCase(), cor_nome: v("fNomeCor").trim(),
 			capacidade_g: peso, tara_g: tara, preco_kg: Number(v("fPreco") || 0) };
 		if (sit.value == "nova") dados.quantidade = Math.max(1, Math.round(Number(v("fQtd") || 1)));
 		else if (sit.value == "balanca") {
@@ -834,7 +859,15 @@ function novaBobina() {
 			dados.usada = true; dados.restante_g = Math.max(0, Number(v("fBal")) - tara); dados.estimado = false;
 		} else { dados.usada = true; dados.restante_g = peso * Number(v("fFra")); dados.estimado = true; }
 		b.disabled = true;
-		Filuna.nativo("estoque.criar", dados).then(function () { volta(); }, function (e) {
+		// a marca vai com o nome oficial (eSUN, não "e-sum"); linha nova avisa a Filuna uma vez e fica com perfil pendente
+		var registrar = marca ? Filuna.api("POST", "/filamentos/registrar", { marca: marca, material: baseDoTipo(dados.material) || dados.material, linha: linha, cor: dados.cor_nome })
+			.then(function (r) {
+				if (r && r.marca) dados.marca = r.marca;
+				// o acabamento da linha entra no material (PLA Matte, PLA Silk…), como no cadastro rápido do Dispositivo
+				var ac = { PLA: { Silk: "PLA Silk", Matte: "PLA Matte", Plus: "PLA+", "Alta velocidade": "PLA Fast" }, PETG: { "Alta velocidade": "PETG HF", "Fibra de carbono": "PETG-CF" } };
+				if (r && ac[r.material] && ac[r.material][r.acabamento]) dados.material = ac[r.material][r.acabamento];
+			}, function () {}) : Promise.resolve();
+		registrar.then(function () { return Filuna.nativo("estoque.criar", dados); }).then(function () { volta(); }, function (e) {
 			b.disabled = false; document.getElementById("fMsg").innerHTML = '<span class="erro" style="display:inline-block;margin:0">' + E(e.erro || e.message) + "</span>";
 		});
 	};
