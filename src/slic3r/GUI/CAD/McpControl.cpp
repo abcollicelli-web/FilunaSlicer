@@ -707,7 +707,7 @@ json import_step(DesignPanel* panel, const json& params)
         f.mode           = BooleanMode::New;   // each solid = its own coexisting body
         doc.features.push_back(f);
     }
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"imported", int(solids.size())}, {"first_feature", first},
@@ -752,7 +752,7 @@ json import_mesh(DesignPanel* panel, const json& params)
     f.mode           = BooleanMode::New;
     doc.features.push_back(f);
 
-    const bool ok = doc.recompute();
+    const bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"first_feature", first}, {"bodies", int(doc.bodies.size())},
@@ -853,7 +853,7 @@ json action_extrude(DesignPanel* panel, const json& params)
     else if (end == "through_all")  fe.extrude_end = ExtrudeEnd::ThroughAll;
     else if (end == "up_to_face")  { fe.extrude_end = ExtrudeEnd::UpToFace; fe.up_to_face = params.value("up_to_face", -1); }
     else                            fe.extrude_end = ExtrudeEnd::Blind;
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"sketch_index", s}, {"extrude_index", e}, {"end", end},
@@ -880,7 +880,7 @@ json action_revolve(DesignPanel* panel, const json& params)
     int s = has_prof ? doc.add_sketch_profile(prof, pl, "Sketch")
                      : doc.add_sketch(SketchShape::Rectangle, pl, w, h, 0.0, "Sketch");
     int r = doc.add_revolve(s, angle, axis, flip, mode, "Revolve");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"sketch_index", s}, {"revolve_index", r},
@@ -949,7 +949,7 @@ json action_fillet(DesignPanel* panel, const json& params_in)
     doc.checkpoint();
     int f = doc.add_fillet(radius, edges, "Fillet");
     if (bi >= 0) doc.features[f].target_body = bi;   // edge id resolved against THIS body's shape
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"fillet_index", f}, {"body", bi < 0 ? int(doc.bodies.size()) - 1 : bi},
@@ -968,7 +968,7 @@ json action_chamfer(DesignPanel* panel, const json& params_in)
     doc.checkpoint();
     int c = doc.add_chamfer(dist, edges, "Chamfer");
     if (bi >= 0) doc.features[c].target_body = bi;   // edge id resolved against THIS body's shape
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"chamfer_index", c}, {"body", bi < 0 ? int(doc.bodies.size()) - 1 : bi},
@@ -987,7 +987,7 @@ json action_hole(DesignPanel* panel, const json& params)
     SketchPlane pl = plane_from(params, doc);
     doc.checkpoint();
     int h = doc.add_hole(dia, depth, thru, x, y, pl, "Hole");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"hole_index", h}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1013,7 +1013,7 @@ json action_hole_styled(DesignPanel* panel, const json& params)
     int h = doc.add_hole_styled(dia, depth, thru, x, y, pl, style,
                                 cbore_diameter, cbore_depth,
                                 csink_diameter, csink_angle, standard, "Hole");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"hole_index", h}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1033,7 +1033,7 @@ json action_hole_standard(DesignPanel* panel, const json& params)
     doc.checkpoint();
     try {
         int h = doc.add_hole_standard(desig, style, thru, depth, x, y, pl, "Hole");
-        bool ok = doc.recompute();
+        bool ok = DesignPanel::recompute_off_ui(doc);
         if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
         panel->mcp_after_change();
         return json{{"ok", ok}, {"hole_index", h}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1059,7 +1059,7 @@ json action_boolean(DesignPanel* panel, const json& params)
     if (target == tool) throw std::runtime_error("target and tool must differ");
     doc.checkpoint();
     int b = doc.add_boolean(m, target, tool, keep, tol, -1, -1, "Boolean");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"boolean_index", b}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1079,7 +1079,7 @@ json action_pattern(DesignPanel* panel, const json& params)
     doc.checkpoint();
     int p = doc.add_pattern(circular, count, spacing, dir, angle, bi, "Pattern");
     doc.features[p].plane = plane_from(params, doc);   // axis (circular) / step dirs (linear)
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"pattern_index", p}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1098,7 +1098,7 @@ json action_pattern_on_curve(DesignPanel* panel, const json& params)
     int bi = target_body_arg(params, doc);
     doc.checkpoint();
     int p = doc.add_pattern_on_curve(count, sketch, entity, bi, "PatternOnCurve");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"pattern_index", p}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1114,7 +1114,7 @@ json action_shell(DesignPanel* panel, const json& params)
     int bi = target_body_arg(params, doc);
     doc.checkpoint();
     int s = doc.add_shell(thickness, face, bi, "Shell");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"shell_index", s}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1133,7 +1133,7 @@ json action_rib(DesignPanel* panel, const json& params)
     int bi = target_body_arg(params, doc);
     doc.checkpoint();
     int idx = doc.add_rib(sketch, entity, thickness, depth, bi, "Rib");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"rib_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1147,7 +1147,7 @@ json action_surface_extrude(DesignPanel* panel, const json& params)
     double distance = params.value("distance", 10.0);
     doc.checkpoint();
     int idx = doc.add_surface_extrude(sketch, distance, "SurfaceExtrude");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"feature_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1162,7 +1162,7 @@ json action_surface_revolve(DesignPanel* panel, const json& params)
     int axis = params.value("axis", 0);
     doc.checkpoint();
     int idx = doc.add_surface_revolve(sketch, angle, axis, "SurfaceRevolve");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"feature_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1177,7 +1177,7 @@ json action_thicken_surface(DesignPanel* panel, const json& params)
     bool flip = params.value("flip", false);
     doc.checkpoint();
     int idx = doc.add_thicken_surface(bi, thickness, flip, "ThickenSurface");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"feature_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1191,7 +1191,7 @@ json action_surface_offset(DesignPanel* panel, const json& params)
     double offset = params.value("offset", 1.0);
     doc.checkpoint();
     int idx = doc.add_surface_offset(bi, offset, "SurfaceOffset");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"feature_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1207,7 +1207,7 @@ json action_surface_loft(DesignPanel* panel, const json& params)
     bool ruled = params.value("ruled", false);
     doc.checkpoint();
     int idx = doc.add_surface_loft(profiles, ruled, "SurfaceLoft");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"feature_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1220,7 +1220,7 @@ json action_surface_fill(DesignPanel* panel, const json& params)
     int sketch = params["sketch"].get<int>();
     doc.checkpoint();
     int idx = doc.add_surface_fill(sketch, "SurfaceFill");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"feature_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1235,7 +1235,7 @@ json action_draft(DesignPanel* panel, const json& params)
     int bi = target_body_arg(params, doc);
     doc.checkpoint();
     int d = doc.add_draft(angle, params["face"].get<int>(), bi, "Draft");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"draft_index", d}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1808,7 +1808,7 @@ json action_mirror(DesignPanel* panel, const json& params)
     doc.checkpoint();
     int idx = doc.add_mirror(plane_from(params, doc), bi, m, "Mirror");
     doc.features[idx].mirror_keep_original = keep;
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"mirror_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1826,7 +1826,7 @@ json action_transform(DesignPanel* panel, const json& params)
     bool copy = params.value("copy", false);
     doc.checkpoint();
     int idx = doc.add_transform(bi, translate, axis, pivot, angle, copy, "Transform");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"transform_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1843,7 +1843,7 @@ json action_thicken(DesignPanel* panel, const json& params)
     bool flip = params.value("flip", false);
     doc.checkpoint();
     int idx = doc.add_thicken(bi, face, thickness, flip, "Thicken");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"thicken_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1861,7 +1861,7 @@ json action_split(DesignPanel* panel, const json& params)
     bool keep_lower = params.value("keep_lower", true);
     doc.checkpoint();
     int idx = doc.add_split_by_face(bi, face_body, face, keep_upper, keep_lower, "Split");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"split_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1879,7 +1879,7 @@ json action_project(DesignPanel* panel, const json& params)
     SketchPlane pl = plane_from(params, doc);
     doc.checkpoint();
     int idx = doc.add_project_edges(source_body, edges, face, pl, "Project");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"project_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1896,7 +1896,7 @@ json action_delete_face(DesignPanel* panel, const json& params)
         for (const auto& v : params["faces"]) faces.push_back(v.get<int>());
     doc.checkpoint();
     int idx = doc.add_delete_face(bi, faces, "DeleteFace");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"feature_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -1915,7 +1915,7 @@ json action_bridge(DesignPanel* panel, const json& params)
     CadDocument& doc = panel->mcp_doc();
     doc.checkpoint();
     int ei = doc.add_bridge(sketch, ent_a, end_a, ent_b, end_b, "Bridge");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"sketch_index", sketch}, {"entity_index", ei},
@@ -1944,7 +1944,7 @@ json action_axis(DesignPanel* panel, const json& params)
     f.axis_plane_a  = params.value("plane_a", -1);
     f.axis_plane_b  = params.value("plane_b", -1);
     // Datum features don't produce a body; check for an error returned by resolve.
-    bool recompute_ok = doc.recompute();
+    bool recompute_ok = DesignPanel::recompute_off_ui(doc);
     auto axes = doc.resolve_datum_axes();
     std::string err = doc.error;
     if (recompute_ok && err.empty() && !axes.empty() && !axes.back().error.empty())
@@ -1970,7 +1970,7 @@ json action_coordsys(DesignPanel* panel, const json& params)
     f.coordsys_edge  = params.value("edge", -1);
     if (params.contains("x_hint") && params["x_hint"].is_array() && params["x_hint"].size() >= 3)
         f.coordsys_x_hint = Vec3d(params["x_hint"][0].get<double>(), params["x_hint"][1].get<double>(), params["x_hint"][2].get<double>());
-    bool recompute_ok = doc.recompute();
+    bool recompute_ok = DesignPanel::recompute_off_ui(doc);
     auto css = doc.resolve_datum_coordsys();
     std::string err = doc.error;
     if (recompute_ok && err.empty() && !css.empty() && !css.back().error.empty())
@@ -2006,7 +2006,7 @@ json action_mate(DesignPanel* panel, const json& params)
     CadDocument& doc = panel->mcp_doc();
     doc.checkpoint();
     int idx = doc.add_mate(kind, cs_a, cs_b, offset, angle, flip, "Mate");
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
     panel->mcp_after_change();
     return json{{"ok", ok}, {"mate_index", idx}, {"bodies", int(doc.bodies.size())}, {"error", doc.error}};
@@ -2035,7 +2035,7 @@ json action_set_variable(DesignPanel* panel, const json& params)
     std::string old = doc.variables.count(name) ? doc.variables[name] : "";
     doc.checkpoint();
     doc.variables[name] = expr;
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     // undo() recomputes, which succeeds and clears doc.error; carry the reason across so
     // the JSON reply below reports why the edit was rejected instead of an empty string.
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }
@@ -2057,7 +2057,7 @@ json action_set_feature_expr(DesignPanel* panel, const json& params)
     std::string old = doc.features[fi].expr.count(field) ? doc.features[fi].expr[field] : "";
     doc.checkpoint();
     doc.features[fi].expr[field] = expr;
-    bool ok = doc.recompute();
+    bool ok = DesignPanel::recompute_off_ui(doc);
     // undo() recomputes, which succeeds and clears doc.error; carry the reason across so
     // the JSON reply below reports why the edit was rejected instead of an empty string.
     if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; }

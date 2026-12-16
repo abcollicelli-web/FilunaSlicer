@@ -85,6 +85,10 @@ public:
     // Push the document's recipe into the Model so ANY save path persists it (vjk5).
     void sync_recipe_to_model();
     bool recompute_guarded(const wxString& message);
+    // Filuna 2.5.110: the AI (MCP) path rebuilt the model on the UI thread, one rebuild per step;
+    // a model with raised text took ~5 s each and Windows marked the program "not responding".
+    // Same worker as recompute_guarded, without the progress dialog (a step every few seconds).
+    static bool recompute_off_ui(CadDocument& doc);
 
     // MCP control hooks: let the external control server (McpControl.cpp) drive and
     // perceive the SAME kernel the GUI uses. Called only on the wx main thread.

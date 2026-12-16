@@ -909,6 +909,10 @@ DPIFrame(NULL, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, BORDERLESS_FRAME_
             std::string escolha = cfg != nullptr ? cfg->get("filuna_ao_fechar") : std::string();
             if (wxGetKeyState(WXK_SHIFT))
                 escolha.clear();
+            // 2.5.110 (pedido do dono, 16/12): com a Farm ligada, fechar a janela leva o Filuna para perto do relógio
+            // e a Farm continua. Uma escolha antiga de "Fechar" não vale aqui; fechar de vez fica no menu do ícone.
+            else if (FilunaImpressao::farm_ligada())
+                escolha = "bandeja";
             if (escolha != "bandeja" && escolha != "fechar") {
                 const int r = filuna_perguntar_ao_fechar(this);
                 if (r == 0) {

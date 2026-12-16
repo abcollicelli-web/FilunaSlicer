@@ -843,7 +843,7 @@ json extrude_sketch(DesignPanel* p, const json& params)
     if      (end == "symmetric")   fe.extrude_end = ExtrudeEnd::Symmetric;
     else if (end == "through_all") fe.extrude_end = ExtrudeEnd::ThroughAll;
     else                           fe.extrude_end = ExtrudeEnd::Blind;
-    const bool ok = doc.recompute();
+    const bool ok = DesignPanel::recompute_off_ui(doc);
     if (!ok) { const std::string w = doc.error; doc.undo(); doc.error = w; }
     p->mcp_after_change();
     return json{{"ok", ok}, {"resultado", json{{"ok", ok}, {"sketch_index", s}, {"extrude_index", e},

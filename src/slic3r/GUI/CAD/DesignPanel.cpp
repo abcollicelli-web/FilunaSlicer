@@ -4941,7 +4941,7 @@ void DesignPanel::on_import_svg()
 // document under the worker (DesignPanel::mcp_busy).
 static std::atomic<int> s_doc_worker_busy{0};
 
-static void run_off_ui_thread(wxWindow* parent, const wxString& message, const std::function<void()>& work)
+static void run_off_ui_thread(wxWindow* parent, const wxString& message, const std::function<void()>& work, bool quiet = false)
 {
     struct Busy { Busy() { ++s_doc_worker_busy; } ~Busy() { --s_doc_worker_busy; } } busy;
     std::atomic<bool> done{false};
@@ -4957,7 +4957,7 @@ static void run_off_ui_thread(wxWindow* parent, const wxString& message, const s
     std::unique_ptr<wxProgressDialog> dlg;
     int elapsed_ms = 0;
     while (!done.load(std::memory_order_acquire)) {
-        if (dlg == nullptr && elapsed_ms >= 300)
+        if (dlg == nullptr && elapsed_ms >= 300 && !quiet)
             dlg = std::make_unique<wxProgressDialog>(_L("Design"), message, 100, parent,
                                                      wxPD_AUTO_HIDE | wxPD_SMOOTH);
         if (dlg != nullptr)
@@ -5011,6 +5011,20 @@ void DesignPanel::sync_recipe_to_model()
     // this the project reads as clean: no autosave, and no "unsaved changes" prompt on quit.
     // Same hook the auxiliary-files panel uses for project data that lives outside the model.
     Slic3r::put_other_changes();
+}
+
+bool DesignPanel::recompute_off_ui(CadDocument& doc)
+{
+    bool ok = false;
+    run_off_ui_thread(nullptr, wxEmptyString, [&doc, &ok]() {
+        try {
+            ok = doc.recompute();
+        } catch (const std::exception& e) {
+            doc.error = *e.what() ? e.what() : "OCCT failure";
+            ok = false;
+        }
+    }, true);
+    return ok;
 }
 
 // Runs recompute() off the UI thread, because on a heavy imported solid it takes seconds.
