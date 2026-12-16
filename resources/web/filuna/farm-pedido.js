@@ -352,7 +352,7 @@ function extrasFF() {   // Farm fácil: salvar o horário e pular peça (dois to
 	document.querySelectorAll("[data-pmarca]").forEach(function (b) {
 		b.onclick = function (ev) {
 			if (b.disabled) return;
-			var imp = b.getAttribute("data-imp"), ob = b.getAttribute("data-pmarca"), m = PULAR.marcadas[imp] = PULAR.marcadas[imp] || {};
+			var imp = b.getAttribute("data-imp"), ob = b.getAttribute("data-pmarca"), m = window.FilunaPular.marcadas[imp] = window.FilunaPular.marcadas[imp] || {};
 			if (b.tagName == "INPUT") { if (b.checked) m[ob] = 1; else delete m[ob]; }
 			else { ev.preventDefault(); if (m[ob]) delete m[ob]; else m[ob] = 1; }
 			desenhar();
@@ -372,16 +372,16 @@ function extrasFF() {   // Farm fácil: salvar o horário e pular peça (dois to
 			var feitos = 0, aviso = document.getElementById("ffPularAviso");
 			lista.forEach(function (ob) {
 				Filuna.api("POST", "/impressoras/" + encodeURIComponent(imp) + "/pular", { objeto: ob }).then(function () {
-					PULAR.enviado[imp + "|" + ob] = Date.now(); delete (PULAR.marcadas[imp] || {})[ob];
+					window.FilunaPular.enviado[imp + "|" + ob] = Date.now(); delete (window.FilunaPular.marcadas[imp] || {})[ob];
 					if (++feitos == lista.length) { desenhar(); setTimeout(desenhar, 8000); setTimeout(desenhar, 30000); setTimeout(desenhar, 62000); }
 				}, function (e) { if (aviso) aviso.textContent = (e && e.erro) || "Não foi possível pular."; });
 			});
 		};
 	};
 	var fp = document.getElementById("fpPular");
-	if (fp) fp.onclick = function () { var imp = fp.getAttribute("data-imp"); var l = Object.keys(PULAR.marcadas[imp] || {}); if (l.length) pedir(imp, l); };
+	if (fp) fp.onclick = function () { var imp = fp.getAttribute("data-imp"); var l = Object.keys(window.FilunaPular.marcadas[imp] || {}); if (l.length) pedir(imp, l); };
 	document.querySelectorAll("[data-pnovo]").forEach(function (b) {
-		b.onclick = function () { var imp = b.getAttribute("data-imp"); delete PULAR.enviado[imp + "|" + b.getAttribute("data-pnovo")]; pedir(imp, [b.getAttribute("data-pnovo")]); };
+		b.onclick = function () { var imp = b.getAttribute("data-imp"); delete window.FilunaPular.enviado[imp + "|" + b.getAttribute("data-pnovo")]; pedir(imp, [b.getAttribute("data-pnovo")]); };
 	});
 }
 

@@ -103,3 +103,5 @@
 .fp-av{background:#FFF1D6;border-radius:10px;padding:9px 12px;font-size:13px;color:#7A5200;margin:10px 0 14px}
 .fp-bts{display:flex;gap:10px}.fp-bts .btn{flex:1}
 @media (max-width:820px){.fp-grade{grid-template-columns:1fr}}
+
+button.ff-b{font:inherit;font-weight:600;cursor:pointer}

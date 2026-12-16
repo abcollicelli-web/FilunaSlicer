@@ -240,7 +240,7 @@ function vImpressoras(d) {
 
 // Pular peça (2.5.110, tela aprovada pelo dono em 16/12): mesa vista de cima + lista com caixa de marcar, confirmação
 // "não dá para desfazer" e "pulada" só depois que a impressora confirma (R2, R3, R4). Torre de purga e saia não entram (R5).
-var PULAR = { marcadas: {}, enviado: {} }; // enviado[impId|objeto] = hora do pedido (espera a impressora confirmar)
+var PULAR = window.FilunaPular = window.FilunaPular || { marcadas: {}, enviado: {} }; // enviado[impId|objeto] = hora do pedido (espera a impressora confirmar)
 function mesaFF(d) {
 	var av = d.ao_vivo || {}, imp = d.imp;
 	var ob = (av.objetos || []).filter(function (o) { return !/wipe|tower|purge|skirt|brim|prime/i.test(o.id || ""); });
@@ -282,6 +282,11 @@ function vImpressora(d) {
 		h += '<div class="fm-job grande">' + foto(t.peca_id, t.cor_hex) + "<div><b>" + E(t.descricao) + "</b><small>mesa " + t.numero + " de " + t.total + " · " + t.quantidade + " peça" + pl_(t.quantidade, "", "s") + ' · <a href="/farm/pedidos/' + E(t.pedido_id) + '">pedido #' + E(t.pedido_numero) + "</a> · " + E(t.arquivo) + "</small><small>" +
 			E(t.material + " " + (t.cor_nome || "")) + " · " + (t.gramas ? g(t.gramas) : "filamento a medir") + " · " + (t.tempo_s ? horas(t.tempo_s) : "tempo a medir") + "</small></div></div>";
 		if (imp.estado != "limpar_mesa") h += '<div class="fm-barra"><i style="width:' + Math.round(t.progresso || 0) + '%"></i></div><div class="fm-prog"><span>' + Math.round(t.progresso || 0) + "% concluído</span><span>resta " + horas(t.resta_s || 0) + "</span></div>";
+	} else if (["imprimindo", "pausada"].indexOf(imp.estado) >= 0) {
+		// 2.5.110: impressão que não saiu pela fila da Farm (mandada pelo Preparar, pelo pendrive ou pela tela da impressora)
+		var vv = (d.ao_vivo || {}), pc = Math.round(vv.progresso || imp.progresso || 0);
+		h += '<div class="fm-job grande"><div><b>' + E(vv.arquivo || vv.peca || "Impressão em andamento") + "</b><small>Fora da fila da Farm · ao vivo pelo Filuna Slicer</small></div></div>" +
+			(pc ? '<div class="fm-barra"><i style="width:' + pc + '%"></i></div><div class="fm-prog"><span>' + pc + "% concluído</span></div>" : "");
 	} else h += '<p class="vazio">Nenhuma impressão em andamento.</p>';
 	h += '<h3 class="fm-h3">Controle</h3>';
 	if (imp.estado == "limpar_mesa") h += '<div class="fm-aviso violeta"><b>' + (t && t.estado == "falhou" ? "Impressão falhou" : "Impressão concluída") + " — limpar a mesa</b><p>A próxima mesa só é enviada depois que você confirmar.</p>" + botao("mesa_limpa", "Mesa limpa, enviar a próxima", { impressora_id: imp.id }, "btn btn-ink btn-sm") + "</div>";
