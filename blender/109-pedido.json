@@ -1,0 +1,4 @@
+{"comandos":[{"op":"cubo","nome":"caixa","tam":[60,40,20]},
+ {"op":"texto_na_face","nome":"caixa","texto":"FILUNA","face":"topo","tamanho":10,"profundidade":1.5,"modo":"relevo"},
+ {"op":"texto_na_face","nome":"caixa","texto":"Ana","face":"frente","tamanho":8,"profundidade":1,"modo":"gravado"},
+ {"op":"texto_na_face","nome":"caixa","texto":"3D","face":"direita","tamanho":8,"profundidade":1,"modo":"relevo","giro":0}]}
