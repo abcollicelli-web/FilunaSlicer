@@ -303,7 +303,7 @@ function desenhar() {
 		tela.innerHTML = t == "farm/painel.html" ? T.vPainel(d) : t == "farm/pedido.html" ? vPedido(d) : t == "farm/impressoras.html" ? T.vImpressoras(d) : t == "farm/impressora.html" ? T.vImpressora(d) : t == "farm/estoque.html" ? T.vEstoque(d) : '<div class="vazio">Tela não encontrada.</div>';
 		fotos(); extras();
 		var seg = t == "farm/painel.html" ? 30 : t == "farm/impressora.html" ? 20 : t == "farm/pedido.html" && d.passo == 6 && d.ped.estado == "na_fila" ? 30 : t == "farm/pedido.html" && d.ped.estado == "calculando" ? 4 : 0;
-		if (seg) st.recarga = setTimeout(function () { var a = document.activeElement; if (!document.hidden && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) && !document.querySelector(".ff-obj.confirmar") && !document.querySelector("#fpConf:not([hidden])")) desenhar(); else st.recarga = setTimeout(desenhar, seg * 1000); }, seg * 1000);
+		if (seg) st.recarga = setTimeout(function () { var a = document.activeElement; if (!document.hidden && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) && !document.querySelector(".ff-obj.confirmar") && !document.querySelector("#fpConf:not([hidden])") && !document.querySelector('[data-confirmado="1"]:not([disabled])')) desenhar(); else st.recarga = setTimeout(desenhar, seg * 1000); }, seg * 1000);
 	}).catch(function (e) { tela.innerHTML = '<div class="alerta erro">' + E((e && e.erro) || "Sem conexão com a sua conta.") + "</div>"; });
 }
 
@@ -328,7 +328,7 @@ function extrasFF() {   // Farm fácil: salvar o horário e pular peça (dois to
 	document.querySelectorAll("[data-ffcmd]").forEach(function (b) {
 		b.onclick = function () {
 			var c = b.getAttribute("data-ffcmd"), nome = { pausar: "Pausar", retomar: "Continuar", cancelar: "Cancelar" }[c];
-			if (b.getAttribute("data-confirmado") != "1") { b.setAttribute("data-confirmado", "1"); b.textContent = nome + "? Toque de novo"; b.classList.add("forte"); return; }
+			if (b.getAttribute("data-confirmado") != "1") { b.setAttribute("data-confirmado", "1"); b.textContent = nome + "? Toque de novo"; b.classList.add("forte"); setTimeout(function () { if (b.isConnected && !b.disabled) { b.removeAttribute("data-confirmado"); b.textContent = nome; } }, 8000); return; }
 			b.disabled = true; b.textContent = "Enviando…";
 			Filuna.api("POST", "/impressoras/" + encodeURIComponent(b.getAttribute("data-imp")) + "/comando", { comando: c }).then(function () { b.textContent = "Pedido enviado"; setTimeout(desenhar, 4000); },
 				function (e) { b.disabled = false; b.textContent = (e && e.erro) || "Não foi possível"; });
