@@ -1,5 +1,7 @@
 #include "FilunaDados.hpp"
 #include "FilunaDispositivos.hpp"
+#include "DeviceManager.hpp"
+#include "DeviceCore/DevManager.h"
 
 #include "FilunaIdioma.hpp"
 #include "FilunaPanel.hpp"
@@ -708,7 +710,14 @@ void filuna_registrar_envio(wxWindow* parent)
         std::string impressora_nome = wxGetApp().preset_bundle->physical_printers.get_selected_printer_name();
         if (impressora_nome.empty())
             impressora_nome = wxGetApp().preset_bundle->printers.get_edited_preset().name;
-        const std::string impressora = db.impressora_por_nome(impressora_nome);
+        // 2.5.110: com uma impressora conectada no Dispositivo e já cadastrada, o trabalho vai para ela (antes criava uma
+        // impressora com o nome do perfil, que aparecia "desligada" no Dispositivo)
+        std::string impressora;
+        if (DeviceManager* dev = wxGetApp().getDeviceManager())
+            if (MachineObject* o = dev->get_selected_machine(); o != nullptr && o->is_online())
+                impressora = FilunaDispositivos::cadastro_de(o->get_dev_id());
+        if (impressora.empty())
+            impressora = db.impressora_por_nome(impressora_nome);
 
         F::GcodeResumo resumo;
         for (const auto& f : usados) {

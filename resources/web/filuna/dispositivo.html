@@ -1360,7 +1360,8 @@ function vigiaOferecer() {
 	var d = vigiaPendente;
 	if (!d || !dispVisivel) return;
 	var achar = function () {
-		return (estado.unidades || []).filter(function (x) { return x.viva && ((d.dev_id && x.viva.dev_id == d.dev_id) || (d.ip && x.viva.ip == d.ip)); })[0];
+		var host = function (ip) { return String(ip || "").replace(/^[a-z]+:\/\//i, "").replace(/[:/].*$/, ""); };   // sem porta nem caminho
+		return (estado.unidades || []).filter(function (x) { return x.viva && ((d.dev_id && x.viva.dev_id == d.dev_id) || (d.ip && host(x.viva.ip) == host(d.ip))); })[0];
 	};
 	var tentar = function (n) {
 		var u = achar();

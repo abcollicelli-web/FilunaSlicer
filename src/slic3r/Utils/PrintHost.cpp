@@ -596,6 +596,7 @@ bool PrintHostJobQueue::upload_job(PrintHostJob &job, PrintHost::ProgressFn prog
 void PrintHostJobQueue::priv::perform_job(PrintHostJob the_job)
 {
     emit_progress(0);   // Indicate the upload is starting
+    const std::string nome_enviado = the_job.upload_data.upload_path.filename().string();   // Filuna: o envio pode esvaziar o caminho
 
     bool success = PrintHostJobQueue::upload_job(the_job,
         [this](Http::Progress progress, bool &cancel)   { this->progress_fn(std::move(progress), cancel); },
@@ -607,7 +608,8 @@ void PrintHostJobQueue::priv::perform_job(PrintHostJob the_job)
         emit_progress(100);
         // Filuna 2.5.109 (item 18): envio pelo Filuna (Klipper, OctoPrint, Creality...): o admin vê "Enviado pelo Filuna"
         if (the_job.printhost)
-            GUI::FilunaImpressao::envio_marcar({}, the_job.printhost->get_host(), the_job.upload_data.upload_path.filename().string());
+            GUI::FilunaImpressao::envio_marcar({}, the_job.printhost->get_host(),
+                                               nome_enviado.empty() ? the_job.upload_data.upload_path.filename().string() : nome_enviado);
         if (the_job.switch_to_device_tab) {
             const auto mainframe = GUI::wxGetApp().mainframe;
             mainframe->request_select_tab(TAB_ID_MONITOR);
