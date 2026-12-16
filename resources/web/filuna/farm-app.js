@@ -104,7 +104,8 @@ function cartaoFF(c) {
 	} else if (vv) {
 		h += '<div class="ff-peca"><b>' + E(vv.peca) + "</b><span>Fora da fila da Farm · ao vivo pelo Filuna Slicer</span></div>";
 		if (vv.resta) h += '<div class="ff-linha"><span class="ff-tempo">' + E(vv.resta) + "</span><span class=\"ff-fim\">restante</span></div>";
-	} else h += '<div class="ff-peca"><b>' + (c.estado == "offline" ? "Desligada" : "Livre") + "</b><span>" + (c.na_fila ? c.na_fila + " mesa" + pl_(c.na_fila, "", "s") + " na fila" : c.estado == "offline" ? "o Filuna Slicer não vê esta impressora agora" : "pronta para a próxima mesa") + "</span></div>";
+	} else if (c.estado == "limpar_mesa") h += '<div class="ff-peca"><b>Impressão concluída</b><span>tire a peça e limpe a mesa' + (c.na_fila ? " · " + c.na_fila + " mesa" + pl_(c.na_fila, "", "s") + " na fila" : "") + "</span></div>";
+	else h += '<div class="ff-peca"><b>' + (c.estado == "offline" ? "Desligada" : "Livre") + "</b><span>" + (c.na_fila ? c.na_fila + " mesa" + pl_(c.na_fila, "", "s") + " na fila" : c.estado == "offline" ? "o Filuna Slicer não vê esta impressora agora" : "pronta para a próxima mesa") + "</span></div>";
 	h += '<div class="ff-chips">';
 	if (t && t.material) h += '<span><i class="ff-dot" style="background:' + E(t.cor || "#ddd") + '"></i>' + E(t.material + " " + (t.cor_nome || "")) + (t.gramas ? " · " + g(t.gramas) : "") + "</span>";
 	if (!t) (c.slots || []).slice(0, 4).forEach(function (sl) { h += '<span><i class="ff-dot" style="background:' + E(sl.cor || "#ddd") + '"></i>' + E(sl.material + " " + (sl.cor_nome || "")) + "</span>"; });

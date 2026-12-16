@@ -496,9 +496,13 @@ Filuna.iniciar().then(function () { return Filuna.nativo("secao.pendente").then(
 Filuna.ouvir("conta", function () { st.dados = null; desenhar(); });
 Filuna.ouvir("secao", function (d) { if (d.secao && d.secao.indexOf("/farm") == 0) { Filuna.nativo("secao.pendente").catch(function () {}); ir(d.secao); } });
 Filuna.ouvir("mostrar", function () { if (!/local|novo/.test(st.rota)) desenhar(); });
-// 2.5.110 (item 5): impressão saiu pela Farm — oferece ligar a vigia (só um aviso; abre o Dispositivo se o cliente quiser)
-Filuna.ouvir("vigia.passo_final", function (d) {
-	if (!d || d.origem != "farm" || !d.dev_id) return;
+// 2.5.110 (item 5): impressão saiu pela Farm — oferece ligar a vigia (só um aviso; abre o Dispositivo se o cliente quiser).
+// Com a Farm escondida, o aviso espera o cliente abrir a Farm (vale por 30 min).
+var vigiaFarm = null, farmVisivel = true;
+function vigiaFarmMostrar() {
+	var d = vigiaFarm;
+	if (!d || !farmVisivel || Date.now() - d.em > 30 * 60000) return;
+	vigiaFarm = null;
 	var c = {}; try { c = JSON.parse(localStorage.getItem("fl.camia") || "{}") || {}; } catch (e) {}
 	if (c.nao_perguntar_envio || (c.aceite && c.ligada !== false && !(c.desligadas || {})[d.dev_id])) return;
 	var velho = document.getElementById("ffVigia"); if (velho) velho.remove();
@@ -508,7 +512,14 @@ Filuna.ouvir("vigia.passo_final", function (d) {
 	document.body.appendChild(t);
 	t.querySelector('[data-v="nao"]').onclick = function () { t.remove(); };
 	t.querySelector('[data-v="sim"]').onclick = function () { t.remove(); Filuna.nativo("aba.abrir", { aba: "filuna.dispositivo", secao: "vigia:" + d.dev_id }).catch(function () {}); };
-	setTimeout(function () { if (t.parentNode) t.remove(); }, 60000);
+	setTimeout(function () { if (t.parentNode) t.remove(); }, 120000);
+}
+Filuna.ouvir("vigia.passo_final", function (d) {
+	if (!d || d.origem != "farm" || !d.dev_id) return;
+	vigiaFarm = Object.assign({ em: Date.now() }, d);
+	vigiaFarmMostrar();
 });
+Filuna.ouvir("esconder", function () { farmVisivel = false; });
+Filuna.ouvir("mostrar", function () { farmVisivel = true; setTimeout(vigiaFarmMostrar, 600); });
 window.FarmPedido = { vPedido: vPedido, ctxLocal: ctxLocal, planoLocal: planoLocal, acaoLocal: acaoLocal };
 })();
