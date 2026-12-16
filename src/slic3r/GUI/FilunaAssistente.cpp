@@ -1,4 +1,5 @@
 #include "FilunaAssistente.hpp"
+#include "CAD/DesignPanel.hpp"
 #include "FilunaBlender.hpp"
 #include "FilunaIdioma.hpp"
 
@@ -43,6 +44,7 @@
 #include <wx/display.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <ctime>
 #include <locale>
@@ -79,6 +81,9 @@ const Ajuste* ajuste(const std::string& chave)
             return &a;
     return nullptr;
 }
+
+// o cliente estava na aba Design quando o painel do Assistente abriu (e quando)
+std::pair<bool, std::chrono::steady_clock::time_point> g_estava_no_design{false, {}};
 
 Plater& mesa()
 {
@@ -824,8 +829,15 @@ json comando_na_mesa(const json& d)
         }
         plater.changed_objects(alvos);
     } else if (acao == "blender") {
-        // módulo Blender (beta): comandos fixos rodam fora da tela; a peça abre na Preparação quando ficar pronta
+        // módulo Blender (beta): comandos fixos rodam fora da tela; a peça abre onde o cliente escolheu ou onde ele estava
+        // quando o pedido chegou (o painel do Assistente leva para a Preparação ao abrir: vale a aba de antes dele)
         json pedido = d;
+        if (pedido.value("destino", std::string("onde_estou")) == "onde_estou") {
+            DesignPanel* dp = DesignPanel::if_built();
+            const bool recente = std::chrono::steady_clock::now() - g_estava_no_design.second < std::chrono::minutes(2);
+            if ((dp != nullptr && dp->IsShownOnScreen()) || (recente && g_estava_no_design.first))
+                pedido["destino"] = "design";
+        }
         std::thread([pedido] {
             try {
                 FilunaBlender::executar(pedido);
@@ -1077,6 +1089,11 @@ std::optional<json> filuna_assistente_acao(const std::string& acao, const json& 
         const int  etapa   = d.value("etapa", 0);
         wxGetApp().CallAfter([mostrar, etapa] {
             // Na Preparação ou na Visualização o painel abre ali mesmo; de outra aba, volta para a Preparação.
+            // Guarda se o cliente estava no Design: um pedido do Blender "onde estou" abre lá, não onde o painel abriu.
+            if (mostrar) {
+                DesignPanel* dp = DesignPanel::if_built();
+                g_estava_no_design = {dp != nullptr && dp->IsShownOnScreen(), std::chrono::steady_clock::now()};
+            }
             if (mostrar && wxGetApp().mainframe != nullptr && wxGetApp().plater() != nullptr && !wxGetApp().plater()->IsShownOnScreen())
                 wxGetApp().mainframe->select_filuna_tab(TAB_ID_PREPARE);
             if (Plater* plater = wxGetApp().plater())
