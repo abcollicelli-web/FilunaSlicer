@@ -1,6 +1,9 @@
 #include "FilunaMqttClient.hpp"
 
 #include <deque>
+#include <map>
+#include <mutex>
+#include <ctime>
 #include <future>
 
 #include <boost/asio/connect.hpp>
@@ -20,6 +23,26 @@ namespace ssl = boost::asio::ssl;
 using tcp     = boost::asio::ip::tcp;
 
 namespace Slic3r { namespace Filuna {
+
+namespace {
+std::mutex                         g_recusas_trava;
+std::map<std::string, std::time_t> g_recusas; // endereço -> hora da recusa do código
+void marcar_recusa(const std::string& host, bool recusou)
+{
+    std::lock_guard<std::mutex> g(g_recusas_trava);
+    if (recusou)
+        g_recusas[host] = std::time(nullptr);
+    else
+        g_recusas.erase(host);
+}
+} // namespace
+
+bool MqttClient::codigo_recusado(const std::string& host)
+{
+    std::lock_guard<std::mutex> g(g_recusas_trava);
+    const auto it = g_recusas.find(host);
+    return it != g_recusas.end() && std::time(nullptr) - it->second < 30 * 60;
+}
 
 namespace mqtt {
 
@@ -261,8 +284,10 @@ bool MqttClient::connect(const Options& opt, const std::vector<std::string>& top
         if ((tf & 0xF0) != 0x20 || body.size() < 2 || body[1] != 0) {
             const int rc = body.size() >= 2 ? int(std::uint8_t(body[1])) : -1;
             error        = rc == 4 || rc == 5 ? "código de acesso recusado pela impressora" : "MQTT recusou a conexão (código " + std::to_string(rc) + ")";
+            marcar_recusa(opt.host, rc == 4 || rc == 5);
             return false;
         }
+        marcar_recusa(opt.host, false);
         m->rx = acc.substr(used);
         m->lowest().expires_never();
         std::uint16_t id = 1;

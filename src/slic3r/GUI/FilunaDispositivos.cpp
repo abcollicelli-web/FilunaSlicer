@@ -38,6 +38,7 @@
 #include "slic3r/Utils/FilunaCameraRelay.hpp"
 #include "slic3r/Utils/FilunaRede.hpp"
 #include "slic3r/Utils/FilunaIp.hpp"
+#include "slic3r/Utils/FilunaMqttClient.hpp"
 #include "slic3r/Utils/FilunaFlashforgeAgent.hpp"
 
 #include <boost/algorithm/string.hpp>
@@ -464,6 +465,11 @@ json card(MachineObject* o)
               {"progresso", o->mc_print_percent}, {"restante_s", o->mc_left_time}, {"etapa", o->stage_curr},
               {"camera", o->has_ipcam},          {"cores", cores_de(o)},
               {"sinc_filamentos", true}}; // a tela pode pedir "dispositivos.filamentos_projeto"
+    // 2.5.110: Bambu em modo LAN — o cartão mostra "Trocar código de acesso" e pede o código quando a impressora o recusou
+    if (o->printer_agent_id == "filuna_bambu_lan") {
+        c["troca_codigo"]    = true;
+        c["codigo_recusado"] = Filuna::MqttClient::codigo_recusado(o->get_dev_ip());
+    }
     if (DevBed* bed = o->GetBed())
         c["mesa"] = {{"atual", bed->GetBedTemp()}};
     if (DevExtderSystem* ext = o->GetExtderSystem()) {

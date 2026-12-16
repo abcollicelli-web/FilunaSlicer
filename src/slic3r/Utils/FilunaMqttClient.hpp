@@ -59,6 +59,10 @@ public:
     void close();
     bool connected() const { return m_connected.load(); }
 
+    // 2.5.110: a impressora recusou o código de acesso na última tentativa com este endereço (CONNACK 4/5), nos
+    // últimos 30 min. O cartão do Dispositivo usa isso para pedir o código novo em vez de só mostrar "desligada".
+    static bool codigo_recusado(const std::string& host);
+
 private:
     struct Impl;
     std::unique_ptr<Impl> m;
