@@ -8,7 +8,7 @@
 <style>
 /* Projetos (2.5.109): orçamentos pela conta de e-mail do cliente, respostas lidas pela Filuna e agenda. Desenho aprovado pelo Anderson em 16/12/2026. */
 html,body{height:100%;overflow:hidden}
-.pj{display:grid;grid-template-columns:320px minmax(0,1fr) 340px;height:100vh;background:var(--bg)}
+.pj{display:grid;grid-template-columns:290px minmax(0,1fr) 300px;height:100vh;background:var(--bg)}
 .pj h1{font-size:24px;font-weight:700;letter-spacing:-.01em;margin:0 0 4px}
 .pj .sub{color:var(--ink2);font-size:13px;margin:0 0 14px}
 .col{padding:22px 20px;overflow:auto}
@@ -94,7 +94,9 @@ html,body{height:100%;overflow:hidden}
 .modal .cx{background:#fff;border-radius:16px;padding:22px 24px;width:440px;max-width:92vw}
 .modal h2{margin:0 0 6px;font-size:18px}.modal .bts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .cat{font-size:12px;color:var(--ink2);margin-top:14px;display:block;text-align:center;cursor:pointer;text-decoration:underline}
-@media (max-width:1180px){.pj{grid-template-columns:280px minmax(0,1fr)}.ag{display:none}.g2{grid-template-columns:1fr}.toast{right:24px}}
+@media (max-width:1320px){.g2{grid-template-columns:1fr}.ct{padding:20px 22px}}
+@media (max-width:980px){.pj{grid-template-columns:260px minmax(0,1fr)}.ag{display:none}.toast{right:24px}}
+.toast{right:324px}
 </style>
 </head>
 <body>
@@ -161,7 +163,7 @@ function telaConectar() {
 
 function irConectar(volta) {
 	st.erro = "";
-	Filuna.api("POST", "/farm/entrada-web", { volta: volta }).then(function (r) {
+	Filuna.api("POST", "/entrada-web", { volta: volta }).then(function (r) {
 		Filuna.abrirLink(r.url);
 		st.esperando = Date.now(); desenhar(); esperarConta();
 	}, function (e) { st.erro = e.erro || "Não consegui abrir o site."; desenhar(); });
@@ -301,7 +303,7 @@ function ligar() {
 	q("#preparar").onclick = puxarPreparar;
 	q("#manual").onclick = pecaManual;
 	q("#enviar").onclick = enviar;
-	q("#pdf").onclick = function () { Filuna.api("POST", "/farm/entrada-web", { volta: "/orcamentos/" + st.p.id + "/pdf" }).then(function (r) { Filuna.abrirLink(r.url); }, erro); };
+	q("#pdf").onclick = function () { Filuna.api("POST", "/entrada-web", { volta: "/orcamentos/" + st.p.id + "/pdf" }).then(function (r) { Filuna.abrirLink(r.url); }, erro); };
 	var ap = q("#aprovar"); if (ap) ap.onclick = function () { api("POST", "/" + st.p.id, { estado: "aprovado" }).then(function (p) { st.p = p; st.msg = "Projeto marcado como aprovado."; recarregarLista(); }, erro); };
 	document.querySelectorAll("[data-x]").forEach(function (x) { x.onclick = function () { api("POST", "/" + st.p.id + "/itens/" + x.dataset.x + "/apagar", {}).then(function (p) { st.p = p; recarregarLista(); }, erro); }; });
 }
