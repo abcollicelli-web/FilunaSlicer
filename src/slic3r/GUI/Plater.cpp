@@ -1364,30 +1364,48 @@ static NozzleType filuna_bico_de_fabrica(const std::string& modelo)
     return ntBrass;
 }
 
+// Troca só os valores "indefinido" de nozzle_type pelo bico de fábrica. Devolve true se mudou algo.
+static bool filuna_trocar_bico_indefinido(DynamicPrintConfig& cfg)
+{
+    auto* opt = cfg.option<ConfigOptionEnumsGenericNullable>("nozzle_type");
+    if (!opt || opt->values.empty())
+        return false;
+    bool mudou = false;
+    NozzleType padrao = ntUndefine;
+    for (int& v : opt->values)
+        if (v == int(ntUndefine)) {
+            if (padrao == ntUndefine)
+                padrao = filuna_bico_de_fabrica(cfg.has("printer_model") ? cfg.opt_string("printer_model") : std::string());
+            v      = int(padrao);
+            mudou  = true;
+        }
+    return mudou;
+}
+
 void Sidebar::priv::fl_bico_padrao()
 {
-    PresetBundle& pb  = *wxGetApp().preset_bundle;
-    const Preset& pr  = pb.printers.get_edited_preset();
-    if (pr.printer_technology() != ptFFF)
+    // Muda o perfil salvo e o editado do mesmo jeito: assim o perfil não fica com "*" (alterado) e trocar de
+    // impressora não pergunta se quer salvar. O tipo escolhido pelo cliente (bico secundário) nunca é tocado.
+    PresetCollection& col = wxGetApp().preset_bundle->printers;
+    Preset&           ed  = col.get_edited_preset();
+    if (ed.printer_technology() != ptFFF)
         return;
-    const auto* opt = pr.config.option<ConfigOptionEnumsGenericNullable>("nozzle_type");
-    Tab*        tab = wxGetApp().get_tab(Preset::TYPE_PRINTER);
-    if (!opt || !tab || opt->values.empty())
+    const bool estava_alterado = col.current_is_dirty();
+    bool       mudou           = false;
+    for (size_t i = 0; i < col.size(); ++i) {
+        Preset& pr = col.preset(i, true);
+        if (pr.printer_technology() == ptFFF && filuna_trocar_bico_indefinido(pr.config))
+            mudou = true;
+    }
+    if (filuna_trocar_bico_indefinido(ed.config))
+        mudou = true;
+    if (!mudou)
         return;
-    bool indefinido = false;
-    for (int v : opt->values)
-        indefinido = indefinido || v == int(ntUndefine);
-    if (!indefinido)
-        return;
-    const NozzleType padrao = filuna_bico_de_fabrica(pr.config.opt_string("printer_model"));
-    auto* novo = static_cast<ConfigOptionEnumsGenericNullable*>(opt->clone());
-    for (int& v : novo->values)
-        if (v == int(ntUndefine))
-            v = int(padrao);
-    DynamicPrintConfig c;
-    c.set_key_value("nozzle_type", novo);
-    BOOST_LOG_TRIVIAL(info) << "Filuna: tipo de bico indefinido no perfil " << pr.name << ", usando o de fábrica (" << int(padrao) << ")";
-    tab->load_config(c);
+    if (!estava_alterado)
+        col.update_saved_preset_from_current_preset();
+    BOOST_LOG_TRIVIAL(info) << "Filuna: tipo de bico indefinido trocado pelo de fábrica (perfil " << ed.name << ")";
+    if (Tab* tab = wxGetApp().get_tab(Preset::TYPE_PRINTER))
+        tab->reload_config();
 }
 
 // Tipo de bico: as opções do Orca, gravadas no perfil da impressora pela própria aba (o perfil fica "modificado",
