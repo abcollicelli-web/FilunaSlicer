@@ -17,6 +17,9 @@ import time
 
 import subprocess
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "peft"], check=False)   # só o peft: o resto já vem no Kaggle
+# rodada 3 parou aqui: o Kaggle traz torchao 0.10 e o peft novo só aceita acima de 0.16 (ImportError ao criar o LoRA).
+# O treino não usa torchao: tirar o pacote faz o peft seguir sem ele.
+subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchao"], check=False)
 
 import torch
 from peft import LoraConfig, get_peft_model
