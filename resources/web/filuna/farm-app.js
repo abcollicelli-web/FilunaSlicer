@@ -247,8 +247,10 @@ function mesaFF(d) {
 	if (!ob.length) return "";
 	var restam = ob.filter(function (o) { return o.estado != "pulada" && o.estado != "feito"; }).length;
 	var W = imp.mesa_w || 256, D = imp.mesa_d || 256, agora = Date.now();
-	var marc = PULAR.marcadas[imp.id] || {}, nMarc = Object.keys(marc).length;
-	var h = '<section class="bloco" id="mesa"><h2>Pular peça</h2><p class="ff-pular-aviso" id="ffPularAviso" role="status">' +
+	var marc = PULAR.marcadas[imp.id] || {};
+	ob.forEach(function (o) { if (o.estado == "pulada" || o.estado == "feito") delete marc[o.id]; });   // pulada não fica marcada
+	var nMarc = Object.keys(marc).length, naFila = !!imp.trabalho;
+	var h = '<section class="bloco" id="mesa" data-fila="' + (naFila ? 1 : 0) + '"><h2>Pular peça</h2><p class="ff-pular-aviso" id="ffPularAviso" role="status">' +
 		(av.pular ? "Toque na peça no desenho ou na lista. O desenho vem do próprio arquivo que está imprimindo." : "Esta impressora ainda não deixa pular peça pelo Filuna.") +
 		'</p><div class="fp-grade"><div><div class="ff-mesa"><div class="ff-placa"></div>';
 	ob.forEach(function (o, k) {
@@ -256,7 +258,7 @@ function mesaFF(d) {
 		var x0 = 6 + o.caixa[0] / W * 88, y0 = 6 + (D - o.caixa[3]) / D * 88, w = Math.max(5, (o.caixa[2] - o.caixa[0]) / W * 88), hh = Math.max(5, (o.caixa[3] - o.caixa[1]) / D * 88);
 		var ultima = restam <= 1 && o.estado != "pulada", bloq = o.estado == "feito" || o.estado == "pulada" || !av.pular || ultima;
 		h += '<button class="ff-obj ' + E(o.estado) + (marc[o.id] ? " marcada" : "") + '" data-pmarca="' + E(o.id) + '" data-imp="' + E(imp.id) + '" style="left:' + x0.toFixed(1) + "%;top:" + y0.toFixed(1) + "%;width:" + w.toFixed(1) + "%;height:" + hh.toFixed(1) + '%"' +
-			(bloq ? " disabled" : "") + ' title="' + E(o.nome) + '">' + (k + 1) + "<small>" + E((o.nome || "").slice(0, 14)) + "</small></button>";
+			(bloq ? " disabled" : "") + ' title="' + E(o.nome) + '">' + (k + 1) + (w >= 14 ? "<small>" + E((o.nome || "").slice(0, 14)) + "</small>" : "") + "</button>";   // peça pequena: só o número (o nome está na lista)
 	});
 	h += '</div><div class="ff-leg"><span><i style="background:#6EA0F0"></i>Imprimindo</span><span><i style="background:#FF2E8A"></i>Marcada para pular</span><span><i style="background:#9aa0a6"></i>Já pulada</span><span>Torre, saia e aba não entram</span></div></div><div class="fp-lista">';
 	ob.forEach(function (o, k) {
@@ -270,7 +272,7 @@ function mesaFF(d) {
 		if (pedido && agora - pedido >= 60000 && o.estado != "pulada")
 			h += '<div class="fp-falha"><b>A impressora não confirmou</b> Mandamos o pedido, mas a impressora não disse que pulou a peça ' + (k + 1) + '. Olhe a câmera: se o bico ainda passa na peça, tente de novo ou pause. <button class="btn peq" data-pnovo="' + E(o.id) + '" data-imp="' + E(imp.id) + '">Tentar de novo</button></div>';
 	});
-	h += '<p class="fp-nota">A impressora para de fazer só a peça marcada e continua as outras. A peça pulada volta para a fila do pedido. Se sobrar uma peça só, ela não pode ser pulada: aí é "Cancelar impressão".</p>' +
+	h += '<p class="fp-nota">A impressora para de fazer só a peça marcada e continua as outras. ' + (naFila ? "A peça pulada volta para a fila do pedido. " : "") + 'Se sobrar uma peça só, ela não pode ser pulada: aí é "Cancelar impressão".</p>' +
 		(av.pular ? '<button class="btn btn-ink" id="fpPular" data-imp="' + E(imp.id) + '"' + (nMarc ? "" : " disabled") + ">Pular " + (nMarc || "") + " peça" + (nMarc > 1 ? "s" : "") + "</button>" : "") + "</div></div>";
 	return h + '<div class="fp-vela" id="fpConf" hidden></div></section>';
 }
@@ -284,8 +286,8 @@ function vImpressora(d) {
 		if (imp.estado != "limpar_mesa") h += '<div class="fm-barra"><i style="width:' + Math.round(t.progresso || 0) + '%"></i></div><div class="fm-prog"><span>' + Math.round(t.progresso || 0) + "% concluído</span><span>resta " + horas(t.resta_s || 0) + "</span></div>";
 	} else if (["imprimindo", "pausada"].indexOf(imp.estado) >= 0) {
 		// 2.5.110: impressão que não saiu pela fila da Farm (mandada pelo Preparar, pelo pendrive ou pela tela da impressora)
-		var vv = (d.ao_vivo || {}), pc = Math.round(vv.progresso || imp.progresso || 0);
-		h += '<div class="fm-job grande"><div><b>' + E(vv.arquivo || vv.peca || "Impressão em andamento") + "</b><small>Fora da fila da Farm · ao vivo pelo Filuna Slicer</small></div></div>" +
+		var vv = ((d.vivo || {}).trabalho || {}), pc = Math.round(vv.progresso || imp.progresso || 0);
+		h += '<div class="fm-job grande"><div><b>' + E(vv.descricao || "Impressão em andamento") + "</b><small>Fora da fila da Farm · ao vivo pelo Filuna Slicer</small></div></div>" +
 			(pc ? '<div class="fm-barra"><i style="width:' + pc + '%"></i></div><div class="fm-prog"><span>' + pc + "% concluído</span></div>" : "");
 	} else h += '<p class="vazio">Nenhuma impressão em andamento.</p>';
 	h += '<h3 class="fm-h3">Controle</h3>';

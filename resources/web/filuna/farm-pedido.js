@@ -364,7 +364,8 @@ function extrasFF() {   // Farm fácil: salvar o horário e pular peça (dois to
 		var outras = document.querySelectorAll(".fp-item:not(.off)").length - lista.length;
 		vela.hidden = false;
 		vela.innerHTML = '<div class="fp-conf"><h3>Pular a peça ' + nomes.join(", ") + "?</h3><p>Não dá para desfazer: " + (lista.length > 1 ? "as peças ficam" : "a peça fica") + " pela metade na mesa" +
-			(outras > 0 ? " e as outras " + outras + " continuam" : "") + '.</p><div class="fp-av">' + (lista.length > 1 ? "Elas voltam" : "Ela volta") + ' para a fila do pedido para imprimir de novo depois.</div>' +
+			(outras > 0 ? " e as outras " + outras + " continuam" : "") + '.</p>' +
+			((document.getElementById("mesa") || {dataset: {}}).dataset.fila == "1" ? '<div class="fp-av">' + (lista.length > 1 ? "Elas voltam" : "Ela volta") + ' para a fila do pedido para imprimir de novo depois.</div>' : '<div class="fp-av">Esta impressão não saiu pela fila da Farm: ' + (lista.length > 1 ? "as peças puladas não voltam" : "a peça pulada não volta") + ' sozinha para imprimir de novo.</div>') +
 			'<div class="fp-bts"><button class="btn" id="fpNao">Não pular</button><button class="btn btn-mag" id="fpSim">Pular a peça ' + nomes.join(", ") + "</button></div></div>";
 		document.getElementById("fpNao").onclick = function () { vela.hidden = true; };
 		document.getElementById("fpSim").onclick = function () {
