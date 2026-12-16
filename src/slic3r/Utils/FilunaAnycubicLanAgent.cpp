@@ -903,6 +903,54 @@ int FilunaAnycubicLanAgent::send_message_to_printer(std::string, std::string jso
         BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: controle " << fc << (feito ? " enviado" : " falhou");
         return feito ? BAMBU_NETWORK_SUCCESS : BAMBU_NETWORK_ERR_CONNECT_FAILED;
     }
+    // Painel da impressora (aba Dispositivo do Orca): chega no formato da Bambu. Antes era ignorado em silêncio e
+    // luz, carregar e descarregar filamento não faziam nada na Kobra.
+    {
+        bool imprimindo_painel = false;
+        {
+            std::lock_guard<std::recursive_mutex> l(m_mutex);
+            const std::string pe = m_estado.value("print_estado", std::string());
+            imprimindo_painel = pe == "printing" || pe == "preheating" || pe == "paused" || pe == "pausing" || pe == "resuming" ||
+                                pe == "resumed" || pe == "auto_leveling" || pe == "downloading" || pe == "checking";
+        }
+        // luz: ledctrl da luz da câmara (a segunda luz da Bambu não existe aqui)
+        if (cmd.contains("system") && cmd["system"].is_object() && cmd["system"].value("command", std::string()) == "ledctrl") {
+            const json& s = cmd["system"];
+            if (s.value("led_node", std::string()) != "chamber_light")
+                return BAMBU_NETWORK_SUCCESS;
+            const bool on = s.value("led_mode", std::string()) != "off";
+            const bool ok = pedir("light", "control", json{{"type", 2}, {"status", on ? 1 : 0}, {"brightness", on ? 100 : 0}});
+            BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: painel luz " << (on ? "ligar" : "desligar") << (ok ? " enviado" : " falhou");
+            return ok ? BAMBU_NETWORK_SUCCESS : BAMBU_NETWORK_ERR_CONNECT_FAILED;
+        }
+        if (cmd.contains("print") && cmd["print"].is_object()) {
+            const json&       pr = cmd["print"];
+            const std::string pc = pr.value("command", std::string());
+            // filamento: carregar a entrada escolhida ou descarregar o que está no bico, pela unidade de cores (ACE)
+            if (pc == "ams_change_filament" || pc == "unload_filament") {
+                if (imprimindo_painel)
+                    return BAMBU_NETWORK_ERR_INVALID_HANDLE;
+                const int  alvo = pr.value("target", 255);
+                const bool car  = pc == "ams_change_filament" && alvo != 255;
+                const int  unidade = car ? std::max(0, std::min(3, pr.value("ams_id", 0))) : 0;
+                const int  slot    = car ? std::max(0, std::min(3, pr.value("slot_id", alvo % 4))) : -1;
+                const bool ok = pedir("multiColorBox", "feedFilament",
+                                      json{{"multi_color_box", json::array({json{{"id", unidade},
+                                                                                 {"feed_status", {{"slot_index", slot}, {"type", car ? 1 : 2}}}}})}});
+                pedir("multiColorBox", "getInfo", nullptr);
+                BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: painel " << (car ? "carregar" : "descarregar") << (ok ? " enviado" : " falhou");
+                return ok ? BAMBU_NETWORK_SUCCESS : BAMBU_NETWORK_ERR_CONNECT_FAILED;
+            }
+            // extrudar / retrair: o Modo LAN da Anycubic não tem comando de extrusão (nenhuma captura da marca, do
+            // aplicativo ou das integrações abertas mostra um). Dizer isso ao cliente em vez de fingir que fez.
+            if (pc == "set_extrusion_length" ||
+                (pc == "gcode_line" && pr.value("param", std::string()).find(" E") != std::string::npos &&
+                 pr.value("param", std::string()).find("M83") != std::string::npos)) {
+                BOOST_LOG_TRIVIAL(warning) << "FilunaAnycubicLanAgent: extrusão pelo painel não existe no Modo LAN";
+                return ORCA_NETWORK_ERR_CMD_NOT_SUPPORTED;
+            }
+        }
+    }
     std::string c;
     if (cmd.contains("print") && cmd["print"].is_object())
         c = cmd["print"].value("command", std::string());
