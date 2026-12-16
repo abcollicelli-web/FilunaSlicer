@@ -500,10 +500,12 @@ function unidade(app, u) {
 			'<div><div class="lbl">Mesa</div><div class="v">—</div><div class="a">' + (aoVivo ? "conectando…" : "sem dado da impressora") + '</div></div></div>') +
 		filamentos + painel +
 		'<div class="ctl"><h4>Controle local</h4><p>' + (aoVivo ? "Comando direto para a impressora pela rede local." : "O pedido vai pela sua conta até a impressora.") + ' Nada é feito sem você confirmar.</p><div class="btns">' +
-		(i.estado == "pausada" ? '<button class="btn" data-cmd="retomar">Revisar retomada</button>' : '<button class="btn" data-cmd="pausar"' + (i.estado != "imprimindo" ? " disabled" : "") + ">Revisar pausa</button>") +
-		'<button class="btn" data-cmd="cancelar"' + (["imprimindo", "pausada"].indexOf(i.estado) < 0 ? " disabled" : "") + ">Revisar cancelamento</button></div>" +
+		// 2.5.110: nomes diretos (antes "Revisar pausa"), e aviso quando a impressora ainda não aceita o comando pelo Filuna
+		(i.estado == "pausada" ? '<button class="btn primario" data-cmd="retomar">Continuar</button>' : '<button class="btn" data-cmd="pausar"' + (i.estado != "imprimindo" ? " disabled" : "") + ">Pausar</button>") +
+		'<button class="btn" data-cmd="cancelar"' + (["imprimindo", "pausada"].indexOf(i.estado) < 0 ? " disabled" : "") + ">Cancelar impressão</button></div>" +
+		(estado.semSuporte ? '<div class="okmsg" style="background:#FFF1D6;color:#7A5200">' + E(estado.semSuporte) + "</div>" : "") +
 		'<div class="trava"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>Ação específica só após confirmação do titular.</div>' +
-		(estado.confirmar ? '<div class="conf">Confirmar <b>' + E(estado.confirmar) + '</b> em ' + E(i.nome) + '? <button class="btn primario peq" id="sim">Confirmar</button> <button class="btn peq" id="nao">Voltar</button></div>' : "") +
+		(estado.confirmar ? '<div class="conf">' + E({ pausar: "Pausar a impressão", retomar: "Continuar a impressão", cancelar: "Cancelar a impressão (não dá para desfazer)" }[estado.confirmar] || estado.confirmar) + ' em ' + E(i.nome) + '? <button class="btn primario peq" id="sim">Confirmar</button> <button class="btn peq" id="nao">Voltar</button></div>' : "") +
 		(estado.msg ? '<div class="okmsg">' + E(estado.msg) + "</div>" : "") +
 		(estado.pedeCodigo && aoVivo ? '<div class="campo" style="margin-top:12px"><label>Código de acesso (está na tela da impressora)</label><input type="text" id="codigoCartao" autocomplete="off"></div><div class="btns"><button class="btn primario" id="conectarCartao">Conectar</button></div>' : "") +
 		"</div></div></div>" +
@@ -574,11 +576,14 @@ function unidade(app, u) {
 		cc.disabled = true; estado.msg = "Conectando…"; estado.pedeCodigo = false; desenhar();
 		Filuna.nativo("dispositivos.conectar", { dev_id: v.dev_id, codigo: cod }).then(function (r) { estado.msg = r && r.erro ? r.erro : "Conectada."; estado.pedeCodigo = !!(r && r.precisa_codigo); carregar(); }, function (e) { estado.msg = e.message; estado.pedeCodigo = true; desenhar(); });
 	};
-	app.querySelectorAll("[data-cmd]").forEach(function (b) { if (!u.farm && !ativa) b.disabled = true; b.onclick = function () { estado.confirmar = b.dataset.cmd; estado.msg = ""; desenhar(); }; });
+	app.querySelectorAll("[data-cmd]").forEach(function (b) { if (!u.farm && !ativa) b.disabled = true; b.onclick = function () { estado.confirmar = b.dataset.cmd; estado.msg = ""; estado.semSuporte = ""; desenhar(); }; });
 	var sim = app.querySelector("#sim"); if (sim) sim.onclick = function () {
 		var c = estado.confirmar; estado.confirmar = null;
 		if (ativa) {
-			Filuna.nativo("dispositivos.comando", { dev_id: v.dev_id, cmd: c }).then(function (r) { estado.msg = r && r.erro ? r.erro : "Comando enviado para a impressora."; desenhar(); }, function (e) { estado.msg = e.message; desenhar(); });
+			Filuna.nativo("dispositivos.comando", { dev_id: v.dev_id, cmd: c }).then(function (r) {
+				estado.semSuporte = r && r.erro ? "Esta impressora ainda não aceita " + ({ pausar: "pausar", retomar: "continuar", cancelar: "cancelar" }[c] || c) +
+					" pelo Filuna: o dispositivo ainda não é compatível com esse comando. Use a tela da impressora. (" + r.erro + ")" : "";
+				estado.msg = r && r.erro ? "" : "Comando enviado para a impressora."; desenhar(); }, function (e) { estado.msg = e.message; desenhar(); });
 			return;
 		}
 		Filuna.api("POST", "/impressoras/" + encodeURIComponent(i.id) + "/comando", { comando: c }).then(function () { estado.msg = "Pedido de " + c + " enviado. A impressora recebe em segundos."; desenhar(); },
