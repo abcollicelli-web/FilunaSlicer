@@ -28,6 +28,8 @@
 #include <utility>
 #include <atomic>
 #include <set>
+#include <map>
+#include <cstdio>
 
 #include <nlohmann/json.hpp>
 #include <boost/log/trivial.hpp>
@@ -2172,6 +2174,283 @@ json laudo_json(DesignPanel* panel)
 
 json action_laudo(DesignPanel* panel, const json&) { return laudo_json(panel); }
 
+// ---- Filuna CAD: the project's technical document (documento técnico) -----------------------------------------
+// Read-only. Measures every body (box, volume, mass with the chosen filament, holes and pins, the best way to lie
+// on the bed), the gap between parts that sit near each other in the assembly, how far each moving mate turns or
+// slides before it hits something, the FDM tolerances for the current nozzle, and the parts list with the
+// assembly steps. Returns the numbers and the same document written out in Portuguese (markdown).
+
+std::string num_br(double v, int casas = 1)
+{
+    char b[64];
+    std::snprintf(b, sizeof b, "%.*f", casas, v);
+    std::string s(b);
+    for (char& c : s) if (c == '.') c = ',';
+    return s;
+}
+
+const char* nome_orientacao(const std::string& n)
+{
+    if (n == "como_esta")            return "como está no Design";
+    if (n == "de_cabeca_para_baixo") return "de cabeça para baixo";
+    if (n == "deitado_+x")           return "deitado para a direita (+X para baixo)";
+    if (n == "deitado_-x")           return "deitado para a esquerda (-X para baixo)";
+    if (n == "deitado_+y")           return "deitado para trás (+Y para baixo)";
+    if (n == "deitado_-y")           return "deitado para a frente (-Y para baixo)";
+    return "";
+}
+
+const char* nome_da_junta(int kind)
+{
+    switch (kind) {
+    case 0: return "fixa (não se mexe)";
+    case 1: return "apoiada num plano (desliza no plano)";
+    case 2: return "gira em volta de um eixo (dobradiça ou pino)";
+    case 3: return "corre num trilho";
+    case 4: return "gira e corre no eixo";
+    default: return "junta";
+    }
+}
+
+json action_documento_tecnico(DesignPanel* panel, const json& params)
+{
+    CadDocument&                   doc = panel->mcp_doc();
+    const std::vector<Transform3d> xf  = panel->filuna_body_xforms();
+    const std::vector<bool>        vis = panel->filuna_body_visible();
+    if (doc.bodies.empty()) throw std::runtime_error("o Design está vazio: modele a peça antes de pedir o documento técnico");
+    const double tempo_total = std::clamp(params.value("tempo_s", 12.0), 2.0, 60.0);
+    const auto   fim         = std::chrono::steady_clock::now() + std::chrono::milliseconds(long(tempo_total * 1000));
+    const std::string titulo = params.value("titulo", std::string("Projeto do Design"));
+
+    // Filament and nozzle from the current presets; the caller may name another material and density.
+    std::string material = "PLA";
+    double      densidade = 1.24, bico = 0.4;
+    if (const Plater* pl = wxGetApp().plater())
+        if (const DynamicPrintConfig* cfg = pl->config()) {
+            if (const auto* t = cfg->opt<ConfigOptionStrings>("filament_type"); t != nullptr && !t->values.empty() && !t->values[0].empty())
+                material = t->values[0];
+            if (const auto* d = cfg->opt<ConfigOptionFloats>("filament_density"); d != nullptr && !d->values.empty() && d->values[0] > 0.3)
+                densidade = d->values[0];
+            if (const auto* n = cfg->opt<ConfigOptionFloats>("nozzle_diameter"); n != nullptr && !n->values.empty() && n->values[0] > 0.05)
+                bico = n->values[0];
+        }
+    if (params.contains("material") && params["material"].is_string()) material = params["material"].get<std::string>();
+    if (params.contains("densidade") && params["densidade"].is_number() && params["densidade"].get<double>() > 0.3)
+        densidade = params["densidade"].get<double>();
+
+    auto nome_corpo = [&](int i) {
+        const CadBody& b = doc.bodies[size_t(i)];
+        return b.has_user_name ? b.user_name : b.name;
+    };
+
+    // Mates: which body moves on which, and how.
+    std::vector<CadDocument::DatumCoordSys> frames_ordem = doc.resolve_datum_coordsys();
+    std::map<int, CadDocument::DatumCoordSys> frame_da_feature;
+    for (int fi = 0, k = 0; fi < int(doc.features.size()); ++fi)
+        if (doc.features[size_t(fi)].type == CadFeatureType::CoordSys && doc.features[size_t(fi)].enabled && k < int(frames_ordem.size()))
+            frame_da_feature[fi] = frames_ordem[size_t(k++)];
+    struct Junta { int feature, kind, a, b; CadDocument::DatumCoordSys fa; };
+    std::vector<Junta> juntas;
+    for (int fi = 0; fi < int(doc.features.size()); ++fi) {
+        const CadFeature& f = doc.features[size_t(fi)];
+        if (f.type != CadFeatureType::Mate || !f.enabled) continue;
+        if (f.mate_cs_a < 0 || f.mate_cs_b < 0 || f.mate_cs_a >= int(doc.features.size()) || f.mate_cs_b >= int(doc.features.size())) continue;
+        const int a = doc.features[size_t(f.mate_cs_a)].coordsys_body, b = doc.features[size_t(f.mate_cs_b)].coordsys_body;
+        if (b < 0 || b >= int(doc.bodies.size()) || !frame_da_feature.count(f.mate_cs_a)) continue;
+        juntas.push_back({fi, f.mate_kind, a, b, frame_da_feature[f.mate_cs_a]});
+    }
+    auto par_movel = [&](int i, int j) {
+        for (const Junta& jt : juntas)
+            if (jt.kind != 0 && ((jt.a == i && jt.b == j) || (jt.a == j && jt.b == i))) return true;
+        return false;
+    };
+
+    // ---- per body
+    json corpos = json::array();
+    double massa_total = 0;
+    for (int i = 0; i < int(doc.bodies.size()); ++i) {
+        const TopoDS_Shape na_mesa = corpo_na_mesa(doc.bodies[size_t(i)].shape, size_t(i) < xf.size() ? xf[size_t(i)] : Transform3d::Identity());
+        const CadAnalise::LaudoCorpo l = CadAnalise::laudar_corpo(na_mesa, mesa_da_impressora(doc));
+        const double massa = l.volume_mm3 / 1000.0 * densidade;
+        const bool   visivel = size_t(i) >= vis.size() || vis[size_t(i)];
+        if (visivel) massa_total += massa;
+        json cil = json::array();
+        for (const CadAnalise::Cilindro& c : CadAnalise::furos_e_pinos(na_mesa))
+            cil.push_back(json{{"tipo", c.furo ? "furo" : "pino"}, {"diametro_mm", arred(c.diametro_mm)}, {"quantidade", c.quantidade}});
+        json ors = json::array();
+        const std::vector<CadAnalise::Orientacao> os = CadAnalise::orientacoes(na_mesa);
+        const int m = CadAnalise::melhor_orientacao(os);
+        for (const CadAnalise::Orientacao& o : os)
+            ors.push_back(json{{"nome", o.nome}, {"descricao", nome_orientacao(o.nome)}, {"apoio_mm2", arred(o.apoio_mm2, 1)},
+                               {"suporte_mm2", arred(o.suporte_mm2, 1)}, {"altura_mm", arred(o.altura_mm)}});
+        bool mexe = false;
+        for (const Junta& jt : juntas) if (jt.kind != 0 && (jt.a == i || jt.b == i)) mexe = true;
+        std::string sugestao = material;
+        std::string porque   = "o filamento escolhido no Preparar";
+        if (mexe && (material == "PLA" || material == "PLA+")) {
+            sugestao = material + " ou PETG";
+            porque   = "a peça gira ou corre: o PETG desgasta e quebra menos no atrito; o PLA serve se o uso for leve";
+        }
+        corpos.push_back(json{
+            {"indice", i}, {"nome", nome_corpo(i)}, {"visivel", visivel},
+            {"caixa_mm", json::array({arred(l.max[0] - l.min[0]), arred(l.max[1] - l.min[1]), arred(l.max[2] - l.min[2])})},
+            {"volume_cm3", arred(l.volume_mm3 / 1000.0, 0.01)}, {"massa_macica_g", arred(massa, 0.1)},
+            {"furos_e_pinos", cil}, {"orientacoes", ors}, {"orientacao_sugerida", m >= 0 ? os[size_t(m)].nome : std::string()},
+            {"material_sugerido", sugestao}, {"material_porque", porque}, {"laudo_codigos", l.codigos}});
+    }
+
+    // ---- gaps between parts near each other (assembly space: where the mates put them)
+    json folgas = json::array();
+    bool cortou = false, bloqueado = false;
+    for (int i = 0; i < int(doc.bodies.size()); ++i)
+        for (int j = i + 1; j < int(doc.bodies.size()); ++j) {
+            if (std::chrono::steady_clock::now() > fim) { cortou = true; break; }
+            const TopoDS_Shape& a = doc.bodies[size_t(i)].shape;
+            const TopoDS_Shape& b = doc.bodies[size_t(j)].shape;
+            Bnd_Box ba, bb;
+            BRepBndLib::Add(a, ba);
+            BRepBndLib::Add(b, bb);
+            ba.Enlarge(3.0);
+            if (ba.IsOut(bb)) continue;
+            const double d = CadAnalise::distancia(a, b);
+            if (d < 0 || d > 3.0) continue;
+            const double comum = d < 1e-6 ? CadAnalise::volume_comum(a, b) : 0.0;
+            const bool movel = par_movel(i, j);
+            const CadAnalise::Folga f = CadAnalise::classificar_folga(d, comum, movel);
+            bloqueado = bloqueado || f.bloqueia;
+            folgas.push_back(json{{"corpo_a", i}, {"corpo_b", j}, {"nome_a", nome_corpo(i)}, {"nome_b", nome_corpo(j)},
+                                  {"distancia_mm", arred(d, 0.001)}, {"volume_comum_mm3", arred(std::max(0.0, comum), 0.01)},
+                                  {"se_mexe", movel}, {"tipo", f.tipo}, {"texto", f.texto}, {"bloqueia", f.bloqueia}, {"aviso", f.aviso}});
+        }
+
+    // ---- moving mates: how far they go
+    json movimentos = json::array();
+    for (const Junta& jt : juntas) {
+        if (jt.kind == 0 || jt.kind == 1) continue;
+        const double resta = std::chrono::duration<double>(fim - std::chrono::steady_clock::now()).count();
+        if (resta < 0.3) { cortou = true; break; }
+        const TopoDS_Shape& movel = doc.bodies[size_t(jt.b)].shape;
+        std::vector<TopoDS_Shape> fixos;
+        for (int k = 0; k < int(doc.bodies.size()); ++k)
+            if (k != jt.b) fixos.push_back(doc.bodies[size_t(k)].shape);
+        const Vec3d o = jt.fa.origin, x = jt.fa.x, y = jt.fa.y;
+        const Vec3d z = x.cross(y).normalized();
+        json mv{{"feature", jt.feature}, {"corpo_fixo", jt.a}, {"corpo_que_mexe", jt.b}, {"nome_que_mexe", nome_corpo(jt.b)},
+                {"nome_fixo", jt.a >= 0 ? nome_corpo(jt.a) : std::string("a mesa")}, {"junta", nome_da_junta(jt.kind)},
+                {"eixo", json::array({arred(z.x(), 0.001), arred(z.y(), 0.001), arred(z.z(), 0.001)})}};
+        const double tempo = std::min(resta / 2, 6.0);
+        auto faixa_json = [](const CadAnalise::Faixa& f) {
+            return json{{"menos", arred(f.menos)}, {"mais", arred(f.mais)}, {"livre_menos", f.livre_menos}, {"livre_mais", f.livre_mais},
+                        {"medido", f.medido}, {"preso_no_inicio", f.preso_no_inicio}};
+        };
+        if (jt.kind == 2 || jt.kind == 4) {
+            const CadAnalise::Faixa g = CadAnalise::faixa_de_giro(movel, fixos, {o.x(), o.y(), o.z()}, {z.x(), z.y(), z.z()}, 5.0, tempo);
+            mv["giro_graus"] = faixa_json(g);
+            if (!g.medido) cortou = true;
+        }
+        if (jt.kind == 3 || jt.kind == 4) {
+            Bnd_Box bx;
+            for (const TopoDS_Shape& s : fixos) BRepBndLib::Add(s, bx);
+            BRepBndLib::Add(movel, bx);
+            const double alcance = bx.IsVoid() ? 100.0 : std::sqrt(bx.SquareExtent());
+            const CadAnalise::Faixa c = CadAnalise::faixa_de_curso(movel, fixos, {z.x(), z.y(), z.z()}, alcance, std::max(0.5, alcance / 200), tempo);
+            mv["curso_mm"] = faixa_json(c);
+            if (!c.medido) cortou = true;
+        }
+        movimentos.push_back(mv);
+    }
+
+    // ---- FDM tolerances for this nozzle
+    const json tolerancias{
+        {"bico_mm", bico},
+        {"xy_mm", 0.2}, {"z_mm", 0.1},
+        {"furo_sai_menor_mm", json::array({0.1, 0.2})},
+        {"encaixe_mm", json::array({0.2, 0.3})}, {"articulacao_mm", json::array({0.35, 0.5})},
+        {"parede_minima_mm", arred(bico * 2, 0.01)}, {"detalhe_minimo_mm", arred(bico, 0.01)},
+        {"balanco_sem_suporte_graus", 45}};
+
+    // ---- the document, written out
+    std::string md = "# Documento técnico — " + titulo + "\n\n";
+    md += "Gerado pela Filuna a partir do Design. Material: " + material + " (" + num_br(densidade, 2) + " g/cm³), bico de " +
+          num_br(bico, 2) + " mm.\n\n## Lista de peças\n\n| Nº | Peça | Medidas (L × P × A) | Volume | Massa maciça | Material |\n|---|---|---|---|---|---|\n";
+    for (const json& c : corpos) {
+        if (!c["visivel"].get<bool>()) continue;
+        const auto& cx = c["caixa_mm"];
+        md += "| " + std::to_string(c["indice"].get<int>() + 1) + " | " + c["nome"].get<std::string>() + " | " + num_br(cx[0].get<double>()) +
+              " × " + num_br(cx[1].get<double>()) + " × " + num_br(cx[2].get<double>()) + " mm | " + num_br(c["volume_cm3"].get<double>(), 2) +
+              " cm³ | " + num_br(c["massa_macica_g"].get<double>()) + " g | " + c["material_sugerido"].get<std::string>() + " |\n";
+    }
+    md += "\nMassa maciça total: " + num_br(massa_total) + " g. A massa impressa é menor (paredes e preenchimento): o Preparar dá o valor certo ao fatiar.\n";
+    md += "\n## Cotas, furos e pinos\n\n";
+    bool algum_cil = false;
+    for (const json& c : corpos) {
+        if (!c["visivel"].get<bool>() || c["furos_e_pinos"].empty()) continue;
+        algum_cil = true;
+        md += "- **" + c["nome"].get<std::string>() + ":** ";
+        bool primeiro = true;
+        for (const json& f : c["furos_e_pinos"]) {
+            md += std::string(primeiro ? "" : "; ") + std::to_string(f["quantidade"].get<int>()) + " " +
+                  (f["tipo"] == "furo" ? "furo" : "pino") + (f["quantidade"].get<int>() > 1 ? "s" : "") + " de Ø " +
+                  num_br(f["diametro_mm"].get<double>(), 2) + " mm";
+            primeiro = false;
+        }
+        md += "\n";
+    }
+    if (!algum_cil) md += "Nenhum furo ou pino redondo.\n";
+    md += "\n## Orientação na mesa\n\n";
+    for (const json& c : corpos) {
+        if (!c["visivel"].get<bool>()) continue;
+        const std::string sug = c["orientacao_sugerida"].get<std::string>();
+        for (const json& o : c["orientacoes"])
+            if (o["nome"] == sug) {
+                md += "- **" + c["nome"].get<std::string>() + ":** " + nome_orientacao(sug) + ". Apoio de " + num_br(o["apoio_mm2"].get<double>(), 0) +
+                      " mm², área que pede suporte de " + num_br(o["suporte_mm2"].get<double>(), 0) + " mm², altura de " +
+                      num_br(o["altura_mm"].get<double>()) + " mm.\n";
+                break;
+            }
+    }
+    md += "\n## Folgas e encaixes\n\n";
+    if (folgas.empty()) md += "Nenhuma peça a menos de 3 mm de outra na montagem.\n";
+    for (const json& f : folgas)
+        md += "- " + f["nome_a"].get<std::string>() + " e " + f["nome_b"].get<std::string>() + ": " +
+              (f["tipo"] == "atravessa" ? std::string("atravessam ") + num_br(f["volume_comum_mm3"].get<double>(), 2) + " mm³"
+                                        : num_br(f["distancia_mm"].get<double>(), 2) + " mm") + " — " + f["texto"].get<std::string>() +
+              (f["bloqueia"].get<bool>() ? " **(corrigir antes de imprimir)**" : f["aviso"].get<bool>() ? " (atenção)" : "") + "\n";
+    md += "\n## Movimentos e limites\n\n";
+    if (movimentos.empty()) md += "Nenhuma junta que gira ou corre.\n";
+    for (const json& mv : movimentos) {
+        md += "- **" + mv["nome_que_mexe"].get<std::string>() + "** em " + mv["nome_fixo"].get<std::string>() + ": " + mv["junta"].get<std::string>() + ". ";
+        auto lado = [](const json& f, const char* un, double inteiro) {
+            if (f["preso_no_inicio"].get<bool>()) return std::string("já está batendo em outra peça na posição atual");
+            if (!f["medido"].get<bool>()) return std::string("não deu tempo de medir");
+            auto um = [&](bool livre, double v) { return livre ? std::string("livre") : num_br(v, 1) + " " + un; };
+            if (f["livre_mais"].get<bool>() && f["livre_menos"].get<bool>() && inteiro > 0) return std::string("livre (volta inteira)");
+            return "para um lado " + um(f["livre_mais"].get<bool>(), f["mais"].get<double>()) + ", para o outro " +
+                   um(f["livre_menos"].get<bool>(), f["menos"].get<double>());
+        };
+        if (mv.contains("giro_graus")) md += "Giro: " + lado(mv["giro_graus"], "graus", 360) + ". ";
+        if (mv.contains("curso_mm")) md += "Curso: " + lado(mv["curso_mm"], "mm", 0) + ".";
+        md += "\n";
+    }
+    md += "\n## Tolerâncias de impressão (FDM, bico de " + num_br(bico, 2) + " mm)\n\n"
+          "- Medidas na mesa (X e Y): ±0,2 mm. Altura (Z): ±0,1 mm, uma camada.\n"
+          "- Furos saem 0,1 a 0,2 mm menores: para um parafuso ou pino entrar, desenhe o furo um pouco maior.\n"
+          "- Encaixe fixo: 0,2 a 0,3 mm de folga. Peça que gira ou corre: 0,35 a 0,5 mm.\n"
+          "- Parede mínima: " + num_br(bico * 2, 2) + " mm (duas linhas do bico). Detalhe mínimo: " + num_br(bico, 2) + " mm.\n"
+          "- Balanço sem suporte: até 45° da vertical.\n";
+    md += "\n## Montagem\n\n";
+    if (juntas.empty()) md += "As peças não têm juntas no Design: monte como desenhado.\n";
+    int passo = 1;
+    for (const Junta& jt : juntas)
+        md += std::to_string(passo++) + ". Monte **" + nome_corpo(jt.b) + "** em " + (jt.a >= 0 ? "**" + nome_corpo(jt.a) + "**" : std::string("a mesa")) +
+              ": " + nome_da_junta(jt.kind) + ".\n";
+    if (cortou) md += "\nParte das contas parou no limite de tempo; peça o documento de novo com mais tempo (tempo_s) para completar.\n";
+
+    return json{{"ok", true}, {"status", bloqueado ? "bloqueado" : "ok"}, {"material", material}, {"densidade_g_cm3", densidade},
+                {"massa_macica_total_g", arred(massa_total, 0.1)}, {"corpos", corpos}, {"folgas", folgas}, {"movimentos", movimentos},
+                {"tolerancias", tolerancias}, {"completo", !cortou}, {"documento_md", md}};
+}
+
 // Filuna palette for bodies without a colour of their own.
 std::array<uint8_t, 3> cor_filuna(size_t i)
 {
@@ -2346,7 +2625,7 @@ std::string handle_on_main(const std::string& method, const json& params, const 
     static const std::set<std::string> kReadOnly = {
         "describe_tools", "describe_scene", "query_topology", "measure", "mass_properties",
         "slice_body", "validate_against", "list_verbs", "sketch_describe", "sketch_validate",
-        "check_interference", "ver", "view", "laudo" };
+        "check_interference", "ver", "view", "laudo", "documento_tecnico" };
     if (kReadOnly.count(method) == 0) {
         std::string why;
         if (panel->mcp_busy(method.rfind("sketch_", 0) == 0, why))
@@ -2446,6 +2725,7 @@ std::string handle_on_main(const std::string& method, const json& params, const 
         if (method == "check_interference") return rpc_result(id, action_check_interference(panel, params));
         if (method == "ver" || method == "view") return rpc_result(id, action_ver(panel, params));
         if (method == "laudo")         return rpc_result(id, action_laudo(panel, params));
+        if (method == "documento_tecnico") return rpc_result(id, action_documento_tecnico(panel, params));
         return rpc_error(id, -32601, "Unknown method: " + method);
     } catch (const Standard_Failure& ex) {   // derives from std::exception, so it comes first
         return rpc_error(id, -32000, std::string("OCCT: ") + (*ex.what() ? ex.what() : "failure"));

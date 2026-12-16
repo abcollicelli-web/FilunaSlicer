@@ -865,6 +865,14 @@ json extra_tools()
                     "régua, a caixa em mm e o número de cada corpo. Imagem não é medida: para medir use describe_scene e measure.",
              json::array({par("vistas", "array|string", "lista de vistas (padrão [\"iso\"])"), tamanho,
                           par("corpo", "integer", "índice de um corpo só (padrão: todos os visíveis)")})),
+        tool("documento_tecnico", "Documento técnico do projeto (só leitura): medidas, volume e massa de cada peça com o "
+                                  "filamento do Preparar, furos e pinos com o diâmetro, a melhor posição na mesa (menos suporte), "
+                                  "a folga entre peças vizinhas na montagem (encaixe 0,2-0,3 mm, articulação 0,35-0,5 mm), até "
+                                  "onde cada junta gira ou corre, as tolerâncias FDM do bico e a montagem passo a passo. Devolve os "
+                                  "números e o documento pronto em 'documento_md' para mostrar ao cliente.",
+             json::array({par("titulo", "string", "nome do projeto no título"), par("material", "string", "outro material (padrão: o do Preparar)"),
+                          par("densidade", "number", "g/cm³ do material (padrão: o do Preparar)"),
+                          par("tempo_s", "number", "tempo máximo das contas de giro e curso, 2 a 60 s (padrão 12)")})),
         tool("laudo", "Laudo de imprimibilidade (só leitura): status ok | aviso | bloqueado e os códigos corpo_aberto, "
                       "volume_zero, nao_cabe_na_mesa (bloqueiam), pedacos_soltos, fora_da_mesa, pode_tombar (avisos), com "
                       "volume, caixa, área de apoio e se o centro de massa cai no apoio de cada corpo. Vem também em todo "
@@ -1041,7 +1049,7 @@ bool muda_a_peca(const std::string& m)
 {
     static const std::set<std::string> leitura = {
         "describe_tools", "describe_scene", "query_topology", "measure", "mass_properties", "slice_body", "list_verbs",
-        "check_interference", "ver", "view", "laudo", "enquadrar", "mandar_para_preparacao"};
+        "check_interference", "ver", "view", "laudo", "documento_tecnico", "enquadrar", "mandar_para_preparacao"};
     return leitura.count(m) == 0 && m.rfind("sketch_", 0) != 0;
 }
 
