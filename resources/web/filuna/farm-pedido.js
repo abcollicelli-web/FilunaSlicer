@@ -300,7 +300,7 @@ function desenhar() {
 		tela.innerHTML = t == "farm/painel.html" ? T.vPainel(d) : t == "farm/pedido.html" ? vPedido(d) : t == "farm/impressoras.html" ? T.vImpressoras(d) : t == "farm/impressora.html" ? T.vImpressora(d) : t == "farm/estoque.html" ? T.vEstoque(d) : '<div class="vazio">Tela não encontrada.</div>';
 		fotos(); extras();
 		var seg = t == "farm/painel.html" ? 30 : t == "farm/impressora.html" ? 20 : t == "farm/pedido.html" && d.passo == 6 && d.ped.estado == "na_fila" ? 30 : t == "farm/pedido.html" && d.ped.estado == "calculando" ? 4 : 0;
-		if (seg) st.recarga = setTimeout(function () { var a = document.activeElement; if (!document.hidden && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) desenhar(); else st.recarga = setTimeout(desenhar, seg * 1000); }, seg * 1000);
+		if (seg) st.recarga = setTimeout(function () { var a = document.activeElement; if (!document.hidden && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) && !document.querySelector(".ff-obj.confirmar")) desenhar(); else st.recarga = setTimeout(desenhar, seg * 1000); }, seg * 1000);
 	}).catch(function (e) { tela.innerHTML = '<div class="alerta erro">' + E((e && e.erro) || "Sem conexão com a sua conta.") + "</div>"; });
 }
 
