@@ -1949,12 +1949,13 @@ void MainFrame::init_tabpanel() {
         m_tabpanel->AddPage(TAB_ID_MULTI_DEVICE, m_multi_machine_page, _L("Multi-device"), "tab_multi_active");
     }
 
-    // Filuna: the Project tab is the Filuna project/catalog tool. Orca's 3MF project-info page stays
+    // Filuna: the Project tab opens Projetos (quotes sent from the customer's own e-mail, replies, agenda — 2.5.109);
+    // the catalog (projeto.html) stays one click away from it. Orca's 3MF project-info page stays
     // built on demand only (never in the book), so code that asks for it simply finds it unbuilt.
     m_project_page = new LazyPage<ProjectPanel>(m_tabpanel, "orca_project", 60);
     m_lazy_pages.push_back(m_project_page);
     m_filuna_project_page = new LazyPage<FilunaPanel>(m_tabpanel, TAB_ID_PROJECT, 61,
-                                                      [](wxWindow* parent) { return new FilunaPanel(parent, "projeto.html"); });
+                                                      [](wxWindow* parent) { return new FilunaPanel(parent, "projetos.html"); });
     m_lazy_pages.push_back(m_filuna_project_page);
     m_tabpanel->AddPage(TAB_ID_PROJECT, m_filuna_project_page, _L("Project"), "tab_auxiliary_active");
 

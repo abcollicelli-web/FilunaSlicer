@@ -92,7 +92,7 @@ function carregar(selecionar) {
 function desenhar() {
 	var c = document.getElementById("corpo");
 	var lista = st.produtos.filter(function (p) { var b = st.busca.toLowerCase(); return !b || (p.nome + " " + p.linha + " " + p.sku).toLowerCase().indexOf(b) >= 0; });
-	var h = '<div class="lista"><div class="topo"><div class="lbl">Projetos e catálogo</div><div class="h1" style="font-size:20px;margin:6px 0 10px">Meus produtos</div>' +
+	var h = '<div class="lista"><div class="topo"><a href="projetos.html" style="font-size:12px;color:var(--magenta-deep);font-weight:600;text-decoration:none">← Projetos</a><div class="lbl">Catálogo</div><div class="h1" style="font-size:20px;margin:6px 0 10px">Meus produtos</div>' +
 		'<button class="btn primario" id="novo" style="width:100%">+ Novo produto</button>' +
 		'<input class="busca" type="text" id="busca" placeholder="Buscar por nome, linha ou SKU" value="' + E(st.busca) + '"></div><div class="itens">' +
 		(lista.length ? lista.map(function (p) {

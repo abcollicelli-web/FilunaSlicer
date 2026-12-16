@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projetos</title>
+<link rel="stylesheet" href="base.css">
+<style>
+/* Projetos (2.5.109): orçamentos pela conta de e-mail do cliente, respostas lidas pela Filuna e agenda. Desenho aprovado pelo Anderson em 16/12/2026. */
+html,body{height:100%;overflow:hidden}
+.pj{display:grid;grid-template-columns:320px minmax(0,1fr) 340px;height:100vh;background:var(--bg)}
+.pj h1{font-size:24px;font-weight:700;letter-spacing:-.01em;margin:0 0 4px}
+.pj .sub{color:var(--ink2);font-size:13px;margin:0 0 14px}
+.col{padding:22px 20px;overflow:auto}
+.lst{background:var(--side);border-right:1px solid var(--line)}
+.conta{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.gl{width:26px;height:26px;border-radius:50%;background:conic-gradient(#EA4335 0 25%,#FBBC05 0 50%,#34A853 0 75%,#4285F4 0);display:grid;place-items:center;flex:none}
+.gl:after{content:"";width:14px;height:14px;border-radius:50%;background:#fff}
+.gl.im{background:var(--violeta)}
+.conta b{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.conta span{font-size:12px;color:var(--good)}.conta span.ruim{color:var(--warn)}
+.conta .mn{min-width:0;flex:1}.conta a{font-size:12px;color:var(--ink2);cursor:pointer}
+.busca{display:flex;gap:8px;margin-bottom:10px}
+.busca input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;background:#fff}
+.bt{white-space:nowrap;border:0;border-radius:10px;padding:9px 14px;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
+.bt.p{background:var(--magenta);color:#fff}.bt.p:hover{background:var(--magenta-deep)}
+.bt.s{background:#fff;border:1px solid var(--line);color:var(--ink)}.bt.s:hover{border-color:var(--ink2)}
+.bt[disabled]{opacity:.55;cursor:default}
+.fil{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.fil span{font-size:12px;padding:5px 10px;border-radius:999px;background:var(--pill);color:var(--ink2);cursor:pointer}.fil span.on{background:var(--ink);color:#fff}
+.it{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.it:hover{border-color:#D8D2CA}.it.on{border-color:var(--magenta);box-shadow:0 0 0 3px var(--rose)}
+.it .t{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:14px;align-items:flex-start}
+.it .t b{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.it .m{font-size:12px;color:var(--ink2);margin-top:4px}
+.it.novo .t b:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-right:6px;vertical-align:1px}
+.chip{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap;flex:none}
+.c-aguardando{background:#EEE8FF;color:var(--violeta)}.c-respondeu{background:var(--warn-bg);color:var(--warn)}.c-aprovado{background:var(--good-bg);color:var(--good)}
+.c-rascunho,.c-recusado{background:var(--pill);color:var(--ink2)}
+.vazio{color:var(--muted);font-size:13px;text-align:center;padding:30px 10px}
+.ct{padding:22px 28px}
+.cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+.cab .ac{display:flex;gap:8px;flex:none}
+.tit{font-size:24px;font-weight:700;letter-spacing:-.01em;border:0;background:transparent;width:100%;padding:2px 0;font-family:inherit;color:var(--ink)}
+.tit:focus{outline:none;border-bottom:2px solid var(--rose)}
+.cli{display:grid;grid-template-columns:1fr 1.3fr .9fr;gap:8px;margin-top:6px}
+.cli input,.cp input,.cp textarea,.cp select{border:1px solid var(--line);border-radius:10px;padding:8px 11px;font:inherit;font-size:13px;background:#fff;width:100%;box-sizing:border-box;color:var(--ink)}
+.cli input{background:transparent;border-color:transparent;color:var(--ink2);padding:6px 8px}.cli input:hover,.cli input:focus{border-color:var(--line);background:#fff;outline:none}
+.g2{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h3{margin:0 0 12px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.card h3 .bt{padding:6px 10px;font-size:12px}
+.pc{display:flex;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.pc:first-of-type{border-top:0}
+.th{width:50px;height:50px;border-radius:10px;background:linear-gradient(135deg,#FDE3EC,#EEE8FF);display:grid;place-items:center;font-size:11px;color:var(--ink2);flex:none}
+.pc .n{flex:1;min-width:0}.pc .n b{display:block;font-size:14px}.pc .n span{font-size:12px;color:var(--ink2)}
+.pc .v{font-weight:700;white-space:nowrap}.pc .x{color:var(--muted);cursor:pointer;padding:4px;font-size:16px;line-height:1}.pc .x:hover{color:var(--warn)}
+.ln{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;color:var(--ink2)}.ln b{color:var(--ink)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
+.tot b{font-size:28px;letter-spacing:-.02em}.tot span{color:var(--ink2);font-size:13px}
+.cp{font-size:12px;color:var(--ink2);margin:10px 0 4px}
+.cp textarea{min-height:92px;resize:vertical;background:var(--cream);border-color:#F3E3D3;line-height:1.5}
+.cp .fixo{border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13px;background:var(--side);color:var(--ink)}
+.env{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}.env small{color:var(--ink2);font-size:12px}
+.hist{margin-top:16px}
+.ev{display:flex;gap:10px;font-size:13px;padding:8px 0;border-top:1px solid var(--line)}.ev:first-of-type{border-top:0}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none;background:var(--muted)}
+.dot.resposta{background:var(--warn)}.dot.enviado{background:var(--violeta)}.dot.aprovado{background:var(--good)}
+.ev small{color:var(--muted);display:block;font-size:12px}
+.ag{background:#fff;border-left:1px solid var(--line)}
+.dia{font-size:12px;color:var(--muted);margin:16px 0 6px;font-weight:600}
+.tf{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--side);border:1px solid var(--line);margin-bottom:8px;font-size:13px;cursor:pointer}
+.tf .h{font-weight:700;font-size:12px;color:var(--ink2);min-width:38px}
+.tf.alerta{background:var(--warn-bg);border-color:#FFD9BF}
+.tf small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}
+.tf .bx{width:16px;height:16px;border:1.5px solid var(--muted);border-radius:5px;margin-top:2px;flex:none;cursor:pointer}.tf .bx:hover{border-color:var(--good);background:var(--good-bg)}
+.nt{display:flex;gap:6px;margin-top:6px}.nt input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px}
+.nt input[type=date]{flex:none;width:130px}
+.toast{position:fixed;right:364px;bottom:24px;width:340px;background:var(--ink);color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 18px 40px rgba(44,42,40,.25);font-size:13px;z-index:20}
+.toast b{display:block;margin-bottom:4px}.toast .a{display:flex;gap:8px;margin-top:10px}.toast .a span{background:var(--magenta);padding:6px 10px;border-radius:8px;font-weight:600;cursor:pointer}.toast .a i{font-style:normal;padding:6px 10px;opacity:.7;cursor:pointer}
+.msg{font-size:13px;margin:0 0 12px;padding:10px 12px;border-radius:10px}.msg.e{background:var(--warn-bg);color:var(--warn)}.msg.o{background:var(--good-bg);color:var(--good)}
+/* primeira vez */
+.liga{height:100vh;display:grid;place-items:center;background:var(--bg)}
+.liga .cx{width:620px;max-width:92vw;background:#fff;border:1px solid var(--line);border-radius:20px;padding:36px 40px;box-shadow:0 20px 60px rgba(44,42,40,.08)}
+.liga h1{font-size:28px;margin:0 0 6px}.liga p{color:var(--ink2);line-height:1.55;font-size:14px;margin:0}
+.ps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}
+.ps div{background:var(--side);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px;color:var(--ink2)}.ps b{display:block;color:var(--ink);font-size:13px;margin-bottom:4px}
+.gb{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:1px solid #DADCE0;border-radius:12px;padding:14px;font:600 15px inherit;font-family:inherit;background:#fff;cursor:pointer;color:var(--ink)}
+.gb:hover{background:#F8F9FA}.gb .gl{width:22px;height:22px}.gb .gl:after{width:12px;height:12px}
+.ob{display:block;width:100%;margin-top:10px;border:0;background:none;color:var(--magenta-deep);font:600 14px inherit;font-family:inherit;padding:10px;cursor:pointer}
+.sg{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+.liga .esp{margin-top:14px;font-size:13px;color:var(--ink2);text-align:center}
+.liga .pular{display:block;margin:6px auto 0;font-size:12px;color:var(--ink2);background:none;border:0;cursor:pointer;text-decoration:underline}
+.modal{position:fixed;inset:0;background:rgba(44,42,40,.35);display:grid;place-items:center;z-index:30}
+.modal .cx{background:#fff;border-radius:16px;padding:22px 24px;width:440px;max-width:92vw}
+.modal h2{margin:0 0 6px;font-size:18px}.modal .bts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.cat{font-size:12px;color:var(--ink2);margin-top:14px;display:block;text-align:center;cursor:pointer;text-decoration:underline}
+@media (max-width:1180px){.pj{grid-template-columns:280px minmax(0,1fr)}.ag{display:none}.g2{grid-template-columns:1fr}.toast{right:24px}}
+</style>
+</head>
+<body>
+<div id="raiz"><div class="carregando" style="padding:40px">Carregando…</div></div>
+<div id="extra"></div>
+<script src="ponte.js"></script>
+<script>
+var E = Filuna.esc;
+var st = { conta: null, gmail: false, projetos: [], agenda: [], sel: null, p: null, filtro: "todos", busca: "", msg: "", erro: "", pulouConta: false, vistos: null, esperando: 0 };
+
+function api(m, r, c) { return Filuna.api(m, "/projetos" + r, c); }
+function raiz() { return document.getElementById("raiz"); }
+function centavos(v) { return Math.round(Number(String(v || 0).replace(/\./g, "").replace(",", ".")) * 100) || 0; }
+
+function carregar(manter) {
+	if (!Filuna.temToken()) {
+		raiz().innerHTML = '<div class="liga"><div class="cx" id="lg"></div></div>';
+		Filuna.telaLogin(document.getElementById("lg"), function () { carregar(); }, "Orçamentos, e-mails e tarefas num lugar só.");
+		return Promise.resolve();
+	}
+	return api("GET", "").then(function (d) {
+		st.conta = d.conta; st.gmail = d.gmail_oauth; st.projetos = d.projetos || []; st.agenda = d.agenda || [];
+		avisarNovas();
+		if (!manter && !st.sel && st.projetos.length) st.sel = st.projetos[0].id;
+		desenhar();
+		if (st.sel && (!manter || !st.p || st.p.id != st.sel)) abrir(st.sel);
+	}, function (e) { raiz().innerHTML = '<div class="liga"><div class="cx"><h1>Projetos</h1><p>' + E(e.erro || "Não consegui carregar os projetos.") + '</p></div></div>'; });
+}
+
+function avisarNovas() {
+	var novas = st.projetos.filter(function (p) { return p.nao_lida; });
+	if (st.vistos === null) { st.vistos = {}; novas.forEach(function (p) { st.vistos[p.id + p.respondido_em] = 1; }); return; }
+	novas.forEach(function (p) {
+		var k = p.id + p.respondido_em;
+		if (st.vistos[k]) return;
+		st.vistos[k] = 1;
+		var nome = (p.cliente_nome || p.cliente_email || "O cliente").split(" ")[0];
+		toast(nome + " respondeu o orçamento nº " + p.numero, p.titulo, p.id);
+	});
+}
+
+function toast(titulo, texto, pid) {
+	var x = document.getElementById("extra");
+	x.innerHTML = '<div class="toast"><b>' + E(titulo) + '</b>' + E(texto || "") + '<div class="a"><span id="tAbrir">Abrir projeto</span><i id="tDepois">Depois</i></div></div>';
+	document.getElementById("tAbrir").onclick = function () { x.innerHTML = ""; st.sel = pid; abrir(pid); };
+	document.getElementById("tDepois").onclick = function () { x.innerHTML = ""; };
+}
+
+// ---------- primeira vez: conectar o e-mail ----------
+function telaConectar() {
+	raiz().innerHTML = '<div class="liga"><div class="cx"><h1>Conecte seu e-mail</h1>' +
+		'<p>Os orçamentos saem pela sua própria conta e a Filuna avisa aqui quando o cliente responder. Nada é enviado sem você clicar em “Enviar”.</p>' +
+		'<div class="ps"><div><b>1. Clique</b>Abre a página segura do filuna3d.com no navegador.</div><div><b>2. Autorize</b>Entre na sua conta de e-mail e permita enviar e ler respostas.</div><div><b>3. Pronto</b>Volte ao Filuna Slicer: a conta já aparece.</div></div>' +
+		'<button class="gb" id="cGmail"><span class="gl"></span>Conectar com Gmail</button>' +
+		'<button class="ob" id="cOutro">Usar outro e-mail (Outlook, Hostinger, UOL…)</button>' +
+		'<div class="sg">A Filuna só lê as respostas aos seus orçamentos. Você desconecta quando quiser.</div>' +
+		(st.esperando ? '<div class="esp">Conclua no navegador. Esta tela muda sozinha quando o e-mail estiver conectado.</div>' : "") +
+		(st.erro ? '<div class="msg e" style="margin-top:12px">' + E(st.erro) + '</div>' : "") +
+		'<button class="pular" id="cPular">Ver meus projetos sem conectar agora</button></div></div>';
+	document.getElementById("cGmail").onclick = function () { irConectar(st.gmail ? "/conta/email/google" : "/conta/email?modo=gmail"); };
+	document.getElementById("cOutro").onclick = function () { irConectar("/conta/email?modo=outro"); };
+	document.getElementById("cPular").onclick = function () { st.pulouConta = true; desenhar(); };
+}
+
+function irConectar(volta) {
+	st.erro = "";
+	Filuna.api("POST", "/farm/entrada-web", { volta: volta }).then(function (r) {
+		Filuna.abrirLink(r.url);
+		st.esperando = Date.now(); desenhar(); esperarConta();
+	}, function (e) { st.erro = e.erro || "Não consegui abrir o site."; desenhar(); });
+}
+
+function esperarConta() {
+	if (!st.esperando || Date.now() - st.esperando > 10 * 60 * 1000) { st.esperando = 0; return; }
+	setTimeout(function () {
+		api("GET", "").then(function (d) {
+			if (d.conta && d.conta.estado == "ok") { st.esperando = 0; st.pulouConta = false; st.msg = "E-mail conectado: " + d.conta.email; carregar(); return; }
+			esperarConta();
+		}, esperarConta);
+	}, 4000);
+}
+
+// ---------- tela principal ----------
+function desenhar() {
+	if ((!st.conta || st.conta.estado != "ok") && !st.pulouConta && !st.projetos.length) return telaConectar();
+	if ((!st.conta) && !st.pulouConta && st.esperando) return telaConectar();
+	var h = '<div class="pj"><div class="col lst">' + htmlLista() + '</div><div class="ct" id="ct" style="overflow:auto">' + htmlDetalhe() + '</div><div class="col ag">' + htmlAgenda() + '</div></div>';
+	raiz().innerHTML = h;
+	ligar();
+}
+
+function htmlConta() {
+	if (!st.conta) return '<div class="conta"><span class="gl im"></span><div class="mn"><b>E-mail não conectado</b><span class="ruim">Conecte para enviar orçamentos</span></div><a id="ctaLigar">Conectar</a></div>';
+	var ok = st.conta.estado == "ok";
+	return '<div class="conta"><span class="gl' + (st.conta.tipo == "gmail" ? "" : " im") + '"></span><div class="mn"><b>' + E(st.conta.email) + '</b>' +
+		(ok ? '<span>● E-mail conectado</span>' : '<span class="ruim">Conecte de novo</span>') + '</div><a id="ctaLigar">' + (ok ? "Trocar" : "Conectar") + '</a></div>';
+}
+
+function htmlLista() {
+	var n = { todos: st.projetos.length, aguardando: 0, respondeu: 0, aprovado: 0 };
+	st.projetos.forEach(function (p) { if (n[p.situacao] != null) n[p.situacao]++; });
+	var b = st.busca.toLowerCase();
+	var itens = st.projetos.filter(function (p) {
+		return (st.filtro == "todos" || p.situacao == st.filtro) && (!b || (p.titulo + " " + p.cliente_nome + " " + p.cliente_email).toLowerCase().indexOf(b) >= 0);
+	});
+	var f = [["todos", "Todos"], ["aguardando", "Aguardando"], ["respondeu", "Respondidos"], ["aprovado", "Aprovados"]].map(function (x) {
+		return '<span data-f="' + x[0] + '" class="' + (st.filtro == x[0] ? "on" : "") + '">' + x[1] + " " + n[x[0]] + "</span>";
+	}).join("");
+	return '<h1>Projetos</h1><p class="sub">Orçamentos, e-mails e tarefas num lugar só.</p>' + htmlConta() +
+		'<div class="busca"><input id="bsc" placeholder="Procurar cliente ou peça" value="' + E(st.busca) + '"><button class="bt p" id="novo">+ Novo</button></div>' +
+		'<div class="fil">' + f + '</div>' +
+		(itens.length ? itens.map(function (p) {
+			return '<div class="it' + (p.id == st.sel ? " on" : "") + (p.nao_lida ? " novo" : "") + '" data-p="' + p.id + '"><div class="t"><b>' + E(p.titulo) + '</b><span class="chip c-' + p.situacao + '">' + E(p.rotulo) + '</span></div>' +
+				'<div class="m">' + E(p.cliente_nome || "Sem cliente ainda") + " · nº " + p.numero + " · " + E(p.total) + "</div></div>";
+		}).join("") : '<div class="vazio">' + (st.projetos.length ? "Nada com esse filtro." : "Nenhum projeto ainda. Clique em “+ Novo”.") + "</div>") +
+		'<a class="cat" id="cat">Catálogo de produtos</a>';
+}
+
+function quando(iso) {
+	if (!iso) return "";
+	var d = new Date(iso), hoje = new Date(), ont = new Date(Date.now() - 864e5);
+	var hm = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+	if (d.toDateString() == hoje.toDateString()) return "hoje, " + hm;
+	if (d.toDateString() == ont.toDateString()) return "ontem, " + hm;
+	return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + ", " + hm;
+}
+
+function htmlDetalhe() {
+	var p = st.p;
+	if (!p) return '<div class="vazio" style="padding-top:120px">' + (st.projetos.length ? "Escolha um projeto." : "Crie seu primeiro projeto com “+ Novo”.") + "</div>";
+	var itens = p.itens.length ? p.itens.map(function (i) {
+		var d = i.detalhes || {}, info = [i.material, d.tempo_s ? Filuna.tempo(d.tempo_s) : "", d.gramas ? Math.round(d.gramas) + " g cada" : ""].filter(Boolean).join(" · ");
+		return '<div class="pc"><div class="th">3D</div><div class="n"><b>' + E(i.descricao) + " · " + i.quantidade + ' un.</b><span>' + E(info || i.preco_unit + " cada") + '</span></div><div class="v">' + E(i.total) + '</div><span class="x" data-x="' + i.id + '" title="Tirar">×</span></div>';
+	}).join("") : '<div class="vazio" style="padding:18px 0">Puxe as peças da mesa do Preparar ou digite uma peça.</div>';
+	var cont = st.conta && st.conta.estado == "ok";
+	var evs = p.eventos.map(function (e) {
+		var t = e.tipo == "resposta" ? "<b>" + E((p.cliente_nome || e.de).split(" ")[0]) + " respondeu</b> — “" + E(e.texto) + "”" : E(e.texto);
+		var s = quando(e.em) + (e.tipo == "resposta" ? " · lido pela Filuna no seu e-mail" : (e.de ? " · " + E(e.de) : ""));
+		return '<div class="ev"><span class="dot ' + e.tipo + '"></span><div>' + t + "<small>" + s + "</small></div></div>";
+	}).join("");
+	return (st.msg ? '<div class="msg o">' + E(st.msg) + "</div>" : "") + (st.erro ? '<div class="msg e">' + E(st.erro) + "</div>" : "") +
+		'<div class="cab"><div style="flex:1;min-width:0"><input class="tit" id="fTit" value="' + E(p.titulo) + '" maxlength="120">' +
+		'<div class="cli"><input id="fNome" placeholder="Nome do cliente" value="' + E(p.cliente_nome) + '"><input id="fEmail" placeholder="E-mail do cliente" value="' + E(p.cliente_email) + '"><input id="fFone" placeholder="Telefone" value="' + E(p.cliente_telefone) + '"></div></div>' +
+		'<div class="ac">' + (p.situacao != "aprovado" ? '<button class="bt s" id="aprovar">Marcar aprovado</button>' : "") + '<button class="bt s" id="pdf">PDF</button></div></div>' +
+		'<div class="g2"><div class="card"><h3>Calculadora <span><button class="bt s" id="manual">+ Peça</button> <button class="bt s" id="preparar">Puxar do Preparar</button></span></h3>' + itens +
+		'<div class="ln" style="margin-top:8px"><span>Subtotal</span><b>' + E(p.subtotal) + '</b></div>' +
+		(p.desconto_centavos ? '<div class="ln"><span>Desconto</span><b>− ' + E(Filuna.reais(p.desconto_centavos / 100)) + "</b></div>" : "") +
+		(p.frete_centavos ? '<div class="ln"><span>Frete</span><b>' + E(Filuna.reais(p.frete_centavos / 100)) + "</b></div>" : "") +
+		'<div class="ln"><span>Prazo</span><b><input id="fPrazo" style="border:0;text-align:right;font:inherit;font-weight:700;width:160px;background:transparent" placeholder="ex.: 5 dias úteis" value="' + E(p.prazo) + '"></b></div>' +
+		'<div class="tot"><span>Total para o cliente</span><b>' + E(p.total) + "</b></div></div>" +
+		'<div class="card"><h3>Enviar orçamento</h3>' +
+		'<div class="cp">De</div><div class="cp fixo" style="margin:0">' + (cont ? E(st.conta.email) : '<a id="ctaLigar2" style="color:var(--magenta-deep);cursor:pointer;font-weight:600">Conectar meu e-mail</a>') + "</div>" +
+		'<div class="cp">Assunto</div><div class="cp" style="margin:0"><input id="fAss" value="' + E(p.assunto) + '"></div>' +
+		'<div class="cp">Mensagem</div><div class="cp" style="margin:0"><textarea id="fMsg">' + E(p.mensagem) + "</textarea></div>" +
+		'<div class="env"><small>Sai pela sua conta, com o PDF anexado</small><button class="bt p" id="enviar"' + (cont ? "" : " disabled") + ">" + (p.enviado_em ? "Enviar de novo" : "Enviar e-mail") + "</button></div></div></div>" +
+		'<div class="card hist"><h3>Conversa</h3>' + (evs || '<div class="vazio" style="padding:10px">Ainda nada por aqui.</div>') + "</div>";
+}
+
+function diaDe(iso) {
+	if (!iso) return "SEM DATA";
+	var d = new Date(iso.length == 10 ? iso + "T12:00:00" : iso), h = new Date(); h.setHours(0, 0, 0, 0);
+	var x = new Date(d); x.setHours(0, 0, 0, 0);
+	var dif = Math.round((x - h) / 864e5);
+	var nome = d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit" }).replace(".", "").toUpperCase();
+	if (dif <= 0) return "HOJE · " + new Date().toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit" }).replace(".", "").toUpperCase();
+	if (dif == 1) return "AMANHÃ · " + nome;
+	if (dif < 7) return "ESTA SEMANA";
+	return "DEPOIS";
+}
+
+function htmlAgenda() {
+	var grupo = "", h = '<h1 style="font-size:20px">Agenda</h1><p class="sub">E-mails e tarefas do dia.</p>';
+	st.agenda.forEach(function (a, i) {
+		var g = diaDe(a.quando);
+		if (g != grupo) { grupo = g; h += '<div class="dia">' + g + "</div>"; }
+		var hora = a.quando && a.quando.length > 10 && a.tipo == "responder" ? new Date(a.quando).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+		h += '<div class="tf' + (a.alerta ? " alerta" : "") + '" data-a="' + i + '">' + (a.tipo == "tarefa" ? '<span class="bx" data-feita="' + a.id + '" title="Feita"></span>' : (hora ? '<span class="h">' + hora + "</span>" : '<span class="bx" style="visibility:hidden"></span>')) +
+			"<div><b>" + E(a.titulo) + "</b>" + (a.detalhe ? "<small>" + E(a.detalhe) + "</small>" : "") + "</div></div>";
+	});
+	if (!st.agenda.length) h += '<div class="vazio">Nada para hoje.</div>';
+	return h + '<div class="nt"><input id="ntT" placeholder="Nova tarefa"><input type="date" id="ntD"></div><button class="bt s" id="ntOk" style="width:100%;margin-top:6px">+ Tarefa</button>';
+}
+
+function ligar() {
+	var q = function (s) { return document.querySelector(s); };
+	document.querySelectorAll("[data-p]").forEach(function (x) { x.onclick = function () { st.sel = x.dataset.p; st.msg = st.erro = ""; abrir(st.sel); }; });
+	document.querySelectorAll("[data-f]").forEach(function (x) { x.onclick = function () { st.filtro = x.dataset.f; desenhar(); }; });
+	var b = q("#bsc"); if (b) b.oninput = function () { st.busca = b.value; var pos = b.selectionStart; desenhar(); var n = q("#bsc"); n.focus(); n.setSelectionRange(pos, pos); };
+	["#ctaLigar", "#ctaLigar2"].forEach(function (s) { var x = q(s); if (x) x.onclick = function () { irConectar(st.gmail ? "/conta/email/google" : "/conta/email"); }; });
+	q("#novo").onclick = novoProjeto;
+	q("#cat").onclick = function () { location.href = "projeto.html"; };
+	document.querySelectorAll("[data-a]").forEach(function (x) { x.onclick = function (ev) {
+		var a = st.agenda[+x.dataset.a];
+		if (ev.target.dataset.feita) { api("POST", "/agenda/" + ev.target.dataset.feita + "/feita", {}).then(function (r) { st.agenda = r.agenda; desenhar(); }); return; }
+		if (a.projeto) { st.sel = a.projeto; abrir(a.projeto); }
+	}; });
+	q("#ntOk").onclick = function () {
+		var t = q("#ntT").value.trim(); if (!t) return;
+		api("POST", "/agenda", { titulo: t, quando: q("#ntD").value, projeto: st.sel }).then(function (r) { st.agenda = r.agenda; desenhar(); }, erro);
+	};
+	if (!st.p) return;
+	["#fTit", "#fNome", "#fEmail", "#fFone", "#fPrazo"].forEach(function (s) { q(s).onchange = salvarCampos; });
+	q("#fMsg").onchange = salvarCampos;
+	q("#preparar").onclick = puxarPreparar;
+	q("#manual").onclick = pecaManual;
+	q("#enviar").onclick = enviar;
+	q("#pdf").onclick = function () { Filuna.api("POST", "/farm/entrada-web", { volta: "/orcamentos/" + st.p.id + "/pdf" }).then(function (r) { Filuna.abrirLink(r.url); }, erro); };
+	var ap = q("#aprovar"); if (ap) ap.onclick = function () { api("POST", "/" + st.p.id, { estado: "aprovado" }).then(function (p) { st.p = p; st.msg = "Projeto marcado como aprovado."; recarregarLista(); }, erro); };
+	document.querySelectorAll("[data-x]").forEach(function (x) { x.onclick = function () { api("POST", "/" + st.p.id + "/itens/" + x.dataset.x + "/apagar", {}).then(function (p) { st.p = p; recarregarLista(); }, erro); }; });
+}
+
+function erro(e) { st.msg = ""; st.erro = (e && e.erro) || "Algo deu errado. Tente de novo."; desenhar(); }
+
+function abrir(id) {
+	return api("GET", "/" + id).then(function (p) {
+		st.p = p;
+		st.projetos.forEach(function (x) { if (x.id == id) x.nao_lida = false; });
+		desenhar();
+	}, erro);
+}
+
+function recarregarLista() { return api("GET", "").then(function (d) { st.conta = d.conta; st.projetos = d.projetos; st.agenda = d.agenda; desenhar(); }); }
+
+function salvarCampos() {
+	var q = function (s) { return document.querySelector(s).value; };
+	api("POST", "/" + st.p.id, { titulo: q("#fTit"), cliente_nome: q("#fNome"), cliente_email: q("#fEmail"), cliente_telefone: q("#fFone"), prazo: q("#fPrazo"), mensagem: q("#fMsg") })
+		.then(function (p) { var msg = document.querySelector("#fMsg").value; st.p = p; st.p.mensagem = msg; recarregarLista(); }, erro);
+}
+
+function modal(titulo, campos, ok) {
+	var x = document.getElementById("extra");
+	x.innerHTML = '<div class="modal"><div class="cx"><h2>' + E(titulo) + "</h2>" + campos.map(function (c) {
+		return '<div class="cp">' + E(c[1]) + '</div><div class="cp" style="margin:0"><input id="m_' + c[0] + '" type="' + (c[2] || "text") + '" value="' + E(c[3] || "") + '"></div>';
+	}).join("") + '<div class="bts"><button class="bt s" id="mNao">Cancelar</button><button class="bt p" id="mSim">Salvar</button></div></div></div>';
+	document.getElementById("mNao").onclick = function () { x.innerHTML = ""; };
+	document.getElementById("mSim").onclick = function () {
+		var v = {}; campos.forEach(function (c) { v[c[0]] = document.getElementById("m_" + c[0]).value; });
+		x.innerHTML = ""; ok(v);
+	};
+	var f = document.getElementById("m_" + campos[0][0]); if (f) f.focus();
+}
+
+function novoProjeto() {
+	modal("Novo projeto", [["titulo", "Nome do projeto"], ["cliente_nome", "Cliente"], ["cliente_email", "E-mail do cliente", "email"]], function (v) {
+		api("POST", "/novo", v).then(function (p) { st.p = p; st.sel = p.id; st.filtro = "todos"; st.msg = "Projeto criado. Agora puxe as peças do Preparar."; recarregarLista(); }, erro);
+	});
+}
+
+function pecaManual() {
+	modal("Peça", [["descricao", "Nome da peça"], ["quantidade", "Quantidade", "number", "1"], ["preco", "Preço de cada uma (" + (Filuna.moeda() == "USD" ? "US$" : "R$") + ")", "text"]], function (v) {
+		api("POST", "/" + st.p.id + "/itens", { descricao: v.descricao, quantidade: v.quantidade, preco_unit_centavos: centavos(v.preco) }).then(function (p) { st.p = p; st.msg = ""; recarregarLista(); }, erro);
+	});
+}
+
+function puxarPreparar() {
+	st.msg = "Calculando a mesa do Preparar…"; st.erro = ""; desenhar();
+	Filuna.nativo("fatiamento.resumo").then(function (r) {
+		if (!r || !r.fatiado) throw { erro: "Fatie a mesa no Preparar para puxar peso, tempo e preço." };
+		return Filuna.api("POST", "/preco", { material: r.material, placas: [{ tempo_s: r.tempo_s, camadas: 0, volumes: r.volumes }] }).then(function (pr) {
+			var g = (pr.gramas && pr.gramas.total) || r.gramas_estimadas || 0;
+			st.msg = "";
+			modal("Peça do Preparar", [["descricao", "Nome da peça", "text", r.nome || st.p.titulo], ["quantidade", "Quantidade", "number", "1"],
+				["preco", "Preço de cada uma (sugerido " + Filuna.reais(pr.preco_sugerido) + ", custo " + Filuna.reais(pr.custo_total) + ")", "text", String(Number(pr.preco_sugerido || 0).toFixed(2)).replace(".", ",")]], function (v) {
+				api("POST", "/" + st.p.id + "/itens", { descricao: v.descricao, quantidade: v.quantidade, material: (r.material || "").toUpperCase(), preco_unit_centavos: centavos(v.preco),
+					detalhes: { origem: "preparar", gramas: g, tempo_s: r.tempo_s, custo: pr.custo_total } }).then(function (p) { st.p = p; recarregarLista(); }, erro);
+			});
+			desenhar();
+		});
+	}).catch(erro);
+}
+
+function enviar() {
+	var q = function (s) { return document.querySelector(s).value; };
+	var btn = document.querySelector("#enviar"); btn.disabled = true; btn.textContent = "Enviando…";
+	api("POST", "/" + st.p.id + "/enviar", { para: q("#fEmail"), assunto: q("#fAss"), mensagem: q("#fMsg") }).then(function (p) {
+		st.p = p; st.erro = ""; st.msg = "Orçamento enviado pela sua conta. A Filuna avisa aqui quando " + ((p.cliente_nome || "o cliente").split(" ")[0]) + " responder."; recarregarLista();
+	}, erro);
+}
+
+carregar();
+setInterval(function () { if (Filuna.temToken() && !document.getElementById("extra").innerHTML) api("GET", "").then(function (d) { st.projetos = d.projetos; st.agenda = d.agenda; st.conta = d.conta; avisarNovas(); if (document.querySelector(".pj")) { var ct = document.getElementById("ct"), y = ct ? ct.scrollTop : 0; var foco = document.activeElement && document.activeElement.id; if (!foco || foco == "raiz") { desenhar(); var c2 = document.getElementById("ct"); if (c2) c2.scrollTop = y; } } }); }, 60000);
+</script>
+</body>
+</html>
