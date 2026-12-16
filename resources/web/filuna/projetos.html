@@ -228,7 +228,9 @@ function htmlDetalhe() {
 	var p = st.p;
 	if (!p) return '<div class="vazio" style="padding-top:120px">' + (st.projetos.length ? "Escolha um projeto." : "Crie seu primeiro projeto com “+ Novo”.") + "</div>";
 	var itens = p.itens.length ? p.itens.map(function (i) {
-		var d = i.detalhes || {}, info = [i.material, d.tempo_s ? Filuna.tempo(d.tempo_s) : "", d.gramas ? Math.round(d.gramas) + " g cada" : ""].filter(Boolean).join(" · ");
+		// o Preparar manda o peso como {"total": g, ...}; texto ou número também valem (antes saía "NaN g")
+		function gramasDe(g) { if (g && typeof g == "object") g = g.total != null ? g.total : g.gramas; g = Number(g); return isFinite(g) && g > 0 ? g : 0; }
+		var d = i.detalhes || {}, info = [i.material, d.tempo_s ? Filuna.tempo(d.tempo_s) : "", gramasDe(d.gramas) ? Math.round(gramasDe(d.gramas)) + " g cada" : ""].filter(Boolean).join(" · ");
 		return '<div class="pc"><div class="th">3D</div><div class="n"><b>' + E(i.descricao) + " · " + i.quantidade + ' un.</b><span>' + E(info || i.preco_unit + " cada") + '</span></div><div class="v">' + E(i.total) + '</div><span class="x" data-x="' + i.id + '" title="Tirar">×</span></div>';
 	}).join("") : '<div class="vazio" style="padding:18px 0">Puxe as peças da mesa do Preparar ou digite uma peça.</div>';
 	var cont = st.conta && st.conta.estado == "ok";
