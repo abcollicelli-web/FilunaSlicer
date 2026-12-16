@@ -128,6 +128,9 @@ function vAcompanhar(c) {
 		'<div class="fm-kpi"><span>Tempo restante</span><b>' + (v.resta_s ? horas(v.resta_s) : "—") + "</b><small>" + E({ na_fila: "na fila", concluido: "concluído", cancelado: "cancelado" }[ped.estado] || "") + "</small></div>" +
 		'<div class="fm-kpi"><span>Peças prontas</span><b>' + v.prontas + "/" + v.pecas + "</b>" + (v.pendentes ? '<small class="warn">' + v.pendentes + " pendente" + pl_(v.pendentes, "", "s") + "</small>" : "") + "</div>" +
 		'<div class="fm-kpi"><span>Precisa de você</span><b>' + v.avisos.length + "</b><small>aviso" + pl_(v.avisos.length, "", "s") + "</small></div></div>";
+	// Farm fácil: as peças do arquivo viram produtos do catálogo (rascunho)
+	h += '<div class="bloco ff-cat-linha"><div><b>' + (c.catalogo_ok ? "Peças no catálogo" : "Pôr as peças no catálogo") + "</b><small>" + (c.catalogo_ok ? "Prontas na sua Loja como rascunho, com foto, material, cores, peso e tempo. Confira o preço antes de publicar."
+		: "Cada peça deste arquivo vira um produto da Loja (rascunho, não aparece para ninguém até você publicar).") + "</small></div>" + (c.catalogo_ok ? "" : T.botao("catalogo", "Pôr no catálogo", { passo: 6 }, "btn btn-line btn-sm", volta)) + "</div>";
 	var rg = c.resultado_grupo;
 	if (rg) h += '<div class="alerta ' + (rg.liberadas ? "ok" : "erro") + '">' + (rg.liberadas ? rg.liberadas + " de " + rg.total + " mesa" + pl_(rg.total, "", "s") + " entr" + (rg.liberadas != 1 ? "aram" : "ou") + " na fila da " + E(rg.impressora) + ". Com o Filuna Slicer ligado, a impressão começa sozinha quando ela estiver livre." : "As mesas continuam paradas: a " + E(rg.impressora) + " não está com essa cor e material, ou a peça não cabe na mesa dela.") + "</div>";
 	if ((c.grupos || []).length) {
