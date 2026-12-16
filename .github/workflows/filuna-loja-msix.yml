@@ -103,7 +103,6 @@ jobs:
         run: |
           msstore reconfigure --tenantId $env:T --sellerId $env:S --clientId $env:C --clientSecret $env:CS
           if ($LASTEXITCODE -ne 0) { throw "a Store recusou as credenciais (confira os segredos MSSTORE_*)" }
-          # -i é a PASTA com o .msix (a ferramenta nova recusa o caminho do arquivo: "directory does not exist")
-          $pasta = Split-Path -Parent $env:MSIX
-          msstore publish $pasta -i $pasta -id $env:APP_ID
+          # o .msix vai como caminho do programa (com -i a ferramenta pede uma pasta de projeto e não acha "project publisher")
+          msstore publish $env:MSIX -id $env:APP_ID
           if ($LASTEXITCODE -ne 0) { throw "o envio falhou: se já há uma versão em certificação, espere ela sair e dispare de novo" }
