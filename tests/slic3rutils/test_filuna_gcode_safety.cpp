@@ -20,13 +20,13 @@ std::string base()
 }
 } // namespace
 
-TEST_CASE("Um arco com I e J é medido", "[FilunaGCodeSafety][Regression]")
+TEST_CASE("Um arco com I e J e medido", "[FilunaGCodeSafety][Regression]")
 {
     const Report r = inspect(base() + "G2 X120 Y100 I10 J0 E0.5\n");
     CHECK(r.decision == Report::Decision::Pass);
 }
 
-TEST_CASE("Um arco com R é medido e não deixa a conferência sem resposta", "[FilunaGCodeSafety][Regression]")
+TEST_CASE("Um arco com R e medido e nao deixa a conferencia sem resposta", "[FilunaGCodeSafety][Regression]")
 {
     CHECK(inspect(base() + "G3 X120 Y100 R10 E0.5\n").decision == Report::Decision::Pass);
     CHECK(inspect(base() + "G2 X140 Y100 R-20\n").decision == Report::Decision::Pass);
