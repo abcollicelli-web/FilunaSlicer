@@ -1,5 +1,6 @@
 #include "PrintHost.hpp"
 #include "slic3r/GUI/DeviceManager.hpp"
+#include "slic3r/GUI/DeviceCore/DevManager.h"
 #include <boost/algorithm/string.hpp>
 #include <regex>
 #include "FilunaGCodeSafety.hpp"
