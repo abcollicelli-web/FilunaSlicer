@@ -59,7 +59,9 @@ bool recolhe(const std::string& aba)
 {
     return aba == TAB_ID_FILUNA_MODELOS || aba == TAB_ID_FILUNA_MAKERWORLD || aba == TAB_ID_FILUNA_PARAM ||
            aba == TAB_ID_FILUNA_SPACE || aba == TAB_ID_FILUNA_STORE || aba == TAB_ID_FILUNA_CALIB ||
-           aba == TAB_ID_FILUNA_SERVIDOR || aba == TAB_ID_FILUNA_ADMIN;
+           aba == TAB_ID_FILUNA_SERVIDOR || aba == TAB_ID_FILUNA_ADMIN ||
+           // 2.5.110 (pedido do dono, 16/12): Projeto, Farm e Dispositivo também abrem com o menu escondido
+           aba == TAB_ID_PROJECT || aba == TAB_ID_FILUNA_FARM || aba == TAB_ID_FILUNA_DEVICE;
 }
 
 class Trilho : public wxPanel
