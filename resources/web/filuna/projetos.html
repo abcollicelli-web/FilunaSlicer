@@ -155,8 +155,8 @@ function telaConectar() {
 		(st.esperando ? '<div class="esp">Conclua no navegador. Esta tela muda sozinha quando o e-mail estiver conectado.</div>' : "") +
 		(st.erro ? '<div class="msg e" style="margin-top:12px">' + E(st.erro) + '</div>' : "") +
 		'<button class="pular" id="cPular">Ver meus projetos sem conectar agora</button></div></div>';
-	document.getElementById("cGmail").onclick = function () { irConectar(st.gmail ? "/conta/email/google" : "/conta/email?modo=gmail"); };
-	document.getElementById("cOutro").onclick = function () { irConectar("/conta/email?modo=outro"); };
+	document.getElementById("cGmail").onclick = function () { irConectar(st.gmail ? "/conta/conectar-email/google" : "/conta/conectar-email?modo=gmail"); };
+	document.getElementById("cOutro").onclick = function () { irConectar("/conta/conectar-email?modo=outro"); };
 	document.getElementById("cPular").onclick = function () { st.pulouConta = true; desenhar(); };
 }
 
@@ -284,7 +284,7 @@ function ligar() {
 	document.querySelectorAll("[data-p]").forEach(function (x) { x.onclick = function () { st.sel = x.dataset.p; st.msg = st.erro = ""; abrir(st.sel); }; });
 	document.querySelectorAll("[data-f]").forEach(function (x) { x.onclick = function () { st.filtro = x.dataset.f; desenhar(); }; });
 	var b = q("#bsc"); if (b) b.oninput = function () { st.busca = b.value; var pos = b.selectionStart; desenhar(); var n = q("#bsc"); n.focus(); n.setSelectionRange(pos, pos); };
-	["#ctaLigar", "#ctaLigar2"].forEach(function (s) { var x = q(s); if (x) x.onclick = function () { irConectar(st.gmail ? "/conta/email/google" : "/conta/email"); }; });
+	["#ctaLigar", "#ctaLigar2"].forEach(function (s) { var x = q(s); if (x) x.onclick = function () { irConectar(st.gmail ? "/conta/conectar-email/google" : "/conta/conectar-email"); }; });
 	q("#novo").onclick = novoProjeto;
 	q("#cat").onclick = function () { location.href = "projeto.html"; };
 	document.querySelectorAll("[data-a]").forEach(function (x) { x.onclick = function (ev) {
