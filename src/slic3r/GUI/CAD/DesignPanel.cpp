@@ -5099,10 +5099,16 @@ void DesignPanel::on_import_mesh()
                      wxFD_OPEN | wxFD_FILE_MUST_EXIST);
     if (dlg.ShowModal() != wxID_OK)
         return;
-    const std::string path(dlg.GetPath().ToUTF8().data());
+    import_mesh_file(std::string(dlg.GetPath().ToUTF8().data()));
+}
 
+// Filuna: the mesh import without the file dialog, for a part made elsewhere in the program (the Blender module
+// opens its result here when the customer is in Design).
+bool DesignPanel::import_mesh_file(const std::string& path)
+{
     auto fail = [this](const wxString& msg) {
         set_status(StatusKind::Error, msg);
+        return false;
     };
 
     // Load the triangles with the slicer's own readers — no new mesh dependency.
@@ -5110,13 +5116,13 @@ void DesignPanel::on_import_mesh()
     const std::string ext = boost::algorithm::to_lower_copy(
         boost::filesystem::path(path).extension().string());
     if (ext == ".stl") {
-        if (!mesh.ReadSTLFile(path.c_str())) { fail(_L("Could not read the STL file")); return; }
+        if (!mesh.ReadSTLFile(path.c_str())) { fail(_L("Could not read the STL file")); return false; }
     } else if (ext == ".obj") {
         ObjInfo     obj_info;
         std::string obj_err;
         if (!load_obj(path.c_str(), &mesh, obj_info, obj_err)) {
             fail(wxString::Format(_L("Could not read the OBJ file: %s"), wxString::FromUTF8(obj_err)));
-            return;
+            return false;
         }
     } else if (ext == ".3mf") {
         // Filuna CAD: a 3MF opens as one mesh, every object of it merged, at its placed position.
@@ -5130,13 +5136,13 @@ void DesignPanel::on_import_mesh()
                 }
         } catch (const std::exception& ex) {
             fail(wxString::Format(_L("Could not read the 3MF file: %s"), wxString::FromUTF8(ex.what())));
-            return;
+            return false;
         }
     } else {
         fail(_L("Unsupported mesh format (STL, 3MF and OBJ are supported)"));
-        return;
+        return false;
     }
-    if (mesh.its.indices.empty()) { fail(_L("The mesh contains no triangles")); return; }
+    if (mesh.its.indices.empty()) { fail(_L("The mesh contains no triangles")); return false; }
 
     // One planar face per triangle before merging, so the cost is driven by the triangle count.
     // A dense organic scan has few coplanar neighbours to merge away and stays heavy afterwards;
@@ -5153,7 +5159,7 @@ void DesignPanel::on_import_mesh()
             n_tris);
         MessageDialog dlg(this, q, _L("Large mesh"), wxYES_NO | wxICON_WARNING);
         if (dlg.ShowModal() != wxID_YES)
-            return;
+            return false;
     }
 
     wxBusyCursor busy;
@@ -5164,9 +5170,9 @@ void DesignPanel::on_import_mesh()
                                              MESH_IMPORT_MERGE_ANGLE_DEG, stats);
     } catch (const std::exception& e) {
         fail(wxString::Format(_L("Mesh conversion failed: %s"), kernel_error_text(e.what())));
-        return;
+        return false;
     }
-    if (shape.IsNull()) { fail(_L("Mesh conversion produced no geometry")); return; }
+    if (shape.IsNull()) { fail(_L("Mesh conversion produced no geometry")); return false; }
 
     m_doc.checkpoint();   // undo boundary: importing a mesh as a B-rep body
     m_feature_counter++;
@@ -5179,7 +5185,7 @@ void DesignPanel::on_import_mesh()
 
     if (!recompute_guarded(_L("Rebuilding model…"))) {
         fail(wxString::Format(_L("Mesh import failed: %s"), kernel_error_text(m_doc.error)));
-        return;
+        return false;
     }
     set_ui_mode(UiMode::Feature);
     refresh_tree();
@@ -5202,6 +5208,7 @@ void DesignPanel::on_import_mesh()
             stats.boundary_edges, stats.nonmanifold_edges, stats.kept_tris, stats.faces_final));
     }
     m_status->Refresh();
+    return true;
 }
 
 void DesignPanel::add_imported_sketch(

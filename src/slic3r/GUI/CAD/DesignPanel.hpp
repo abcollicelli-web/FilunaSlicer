@@ -118,6 +118,8 @@ public:
     // Load the project's recipe into an empty document, as showing the tab does. The control
     // socket may be the first thing to touch the Design tab after a project was opened.
     void hydrate_from_model();
+    // Filuna: a mesh file (STL/OBJ/3MF) becomes a body here, without the file dialog (the Blender module uses it).
+    bool import_mesh_file(const std::string& path);
 
     // Filuna CAD + the customer's AI (Claude or ChatGPT, by their own subscription): the "Modelar com
     // IA" side panel, and the extra verbs the AI may send besides the control methods.

@@ -1,4 +1,6 @@
 #include "FilunaBlender.hpp"
+#include "CAD/DesignPanel.hpp"
+#include "MainFrame.hpp"
 
 #include "FilunaPanel.hpp"
 #include "GUI_App.hpp"
@@ -325,13 +327,33 @@ json executar(const json& pedido)
         fs::remove_all(tmp, ec);
         throw std::runtime_error(!motivo.empty() ? motivo : rc == 2 ? "O Blender passou do tempo (3 minutos)." : "O Blender não terminou o pedido.");
     }
-    wxGetApp().CallAfter([stl, tmp]() {
-        if (Plater* p = wxGetApp().plater())
-            p->load_files(std::vector<fs::path>{stl}, LoadStrategy::LoadModel);
+    // Onde a peça abre: o cliente escolhe ("design" ou "preparar"); sem escolha, abre onde ele está agora
+    // (na aba Design vira um corpo do Filuna CAD; em qualquer outra aba vai para a mesa do Preparar).
+    // (roda fora da tela: a aba é vista na hora de abrir, já na tela)
+    const std::string pedido_destino = pedido.value("destino", std::string("onde_estou"));
+    wxGetApp().CallAfter([stl, tmp, pedido_destino]() {
+        std::string destino = pedido_destino;
+        if (destino != "design" && destino != "preparar") {
+            DesignPanel* dp = DesignPanel::if_built();
+            destino = dp != nullptr && dp->IsShownOnScreen() ? "design" : "preparar";
+        }
+        bool aberto = false;
+        if (destino == "design") {
+            if (MainFrame* f = wxGetApp().mainframe)
+                f->select_filuna_tab(TAB_ID_DESIGN);
+            if (DesignPanel* dp = DesignPanel::if_built())
+                aberto = dp->import_mesh_file(stl.string());
+        }
+        if (!aberto) {
+            if (MainFrame* f = wxGetApp().mainframe)
+                f->select_filuna_tab(TAB_ID_PREPARE);
+            if (Plater* p = wxGetApp().plater())
+                p->load_files(std::vector<fs::path>{stl}, LoadStrategy::LoadModel);
+        }
         boost::system::error_code e2;
         fs::remove_all(tmp, e2);
     });
-    return {{"ok", true}, {"pecas", r.value("pecas", json::array())}};
+    return {{"ok", true}, {"pecas", r.value("pecas", json::array())}, {"destino", pedido_destino}};
 }
 
 std::optional<json> acao(const std::string& nome, const json& d)
