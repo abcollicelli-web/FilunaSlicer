@@ -496,7 +496,9 @@ bool PrintHostJobQueue::upload_job(PrintHostJob &job, PrintHost::ProgressFn prog
         // This is an exact effective OEM *profile* scope, NOT proof of
         // hardware pairing. An unknown firmware/macro cannot be presumed safe.
         // Never repair/alter G-code, and never auto-accept a collision.
-        if (job.filuna_effective_printer_model == "Snapmaker U1") {
+        if (job.filuna_effective_printer_model == "Snapmaker U1" && !job.filuna_u1_conferir)
+            BOOST_LOG_TRIVIAL(warning) << "Filuna U1: conferência da geometria desligada pelo cliente; envio sem conferir";
+        if (job.filuna_effective_printer_model == "Snapmaker U1" && job.filuna_u1_conferir) {
             if (job.upload_data.use_3mf)
                 throw std::runtime_error("Filuna U1: não dá para enviar um 3MF, porque a conferência de segurança só lê arquivo .gcode. Envio cancelado.");
             boost::filesystem::ifstream source(job.upload_data.source_path, std::ios::binary);
@@ -520,7 +522,9 @@ bool PrintHostJobQueue::upload_job(PrintHostJob &job, PrintHost::ProgressFn prog
                 throw std::runtime_error(risk.str());
             }
             if (safety.decision == Filuna::Safety::Report::Decision::Review)
-                throw std::runtime_error("Filuna U1: a geometria não pôde ser conferida. Envio cancelado: " + filuna_u1_motivo(safety.explanation) + ".");
+                throw std::runtime_error("Filuna U1: a geometria não pôde ser conferida: " + filuna_u1_motivo(safety.explanation) +
+                                         ". O G-code não foi alterado. Para enviar mesmo assim, abra Preparar › Impressora › Editar configurações "
+                                         "e desligue \"Conferir a geometria do G-code antes de enviar\"; depois envie de novo.");
             if (safety.decision == Filuna::Safety::Report::Decision::Warn) {
                 // info_fn queues an asynchronous GUI event: it cannot obtain
                 // informed consent before upload() starts on this worker.
@@ -528,7 +532,7 @@ bool PrintHostJobQueue::upload_job(PrintHostJob &job, PrintHost::ProgressFn prog
                 // audit trail exist. No OEM G-code is altered or re-exported.
                 info_fn(wxString::FromUTF8("filuna_u1_safety_warning"),
                         wxString::FromUTF8("Um deslocamento pode sair do volume de 270 mm. Revise o ajuste de Z-hop e o movimento original do fabricante. O envio fica bloqueado até ser possível confirmar esse risco antes da transferência; o G-code não foi alterado."));
-                throw std::runtime_error("Filuna U1: o aviso de geometria precisa de confirmação antes do envio, e a aprovação autenticada ainda não está disponível. O G-code não foi alterado. Envio cancelado.");
+                throw std::runtime_error("Filuna U1: um deslocamento pode sair do volume de 270 mm (revise o Z-hop). O G-code não foi alterado. Se você conferiu e quer enviar mesmo assim, abra Preparar › Impressora › Editar configurações e desligue \"Conferir a geometria do G-code antes de enviar\"; depois envie de novo.");
             }
         }
         success = job.printhost->upload(std::move(job.upload_data), std::move(progress_fn), error_fn, std::move(info_fn));

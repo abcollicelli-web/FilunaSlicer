@@ -61,7 +61,7 @@ inline std::unordered_map<char, double> words(const std::string& code)
     for (size_t i = 0; i < code.size(); ++i) {
         const char axis = char(std::toupper(static_cast<unsigned char>(code[i])));
         if (axis != 'X' && axis != 'Y' && axis != 'Z' &&
-            axis != 'E' && axis != 'I' && axis != 'J')
+            axis != 'E' && axis != 'I' && axis != 'J' && axis != 'R')
             continue;
         const char* start = code.c_str() + i + 1;
         while (*start == ' ' || *start == '\t')
@@ -131,12 +131,30 @@ inline Report inspect(const std::string& gcode, const Policy& policy = {})
                     bool clockwise, bool arc) {
         std::vector<std::array<double,3>> points;
         const double dx = b[0] - a[0], dy = b[1] - a[1];
+        // Arc centre: I/J (offset from the start) or R (radius, the same rule as Marlin/Klipper:
+        // negative R = the long way round; a radius shorter than half the chord snaps to the midpoint).
+        bool centre = false;
+        double cx = 0, cy = 0;
         if (arc && (args.count('I') || args.count('J'))) {
-            const double cx = a[0] + (args.count('I') ? args.at('I') : 0);
-            const double cy = a[1] + (args.count('J') ? args.at('J') : 0);
-            const double r = std::hypot(a[0] - cx, a[1] - cy);
-            if (r < 0.0001 || !std::isfinite(r))
-                return points;
+            cx = a[0] + (args.count('I') ? args.at('I') : 0);
+            cy = a[1] + (args.count('J') ? args.at('J') : 0);
+            centre = true;
+        } else if (arc && args.count('R') && std::hypot(dx, dy) > 1e-9) {
+            const double rr = args.at('R');
+            const double hx = dx / 2, hy = dy / 2;
+            const double len = std::hypot(hx, hy);
+            const double h2 = (std::abs(rr) - len) * (std::abs(rr) + len);
+            const double h = h2 > 0 ? std::sqrt(h2) : 0.0;
+            const double e = (clockwise != (rr < 0)) ? -1.0 : 1.0;
+            cx = a[0] + hx + (-hy / len) * e * h;
+            cy = a[1] + hy + (hx / len) * e * h;
+            centre = std::isfinite(cx) && std::isfinite(cy);
+        }
+        const double r = centre ? std::hypot(a[0] - cx, a[1] - cy) : 0.0;
+        // A zero-radius "arc" (for example a spiral Z-lift written as I0 J0) moves like a straight line.
+        if (centre && (r < 0.0001 || !std::isfinite(r)))
+            arc = false;
+        if (arc && centre) {
             const double start = std::atan2(a[1] - cy, a[0] - cx);
             const double end = std::atan2(b[1] - cy, b[0] - cx);
             const double twopi = 6.2831853071795864769;

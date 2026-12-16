@@ -113,6 +113,9 @@ struct PrintHostJob
     // Effective printer profile identity, captured before the job enters the
     // background queue. It is NOT proof of paired hardware or firmware.
     std::string filuna_effective_printer_model;
+    // Filuna U1: o cliente pode desligar a conferência da geometria em Impressora > Editar configurações
+    // (lido na tela, antes de o envio entrar na fila). Ligada por padrão.
+    bool filuna_u1_conferir = true;
 
     PrintHostJob() {}
     PrintHostJob(const PrintHostJob&) = delete;
@@ -122,6 +125,7 @@ struct PrintHostJob
         , switch_to_device_tab(other.switch_to_device_tab)
         , cancelled(other.cancelled)
         , filuna_effective_printer_model(std::move(other.filuna_effective_printer_model))
+        , filuna_u1_conferir(other.filuna_u1_conferir)
     {}
 
     // Out-of-line because inspecting DynamicPrintConfig requires Config.hpp.
@@ -135,6 +139,7 @@ struct PrintHostJob
         switch_to_device_tab = other.switch_to_device_tab;
         cancelled = other.cancelled;
         filuna_effective_printer_model = std::move(other.filuna_effective_printer_model);
+        filuna_u1_conferir = other.filuna_u1_conferir;
         return *this;
     }
 

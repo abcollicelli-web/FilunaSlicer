@@ -274,6 +274,7 @@ public:
 	bool                    get_eject_shown() const;
     bool                    is_multifilament();
     void                    deal_btn_sync();
+    void                    filuna_editar_impressora(); // Filuna: configurações da impressora à mão + conferência da U1
     void                    pop_sync_nozzle_and_ams_dialog();
     void                    pop_finsish_sync_ams_dialog();
     void                    update_mode();

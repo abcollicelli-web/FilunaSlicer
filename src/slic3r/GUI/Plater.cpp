@@ -1041,6 +1041,7 @@ struct Sidebar::priv
     ScalableButton* m_printer_connect = nullptr;
     ScalableButton* m_printer_bbl_sync = nullptr;
     ScalableButton* m_printer_setting = nullptr;
+    ScalableButton* fl_editar_impressora = nullptr; // Filuna: Editar configurações da impressora
     wxStaticText *  m_text_printer_settings = nullptr;
     wxPanel* m_panel_printer_content = nullptr;
     // Filament Track Switch status overlay: an icon floated over the left/single extruder AMS area,
@@ -3580,6 +3581,10 @@ Sidebar::Sidebar(Plater *parent)
             wxGetApp().run_wizard(RunReason::RR_USER, StartPage::SP_PRINTERS);
             });
 
+        // Filuna: botão à vista para editar as configurações da impressora à mão (o lápis do Orca só aparece ao passar o mouse)
+        p->fl_editar_impressora = new ScalableButton(p->m_panel_printer_title, wxID_ANY, "edit");
+        p->fl_editar_impressora->SetToolTip(wxString::FromUTF8("Editar configurações da impressora"));
+        p->fl_editar_impressora->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { filuna_editar_impressora(); });
         wxBoxSizer* h_sizer_title = new wxBoxSizer(wxHORIZONTAL);
         h_sizer_title->Add(p->m_printer_icon, 0, wxALIGN_CENTRE | wxLEFT, FromDIP(SidebarProps::TitlebarMargin()));
         h_sizer_title->AddSpacer(FromDIP(SidebarProps::ElementSpacing()));
@@ -3605,6 +3610,7 @@ Sidebar::Sidebar(Plater *parent)
         p->fl_recolher_btn->definir({FilunaLateral::Botao{wxString(), FilunaLateral::Icone::seta_cima}});
         p->fl_recolher_btn->ao_clicar = [this](int, const wxRect&) { p->fl_recolher(!p->fl_recolhido); };
         h_sizer_title->Add(p->fl_recolher_btn, 0, wxALIGN_CENTER | wxRIGHT, FromDIP(SidebarProps::WideSpacing()));
+        h_sizer_title->Add(p->fl_editar_impressora, 0, wxALIGN_CENTER | wxRIGHT, FromDIP(SidebarProps::ElementSpacing()));
         h_sizer_title->Add(p->m_printer_setting, 0, wxALIGN_CENTER);
         h_sizer_title->AddSpacer(FromDIP(SidebarProps::TitlebarMargin()));
         h_sizer_title->SetMinSize(-1, 3 * em);
@@ -6356,6 +6362,7 @@ void Sidebar::msw_rescale()
     p->m_printer_bbl_sync->msw_rescale();
     p->m_printer_icon->msw_rescale();
     p->m_printer_setting->msw_rescale();
+    if (p->fl_editar_impressora) p->fl_editar_impressora->msw_rescale();
 
     p->panel_printer_preset->SetMinSize(FromDIP(PRINTER_PANEL_SIZE));
     p->panel_printer_preset->SetCornerRadius(FromDIP(PRINTER_PANEL_RADIUS));
@@ -7713,6 +7720,49 @@ bool Sidebar::show_export_removable(bool show) const { return p->btn_export_gcod
 bool Sidebar::is_multifilament()
 {
     return p->combos_filament.size() > 1;
+}
+
+// Filuna: "Editar configurações da impressora" — abre todas as configurações à mão (o editor do Orca) e
+// deixa ligar ou desligar a conferência da geometria do G-code antes do envio (Snapmaker U1).
+void Sidebar::filuna_editar_impressora()
+{
+    wxDialog dlg(this, wxID_ANY, wxString::FromUTF8("Configurações da impressora"), wxDefaultPosition, wxDefaultSize,
+                 wxDEFAULT_DIALOG_STYLE);
+    dlg.SetBackgroundColour(*wxWHITE);
+    auto* s = new wxBoxSizer(wxVERTICAL);
+    const int m = FromDIP(16);
+    auto* txt = new wxStaticText(&dlg, wxID_ANY, wxString::FromUTF8(
+        "Mude à mão qualquer ajuste da impressora selecionada (velocidades, Z-hop, G-code de início e fim e os demais)."));
+    txt->Wrap(FromDIP(420));
+    s->Add(txt, 0, wxALL, m);
+    auto* abrir = new Button(&dlg, wxString::FromUTF8("Abrir todas as configurações da impressora"));
+    abrir->SetStyle(ButtonStyle::Confirm, ButtonType::Choice);
+    s->Add(abrir, 0, wxLEFT | wxRIGHT | wxBOTTOM, m);
+    auto* conferir = new wxCheckBox(&dlg, wxID_ANY, wxString::FromUTF8("Conferir a geometria do G-code antes de enviar (Snapmaker U1)"));
+    conferir->SetValue(wxGetApp().app_config->get("filuna_u1_conferencia") != "0");
+    s->Add(conferir, 0, wxLEFT | wxRIGHT, m);
+    auto* nota = new wxStaticText(&dlg, wxID_ANY, wxString::FromUTF8(
+        "Desligada, o Filuna envia sem medir os deslocamentos. O G-code nunca é alterado; desligue só se você conferiu o arquivo."));
+    nota->SetForegroundColour(wxColour(0x55, 0x55, 0x55));
+    nota->Wrap(FromDIP(420));
+    s->Add(nota, 0, wxALL, m);
+    auto* fechar = new Button(&dlg, wxString::FromUTF8("Fechar"));
+    s->Add(fechar, 0, wxALIGN_RIGHT | wxLEFT | wxRIGHT | wxBOTTOM, m);
+    conferir->Bind(wxEVT_CHECKBOX, [conferir](wxCommandEvent&) {
+        wxGetApp().app_config->set("filuna_u1_conferencia", conferir->GetValue() ? "1" : "0");
+        BOOST_LOG_TRIVIAL(warning) << "Filuna U1: conferência da geometria " << (conferir->GetValue() ? "ligada" : "desligada") << " pelo cliente";
+    });
+    bool abrir_editor = false;
+    abrir->Bind(wxEVT_BUTTON, [&dlg, &abrir_editor](wxCommandEvent&) { abrir_editor = true; dlg.EndModal(wxID_OK); });
+    fechar->Bind(wxEVT_BUTTON, [&dlg](wxCommandEvent&) { dlg.EndModal(wxID_CANCEL); });
+    dlg.SetSizerAndFit(s);
+    dlg.CenterOnParent();
+    dlg.ShowModal();
+    if (abrir_editor && p->combo_printer) {
+        p->editing_filament = -1;
+        if (p->combo_printer->switch_to_tab())
+            p->editing_filament = 0;
+    }
 }
 
 void Sidebar::deal_btn_sync() {
@@ -22774,6 +22824,8 @@ void Plater::send_gcode_legacy(int plate_idx, Export3mfProgressFn proFn)
     PrintHostJob upload_job(physical_printer_config);
     if (upload_job.empty())
         return;
+    // Filuna U1: a conferência da geometria pode ser desligada pelo cliente (Impressora › Editar configurações)
+    upload_job.filuna_u1_conferir = wxGetApp().app_config->get("filuna_u1_conferencia") != "0";
 
     // Orca: the use_3mf printer option makes us send a .gcode.3mf to the printer
     const auto* use_3mf_opt = physical_printer_config->option<ConfigOptionBool>("use_3mf");
