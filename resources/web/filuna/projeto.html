@@ -114,7 +114,9 @@ function desenhar() {
 				'<div style="min-width:0"><div class="n">' + E(p.nome) + '</div><div class="s">' + E(p.linha || "Sem linha") + (p.preco ? " · " + Filuna.reais(p.preco) : "") + (p.publicacoes.mercadolivre ? " · ML" : "") + "</div></div></div>";
 		}).join("") : '<div class="vazio" style="margin-top:10px">' + (st.produtos.length ? "Nada encontrado." : "Nenhum produto ainda.") + "</div>") +
 		'</div><div style="padding:12px 14px;border-top:1px solid var(--line)"><div class="lbl" style="margin-bottom:6px">Catálogo público</div>' +
-		'<div class="linha" style="gap:6px;flex-wrap:wrap"><button class="btn peq" id="verVitrine">Abrir</button><button class="btn peq" id="copiar">Copiar link</button><button class="btn peq" id="pdfTudo">PDF do catálogo</button></div></div></div>';
+		'<div class="linha" style="gap:6px;flex-wrap:wrap"><button class="btn peq" id="verVitrine">Abrir</button><button class="btn peq" id="copiar">Copiar link</button><button class="btn peq" id="pdfTudo">PDF do catálogo</button></div>' +
+		// 2.5.110 (pedido do dono): o catálogo online do cliente (portfólio filuna3d.com/seu-nome) à vista aqui
+		'<button class="btn primario peq" id="catOnline" style="margin-top:8px;width:100%">Criar meu catálogo online</button><div class="ajuda" style="margin-top:4px">Seu site em filuna3d.com/seu-nome, com os produtos públicos, pedidos e QR code.</div></div></div>';
 	h += '<div class="editor">' + (st.p ? editor() : '<div class="vazio-grande"><div class="h1">Seu primeiro produto</div><p class="sub" style="margin:10px 0 18px">Transforme o que você imprime em um catálogo: fotos da peça, cores, preço calculado pelo fatiamento, ficha em PDF e publicação nas suas lojas com um clique.</p><button class="btn primario" id="novo2">Criar produto a partir da mesa</button></div>') + "</div>";
 	c.innerHTML = h;
 	ligar();
@@ -288,6 +290,7 @@ function ligar() {
 	on("salvar", function () { salvar().then(function () { st.msg = "Produto salvo."; }).catch(function () {}); });
 	on("apagar", function () { if (!confirm("Apagar este produto do catálogo?")) return; Filuna.api("POST", "/catalogo/" + st.p.id + "/apagar", {}).then(function () { st.p = null; st.sel = null; carregar(); }); });
 	on("pdf", function () { lerCampos(); ficha([st.p]); });
+	on("catOnline", function () { Filuna.nativo("aba.abrir", { aba: "filuna.espaco", secao: "portfolio" }); });
 	on("certificado", certificado);
 	var fo = document.getElementById("f_origem"); if (fo) fo.onchange = function () { lerCampos(); st.sujo = true; desenhar(); };
 	on("capturar", function () { Filuna.nativo("mesa.imagem").then(function (r) { addImagens([r.imagem]); }, function (e) { st.erro = e.message; desenhar(); }); });

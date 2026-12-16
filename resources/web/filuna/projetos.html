@@ -212,7 +212,7 @@ function htmlLista() {
 			return '<div class="it' + (p.id == st.sel ? " on" : "") + (p.nao_lida ? " novo" : "") + '" data-p="' + p.id + '"><div class="t"><b>' + E(p.titulo) + '</b><span class="chip c-' + p.situacao + '">' + E(p.rotulo) + '</span></div>' +
 				'<div class="m">' + E(p.cliente_nome || "Sem cliente ainda") + " · nº " + p.numero + " · " + E(p.total) + "</div></div>";
 		}).join("") : '<div class="vazio">' + (st.projetos.length ? "Nada com esse filtro." : "Nenhum projeto ainda. Clique em “+ Novo”.") + "</div>") +
-		'<a class="cat" id="cat">Catálogo de produtos</a>';
+		'<a class="cat" id="cat">Catálogo de produtos</a> · <a class="cat" id="catOnline">Meu catálogo online</a>';
 }
 
 function quando(iso) {
@@ -290,6 +290,7 @@ function ligar() {
 	["#ctaLigar", "#ctaLigar2"].forEach(function (s) { var x = q(s); if (x) x.onclick = function () { irConectar(st.gmail ? "/conta/conectar-email/google" : "/conta/conectar-email"); }; });
 	q("#novo").onclick = novoProjeto;
 	q("#cat").onclick = function () { location.href = "projeto.html"; };
+	if (q("#catOnline")) q("#catOnline").onclick = function () { Filuna.nativo("aba.abrir", { aba: "filuna.espaco", secao: "portfolio" }); };
 	document.querySelectorAll("[data-a]").forEach(function (x) { x.onclick = function (ev) {
 		var a = st.agenda[+x.dataset.a];
 		if (ev.target.dataset.feita) { api("POST", "/agenda/" + ev.target.dataset.feita + "/feita", {}).then(function (r) { st.agenda = r.agenda; desenhar(); }); return; }
