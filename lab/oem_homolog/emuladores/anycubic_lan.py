@@ -95,7 +95,7 @@ def broker(pasta):
                     "-keyout", f"{pasta}/k.pem", "-out", f"{pasta}/c.pem"], check=True, capture_output=True)
     subprocess.run(["mosquitto_passwd", "-b", "-c", f"{pasta}/senhas", USUARIO, SENHA], check=True)
     with open(f"{pasta}/m.conf", "w") as f:
-        f.write(f"per_listener_settings true\nlistener 9883 0.0.0.0\ncertfile {pasta}/c.pem\nkeyfile {pasta}/k.pem\n"
+        f.write(f"user root\nper_listener_settings true\nlistener 9883 0.0.0.0\ncertfile {pasta}/c.pem\nkeyfile {pasta}/k.pem\n"
                 f"allow_anonymous false\npassword_file {pasta}/senhas\nlistener 1884 127.0.0.1\nallow_anonymous true\n")
     return subprocess.Popen(["mosquitto", "-c", f"{pasta}/m.conf"])
 
@@ -141,7 +141,12 @@ def impressora(a):
                                       "urls": {}, "features": {}})
 
     c.on_message = chegou
-    c.connect("127.0.0.1", 1884)
+    for _ in range(30):   # o broker leva um instante para abrir a porta
+        try:
+            c.connect("127.0.0.1", 1884)
+            break
+        except OSError:
+            time.sleep(0.5)
     c.subscribe(f"{PREFIXO}/web/printer/#")
     c.loop_forever()
 
