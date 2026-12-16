@@ -22,7 +22,7 @@ namespace pt = boost::property_tree;
 namespace Slic3r {
 
 Moonraker::Moonraker(DynamicPrintConfig *config)
-    : m_host(config->opt_string("print_host"))
+    : m_host(PrintHost::host_com_ip(config->opt_string("print_host")))
     , m_apikey(config->opt_string("printhost_apikey"))
     , m_cafile(config->opt_string("printhost_cafile"))
     , m_ssl_revoke_best_effort(config->opt_bool("printhost_ssl_ignore_revoke"))

@@ -1,4 +1,7 @@
 #include "PrintHost.hpp"
+#include "slic3r/GUI/DeviceManager.hpp"
+#include <boost/algorithm/string.hpp>
+#include <regex>
 #include "FilunaGCodeSafety.hpp"
 
 #include "libslic3r/Config.hpp"
@@ -68,6 +71,38 @@ PrintHostJob::PrintHostJob(DynamicPrintConfig *config)
         if (const auto* model = config->option<ConfigOptionString>("printer_model"))
             filuna_effective_printer_model = model->value;
     }
+}
+
+std::string PrintHost::host_com_ip(const std::string& host)
+{
+    static const std::regex ip_entre_parenteses(R"(\((\d{1,3}(?:\.\d{1,3}){3})\))");
+    static const std::regex tem_ip(R"((^|[/@])\d{1,3}(\.\d{1,3}){3}(:\d+)?(/|$))");
+    std::smatch m;
+    if (std::regex_search(host, m, ip_entre_parenteses))
+        return m[1].str();
+    if (host.empty() || std::regex_search(host, tem_ip))
+        return host;
+    // nome sem número: "lava", "lava.local", "http://lava:7125" → procura a impressora conectada com esse nome
+    std::string esquema, nome = host, porta;
+    if (const auto p = nome.find("://"); p != std::string::npos) { esquema = nome.substr(0, p + 3); nome = nome.substr(p + 3); }
+    if (const auto p = nome.find('/'); p != std::string::npos) nome = nome.substr(0, p);
+    if (const auto p = nome.rfind(':'); p != std::string::npos) { porta = nome.substr(p); nome = nome.substr(0, p); }
+    std::string chave = boost::algorithm::to_lower_copy(nome);
+    if (boost::algorithm::ends_with(chave, ".local")) chave.resize(chave.size() - 6);
+    if (chave.find('.') != std::string::npos)
+        return host;   // nome de domínio de verdade (ex.: octopi.minhacasa.com): fica como está
+    if (auto* dev = GUI::wxGetApp().getDeviceManager()) {
+        for (const auto& [id, o] : dev->get_local_machinelist()) {
+            if (o == nullptr || o->get_dev_ip().empty()) continue;
+            std::string n = boost::algorithm::to_lower_copy(o->get_dev_name());
+            if (const auto p = n.find(" ("); p != std::string::npos) n = n.substr(0, p);
+            if (n == chave) {
+                BOOST_LOG_TRIVIAL(info) << "PrintHost: '" << host << "' trocado pelo IP da impressora " << o->get_dev_ip();
+                return esquema + o->get_dev_ip() + porta;
+            }
+        }
+    }
+    return host;
 }
 
 PrintHost* PrintHost::get_print_host(DynamicPrintConfig *config)

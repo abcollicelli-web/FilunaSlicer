@@ -88,6 +88,9 @@ public:
     virtual bool get_storage(wxArrayString& /*storage_path*/, wxArrayString& /*storage_name*/) const { return false; }
 
     static PrintHost* get_print_host(DynamicPrintConfig *config);
+    // Filuna 2.5.110: endereço que o computador não acha pelo nome ("lava (192.168.1.27)", "lava", "lava.local") vira o
+    // número da impressora (do próprio texto ou da impressora conectada com esse nome). Endereço com número fica igual.
+    static std::string host_com_ip(const std::string& host);
     static std::string get_print_host_webui(DynamicPrintConfig *config);
     // Reads the "err" field of a JSON reply, 0 when absent. Returns -1 when the body is not valid JSON.
     static int get_err_code_from_body(const std::string &body);
