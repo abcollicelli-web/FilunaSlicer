@@ -152,6 +152,10 @@ std::vector<Entrada> entradas_de(MachineObject* o)
             } catch (...) {
                 continue;
             }
+            // A Kobra X informa a caixa de cores interna com id -1 (o ACE Pro usa 0). Sem isto as entradas viravam
+            // -4..-1, nenhuma batia com o filamento do projeto e o envio parava em "a entrada está vazia".
+            if (a < 0)
+                a = 0;
             es.push_back({a * 4 + s, tray->m_fila_type, so_rgb(tray->color)});
         }
     }
@@ -879,6 +883,8 @@ std::vector<FarmMaquina> farm_maquinas()
                 } catch (...) {
                     continue;
                 }
+                if (a < 0)
+                    a = 0; // caixa interna da Kobra X (id -1): mesmas entradas que o envio usa
                 for (const auto& t : u["tray"]) {
                     if (!t.is_object())
                         continue;
