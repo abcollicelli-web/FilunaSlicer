@@ -26,6 +26,8 @@ namespace Slic3r { namespace GUI { namespace FilunaImpressao {
 
 // A impressora do perfil ativo fala por um agente de marca do Filuna (não vale para a Bambu, que tem janela própria).
 bool agente_filuna();
+// Endereço da impressora conectada quando o perfil não tem "host de impressão" (vazio = não usa)
+std::string host_da_conectada();
 
 // Janela de envio (impressora, arquivo, entrada de cada filamento) e envio do G-code da mesa.
 void imprimir(int plate_idx);

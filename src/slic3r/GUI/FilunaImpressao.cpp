@@ -400,6 +400,23 @@ struct Andamento
 
 } // namespace
 
+// 2.5.110: perfil sem "host de impressão" (Klipper/Moonraker, U1...) mas com a impressora conectada no Dispositivo:
+// o Imprimir usa o endereço dela (antes o botão ficava apagado, sem explicação). Vazio = não há como usar.
+std::string host_da_conectada()
+{
+    if (wxGetApp().preset_bundle == nullptr)
+        return {};
+    const auto* ph = wxGetApp().preset_bundle->printers.get_edited_preset().config.option<ConfigOptionString>("print_host");
+    if (ph != nullptr && !ph->value.empty())
+        return {};
+    DeviceManager* dev = wxGetApp().getDeviceManager();
+    MachineObject* o   = dev != nullptr ? dev->get_selected_machine() : nullptr;
+    if (o == nullptr || !o->is_online() || o->get_dev_ip().empty() || o->printer_agent_id.empty() ||
+        boost::starts_with(o->printer_agent_id, "filuna_bambu") || o->printer_agent_id == "bbl")
+        return {};
+    return o->get_dev_ip();
+}
+
 bool agente_filuna()
 {
     if (wxGetApp().preset_bundle == nullptr)

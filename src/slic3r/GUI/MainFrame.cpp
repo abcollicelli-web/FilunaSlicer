@@ -2596,8 +2596,9 @@ bool MainFrame::can_send_gcode() const
         auto cfg = wxGetApp().preset_bundle->printers.get_edited_preset().config;
 
         const auto *print_host_opt = cfg.option<ConfigOptionString>("print_host");
-        if (! print_host_opt) return false;
-        else return !print_host_opt->value.empty();
+        if (print_host_opt && !print_host_opt->value.empty())
+            return true;
+        return !FilunaImpressao::host_da_conectada().empty();   // Filuna 2.5.110: usa a impressora conectada
     }
     return true;
 }

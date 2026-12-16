@@ -22895,6 +22895,14 @@ void Plater::send_gcode_legacy(int plate_idx, Export3mfProgressFn proFn)
     DynamicPrintConfig* physical_printer_config = &Slic3r::GUI::wxGetApp().preset_bundle->printers.get_edited_preset().config;
     if (! physical_printer_config || p->model.objects.empty())
         return;
+    // Filuna 2.5.110: perfil sem "host de impressão" e impressora conectada no Dispositivo -> envia para ela
+    DynamicPrintConfig com_host;
+    if (const std::string host = FilunaImpressao::host_da_conectada(); !host.empty()) {
+        com_host = *physical_printer_config;
+        com_host.set_key_value("print_host", new ConfigOptionString(host));
+        physical_printer_config = &com_host;
+        BOOST_LOG_TRIVIAL(info) << "Filuna: perfil sem host de impressão, enviando para a impressora conectada " << host;
+    }
 
     PrintHostJob upload_job(physical_printer_config);
     if (upload_job.empty())
