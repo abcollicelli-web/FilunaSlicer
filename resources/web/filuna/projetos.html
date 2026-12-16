@@ -42,7 +42,7 @@ html,body{height:100%;overflow:hidden}
 .cab .ac{display:flex;gap:8px;flex:none}
 .tit{font-size:24px;font-weight:700;letter-spacing:-.01em;border:0;background:transparent;width:100%;padding:2px 0;font-family:inherit;color:var(--ink)}
 .tit:focus{outline:none;border-bottom:2px solid var(--rose)}
-.cli{display:grid;grid-template-columns:1fr 1.3fr .9fr;gap:8px;margin-top:6px}
+.cli{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;margin-top:6px}
 .cli input,.cp input,.cp textarea,.cp select{border:1px solid var(--line);border-radius:10px;padding:8px 11px;font:inherit;font-size:13px;background:#fff;width:100%;box-sizing:border-box;color:var(--ink)}
 .cli input{background:transparent;border-color:transparent;color:var(--ink2);padding:6px 8px}.cli input:hover,.cli input:focus{border-color:var(--line);background:#fff;outline:none}
 .g2{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
@@ -104,7 +104,7 @@ html,body{height:100%;overflow:hidden}
 <script src="ponte.js"></script>
 <script>
 var E = Filuna.esc;
-var st = { conta: null, gmail: false, projetos: [], agenda: [], sel: null, p: null, filtro: "todos", busca: "", msg: "", erro: "", pulouConta: false, vistos: null, esperando: 0 };
+var st = { msgSujo: false, conta: null, gmail: false, projetos: [], agenda: [], sel: null, p: null, filtro: "todos", busca: "", msg: "", erro: "", pulouConta: false, vistos: null, esperando: 0 };
 
 function api(m, r, c) { return Filuna.api(m, "/projetos" + r, c); }
 function raiz() { return document.getElementById("raiz"); }
@@ -298,6 +298,7 @@ function ligar() {
 	};
 	if (!st.p) return;
 	["#fTit", "#fNome", "#fEmail", "#fFone", "#fPrazo"].forEach(function (s) { q(s).onchange = salvarCampos; });
+	q("#fMsg").oninput = function () { st.msgSujo = true; };
 	q("#fMsg").onchange = salvarCampos;
 	q("#preparar").onclick = puxarPreparar;
 	q("#manual").onclick = pecaManual;
@@ -311,7 +312,7 @@ function erro(e) { st.msg = ""; st.erro = (e && e.erro) || "Algo deu errado. Ten
 
 function abrir(id) {
 	return api("GET", "/" + id).then(function (p) {
-		st.p = p;
+		st.p = p; st.msgSujo = false;
 		st.projetos.forEach(function (x) { if (x.id == id) x.nao_lida = false; });
 		desenhar();
 	}, erro);
@@ -321,8 +322,10 @@ function recarregarLista() { return api("GET", "").then(function (d) { st.conta 
 
 function salvarCampos() {
 	var q = function (s) { return document.querySelector(s).value; };
-	api("POST", "/" + st.p.id, { titulo: q("#fTit"), cliente_nome: q("#fNome"), cliente_email: q("#fEmail"), cliente_telefone: q("#fFone"), prazo: q("#fPrazo"), mensagem: q("#fMsg") })
-		.then(function (p) { var msg = document.querySelector("#fMsg").value; st.p = p; st.p.mensagem = msg; recarregarLista(); }, erro);
+	// a mensagem só é guardada quando o cliente escreveu nela; sem isso ela acompanha o total da calculadora
+	var d = { titulo: q("#fTit"), cliente_nome: q("#fNome"), cliente_email: q("#fEmail"), cliente_telefone: q("#fFone"), prazo: q("#fPrazo") };
+	if (st.msgSujo) d.mensagem = q("#fMsg");
+	api("POST", "/" + st.p.id, d).then(function (p) { st.p = p; recarregarLista(); }, erro);
 }
 
 function modal(titulo, campos, ok) {
