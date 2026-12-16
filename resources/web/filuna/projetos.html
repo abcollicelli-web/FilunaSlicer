@@ -35,7 +35,7 @@ html,body{height:100%;overflow:hidden}
 .it.novo .t b:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-right:6px;vertical-align:1px}
 .chip{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap;flex:none}
 .c-aguardando{background:#EEE8FF;color:var(--violeta)}.c-respondeu{background:var(--warn-bg);color:var(--warn)}.c-aprovado{background:var(--good-bg);color:var(--good)}
-.c-rascunho,.c-recusado{background:var(--pill);color:var(--ink2)}
+.c-pedido{background:var(--rose);color:var(--magenta-deep)}.c-rascunho,.c-recusado{background:var(--pill);color:var(--ink2)}
 .vazio{color:var(--muted);font-size:13px;text-align:center;padding:30px 10px}
 .ct{padding:22px 28px}
 .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
@@ -64,7 +64,7 @@ html,body{height:100%;overflow:hidden}
 .hist{margin-top:16px}
 .ev{display:flex;gap:10px;font-size:13px;padding:8px 0;border-top:1px solid var(--line)}.ev:first-of-type{border-top:0}
 .dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none;background:var(--muted)}
-.dot.resposta{background:var(--warn)}.dot.enviado{background:var(--violeta)}.dot.aprovado{background:var(--good)}
+.dot.resposta{background:var(--warn)}.dot.pedido{background:var(--magenta)}.dot.enviado{background:var(--violeta)}.dot.aprovado{background:var(--good)}
 .ev small{color:var(--muted);display:block;font-size:12px}
 .ag{background:#fff;border-left:1px solid var(--line)}
 .dia{font-size:12px;color:var(--muted);margin:16px 0 6px;font-weight:600}
@@ -133,7 +133,8 @@ function avisarNovas() {
 		if (st.vistos[k]) return;
 		st.vistos[k] = 1;
 		var nome = (p.cliente_nome || p.cliente_email || "O cliente").split(" ")[0];
-		toast(nome + " respondeu o orçamento nº " + p.numero, p.titulo, p.id);
+		if (p.situacao == "pedido") toast("Novo pedido no portfólio: " + (p.cliente_nome || "cliente"), p.titulo, p.id);
+		else toast(nome + " respondeu o orçamento nº " + p.numero, p.titulo, p.id);
 	});
 }
 
@@ -195,13 +196,13 @@ function htmlConta() {
 }
 
 function htmlLista() {
-	var n = { todos: st.projetos.length, aguardando: 0, respondeu: 0, aprovado: 0 };
+	var n = { todos: st.projetos.length, pedido: 0, aguardando: 0, respondeu: 0, aprovado: 0 };
 	st.projetos.forEach(function (p) { if (n[p.situacao] != null) n[p.situacao]++; });
 	var b = st.busca.toLowerCase();
 	var itens = st.projetos.filter(function (p) {
 		return (st.filtro == "todos" || p.situacao == st.filtro) && (!b || (p.titulo + " " + p.cliente_nome + " " + p.cliente_email).toLowerCase().indexOf(b) >= 0);
 	});
-	var f = [["todos", "Todos"], ["aguardando", "Aguardando"], ["respondeu", "Respondidos"], ["aprovado", "Aprovados"]].map(function (x) {
+	var f = [["todos", "Todos"], ["pedido", "Pedidos"], ["aguardando", "Aguardando"], ["respondeu", "Respondidos"], ["aprovado", "Aprovados"]].filter(function (x) { return x[0] != "pedido" || n.pedido; }).map(function (x) {
 		return '<span data-f="' + x[0] + '" class="' + (st.filtro == x[0] ? "on" : "") + '">' + x[1] + " " + n[x[0]] + "</span>";
 	}).join("");
 	return '<h1>Projetos</h1><p class="sub">Orçamentos, e-mails e tarefas num lugar só.</p>' + htmlConta() +
@@ -232,7 +233,7 @@ function htmlDetalhe() {
 	}).join("") : '<div class="vazio" style="padding:18px 0">Puxe as peças da mesa do Preparar ou digite uma peça.</div>';
 	var cont = st.conta && st.conta.estado == "ok";
 	var evs = p.eventos.map(function (e) {
-		var t = e.tipo == "resposta" ? "<b>" + E((p.cliente_nome || e.de).split(" ")[0]) + " respondeu</b> — “" + E(e.texto) + "”" : E(e.texto);
+		var t = e.tipo == "pedido" ? "<b>Pedido pelo portfólio</b> — " + E(e.texto) : e.tipo == "resposta" ? "<b>" + E((p.cliente_nome || e.de).split(" ")[0]) + " respondeu</b> — “" + E(e.texto) + "”" : E(e.texto);
 		var s = quando(e.em) + (e.tipo == "resposta" ? " · lido pela Filuna no seu e-mail" : (e.de ? " · " + E(e.de) : ""));
 		return '<div class="ev"><span class="dot ' + e.tipo + '"></span><div>' + t + "<small>" + s + "</small></div></div>";
 	}).join("");

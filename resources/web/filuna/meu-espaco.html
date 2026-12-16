@@ -205,14 +205,14 @@ var E = Filuna.esc;
 // Configurações não ficam aqui: estão na engrenagem da barra (Configurações do programa › Filuna).
 // Seis grupos no menu (antes eram 13 itens soltos); dentro de cada grupo, abas. SECOES continua sendo a lista de
 // seções que o Post nas redes (midia-espaco.js) completa com "marca" e "posts" quando a conta tem a ferramenta.
-var SECOES = [["visao", "Início"], ["modelos", "Projetos"], ["historico", "Histórico"], ["perfis", "Perfis salvos"], ["reparacao", "Reparar modelo"],
+var SECOES = [["portfolio", "Meu portfólio"], ["visao", "Início"], ["modelos", "Projetos"], ["historico", "Histórico"], ["perfis", "Perfis salvos"], ["reparacao", "Reparar modelo"],
 	["estoque", "Estoque"], ["oficina", "Assistência técnica"], ["fila", "Fila da Farm"], ["painel", "Números"], ["financeiro", "Financeiro"], ["ofertas", "Ofertas"], ["loja", "Minha loja"], ["ia", "IA Filuna"], ["memoria", "O que a Filuna lembra"]];
 var GRUPOS = [
 	{ id: "inicio", nome: "Início", icone: "casa", abas: ["visao"] },
 	{ id: "projetos", nome: "Projetos", icone: "pasta", abas: ["modelos", "historico", "perfis", "reparacao"] },
 	{ id: "filamentos", nome: "Filamentos", icone: "bobina", abas: ["estoque"] },
 	{ id: "impressoras", nome: "Impressoras", icone: "impressora", abas: ["oficina", "fila"] },
-	{ id: "negocio", nome: "Negócio", icone: "grafico", abas: ["painel", "financeiro", "ofertas", "loja", "marca", "posts"] },
+	{ id: "negocio", nome: "Negócio", icone: "grafico", abas: ["painel", "financeiro", "ofertas", "loja", "portfolio", "marca", "posts"] },
 	{ id: "ia", nome: "IA Filuna", icone: "faisca", abas: ["ia", "memoria"] }
 ];
 var FERRAMENTAS = []; // compatibilidade: o menu antigo tinha um segundo bloco
@@ -304,7 +304,7 @@ function desenhar() {
 	if (st.secao == "loja") { location.href = "loja.html"; return; }
 	menu();
 	({ visao: visao, estoque: estoque, historico: historico, painel: painel, perfis: perfis, fila: fila, modelos: modelos, reparacao: reparacao, ofertas: ofertas, ia: ia, memoria: memoria, financeiro: financeiro,
-		oficina: oficina, marca: window.midiaMarca, posts: window.midiaPosts }[st.secao] || visao)();
+		oficina: oficina, portfolio: portfolio, marca: window.midiaMarca, posts: window.midiaPosts }[st.secao] || visao)();
 	// abas do grupo no alto da tela (Projetos › Projetos | Histórico | Perfis salvos | Reparar modelo...)
 	var abas = abasDoGrupo(grupoDe(st.secao));
 	if (abas.length > 1) {
@@ -434,6 +434,58 @@ function visao() {
 		document.getElementById("gerPlano").onclick = function () { Filuna.abrirLink("https://filuna3d.com/planos"); };
 		if (!era && st.secao == "visao") { var h = el().querySelector(".ini-topo .h1"); if (h && r.conta.nome) h.textContent = "Olá, " + r.conta.nome.split(" ")[0]; }
 	}, function (e) { if (e.status == 401) Filuna.sair(); cx.innerHTML = '<div class="erro">' + E(e.erro) + "</div>"; });
+}
+
+// Negócio › Meu portfólio (2.5.109): filuna3d.com/<nome> com os 6 modelos aprovados. Publica só quando o cliente confirma;
+// os textos e contatos são editados na página do site (abre já com a conta); os pedidos chegam em Projetos.
+function portfolio() {
+	if (!Filuna.temToken()) { el().innerHTML = titulo("Meu espaço", "Meu portfólio", "Entre na sua conta Filuna para criar o seu portfólio."); return; }
+	el().innerHTML = titulo("Meu espaço", "Meu portfólio", "Seu catálogo online com endereço próprio: as peças públicas do seu catálogo, com foto, cor e preço. Quem visita faz o pedido e ele chega em Projetos.") + '<div id="pfBox" style="margin-top:18px"><div class="carregando">Carregando…</div></div>';
+	var base = "https://filuna3d.com";
+	Filuna.nativo("site.base").then(function (r) { if (r && r.base) base = r.base; }, function () {}).then(function () { return Filuna.api("GET", "/portfolio"); }).then(function (e) { pfDesenhar(e, base); }, function (e) {
+		var b = document.getElementById("pfBox"); if (b) b.innerHTML = '<div class="erro">' + E(e.erro || "Não consegui abrir o portfólio.") + "</div>";
+	});
+}
+function pfSite(volta) { Filuna.api("POST", "/entrada-web", { volta: volta }).then(function (r) { Filuna.abrirLink(r.url); }, function (e) { alert(e.erro || "Não consegui abrir o site."); }); }
+function pfDesenhar(e, base) {
+	var b = document.getElementById("pfBox"); if (!b) return;
+	var url = e.slug ? base + "/" + e.slug : "";
+	var tag = e.publicado ? '<span class="tag" style="background:#E3F5EC;color:#1f8f5f">No ar</span>' : '<span class="tag">Não publicado</span>';
+	if (e.mudou) tag += ' <span class="tag at">Mudanças não publicadas</span>';
+	b.innerHTML = '<div class="me"><div class="col"><div class="bloco"><div class="bh"><span class="lbl">Endereço</span>' + tag + '</div><div class="bb">' +
+		'<div style="display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff"><span style="padding:9px 0 9px 12px;color:var(--ink2);white-space:nowrap">filuna3d.com/</span><input id="pfSlug" value="' + E(e.slug || e.sugestao) + '" maxlength="40" style="border:0;flex:1;padding:9px 6px;font:inherit;outline:none"></div>' +
+		'<div class="ajuda" style="margin:6px 0 12px">Letras sem acento, números e hífen.</div>' +
+		(e.publicado ? '<div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><img src="' + E(url + "/qr.svg") + '" alt="QR code" style="width:84px;height:84px;background:#fff;padding:6px;border-radius:10px;border:1px solid var(--line)"><div class="ajuda">Cole o QR code na caixa, no cartão e nas redes: ele abre o seu portfólio.</div></div>' : "") +
+		'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" id="pfSalvar">Salvar endereço</button>' +
+		(e.publicado ? '<button class="btn peq" id="pfAbrir">Abrir portfólio</button><button class="btn peq" id="pfCopiar">Copiar link</button>' : "") + "</div>" +
+		'<div class="erro" id="pfErro" style="margin-top:8px;display:none"></div></div></div>' +
+		'<div class="bloco"><div class="bh"><span class="lbl">Publicar</span></div><div class="bb"><div class="ajuda" style="margin-bottom:10px">' + e.pecas_publicas + (e.pecas_publicas == 1 ? " peça pública" : " peças públicas") + ' no catálogo. ' +
+		(e.pecas_publicas ? "" : "Marque peças como públicas no Catálogo (aba Projeto) para elas aparecerem. ") + 'Nada vai ao ar sem você confirmar.</div>' +
+		'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" id="pfPrevia">Ver prévia</button><button class="btn peq" id="pfEditar">Editar textos e contato</button>' +
+		'<button class="btn primario peq" id="pfPub">' + (e.publicado ? (e.mudou ? "Publicar mudanças" : "Publicar de novo") : "Publicar") + "</button>" + (e.publicado ? '<button class="btn peq" id="pfTirar">Tirar do ar</button>' : "") + "</div></div></div></div>" +
+		'<div class="col"><div class="bloco"><div class="bh"><span class="lbl">Modelo</span></div><div class="bb"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' + e.modelos.map(function (m) {
+			var on = m.n == e.modelo;
+			return '<button data-pfm="' + m.n + '" style="text-align:left;padding:0;border-radius:12px;overflow:hidden;background:#fff;border:2px solid ' + (on ? "var(--magenta)" : "var(--line)") + '"><img src="' + E(base + m.img) + '" alt="" style="width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;display:block;background:var(--side)">' +
+				'<div style="padding:8px 10px"><b style="font-size:13.5px">' + E(m.nome) + (on ? " ✓" : "") + '</b><div class="ajuda" style="font-size:12px">' + E(m.descricao) + "</div></div></button>";
+		}).join("") + "</div></div></div></div></div>";
+	var erroEl = document.getElementById("pfErro");
+	function erro(x) { erroEl.style.display = ""; erroEl.textContent = (x && x.erro) || "Algo deu errado."; }
+	function salvar(d) { return Filuna.api("POST", "/portfolio", d).then(function (n) { pfDesenhar(n, base); return n; }, function (x) { erro(x); throw x; }); }
+	document.getElementById("pfSalvar").onclick = function () { salvar({ slug: document.getElementById("pfSlug").value.trim().toLowerCase() }); };
+	document.querySelectorAll("[data-pfm]").forEach(function (x) { x.onclick = function () { salvar({ modelo: +x.dataset.pfm }); }; });
+	document.getElementById("pfPrevia").onclick = function () {
+		var s = document.getElementById("pfSlug").value.trim().toLowerCase();
+		(s != (e.slug || "") ? salvar({ slug: s }) : Promise.resolve()).then(function () { pfSite("/conta/portfolio/previa?modelo=" + e.modelo); }, function () {});
+	};
+	document.getElementById("pfEditar").onclick = function () { pfSite("/conta/portfolio"); };
+	document.getElementById("pfPub").onclick = function () {
+		var s = document.getElementById("pfSlug").value.trim().toLowerCase();
+		if (!confirm("Publicar o portfólio em filuna3d.com/" + s + "? Todo mundo com o link vai poder ver.")) return;
+		(s != (e.slug || "") ? salvar({ slug: s }) : Promise.resolve()).then(function () { return Filuna.api("POST", "/portfolio/publicar", {}); }).then(function (n) { pfDesenhar(n, base); }, erro);
+	};
+	var t = document.getElementById("pfTirar"); if (t) t.onclick = function () { if (confirm("Tirar o portfólio do ar?")) Filuna.api("POST", "/portfolio/despublicar", {}).then(function (n) { pfDesenhar(n, base); }, erro); };
+	var a = document.getElementById("pfAbrir"); if (a) a.onclick = function () { Filuna.abrirLink(url); };
+	var c = document.getElementById("pfCopiar"); if (c) c.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { c.textContent = "Copiado"; }, function () { prompt("Copie o link:", url); }); };
 }
 
 // Impressoras › Raio X e manutenção: cada impressora com os erros em aberto, as horas e as impressões; abre o Raio X.
