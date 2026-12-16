@@ -1,0 +1,10 @@
+conectar: 0
+luz ligar                          retorno 0
+luz2 ligar (não existe na Kobra)  retorno 0
+luz desligar                       retorno 0
+carregar ACE entrada 3             retorno 0
+descarregar                        retorno 0
+extrudar 10 mm                     retorno -7010
+retrair 10 mm                      retorno -7010
+estado da luz no programa: [{"mode":"off","node":"chamber_light"}]
+ACE no programa: tray_now=255

@@ -1,0 +1,16 @@
+{"em": 1797403493.1138756, "evento": "info"}
+{"em": 1797403496.758564, "evento": "info"}
+{"em": 1797403496.7593696, "evento": "ctrl_ok"}
+{"em": 1797403496.833337, "evento": "comando", "topico": "anycubic/anycubicCloud/v1/web/printer/20025/EMUKOBRA3V2000000000000000000001/info", "tipo": "info", "acao": "query", "data": null}
+{"em": 1797403496.8337615, "evento": "comando", "topico": "anycubic/anycubicCloud/v1/web/printer/20025/EMUKOBRA3V2000000000000000000001/tempature", "tipo": "tempature", "acao": "query", "data": null}
+{"em": 1797403496.8746707, "evento": "comando", "topico": "anycubic/anycubicCloud/v1/web/printer/20025/EMUKOBRA3V2000000000000000000001/multiColorBox", "tipo": "multiColorBox", "acao": "getInfo", "data": null}
+{"em": 1797403496.8749127, "evento": "comando", "topico": "anycubic/anycubicCloud/v1/web/printer/20025/EMUKOBRA3V2000000000000000000001/light", "tipo": "light", "acao": "query", "data": null}
+{"em": 1797403496.8750525, "evento": "comando", "topico": "anycubic/anycubicCloud/v1/web/printer/20025/EMUKOBRA3V2000000000000000000001/fan", "tipo": "fan", "acao": "query", "data": null}
+{"em": 1797403496.8751004, "evento": "comando", "topico": "anycubic/anycubicCloud/v1/web/printer/20025/EMUKOBRA3V2000000000000000000001/video", "tipo": "video", "acao": "startCapture", "data": null}
+{"em": 1797403496.8751385, "evento": "comando", "topico": "anycubic/anycubicCloud/v1/web/printer/20025/EMUKOBRA3V2000000000000000000001/multiColorBox", "tipo": "multiColorBox", "acao": "getInfo", "data": null}
+{"em": 1797403498.8337924, "evento": "comando", "topico": "anycubic/anycubicCloud/v1/web/printer/20025/EMUKOBRA3V2000000000000000000001/light", "tipo": "light", "acao": "control", "data": {"brightness": 100, "status": 1, "type": 2}}
+{"em": 1797403500.4340382, "evento": "comando", "topico": "anycubic/anycubicCloud/v1/web/printer/20025/EMUKOBRA3V2000000000000000000001/light", "tipo": "light", "acao": "control", "data": {"brightness": 0, "status": 0, "type": 2}}
+{"em": 1797403501.234359, "evento": "comando", "topico": "anycubic/anycubicCloud/v1/web/printer/20025/EMUKOBRA3V2000000000000000000001/multiColorBox", "tipo": "multiColorBox", "acao": "feedFilament", "data": {"multi_color_box": [{"feed_status": {"slot_index": 2, "type": 1}, "id": 0}]}}
+{"em": 1797403501.2348707, "evento": "comando", "topico": "anycubic/anycubicCloud/v1/web/printer/20025/EMUKOBRA3V2000000000000000000001/multiColorBox", "tipo": "multiColorBox", "acao": "getInfo", "data": null}
+{"em": 1797403502.03468, "evento": "comando", "topico": "anycubic/anycubicCloud/v1/web/printer/20025/EMUKOBRA3V2000000000000000000001/multiColorBox", "tipo": "multiColorBox", "acao": "feedFilament", "data": {"multi_color_box": [{"feed_status": {"slot_index": -1, "type": 2}, "id": 0}]}}
+{"em": 1797403502.035159, "evento": "comando", "topico": "anycubic/anycubicCloud/v1/web/printer/20025/EMUKOBRA3V2000000000000000000001/multiColorBox", "tipo": "multiColorBox", "acao": "getInfo", "data": null}
