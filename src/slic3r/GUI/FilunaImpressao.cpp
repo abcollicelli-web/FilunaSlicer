@@ -2154,9 +2154,12 @@ json envio_origem(const std::string& dev_id, const std::string& ip, const std::s
         const auto                  it = g_pular_visto.find(dev_id);
         r["pular"] = pular || (it != g_pular_visto.end() && it->second);
     }
-    r["acompanhando"] = imprimindo && wxGetApp().app_config != nullptr && wxGetApp().app_config->get("filuna_analise") != "0" && Filuna::Monitor::get().plano(dev_id).has_value();
+    r["acompanhando"] = false;
     if (!imprimindo)
         return r;
+    // a análise só conta quando a impressão em andamento é a que saiu pelo Filuna (um plano antigo não vale)
+    const bool analise = wxGetApp().app_config != nullptr && wxGetApp().app_config->get("filuna_analise") != "0" &&
+                         Filuna::Monitor::get().plano(dev_id).has_value();
     std::lock_guard<std::mutex> g(g_envios_trava);
     envios_ler();
     const long long   agora = (long long) std::time(nullptr);
@@ -2173,13 +2176,18 @@ json envio_origem(const std::string& dev_id, const std::string& ip, const std::s
         if (!bate)
             continue;
         r["enviado_filuna"] = true;
+        r["acompanhando"]   = analise;
         r["por"]            = it->origem;
         r["por_nome"]       = nome_da_origem(it->origem);
         r["enviado_em"]     = it->em;
         r["arquivo"]        = it->arquivo;
         return r;
     }
-    r["enviado_filuna"] = false; // imprimindo algo que não saiu por este computador
+    if (alvo.empty()) {
+        r["enviado_filuna"] = nullptr; // a impressora não diz o nome do arquivo: não dá para saber
+        r["sem_nome"]       = true;
+    } else
+        r["enviado_filuna"] = false; // imprimindo algo que não saiu por este computador
     return r;
 }
 
