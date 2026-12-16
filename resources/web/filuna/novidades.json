@@ -3,6 +3,121 @@
  "sobre": "Novidades do Filuna Slicer mostradas ao cliente uma vez, na primeira abertura depois de uma atualização. Cada versão (três números, como 2.5.93) tem seus itens; cada item tem o texto em português (pt) e em inglês (en), um ícone (ia, cores, atualizar, mundo, inicio, impressora, loja, estrela) e, se quiser, \"abrir\" com a aba do botão Experimentar (home, design, prepare, filuna.dispositivo, filuna.espaco, filuna.loja, filuna.farm, filuna.parametricos, filuna.modelos) e a seção. O site (Admin › Novidades) pode trocar os textos de uma versão sem lançar outra.",
  "versoes": [
   {
+   "versao": "2.5.109",
+   "itens": [
+    {
+     "icone": "estrela",
+     "pt": {
+      "titulo": "Projetos: orçamentos pelo seu e-mail",
+      "texto": "Conecte seu Gmail ou outro e-mail, monte o orçamento com a calculadora e envie com PDF pela sua própria conta. A Filuna avisa quando o cliente responde e organiza tudo numa agenda."
+     },
+     "en": {
+      "titulo": "Projects: quotes from your own e-mail",
+      "texto": "Connect Gmail or another e-mail, build the quote with the calculator and send it with a PDF from your own account. Filuna tells you when the customer replies and keeps everything in an agenda."
+     },
+     "abrir": {
+      "aba": "project"
+     }
+    },
+    {
+     "icone": "mundo",
+     "pt": {
+      "titulo": "Seu portfólio online",
+      "texto": "Escolha um dos 6 modelos, veja a prévia e publique em filuna3d.com/seu-nome, com QR code. Os pedidos feitos ali chegam em Projetos."
+     },
+     "en": {
+      "titulo": "Your online portfolio",
+      "texto": "Pick one of 6 designs, preview it and publish at filuna3d.com/your-name, with a QR code. Orders placed there arrive in Projects."
+     },
+     "abrir": {
+      "aba": "filuna.espaco",
+      "secao": "portfolio"
+     }
+    },
+    {
+     "icone": "loja",
+     "pt": {
+      "titulo": "Mercado Livre e Shopee no portfólio",
+      "texto": "Peça anunciada no Mercado Livre ganha o botão de compra no seu portfólio, e o topo mostra o link da sua loja. A Shopee funciona do mesmo jeito."
+     },
+     "en": {
+      "titulo": "Mercado Livre and Shopee in your portfolio",
+      "texto": "Parts listed on Mercado Livre get a buy button in your portfolio, and the top shows a link to your store. Shopee works the same way."
+     }
+    },
+    {
+     "icone": "impressora",
+     "pt": {
+      "titulo": "Snapmaker U1 aceita peças com arcos",
+      "texto": "Os envios com arcos não são mais cancelados. E agora dá para abrir as configurações da impressora direto pelo aviso."
+     },
+     "en": {
+      "titulo": "Snapmaker U1 accepts parts with arcs",
+      "texto": "Jobs with arcs are no longer cancelled. You can also open the printer settings right from the warning."
+     }
+    },
+    {
+     "icone": "ia",
+     "pt": {
+      "titulo": "Peças da IA com as cores certas",
+      "texto": "Chaveiros e peças coloridas feitas pela Filuna abrem com todas as cores no lugar."
+     },
+     "en": {
+      "titulo": "AI parts with the right colors",
+      "texto": "Keychains and colored parts made by Filuna open with every color in place."
+     }
+    },
+    {
+     "icone": "ia",
+     "pt": {
+      "titulo": "Vigia da impressão para todos (beta)",
+      "texto": "A câmera com IA que vigia a impressão agora está disponível para todos, como beta, depois de você ler o aviso."
+     },
+     "en": {
+      "titulo": "Print watch for everyone (beta)",
+      "texto": "The AI camera that watches your print is now available to everyone, as a beta, after you read the notice."
+     }
+    },
+    {
+     "icone": "estrela",
+     "pt": {
+      "titulo": "Blender: texto na face da peça",
+      "texto": "A Filuna escreve texto direto numa face da peça e abre o resultado onde você está, no Design ou no Preparar."
+     },
+     "en": {
+      "titulo": "Blender: text on a face of the part",
+      "texto": "Filuna writes text right onto a face of the part and opens the result where you are, in Design or Prepare."
+     }
+    },
+    {
+     "icone": "impressora",
+     "pt": {
+      "titulo": "Mais comandos para a Kobra",
+      "texto": "Luz, carregar e descarregar filamento pelo painel da Anycubic Kobra."
+     },
+     "en": {
+      "titulo": "More Kobra commands",
+      "texto": "Light, load and unload filament from the Anycubic Kobra panel."
+     }
+    },
+    {
+     "icone": "cores",
+     "pt": {
+      "titulo": "Aviso antes de faltar filamento",
+      "texto": "O estoque avisa quando a fila de impressão vai usar mais filamento do que a bobina tem."
+     },
+     "en": {
+      "titulo": "Warning before you run out of filament",
+      "texto": "Inventory warns you when the print queue will use more filament than the spool has."
+     },
+     "abrir": {
+      "aba": "filuna.espaco",
+      "secao": "estoque"
+     }
+    }
+   ]
+  },
+  {
    "versao": "2.5.108",
    "itens": [
     {
