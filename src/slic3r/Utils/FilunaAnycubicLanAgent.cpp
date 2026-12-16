@@ -500,10 +500,13 @@ void FilunaAnycubicLanAgent::on_mqtt(const std::string& topic, const std::string
             ip = m_ip, serie = m_s.serie;
         }
         BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: " << st;
-        if (st == "initSuccess" && !ip.empty())
+        if (st == "initSuccess" && !ip.empty()) {
+            m_video_ok = true;
             Filuna::set_camera_url(serie, "http://" + ip + ":18088/flv");
-        else if (st == "pushStopped")
+        } else if (st == "pushStopped") {
+            m_video_ok = false;
             Filuna::set_camera_url(serie, std::string());
+        }
         return;
     }
     // Erro informado pela impressora (filamento rompido, falha de aquecimento…): guarda o texto para a tela e os alertas
@@ -798,8 +801,14 @@ int FilunaAnycubicLanAgent::connect_printer(const PrinterConnectionParams& p)
     pedir("multiColorBox", "getInfo", nullptr); // "query" não devolve a caixa; "getInfo" devolve
     pedir("light", "query", nullptr);           // estado real da luz
     pedir("fan", "query", nullptr);             // estado real dos ventiladores
-    // Câmera: "video/startCapture" abre http://<ip>:18088/flv (HTTP-FLV); a tela toca pelo repasse local.
+    // Câmera: "video/startCapture" abre http://<ip>:18088/flv (HTTP-FLV); a tela toca pelo repasse local. A Kobra X
+    // ignora o startCapture quando a sessão de vídeo anterior não foi fechada (reconexão, programa fechado no meio):
+    // fecha antes, espera 1 s e abre, como o AnycubicSlicerNext.
+    m_video_ok = false;
+    pedir("video", "stopCapture", nullptr);
+    std::this_thread::sleep_for(std::chrono::seconds(1));
     pedir("video", "startCapture", nullptr);
+    m_video_parado = false;
     dispatch_connect(ConnectStatusOk, "");
     if (m_on_connected)
         m_on_connected(base + "/info/report");
@@ -962,7 +971,15 @@ int FilunaAnycubicLanAgent::send_message_to_printer(std::string, std::string jso
     else if (c == "pushall") {
         ok = pedir("info", "query", nullptr);
         pedir("multiColorBox", "getInfo", nullptr);
-        pedir("video", "startCapture", nullptr); // a câmera para sozinha depois de um tempo sem uso
+        // a câmera para sozinha depois de um tempo sem uso. Se o vídeo não abriu (sem "initSuccess"), este pedido
+        // fecha a sessão antiga e o próximo abre de novo, sem travar a tela com espera.
+        if (!m_video_ok && !m_video_parado) {
+            pedir("video", "stopCapture", nullptr);
+            m_video_parado = true;
+        } else {
+            pedir("video", "startCapture", nullptr);
+            m_video_parado = false;
+        }
     } else
         // comando que esta marca não tem (o programa manda vários por conta própria): ignora em silêncio.
         // Devolver "não suportado" abria a cada vez a janela "controle não suportado", que travava o programa.

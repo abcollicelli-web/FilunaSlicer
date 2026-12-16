@@ -99,6 +99,10 @@ private:
     std::string                         m_caixa_log;                         // último retrato das entradas que foi para o registro
     std::map<std::string, std::string>  m_seen;                             // série -> JSON de descoberta
     std::atomic<bool>                   m_discovering{false};
+    // Câmera: true depois do "initSuccess" do vídeo; false até lá ou depois de "pushStopped". Sem vídeo, o pedido
+    // seguinte fecha a sessão antiga (stopCapture) antes de abrir outra (startCapture), como o AnycubicSlicerNext.
+    std::atomic<bool>                   m_video_ok{false};
+    std::atomic<bool>                   m_video_parado{false};
     std::thread                         m_discovery;
 
     OnMsgArrivedFn       m_on_ssdp;
