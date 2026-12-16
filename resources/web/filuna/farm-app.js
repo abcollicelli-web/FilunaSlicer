@@ -125,7 +125,11 @@ function cartaoFF(c) {
 }
 
 function painelFF(d) {
-	var f = d.farm || { cartoes: [], resumo: {}, horario: {}, proximas: [], acabando: [] }, r = f.resumo, hz = f.horario;
+	// 2.5.110: sem resposta do site, aviso claro (antes aparecia "undefined impressoras")
+	if (!d.farm || !d.farm.resumo) return '<section class="bloco fd-vazio"><b>Não consegui ler a Farm agora.</b><p>O site da Filuna não respondeu. A tela tenta de novo sozinha em alguns segundos; as impressões continuam normalmente.</p></section>';
+	var f = d.farm, r = f.resumo, hz = f.horario || {};
+	["impressoras", "imprimindo", "parada", "pronta", "alerta", "na_fila", "bobinas_acabando"].forEach(function (k) { r[k] = r[k] || 0; });
+	f.cartoes = f.cartoes || [];
 	var h = '<nav class="ff-pulso" aria-label="Resumo da farm"><span class="ff-pz on"><b>' + r.impressoras + "</b> impressora" + pl_(r.impressoras, "", "s") + "</span>" +
 		'<span class="ff-pz imp"><b>' + r.imprimindo + '</b> imprimindo</span><span class="ff-pz par"><b>' + r.parada + "</b> parada" + pl_(r.parada, "", "s") + "</span>" +
 		'<span class="ff-pz pro"><b>' + r.pronta + "</b> pronta" + pl_(r.pronta, "", "s") + ' para retirar</span><span class="ff-pz err"><b>' + r.alerta + '</b> com alerta</span><span class="ff-sep"></span>' +
