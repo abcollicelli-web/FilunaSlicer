@@ -950,6 +950,7 @@ struct Sidebar::priv
     bool fl_esconder_originais();
     void fl_abrir(ComboBox* combo, const wxRect& tela, int largura_min = 0);
     void fl_impressoras(const wxRect& tela);
+    void fl_bico_padrao();
     void fl_tipo_bico(const wxRect& tela);
     void fl_recolher(bool recolher);
     void fl_adicionar();
@@ -1340,6 +1341,55 @@ void Sidebar::priv::fl_impressoras(const wxRect& tela)
     }
 }
 
+// Filuna 2.5.110 (pedido do dono): o tipo de bico nunca fica "Indefinido". Sem tipo no perfil, entra o bico de fábrica
+// da impressora: o que a impressora conectada informa; senão a tabela de fábrica do modelo; senão latão. O cliente
+// continua podendo escolher um bico secundário em "Tipo de bico" (fl_tipo_bico); só o "Indefinido" é trocado.
+static NozzleType filuna_bico_de_fabrica(const std::string& modelo)
+{
+    if (DeviceManager* dev = wxGetApp().getDeviceManager())
+        if (MachineObject* o = dev->get_selected_machine())
+            for (const DevExtder& e : o->GetExtderSystem()->GetExtruders())
+                if (e.GetNozzleType() != NozzleType::ntUndefine)
+                    return e.GetNozzleType();
+    const std::string m = boost::algorithm::to_lower_copy(modelo);
+    static const std::vector<std::pair<const char*, NozzleType>> tabela{
+        {"bambu lab a1", ntStainlessSteel},   // A1 e A1 mini
+        {"bambu lab p1p", ntStainlessSteel},
+        {"bambu lab", ntHardenedSteel},       // P1S, P2S, X1, X1C, X1E, H2D, H2S, H2C, A2L
+        {"snapmaker u1", ntHardenedSteel},
+    };
+    for (const auto& [prefixo, tipo] : tabela)
+        if (boost::algorithm::starts_with(m, prefixo))
+            return tipo;
+    return ntBrass;
+}
+
+void Sidebar::priv::fl_bico_padrao()
+{
+    PresetBundle& pb  = *wxGetApp().preset_bundle;
+    const Preset& pr  = pb.printers.get_edited_preset();
+    if (pr.printer_technology() != ptFFF)
+        return;
+    const auto* opt = pr.config.option<ConfigOptionEnumsGenericNullable>("nozzle_type");
+    Tab*        tab = wxGetApp().get_tab(Preset::TYPE_PRINTER);
+    if (!opt || !tab || opt->values.empty())
+        return;
+    bool indefinido = false;
+    for (int v : opt->values)
+        indefinido = indefinido || v == int(ntUndefine);
+    if (!indefinido)
+        return;
+    const NozzleType padrao = filuna_bico_de_fabrica(pr.config.opt_string("printer_model"));
+    auto* novo = static_cast<ConfigOptionEnumsGenericNullable*>(opt->clone());
+    for (int& v : novo->values)
+        if (v == int(ntUndefine))
+            v = int(padrao);
+    DynamicPrintConfig c;
+    c.set_key_value("nozzle_type", novo);
+    BOOST_LOG_TRIVIAL(info) << "Filuna: tipo de bico indefinido no perfil " << pr.name << ", usando o de fábrica (" << int(padrao) << ")";
+    tab->load_config(c);
+}
+
 // Tipo de bico: as opções do Orca, gravadas no perfil da impressora pela própria aba (o perfil fica "modificado",
 // como se o cliente tivesse mudado lá).
 void Sidebar::priv::fl_tipo_bico(const wxRect& tela)
@@ -1478,6 +1528,7 @@ void Sidebar::priv::fl_atualizar()
         fl_atualizar_resina();
         return;
     }
+    fl_bico_padrao();
     PresetBundle& pb = *wxGetApp().preset_bundle;
     // bico: a variante escolhida ("0.4" → "0,4 mm")
     wxString bico = combo_nozzle_dia && combo_nozzle_dia->GetSelection() >= 0 ? combo_nozzle_dia->GetString(combo_nozzle_dia->GetSelection()) : wxString();
