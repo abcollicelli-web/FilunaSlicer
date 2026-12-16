@@ -411,8 +411,9 @@ std::string host_da_conectada()
         return {};
     DeviceManager* dev = wxGetApp().getDeviceManager();
     MachineObject* o   = dev != nullptr ? dev->get_selected_machine() : nullptr;
-    if (o == nullptr || !o->is_online() || o->get_dev_ip().empty() || o->printer_agent_id.empty() ||
-        boost::starts_with(o->printer_agent_id, "filuna_bambu") || o->printer_agent_id == "bbl")
+    // só a família Klipper/Moonraker (o envio usa a API do Moonraker); as outras marcas têm o próprio caminho
+    static const std::set<std::string> moonraker{"moonraker", "snapmaker", "qidi", "crealityprint"};
+    if (o == nullptr || !o->is_online() || o->get_dev_ip().empty() || moonraker.count(o->printer_agent_id) == 0)
         return {};
     return o->get_dev_ip();
 }

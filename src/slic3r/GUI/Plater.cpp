@@ -22900,6 +22900,7 @@ void Plater::send_gcode_legacy(int plate_idx, Export3mfProgressFn proFn)
     if (const std::string host = FilunaImpressao::host_da_conectada(); !host.empty()) {
         com_host = *physical_printer_config;
         com_host.set_key_value("print_host", new ConfigOptionString(host));
+        com_host.set_key_value("host_type", new ConfigOptionEnum<PrintHostType>(htMoonraker));
         physical_printer_config = &com_host;
         BOOST_LOG_TRIVIAL(info) << "Filuna: perfil sem host de impressão, enviando para a impressora conectada " << host;
     }
