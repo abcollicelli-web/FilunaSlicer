@@ -1463,7 +1463,10 @@ json farm_objetos_klipper(const std::string& ip)
         if (!o.is_object() || !o.contains("name") || !o["name"].is_string())
             continue;
         const std::string nome = o["name"].get<std::string>();
-        json item{{"id", nome}, {"nome", nome}, {"estado", puladas.count(nome) ? "pulada" : nome == atual ? "agora" : "espera"}};
+        // o Orca escreve "<peça>_id_<n>_copy_<n>": para o cliente vale o nome da peça
+        const auto        corte = nome.find("_id_");
+        const std::string legivel = corte != std::string::npos && corte > 0 ? nome.substr(0, corte) : nome;
+        json item{{"id", nome}, {"nome", legivel}, {"estado", puladas.count(nome) ? "pulada" : nome == atual ? "agora" : "espera"}};
         double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
         for (const auto& pt : o.value("polygon", json::array()))
             if (pt.is_array() && pt.size() >= 2 && pt[0].is_number() && pt[1].is_number()) {
