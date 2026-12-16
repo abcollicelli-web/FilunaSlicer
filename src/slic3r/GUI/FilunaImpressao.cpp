@@ -1385,7 +1385,7 @@ std::string farm_imprimir_mesa(const json& t, const std::string& token, const Fa
         return msg_envio.empty() ? "a impressora recusou a mesa: confira se ela está ligada, livre e com a mesa limpa"
                                  : "a impressora recusou a mesa (" + msg_envio + ")";
     farm_http("POST", "/trabalhos/" + tid, {{"estado", "enviado"}}, token);
-    envio_marcar(m.dev_id, m.ip, p.task_name, "farm");
+    envio_marcar(m.dev_id, m.ip, p.task_name, tid.rfind("teste-", 0) == 0 ? "teste" : "farm");
     analise_comecar(m.dev_id, utf8_de(envio), texto_de(t, "descricao").empty() ? envio.stem().string() : texto_de(t, "descricao"),
                     t.is_object() && t.contains("impressora") ? texto_de(t["impressora"], "nome") : std::string(), tid);
     ativo.id = tid, ativo.dev_id = m.dev_id, ativo.desde = (long long) std::time(nullptr), ativo.gramas = gramas, ativo.posicao = posicao;
