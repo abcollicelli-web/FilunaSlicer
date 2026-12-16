@@ -1474,6 +1474,10 @@ json farm_objetos_klipper(const std::string& ip)
         if (!o.is_object() || !o.contains("name") || !o["name"].is_string())
             continue;
         const std::string nome = o["name"].get<std::string>();
+        // R5 (pular peça): torre de purga, saia e aba não são peças da mesa
+        if (boost::icontains(nome, "wipe_tower") || boost::icontains(nome, "wipetower") || boost::icontains(nome, "skirt") ||
+            boost::icontains(nome, "brim") || boost::icontains(nome, "purge") || boost::icontains(nome, "prime_tower"))
+            continue;
         // o Orca escreve "<peça>_id_<n>_copy_<n>": para o cliente vale o nome da peça
         const auto        corte = nome.find("_id_");
         const std::string legivel = corte != std::string::npos && corte > 0 ? nome.substr(0, corte) : nome;
@@ -1524,7 +1528,19 @@ void farm_pecas_e_pulos(const std::string& token, const std::vector<FarmMaquina>
         const bool seguro = !objeto.empty() && objeto.size() < 120 &&
                             std::all_of(objeto.begin(), objeto.end(), [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-' || c == '.'; });
         int rc = -1;
+        // R3: nunca a última peça que resta (isso é cancelar a impressão)
+        bool ultima = false;
         if (m != ms.end() && seguro && farm_klipper(m->agente)) {
+            int restam = 0;
+            bool existe = false;
+            for (const auto& ob : farm_objetos_klipper(m->ip))
+                if (ob.value("estado", std::string()) != "pulada") {
+                    ++restam;
+                    existe = existe || ob.value("id", std::string()) == objeto;
+                }
+            ultima = existe && restam <= 1;
+        }
+        if (m != ms.end() && seguro && !ultima && farm_klipper(m->agente)) {
             const std::string g = "EXCLUDE_OBJECT NAME=" + objeto;
             if (m->ao_vivo)
                 rc = FilunaAoVivo::comando(m->dev_id, "gcode:" + g);
@@ -1537,8 +1553,17 @@ void farm_pecas_e_pulos(const std::string& token, const std::vector<FarmMaquina>
                     return o->publish_json(json{{"print", {{"command", "gcode_line"}, {"param", g + "\n"}, {"sequence_id", "0"}}}}, 1);
                 }, rc);
         }
-        farm_http("POST", "/pulos/" + pid, {{"estado", rc == 0 ? "feito" : "falhou"}}, token);
+        // R4: só conta como pulada depois que a impressora devolve a peça na lista de puladas (até ~10 s)
+        bool confirmou = false;
         if (rc == 0)
+            for (int t = 0; t < 10 && !confirmou; ++t) {
+                std::this_thread::sleep_for(std::chrono::seconds(1));
+                for (const auto& ob : farm_objetos_klipper(m->ip))
+                    if (ob.value("id", std::string()) == objeto && ob.value("estado", std::string()) == "pulada")
+                        confirmou = true;
+            }
+        farm_http("POST", "/pulos/" + pid, {{"estado", confirmou ? "feito" : rc == 0 ? "nao_confirmado" : ultima ? "ultima" : "falhou"}}, token);
+        if (confirmou)
             farm_avisar(Filuna::tr_valores("peça {0} pulada na mesa", {objeto}));
     }
 }

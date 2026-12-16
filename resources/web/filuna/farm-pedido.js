@@ -303,7 +303,7 @@ function desenhar() {
 		tela.innerHTML = t == "farm/painel.html" ? T.vPainel(d) : t == "farm/pedido.html" ? vPedido(d) : t == "farm/impressoras.html" ? T.vImpressoras(d) : t == "farm/impressora.html" ? T.vImpressora(d) : t == "farm/estoque.html" ? T.vEstoque(d) : '<div class="vazio">Tela não encontrada.</div>';
 		fotos(); extras();
 		var seg = t == "farm/painel.html" ? 30 : t == "farm/impressora.html" ? 20 : t == "farm/pedido.html" && d.passo == 6 && d.ped.estado == "na_fila" ? 30 : t == "farm/pedido.html" && d.ped.estado == "calculando" ? 4 : 0;
-		if (seg) st.recarga = setTimeout(function () { var a = document.activeElement; if (!document.hidden && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) && !document.querySelector(".ff-obj.confirmar")) desenhar(); else st.recarga = setTimeout(desenhar, seg * 1000); }, seg * 1000);
+		if (seg) st.recarga = setTimeout(function () { var a = document.activeElement; if (!document.hidden && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) && !document.querySelector(".ff-obj.confirmar") && !document.querySelector("#fpConf:not([hidden])")) desenhar(); else st.recarga = setTimeout(desenhar, seg * 1000); }, seg * 1000);
 	}).catch(function (e) { tela.innerHTML = '<div class="alerta erro">' + E((e && e.erro) || "Sem conexão com a sua conta.") + "</div>"; });
 }
 
@@ -348,21 +348,40 @@ function extrasFF() {   // Farm fácil: salvar o horário e pular peça (dois to
 			dias: dias, fuso_min: -new Date().getTimezoneOffset() }).then(function () { if (msg) msg.textContent = "Horário salvo."; setTimeout(desenhar, 600); },
 			function (e) { if (msg) msg.textContent = (e && e.erro) || "Não foi possível salvar."; });
 	};
-	document.querySelectorAll(".ff-obj[data-objeto]").forEach(function (b) {
-		b.onclick = function () {
+	// Pular peça (2.5.110): marcar no desenho ou na lista, confirmar ("não dá para desfazer") e esperar a impressora confirmar
+	document.querySelectorAll("[data-pmarca]").forEach(function (b) {
+		b.onclick = function (ev) {
 			if (b.disabled) return;
-			var aviso = document.getElementById("ffPularAviso");
-			if (b.getAttribute("data-confirmado") != "1") {
-				document.querySelectorAll(".ff-obj[data-confirmado]").forEach(function (x) { x.removeAttribute("data-confirmado"); x.classList.remove("confirmar"); });
-				b.setAttribute("data-confirmado", "1"); b.classList.add("confirmar");
-				if (aviso) aviso.textContent = "Toque de novo na peça " + b.firstChild.textContent + " para pular. A impressora continua as outras.";
-				return;
-			}
-			b.disabled = true;
-			Filuna.api("POST", "/impressoras/" + encodeURIComponent(b.getAttribute("data-imp")) + "/pular", { objeto: b.getAttribute("data-objeto") }).then(function () {
-				if (aviso) aviso.textContent = "Pedido enviado: a impressora pula a peça em alguns segundos."; b.classList.remove("confirmar"); b.classList.add("pulada");
-			}, function (e) { b.disabled = false; if (aviso) aviso.textContent = (e && e.erro) || "Não foi possível pular."; });
+			var imp = b.getAttribute("data-imp"), ob = b.getAttribute("data-pmarca"), m = PULAR.marcadas[imp] = PULAR.marcadas[imp] || {};
+			if (b.tagName == "INPUT") { if (b.checked) m[ob] = 1; else delete m[ob]; }
+			else { ev.preventDefault(); if (m[ob]) delete m[ob]; else m[ob] = 1; }
+			desenhar();
 		};
+	});
+	var pedir = function (imp, lista) {
+		var vela = document.getElementById("fpConf"); if (!vela) return;
+		var nomes = lista.map(function (o) { var el = document.querySelector('.fp-item input[data-pmarca="' + CSS.escape(o) + '"]'); return el ? el.parentNode.querySelector(".n").textContent : o; });
+		var outras = document.querySelectorAll(".fp-item:not(.off)").length - lista.length;
+		vela.hidden = false;
+		vela.innerHTML = '<div class="fp-conf"><h3>Pular a peça ' + nomes.join(", ") + "?</h3><p>Não dá para desfazer: " + (lista.length > 1 ? "as peças ficam" : "a peça fica") + " pela metade na mesa" +
+			(outras > 0 ? " e as outras " + outras + " continuam" : "") + '.</p><div class="fp-av">' + (lista.length > 1 ? "Elas voltam" : "Ela volta") + ' para a fila do pedido para imprimir de novo depois.</div>' +
+			'<div class="fp-bts"><button class="btn" id="fpNao">Não pular</button><button class="btn btn-mag" id="fpSim">Pular a peça ' + nomes.join(", ") + "</button></div></div>";
+		document.getElementById("fpNao").onclick = function () { vela.hidden = true; };
+		document.getElementById("fpSim").onclick = function () {
+			vela.hidden = true;
+			var feitos = 0, aviso = document.getElementById("ffPularAviso");
+			lista.forEach(function (ob) {
+				Filuna.api("POST", "/impressoras/" + encodeURIComponent(imp) + "/pular", { objeto: ob }).then(function () {
+					PULAR.enviado[imp + "|" + ob] = Date.now(); delete (PULAR.marcadas[imp] || {})[ob];
+					if (++feitos == lista.length) { desenhar(); setTimeout(desenhar, 8000); setTimeout(desenhar, 30000); setTimeout(desenhar, 62000); }
+				}, function (e) { if (aviso) aviso.textContent = (e && e.erro) || "Não foi possível pular."; });
+			});
+		};
+	};
+	var fp = document.getElementById("fpPular");
+	if (fp) fp.onclick = function () { var imp = fp.getAttribute("data-imp"); var l = Object.keys(PULAR.marcadas[imp] || {}); if (l.length) pedir(imp, l); };
+	document.querySelectorAll("[data-pnovo]").forEach(function (b) {
+		b.onclick = function () { var imp = b.getAttribute("data-imp"); delete PULAR.enviado[imp + "|" + b.getAttribute("data-pnovo")]; pedir(imp, [b.getAttribute("data-pnovo")]); };
 	});
 }
 

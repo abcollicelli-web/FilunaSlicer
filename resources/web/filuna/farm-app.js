@@ -234,19 +234,41 @@ function vImpressoras(d) {
 	return h;
 }
 
-// Farm fácil: a mesa com as peças, para pular uma (1º toque marca, 2º pula). Klipper e Bambu; as outras dizem que não dá.
+// Pular peça (2.5.110, tela aprovada pelo dono em 16/12): mesa vista de cima + lista com caixa de marcar, confirmação
+// "não dá para desfazer" e "pulada" só depois que a impressora confirma (R2, R3, R4). Torre de purga e saia não entram (R5).
+var PULAR = { marcadas: {}, enviado: {} }; // enviado[impId|objeto] = hora do pedido (espera a impressora confirmar)
 function mesaFF(d) {
-	var av = d.ao_vivo || {}, ob = av.objetos || [], imp = d.imp;
+	var av = d.ao_vivo || {}, imp = d.imp;
+	var ob = (av.objetos || []).filter(function (o) { return !/wipe|tower|purge|skirt|brim|prime/i.test(o.id || ""); });
 	if (!ob.length) return "";
-	var W = imp.mesa_w || 256, D = imp.mesa_d || 256, h = '<section class="bloco" id="mesa"><h2>Peças na mesa</h2><p class="ff-pular-aviso" id="ffPularAviso" role="status">' +
-		(av.pular ? "Toque numa peça para pular. A impressora deixa de fazer só essa peça e continua as outras. Funciona mesmo em modo LAN." : "Esta impressora não deixa pular peça pela rede.") + '</p><div class="ff-mesa"><div class="ff-placa"></div>';
+	var restam = ob.filter(function (o) { return o.estado != "pulada" && o.estado != "feito"; }).length;
+	var W = imp.mesa_w || 256, D = imp.mesa_d || 256, agora = Date.now();
+	var marc = PULAR.marcadas[imp.id] || {}, nMarc = Object.keys(marc).length;
+	var h = '<section class="bloco" id="mesa"><h2>Pular peça</h2><p class="ff-pular-aviso" id="ffPularAviso" role="status">' +
+		(av.pular ? "Toque na peça no desenho ou na lista. O desenho vem do próprio arquivo que está imprimindo." : "Esta impressora ainda não deixa pular peça pelo Filuna.") +
+		'</p><div class="fp-grade"><div><div class="ff-mesa"><div class="ff-placa"></div>';
 	ob.forEach(function (o, k) {
 		if (!o.caixa) return;
 		var x0 = 6 + o.caixa[0] / W * 88, y0 = 6 + (D - o.caixa[3]) / D * 88, w = Math.max(5, (o.caixa[2] - o.caixa[0]) / W * 88), hh = Math.max(5, (o.caixa[3] - o.caixa[1]) / D * 88);
-		h += '<button class="ff-obj ' + E(o.estado) + '" data-objeto="' + E(o.id) + '" data-imp="' + E(imp.id) + '" style="left:' + x0.toFixed(1) + "%;top:" + y0.toFixed(1) + "%;width:" + w.toFixed(1) + "%;height:" + hh.toFixed(1) + '%"' +
-			(o.estado == "feito" || o.estado == "pulada" || !av.pular ? " disabled" : "") + ' title="' + E(o.nome) + '">' + (k + 1) + "<small>" + E((o.nome || "").slice(0, 14)) + "</small></button>";
+		var ultima = restam <= 1 && o.estado != "pulada", bloq = o.estado == "feito" || o.estado == "pulada" || !av.pular || ultima;
+		h += '<button class="ff-obj ' + E(o.estado) + (marc[o.id] ? " marcada" : "") + '" data-pmarca="' + E(o.id) + '" data-imp="' + E(imp.id) + '" style="left:' + x0.toFixed(1) + "%;top:" + y0.toFixed(1) + "%;width:" + w.toFixed(1) + "%;height:" + hh.toFixed(1) + '%"' +
+			(bloq ? " disabled" : "") + ' title="' + E(o.nome) + '">' + (k + 1) + "<small>" + E((o.nome || "").slice(0, 14)) + "</small></button>";
 	});
-	return h + '</div><div class="ff-leg"><span><i style="background:#2fbf7f"></i>Pronta</span><span><i style="background:#6EA0F0"></i>Imprimindo agora</span><span><i style="background:#9aa0a6"></i>Na vez</span><span><i style="background:#FF4F93"></i>Pulada</span></div></section>';
+	h += '</div><div class="ff-leg"><span><i style="background:#6EA0F0"></i>Imprimindo</span><span><i style="background:#FF2E8A"></i>Marcada para pular</span><span><i style="background:#9aa0a6"></i>Já pulada</span><span>Torre, saia e aba não entram</span></div></div><div class="fp-lista">';
+	ob.forEach(function (o, k) {
+		var chave = imp.id + "|" + o.id, pedido = PULAR.enviado[chave], ultima = restam <= 1 && o.estado != "pulada";
+		var sub = o.estado == "pulada" ? "A impressora confirmou" : pedido && agora - pedido < 60000 ? "Conferindo com a impressora…" :
+			pedido ? "A impressora não confirmou" : ultima ? "Última peça: não dá para pular (use Cancelar impressão)" : o.estado == "agora" ? "Imprimindo agora" : "Na vez";
+		var tag = o.estado == "pulada" ? '<span class="fp-tag c">Pulada ✓</span>' : pedido && agora - pedido < 60000 ? '<span class="fp-tag a">Aguarde</span>' : marc[o.id] ? '<span class="fp-tag p">Marcada</span>' : "";
+		var bloq = o.estado == "feito" || o.estado == "pulada" || !av.pular || ultima || (pedido && agora - pedido < 60000);
+		h += '<label class="fp-item' + (marc[o.id] ? " on" : "") + (bloq ? " off" : "") + '"><input type="checkbox" data-pmarca="' + E(o.id) + '" data-imp="' + E(imp.id) + '"' + (marc[o.id] ? " checked" : "") + (bloq ? " disabled" : "") +
+			'><span class="n">' + (k + 1) + '</span><span class="nm">' + E(o.nome) + "<small>" + E(sub) + "</small></span>" + tag + "</label>";
+		if (pedido && agora - pedido >= 60000 && o.estado != "pulada")
+			h += '<div class="fp-falha"><b>A impressora não confirmou</b> Mandamos o pedido, mas a impressora não disse que pulou a peça ' + (k + 1) + '. Olhe a câmera: se o bico ainda passa na peça, tente de novo ou pause. <button class="btn peq" data-pnovo="' + E(o.id) + '" data-imp="' + E(imp.id) + '">Tentar de novo</button></div>';
+	});
+	h += '<p class="fp-nota">A impressora para de fazer só a peça marcada e continua as outras. A peça pulada volta para a fila do pedido. Se sobrar uma peça só, ela não pode ser pulada: aí é "Cancelar impressão".</p>' +
+		(av.pular ? '<button class="btn btn-ink" id="fpPular" data-imp="' + E(imp.id) + '"' + (nMarc ? "" : " disabled") + ">Pular " + (nMarc || "") + " peça" + (nMarc > 1 ? "s" : "") + "</button>" : "") + "</div></div>";
+	return h + '<div class="fp-vela" id="fpConf" hidden></div></section>';
 }
 
 function vImpressora(d) {

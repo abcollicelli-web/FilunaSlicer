@@ -84,3 +84,22 @@
 .ff-cam img.peca{object-fit:cover}
 .ff-b.forte{background:#1D1A17;color:#fff;border-color:#1D1A17}
 .ff-horario-form[hidden]{display:none}
+
+/* Pular peça (2.5.110, tela aprovada) */
+.fp-grade{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,1fr);gap:18px;align-items:start}
+.fp-lista{display:flex;flex-direction:column;gap:6px}
+.fp-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #ECE8E2;border-radius:10px;cursor:pointer;background:#fff}
+.fp-item input{width:18px;height:18px;accent-color:#FF2E8A}
+.fp-item .n{width:26px;height:26px;border-radius:7px;background:#F3F0EC;display:grid;place-items:center;font-weight:700;font-size:13px}
+.fp-item .nm{flex:1}.fp-item .nm small{display:block;color:#9A948C;font-size:12px}
+.fp-item.on{border-color:#FF2E8A;background:#FFF2F7}.fp-item.off{opacity:.6;cursor:default}
+.fp-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px}.fp-tag.p{background:#FFE3EE;color:#C2185B}.fp-tag.c{background:#FFF1D6;color:#9A6500}.fp-tag.a{background:#EDEAF8;color:#5A3FD0}
+.fp-nota{font-size:12.5px;color:#6B6660;background:#FCFAF7;border:1px solid #ECE8E2;border-radius:10px;padding:10px 12px;margin:6px 0}
+.fp-falha{font-size:13px;color:#4A4642;border:1px solid #F3C6D7;background:#FFF6F9;border-radius:10px;padding:10px 12px}.fp-falha b{display:block;color:#C2185B}
+.ff-obj.marcada{background:rgba(255,46,138,.35);border-color:#FF2E8A}
+.fp-vela{position:fixed;inset:0;background:rgba(30,28,26,.45);display:grid;place-items:center;z-index:50}.fp-vela[hidden]{display:none}
+.fp-conf{width:min(430px,92vw);background:#fff;border-radius:16px;padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.fp-conf h3{margin:0 0 8px;font-size:20px}.fp-conf p{margin:0 0 8px;color:#4A4642}
+.fp-av{background:#FFF1D6;border-radius:10px;padding:9px 12px;font-size:13px;color:#7A5200;margin:10px 0 14px}
+.fp-bts{display:flex;gap:10px}.fp-bts .btn{flex:1}
+@media (max-width:820px){.fp-grade{grid-template-columns:1fr}}
