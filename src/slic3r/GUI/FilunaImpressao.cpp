@@ -1011,6 +1011,8 @@ FarmPerfis farm_perfis_ao_vivo(const std::string& material, const fsf::path& pas
         r.erro = "não há perfil instalado para o modelo desta impressora (" + o->printer_type + ")";
         return r;
     }
+    BOOST_LOG_TRIVIAL(info) << "Filuna Farm: perfis de " << m.dev_id << " (" << o->get_dev_name() << ", tipo " << o->printer_type << " / "
+                            << o->get_show_printer_type() << ") -> " << pr->name;
     const PresetWithVendorProfile pv = b->printers.get_preset_with_vendor_profile(*pr);
     const Preset*                 proc = nullptr;
     double                        dif  = 1e9;
