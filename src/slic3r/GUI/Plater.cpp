@@ -14947,6 +14947,12 @@ bool Plater::priv::warnings_dialog()
 }
 
 //BBS: add project slice logic
+static DynamicPrintConfig& filuna_cfg_fatiada()
+{
+    static DynamicPrintConfig c;
+    return c;
+}
+
 void Plater::priv::on_process_completed(SlicingProcessCompletedEvent &evt)
 {
     BOOST_LOG_TRIVIAL(debug) << __FUNCTION__ << boost::format(": enter, m_ignore_event %1%, status %2%")%m_ignore_event %evt.status();
@@ -14958,6 +14964,10 @@ void Plater::priv::on_process_completed(SlicingProcessCompletedEvent &evt)
         return;
     }
     filuna_assistente_fatiado(evt.success()); // Filuna: rodapé e Assistente atualizam na hora
+    // Filuna 2.5.110 (caso Rudney): guarda a configuração do fatiamento para o registro dizer, ao clicar Imprimir, o que
+    // mudou e desfez o fatiamento ("Fatie a placa antes de imprimir" logo depois de fatiar)
+    if (evt.success())
+        filuna_cfg_fatiada() = wxGetApp().preset_bundle->full_config(false);
     //BBS: add project slice logic
     bool is_finished = !m_slice_all || (m_cur_slice_plate == (partplate_list.get_plate_count() - 1));
 
@@ -24589,6 +24599,13 @@ void Plater::apply_background_progress()
         invalidated = p->background_process.apply(this->model(), preset_bundle->full_config(false));
 
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << boost::format(" %1%: plate %2%, after apply, invalidated= %3%, previous result_valid %4% ") % __LINE__ % plate_index % invalidated % result_valid;
+    if ((invalidated & PrintBase::APPLY_STATUS_INVALIDATED) && result_valid) {
+        // Filuna: o que mudou desde o fatiamento (o cliente fatiou e o Imprimir pediu para fatiar de novo)
+        std::string chaves;
+        for (const std::string& k : filuna_cfg_fatiada().diff(preset_bundle->full_config(false)))
+            chaves += k + " ";
+        BOOST_LOG_TRIVIAL(warning) << "Filuna: o fatiamento foi desfeito ao imprimir; mudou: " << (chaves.empty() ? "(só o modelo)" : chaves);
+    }
     if (invalidated & PrintBase::APPLY_STATUS_INVALIDATED)
     {
         part_plate->update_slice_result_valid_state(false);
