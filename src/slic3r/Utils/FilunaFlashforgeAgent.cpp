@@ -32,6 +32,17 @@ namespace {
 const std::array<unsigned char, 20> DISCOVERY_MSG = {0x77, 0x77, 0x77, 0x2e, 0x75, 0x73, 0x72, 0x22, 0x65, 0x36,
                                                      0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
+// Creator 5 / 5 Pro (e firmwares novos da 5M/AD5X): respondem à descoberta no grupo 225.0.0.9, porta 19000, e podem
+// não responder na 48899. A pergunta vai pelos dois caminhos; a resposta tem o mesmo formato (276 bytes ou mais).
+constexpr unsigned short PORTA_NOVA = 19000;
+const char*              GRUPO_NOVO = "225.0.0.9";
+
+void perguntar_grupo(net::ip::udp::socket& s)
+{
+    boost::system::error_code ec;
+    s.send_to(net::buffer(DISCOVERY_MSG), net::ip::udp::endpoint(net::ip::make_address_v4(GRUPO_NOVO, ec), PORTA_NOVA), 0, ec);
+}
+
 std::string cstr(const char* d, std::size_t n)
 {
     std::string s(d, d + n);
@@ -101,6 +112,8 @@ bool FilunaFlashforgeAgent::perguntar(const std::string& ip, std::string& name, 
     while (std::chrono::steady_clock::now() < fim) {
         if (std::chrono::steady_clock::now() - ultimo > std::chrono::milliseconds(700)) { // pacote UDP pode se perder
             s.send_to(net::buffer(DISCOVERY_MSG), udp::endpoint(alvo, port), 0, ec);
+            if (port != PORTA_NOVA)
+                s.send_to(net::buffer(DISCOVERY_MSG), udp::endpoint(alvo, PORTA_NOVA), 0, ec); // Creator 5
             ultimo = std::chrono::steady_clock::now();
         }
         udp::endpoint de;
@@ -130,11 +143,18 @@ std::map<std::string, std::pair<std::string, std::string>> FilunaFlashforgeAgent
     const std::string              msg(DISCOVERY_MSG.begin(), DISCOVERY_MSG.end());
     const auto inicio = std::chrono::steady_clock::now(), fim = inicio + std::chrono::milliseconds(wait_ms);
     bool       segunda = false;
-    Filuna::enviar_para_rede(s, port, msg, redes);
+    auto pergunta = [&] {
+        Filuna::enviar_para_rede(s, port, msg, redes);
+        if (port != PORTA_NOVA) { // Creator 5: no grupo e direto a cada endereço, na porta nova
+            perguntar_grupo(s);
+            Filuna::enviar_para_rede(s, PORTA_NOVA, msg, redes);
+        }
+    };
+    pergunta();
     char buf[1024];
     while (std::chrono::steady_clock::now() < fim) {
         if (!segunda && std::chrono::steady_clock::now() - inicio > std::chrono::milliseconds(wait_ms / 2)) {
-            Filuna::enviar_para_rede(s, port, msg, redes); // pacote UDP pode se perder: manda de novo na metade
+            pergunta(); // pacote UDP pode se perder: manda de novo na metade
             segunda = true;
         }
         udp::endpoint     de;
@@ -502,12 +522,14 @@ bool FilunaFlashforgeAgent::start_discovery(bool start, bool)
                     boost::system::error_code ec;
                     for (auto a : {net::ip::address_v4::broadcast(), net::ip::address_v4::loopback()})
                         s.send_to(net::buffer(DISCOVERY_MSG), udp::endpoint(a, m_ports.discovery), 0, ec);
+                    perguntar_grupo(s); // Creator 5
                     last = std::chrono::steady_clock::now();
                 }
                 // O firewall do Windows barra a resposta a um broadcast; a resposta a um pedido mandado direto ao
                 // endereço passa. A cada 6 s o pedido vai também para cada endereço das redes do computador.
                 if (std::chrono::steady_clock::now() - last_rede > std::chrono::seconds(6)) {
                     Filuna::enviar_para_rede(s, m_ports.discovery, msg, redes);
+                    Filuna::enviar_para_rede(s, PORTA_NOVA, msg, redes); // Creator 5
                     last_rede = std::chrono::steady_clock::now();
                 }
                 udp::endpoint             from;

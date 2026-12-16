@@ -8,6 +8,7 @@ add_executable(${_TEST_NAME}_tests
     test_creality_cfs_match.cpp
     test_creality_print.cpp
     test_elegoo_cc2_estado.cpp
+    test_filuna_flashforge_descoberta.cpp
     test_dev_mapping.cpp
     test_device_access.cpp
     test_moonraker_printer_agent.cpp
