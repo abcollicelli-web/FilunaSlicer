@@ -14,9 +14,10 @@ O que entra na lista:
   3. Abas, botões e menus do programa ("aba:", "botao:", "menu:"): a lista fica em
      resources/filuna/autoajuda/interface.json, junto com o arquivo e o trecho de código de onde cada um vem; o script
      confere que o trecho ainda existe no arquivo (se o código mudar, o teste avisa).
-  4. Telas Filuna (resources/web/filuna/*.html e *.js): cada data-ajuda="<chave>" tem que ter texto em
-     resources/web/filuna/autoajuda-textos.js, e o texto (título e corpo) tem tradução em i18n/en.json e i18n/es.json.
-     Também confere que todo <button> e toda aba (role="tab" ou classe aba/tab) escritos no HTML têm data-ajuda.
+  4. Telas Filuna (resources/web/filuna/*.html e *.js, menos as do dono, e a Início em resources/web/homepage): cada
+     data-ajuda="<chave>" tem que ter texto em resources/web/filuna/autoajuda-textos.js, e o texto (título e corpo) tem
+     tradução em i18n/en.json e i18n/es.json. Também confere que todo botão, onclick, aba, item de menu ou de navegação,
+     escrito no HTML ou montado em texto no JavaScript, tem data-ajuda.
 
 Uso:
   python3 FILUNA/scripts/autoajuda_cobertura.py              # mostra os números e o que falta
@@ -234,7 +235,7 @@ def carregar_cartoes():
 
 
 # ---------------------------------------------------------------- telas web
-AJUDA_RE = re.compile(r'data-ajuda\s*=\s*\\?["\']([a-z0-9_.:\-]+)\\?["\']')
+AJUDA_RE = re.compile(r'data-ajuda\s*=\s*\\?["\']([a-z0-9_.:\-]+)\\?["\'](?!\s*\+)')
 AJUDA_JS_RE = re.compile(r'(?:dataset\.ajuda\s*=\s*|setAttribute\(\s*["\']data-ajuda["\']\s*,\s*)["\']([a-z0-9_.:\-]+)["\']')
 
 
@@ -265,28 +266,49 @@ def textos_web():
     return dados, erros
 
 
-def usos_web():
-    """Chaves data-ajuda usadas nas telas e elementos de ação escritos no HTML sem data-ajuda."""
-    usadas, sem = {}, []
+# Telas que o cliente vê: resources/web/filuna (menos as do dono, admin.* e servidor.*, e as bibliotecas) e a Início
+# (homepage/index.html e homepage/js/filuna-*.js). Os botões montados em texto dentro do JavaScript contam também.
+WEB_FORA = ("autoajuda.js", "autoajuda-textos.js", "mpegts.js", "qr.js")
+TAG_RE = re.compile(r'<(button|a|div|span|li|label|img|td|tr|section|article)\b([^<>]*)>', re.S)
+
+
+def arquivos_web():
     for nome in sorted(os.listdir(WEB)):
-        caminho = os.path.join(WEB, nome)
-        if not os.path.isfile(caminho) or not (nome.endswith(".html") or nome.endswith(".js")):
+        if not (nome.endswith(".html") or nome.endswith(".js")) or nome in WEB_FORA or nome.endswith(".test.js"):
             continue
-        if nome in ("autoajuda.js", "autoajuda-textos.js", "mpegts.js", "qr.js") or nome.endswith(".test.js"):
+        if nome.startswith("admin.") or nome.startswith("servidor."):
             continue
+        yield os.path.join(WEB, nome)
+    casa = os.path.join(RAIZ, "resources", "web", "homepage")
+    yield os.path.join(casa, "index.html")
+    for nome in sorted(os.listdir(os.path.join(casa, "js"))):
+        if nome.startswith("filuna-") and nome.endswith(".js"):
+            yield os.path.join(casa, "js", nome)
+
+
+def e_acao(tag, attrs):
+    """Botão, onclick, aba, item de menu ou de navegação: o que o cliente clica."""
+    if tag == "button" or re.search(r'\bon[cC]lick\s*=', attrs):
+        return True
+    if re.search(r'role\s*=\s*\\?["\'](tab|button|menuitem)', attrs):
+        return True
+    return bool(re.search(r'class\s*=\s*\\?["\'][^"\']*\b(aba|tab|menu-item|item-menu|nav|FiBtn|btn|botao)\b', attrs))
+
+
+def usos_web():
+    """Chaves data-ajuda usadas nas telas e elementos de ação (no HTML ou montados no JS) sem data-ajuda."""
+    usadas, sem = {}, []
+    for caminho in arquivos_web():
+        nome = os.path.relpath(caminho, os.path.join(RAIZ, "resources", "web"))
         texto = ler(caminho)
         for chave in AJUDA_RE.findall(texto) + AJUDA_JS_RE.findall(texto):
             usadas.setdefault(chave, set()).add(nome)
-        if nome.endswith(".html"):
-            html = re.sub(r'<script\b.*?</script>', lambda s: "\n" * s.group(0).count("\n"), texto, flags=re.S)
-            html = re.sub(r'<!--.*?-->', "", html, flags=re.S)
-            for m in re.finditer(r'<(button|a|div|span|li)\b([^>]*)>', html):
-                tag, attrs = m.group(1), m.group(2)
-                acao = tag == "button" or re.search(r'role\s*=\s*"tab"', attrs) or \
-                    re.search(r'class\s*=\s*"[^"]*\b(aba|tab|menu-item|item-menu)\b', attrs)
-                if acao and "data-ajuda" not in attrs and 'hidden' not in attrs.split("class")[0]:
-                    linha = html.count("\n", 0, m.start()) + 1
-                    sem.append("%s:%d <%s%s>" % (nome, linha, tag, attrs[:70]))
+        limpo = re.sub(r'<!--.*?-->', lambda c: "\n" * c.group(0).count("\n"), texto, flags=re.S)
+        for m in TAG_RE.finditer(limpo):
+            tag, attrs = m.group(1), m.group(2)
+            if e_acao(tag, attrs) and "data-ajuda" not in attrs:
+                linha = limpo.count("\n", 0, m.start()) + 1
+                sem.append("%s:%d <%s%s>" % (nome, linha, tag, re.sub(r"\s+", " ", attrs)[:70]))
     return usadas, sem
 
 
