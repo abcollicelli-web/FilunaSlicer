@@ -6,8 +6,8 @@
 html,body{height:100%;background:var(--bg);color:var(--ink);font-family:'Inter','Segoe UI',system-ui,sans-serif;
 -webkit-font-smoothing:antialiased;font-size:14px}
 button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
-.pagina{display:flex;flex-direction:column;min-height:100%;padding:22px}
-.cartao{flex:1;display:flex;flex-direction:column;background:var(--panel);border-radius:22px;overflow:hidden;
+.pagina{display:flex;flex-direction:column;height:100%;padding:22px}
+.cartao{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel);border-radius:22px;overflow:hidden;
 box-shadow:0 1px 0 #e6e2dc,0 18px 40px rgba(60,50,40,.06);max-width:720px;width:100%;margin:0 auto}
 
 .topo{display:flex;align-items:center;gap:18px;padding:26px 28px 22px;background:var(--cream);border-bottom:1px solid var(--line)}
@@ -20,8 +20,8 @@ box-shadow:0 1px 0 #e6e2dc,0 18px 40px rgba(60,50,40,.06);max-width:720px;width:
 .passo h2{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;letter-spacing:-.01em;margin-bottom:12px}
 .passo h2 .n{width:26px;height:26px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;
 background:var(--rose);color:var(--magenta-deep);font-size:13px;font-weight:800}
-.paises{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.pais{display:flex;justify-content:space-between;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:12px;
+.paises{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.pais{display:flex;justify-content:space-between;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:12px;
 border:1px solid var(--line);background:#fff;font-size:14px;font-weight:500;text-align:left}
 .pais small{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
 .pais:hover{border-color:#d9d2c8}
