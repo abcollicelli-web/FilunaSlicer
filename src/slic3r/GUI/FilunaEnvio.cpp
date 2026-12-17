@@ -10,6 +10,7 @@
 #include "Plater.hpp"
 #include "I18N.hpp"
 #include "libslic3r/AppConfig.hpp"
+#include "slic3r/Filuna/FilunaPaises.hpp"
 
 #include <wx/button.h>
 #include <wx/dcbuffer.h>
@@ -23,6 +24,7 @@
 #include <wx/weakref.h>
 
 #include <algorithm>
+#include <string>
 #include <vector>
 #include <cmath>
 
@@ -472,6 +474,15 @@ wxString tempo_curto(long long s)
     return h > 0 ? wxString::Format("%lldh%02lld", h, m) : wxString::Format("%lldmin", m);
 }
 
+// Custo da mesa: real e dólar dos EUA exatamente como antes ("R$ 12.50", "$12.50"); moedas novas (e dólar no Equador)
+// no formato do país, pela tabela de FilunaPaises ("12,50 €", "$1.235").
+wxString custo_texto(const ResumoMesa& r)
+{
+    if (r.codigo_moeda == "BRL" || (r.codigo_moeda == "USD" && r.pais != "EC"))
+        return wxString::FromUTF8(r.moeda == "$" ? r.moeda : r.moeda + " ") + wxString::Format("%.2f", r.custo);
+    return wxString::FromUTF8(Filuna::formatar_dinheiro(r.custo, r.codigo_moeda, r.pais));
+}
+
 // Um quadradinho de cor, como o do estoque do Filuna.
 wxPanel* amostra(wxWindow* pai, const wxColour& c)
 {
@@ -505,8 +516,7 @@ private:
         struct { wxString titulo, valor; } campos[4] = {
             {Filuna::trw("Tempo"), tempo_curto(m_r.tempo_s)},
             {Filuna::trw("Peso"), m_r.gramas > 0. ? wxString::Format("%.1f g", m_r.gramas) : wxString::FromUTF8("—")},
-            {Filuna::trw("Custo"), m_r.custo > 0. ? wxString::FromUTF8(m_r.moeda == "$" ? m_r.moeda : m_r.moeda + " ") + wxString::Format("%.2f", m_r.custo)
-                                                         : wxString::FromUTF8("—")},
+            {Filuna::trw("Custo"), m_r.custo > 0. ? custo_texto(m_r) : wxString::FromUTF8("—")},
             {Filuna::trw("Camada"), m_r.altura_camada > 0. ? wxString::Format("%.2f mm", m_r.altura_camada)
                                                                   : wxString::FromUTF8("—")},
         };

@@ -19,6 +19,31 @@ var Filuna = (function () {
 	// computador (funciona sem internet) e no app_config ("filuna_moeda", lido pelas Configurações em C++).
 	// Sem moeda conhecida = real, como sempre.
 	var moeda = "BRL";
+	// Expansão (§3.9/§3.10): 13 países e 11 moedas; a moeda segue o país e o idioma é livre (pt, es, en). Mesma tabela
+	// do C++ (src/slic3r/Filuna/FilunaPaises.cpp). Real e dólar dos EUA continuam com o texto de sempre (reais()).
+	var PAISES = [
+		{ codigo: "BR", pt: "Brasil", es: "Brasil", en: "Brazil", moeda: "BRL", idioma: "pt", locale: "pt-BR" },
+		{ codigo: "US", pt: "Estados Unidos", es: "Estados Unidos", en: "United States", moeda: "USD", idioma: "en", locale: "en-US" },
+		{ codigo: "PT", pt: "Portugal", es: "Portugal", en: "Portugal", moeda: "EUR", idioma: "pt", locale: "pt-PT" },
+		{ codigo: "ES", pt: "Espanha", es: "España", en: "Spain", moeda: "EUR", idioma: "es", locale: "es-ES" },
+		{ codigo: "AR", pt: "Argentina", es: "Argentina", en: "Argentina", moeda: "ARS", idioma: "es", locale: "es-AR" },
+		{ codigo: "BO", pt: "Bolívia", es: "Bolivia", en: "Bolivia", moeda: "BOB", idioma: "es", locale: "es-BO" },
+		{ codigo: "CL", pt: "Chile", es: "Chile", en: "Chile", moeda: "CLP", idioma: "es", locale: "es-CL" },
+		{ codigo: "CO", pt: "Colômbia", es: "Colombia", en: "Colombia", moeda: "COP", idioma: "es", locale: "es-CO" },
+		{ codigo: "EC", pt: "Equador", es: "Ecuador", en: "Ecuador", moeda: "USD", idioma: "es", locale: "es-EC" },
+		{ codigo: "PY", pt: "Paraguai", es: "Paraguay", en: "Paraguay", moeda: "PYG", idioma: "es", locale: "es-PY" },
+		{ codigo: "PE", pt: "Peru", es: "Perú", en: "Peru", moeda: "PEN", idioma: "es", locale: "es-PE" },
+		{ codigo: "UY", pt: "Uruguai", es: "Uruguay", en: "Uruguay", moeda: "UYU", idioma: "es", locale: "es-UY" },
+		{ codigo: "VE", pt: "Venezuela", es: "Venezuela", en: "Venezuela", moeda: "VES", idioma: "es", locale: "es-VE" }
+	];
+	var MOEDAS = ["BRL", "USD", "EUR", "ARS", "BOB", "CLP", "COP", "PYG", "PEN", "UYU", "VES"];
+	// 1 kg de PLA comum, só de exemplo (não é cotação): tela de primeira abertura e valor inicial nas moedas novas.
+	var PRECO_PLA_KG = { BRL: 120, USD: 25, EUR: 22, ARS: 28000, BOB: 190, CLP: 19000, COP: 95000, PYG: 180000, PEN: 85, UYU: 1000, VES: 15000 };
+	// País escolhido na primeira abertura ou nas Configurações ("filuna_pais"); vazio = quem já usava, como antes.
+	var pais = "";
+	function moedaValida(m) { return MOEDAS.indexOf(String(m || "").toUpperCase()) >= 0; }
+	function acharPais(c) { c = String(c || "").toUpperCase(); for (var i = 0; i < PAISES.length; i++) if (PAISES[i].codigo == c) return PAISES[i]; return null; }
+	(function () { var l = window.FILUNA_LOCAL; if (l && acharPais(l.pais)) pais = acharPais(l.pais).codigo; })();
 
 	function nativo(acao, dados) {
 		return new Promise(function (ok, falha) {
@@ -63,10 +88,12 @@ var Filuna = (function () {
 		base.then(function () { return pendentesLocais(); }).then(function (f) { conexao.pendentes = f.length; if (f.length) enviarFila(); });
 		// O Filuna Slicer guarda a conta; o armazenamento da página só vale fora do programa. A moeda guardada vem antes.
 		return base.then(function () { return lerLocal("conta.moeda"); }).then(function (m) {
-				if (m == "USD" || m == "BRL") { moeda = m; return; }
-				// Sem cópia na tela: vale a que o programa guardou (também vinda da região da conta).
-				return nativo("config.ler", { chave: "filuna_moeda" }).then(function (r) { if (r && (r.valor == "USD" || r.valor == "BRL")) moeda = r.valor; });
+				if (moedaValida(m)) { moeda = String(m).toUpperCase(); return; }
+				// Sem cópia na tela: vale a que o programa guardou (também vinda da região da conta ou do país escolhido).
+				return nativo("config.ler", { chave: "filuna_moeda" }).then(function (r) { if (r && moedaValida(r.valor)) moeda = String(r.valor).toUpperCase(); });
 			}).catch(function () {})
+			// País escolhido (só muda o formato do dinheiro nas moedas novas e no Equador; real e dólar como sempre).
+			.then(function () { return nativo("config.ler", { chave: "filuna_pais" }).then(function (r) { if (r && acharPais(r.valor)) pais = acharPais(r.valor).codigo; }, function () {}); })
 			.then(function () { return nativo("config.ler", { chave: "filuna_token" }); }).then(function (r) {
 			token = r.valor || "";
 			return token;
@@ -136,7 +163,7 @@ var Filuna = (function () {
 	function lembrarMoeda(d) {
 		var m = d && (d.moeda || (d.conta && d.conta.moeda));
 		m = String(m || "").toUpperCase();
-		if ((m != "USD" && m != "BRL") || m == moeda) return;
+		if (!moedaValida(m) || m == moeda) return;
 		moeda = m;
 		guardarLocal("conta.moeda", m);
 		nativo("config.gravar", { chave: "filuna_moeda", valor: m }).catch(function () {});
@@ -274,10 +301,21 @@ var Filuna = (function () {
 		})).then(function () { return Object.keys(locais).length ? api("POST", "/preferencias", { valores: locais }).catch(function () {}) : null; });
 	}
 
+	// País escolhido no Filuna, região e fuso do Windows: vão no login como campos novos e opcionais (o site que não os
+	// conhece ignora). Só entram os que existem; o resto do corpo fica igual ao de antes.
+	function dadosDoLocal(corpo) {
+		var l = window.FILUNA_LOCAL || {}, fuso = l.fuso_windows || "";
+		if (!fuso) try { fuso = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+		if (pais) corpo.pais = pais;
+		if (l.regiao_windows) corpo.regiao_windows = String(l.regiao_windows);
+		if (fuso) corpo.fuso_windows = String(fuso);
+		return corpo;
+	}
+
 	function entrar(email, senha) {
 		return fetch(API_LOGIN + "/entrar", {
 			method: "POST", headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ email: email, senha: senha, dispositivo: "Filuna Slicer" })
+			body: JSON.stringify(dadosDoLocal({ email: email, senha: senha, dispositivo: "Filuna Slicer" }))
 		}).then(function (r) {
 			return r.json().then(function (d) { if (!r.ok) throw { erro: d.erro || "E-mail ou senha incorretos." }; return guardarToken(d.token); });
 		});
@@ -288,7 +326,7 @@ var Filuna = (function () {
 	function entrarComCodigo(codigo) {
 		return fetch(API_LOGIN + "/parear", {
 			method: "POST", headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ codigo: String(codigo || "").trim(), dispositivo: "Filuna Slicer" })
+			body: JSON.stringify(dadosDoLocal({ codigo: String(codigo || "").trim(), dispositivo: "Filuna Slicer" }))
 		}).then(function (r) {
 			return r.json().then(function (d) { if (!r.ok) throw { erro: d.erro || "Código inválido ou vencido." }; return guardarToken(d.token); });
 		});
@@ -400,30 +438,83 @@ var Filuna = (function () {
 			'</svg>';
 	}
 	// Idioma do programa para datas e números: "en-US" em inglês, "pt-BR" no resto (o resultado em português não muda).
+	// Em espanhol: o locale do país escolhido quando ele fala espanhol, senão "es-ES".
 	function ingles() { return !!(window.FilunaI18n && FilunaI18n.idioma() == "en"); }
-	function local() { return ingles() ? "en-US" : "pt-BR"; }
+	function espanhol() { return !!(window.FilunaI18n && FilunaI18n.idioma() == "es"); }
+	function local() {
+		if (espanhol()) { var p = acharPais(pais); return p && p.idioma == "es" ? p.locale : "es-ES"; }
+		return ingles() ? "en-US" : "pt-BR";
+	}
 	function decimal(t) { return ingles() ? t : t.replace(".", ","); }
 	function gramas(g) { g = Number(g || 0); return g >= 1000 ? decimal((g / 1000).toFixed(2)) + " kg" : Math.round(g) + " g"; }
 	function tempo(s) { s = Math.max(0, Math.round(s || 0)); var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); if (m == 60) { h++; m = 0; } return (h ? h + "h" : "") + (m < 10 && h ? "0" : "") + m + "min"; }
-	// Dinheiro na moeda da conta: real "R$ 12,50" (como sempre) ou dólar "$1,234.56".
+	// Moedas novas (e o dólar no Equador): Intl.NumberFormat no locale do país. Real e dólar dos EUA ficam como antes.
+	function antiga(m) { return m == "BRL" || (m == "USD" && pais != "EC"); }
+	function localeDaMoeda(m, p) {
+		var x = acharPais(p);
+		if (x && x.moeda == m) return x.locale;
+		for (var i = 0; i < PAISES.length; i++) if (PAISES[i].moeda == m) return PAISES[i].locale;
+		return "pt-BR";
+	}
+	function intl(m, p) {
+		try { return new Intl.NumberFormat(localeDaMoeda(m, p), { style: "currency", currency: m }); } catch (e) { return null; }
+	}
+	function casasDe(m, p) { var f = intl(m, p); return f ? f.resolvedOptions().maximumFractionDigits : 2; }
+	function decimalDe(m, p) {
+		var f = intl(m, p), d = f && f.formatToParts(1.5).filter(function (x) { return x.type == "decimal"; })[0];
+		return d ? d.value : ",";
+	}
+	function simboloDe(m, p) {
+		m = String(m || moeda).toUpperCase();
+		if (m == "BRL") return "R$";
+		if (m == "USD" && p != "EC") return "$";
+		var f = intl(m, p), s = f && f.formatToParts(1).filter(function (x) { return x.type == "currency"; })[0];
+		return s ? s.value : m;
+	}
+	// Valor em qualquer uma das 11 moedas, no formato do país (ou do primeiro país que usa a moeda).
+	function formatarMoeda(v, m, p) {
+		m = String(m || moeda).toUpperCase();
+		var n = Number(v || 0), f = intl(m, p);
+		return f ? f.format(n) : m + " " + n.toFixed(2);
+	}
+	// Dinheiro na moeda da conta: real "R$ 12,50" (como sempre), dólar "$1,234.56" ou as moedas novas pelo Intl.
 	function reais(v) {
+		if (!antiga(moeda)) return formatarMoeda(v, moeda, pais);
 		if (moeda == "USD") {
 			var n = Number(v || 0);
 			return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 		}
 		return "R$ " + Number(v || 0).toFixed(2).replace(".", ",");
 	}
-	function simbolo() { return moeda == "USD" ? "$" : "R$"; }
-	// Valor que volta para um campo de texto: "12,50" no Brasil, "12.50" nos EUA.
-	function valorCampo(v) { var t = Number(v || 0).toFixed(2); return moeda == "USD" ? t : t.replace(".", ","); }
+	function simbolo() { return antiga(moeda) ? (moeda == "USD" ? "$" : "R$") : simboloDe(moeda, pais); }
+	// Valor que volta para um campo de texto: "12,50" no Brasil, "12.50" nos EUA; nas moedas novas, as casas e a vírgula
+	// ou o ponto do país ("1500" no Chile, "12,50" na Espanha, "12.50" no Peru).
+	function valorCampo(v) {
+		if (!antiga(moeda)) { var c = casasDe(moeda, pais), x = Number(v || 0).toFixed(c); return c ? x.replace(".", decimalDe(moeda, pais)) : x; }
+		var t = Number(v || 0).toFixed(2); return moeda == "USD" ? t : t.replace(".", ",");
+	}
 	// Valor digitado -> número (null se vazio ou inválido). Real: vírgula é decimal; dólar: "1,234.56", "$12.50".
 	function lerValor(texto) {
 		var t = String(texto == null ? "" : texto);
+		if (!antiga(moeda)) return lerValorNovo(t);
 		if (moeda == "USD") {
 			t = t.replace(/[^0-9,.\-]/g, "");
 			t = /^-?\d+,\d{1,2}$/.test(t) ? t.replace(",", ".") : t.replace(/,/g, "");
 		} else t = t.replace(/[^0-9,\.]/g, "").replace(",", ".");
 		if (t === "") return null;
+		var n = parseFloat(t);
+		return isFinite(n) ? n : null;
+	}
+	// Moedas novas: o separador decimal do país; o outro sinal é de milhar ("1.234,56" na Espanha, "1,234.56" no Peru).
+	// Moeda sem centavos (CLP, COP, PYG): "1.500" é mil e quinhentos. Quem digita "12.5" num país de vírgula também vale.
+	function lerValorNovo(t) {
+		t = t.replace(/[^0-9,.\-]/g, "");
+		if (t === "" || t == "-") return null;
+		var c = casasDe(moeda, pais), d = decimalDe(moeda, pais), outro = d == "," ? "." : ",";
+		if (!c) t = t.replace(/[.,]/g, "");
+		else if (t.indexOf(d) >= 0) t = t.split(outro).join("").replace(d, ".");
+		else if (new RegExp("^-?\\d+\\" + outro + "\\d{1,2}$").test(t)) t = t.replace(outro, ".");
+		else t = t.split(outro).join("");
 		var n = parseFloat(t);
 		return isFinite(n) ? n : null;
 	}
@@ -623,5 +714,10 @@ var Filuna = (function () {
 		pendentesLocais: pendentesLocais, conexao: function () { return conexao; }, entrar: entrar, entrarComCodigo: entrarComCodigo, sair: sair, ouvir: ouvir, _resposta: _resposta, _evento: _evento,
 		temToken: function () { return !!token; }, esc: esc, chave: chave,
 		idioma: function () { return window.FilunaI18n ? FilunaI18n.idioma() : "pt"; }, local: local, t: function (s) { return window.FilunaI18n ? FilunaI18n.t(s) : s; }, bobinaSVG: bobinaSVG, corRgb: corRgb, gramas: gramas, tempo: tempo, reais: reais, num: num,
-		dinheiro: reais, simbolo: simbolo, valorCampo: valorCampo, lerValor: lerValor, moeda: function () { return moeda; }, abrirLink: abrirLink, abrirModeloPedido: abrirModeloPedido, telaLogin: telaLogin };
+		dinheiro: reais, simbolo: simbolo, valorCampo: valorCampo, lerValor: lerValor, moeda: function () { return moeda; }, abrirLink: abrirLink, abrirModeloPedido: abrirModeloPedido, telaLogin: telaLogin,
+		// expansão: países, moedas e formato por país (primeira abertura, ofertas, Farm)
+		paises: function () { return PAISES.map(function (p) { var c = {}; for (var k in p) c[k] = p[k]; return c; }); },
+		pais: function () { return pais; }, moedas: function () { return MOEDAS.slice(); }, moedaValida: moedaValida,
+		formatarMoeda: formatarMoeda, simboloDe: simboloDe, precoExemploKg: function (m) { return PRECO_PLA_KG[String(m || moeda).toUpperCase()] || 0; },
+		dadosDoLocal: function () { return dadosDoLocal({}); } };
 })();

@@ -91,6 +91,8 @@ struct ResumoMesa
     long long   tempo_s{0};
     double      gramas{0.}, custo{0.}, altura_camada{0.};
     std::string moeda{"R$"};       // "$" quando a conta Filuna é dos EUA (app_config "filuna_moeda" = "USD")
+    std::string codigo_moeda{"BRL"}; // expansão (§3.10): moeda da conta ("BRL", "USD", "EUR"...) e país escolhido;
+    std::string pais;                // nas moedas novas o custo sai no formato do país (FilunaPaises)
 };
 
 class JanelaConfirmar : public wxDialog

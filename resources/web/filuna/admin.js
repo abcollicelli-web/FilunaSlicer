@@ -285,7 +285,12 @@
 	function vendas() {
 		carregando("Vendas");
 		api("/negocio").then(function (n) {
-			var dinheiro = function (v, m) { var x = Number(v || 0); return (m == "USD" ? "US$ " : "R$ ") + x.toFixed(2).replace(".", ","); };
+			var dinheiro = function (v, m) {
+				var x = Number(v || 0), c = String(m || "").toUpperCase();
+				// pedido em moeda nova (expansão §3.10): formato do país pela ponte; real e dólar como antes
+				if (c && c != "USD" && c != "BRL" && window.Filuna && Filuna.moedaValida && Filuna.moedaValida(c)) return Filuna.formatarMoeda(x, c);
+				return (m == "USD" ? "US$ " : "R$ ") + x.toFixed(2).replace(".", ",");
+			};
 			var h = '<h1>Vendas</h1><p class="sub">Assinaturas, loja e Farm.</p><div class="grade">' +
 				(n.por_plano || []).map(function (p) { return num(p.nome, p.n); }).join("") + "</div>";
 			h += lista("Assinaturas", (n.assinaturas || []).slice(0, 30).map(function (a) { return linha({ titulo: a.nome + " · " + a.plano, texto: [a.email, a.estado, a.provedor, a.ciclo].filter(Boolean).join(" · "), q: quando(a.criada_em) }); }), "Nenhuma assinatura paga.");

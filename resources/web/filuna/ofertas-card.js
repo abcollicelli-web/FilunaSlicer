@@ -75,13 +75,17 @@
 		estilo();
 		tirar();
 		var moeda = r.moeda == "USD" ? "US$" : "R$";
+		// Expansão (§3.10): oferta em moeda nova (EUR, ARS...) sai no formato do país pela ponte; real e dólar como antes.
+		var cod = String(r.moeda || "").toUpperCase(), F = window.Filuna;
+		var preco = cod != "USD" && cod != "BRL" && F && F.moedaValida && F.moedaValida(cod) ? F.formatarMoeda(o.preco, cod, F.pais()) :
+			moeda + " " + Number(o.preco || 0).toFixed(2).replace(".", ",");
 		card = document.createElement("aside");
 		card.className = "fl-of";
 		card.setAttribute("role", "complementary");
 		card.setAttribute("aria-label", "Oferta para você");
 		card.innerHTML = "<button class=\"x\" title=\"Fechar\" aria-label=\"Fechar\">×</button><h4>Oferta para você</h4>" +
 			"<div class=\"t\">" + esc(o.titulo) + "</div>" +
-			"<div class=\"p\">" + moeda + " " + Number(o.preco || 0).toFixed(2).replace(".", ",") + "</div>" +
+			"<div class=\"p\">" + esc(preco) + "</div>" +
 			"<div class=\"m\">" + esc(o.loja || "") + (o.por_que ? " · " + esc(o.por_que) : "") + "</div>" +
 			(o.cupom ? "<div class=\"cup\"><span>Cupom <b>" + esc(o.cupom) + "</b></span><button class=\"cp\">Copiar</button></div>" : "") +
 			"<button class=\"ver\">Ver oferta</button><button class=\"nao\">Não mostrar ofertas</button>";
