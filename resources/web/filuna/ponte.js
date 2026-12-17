@@ -10,6 +10,9 @@
  * As telas são do Filuna Slicer; o site só sincroniza os dados. */
 // Inglês (idioma do programa "en..."): i18n/traduzir.js traduz a tela pelo dicionário; em português não carrega nada.
 (function (s) { if (window.FilunaI18n || window.FILUNA_IDIOMA == "pt") return; var src = (s && s.src ? s.src.replace(/[^\/]*$/, "") : "") + "i18n/traduzir.js"; if (document.readyState == "loading") document.write('<script src="' + src + '"><\/script>'); else { var e = document.createElement("script"); e.src = src; document.head.appendChild(e); } })(document.currentScript);
+// Autoajuda das telas (autoajuda.js): cartão curto ao passar o mouse em menus, abas e botões com data-ajuda; respeita a
+// preferência "interface.autoajuda" (desligada, nada aparece).
+(function (s) { if (window.FilunaAutoajuda) return; var src = (s && s.src ? s.src.replace(/[^\/]*$/, "") : "") + "autoajuda.js"; if (document.readyState == "loading") document.write('<script src="' + src + '"><\/script>'); else if (document.head) { var e = document.createElement("script"); e.src = src; document.head.appendChild(e); } })(document.currentScript);
 var Filuna = (function () {
 	var API = "https://filuna3d.com/api/slicer/v1";
 	// O login fica sempre no site de verdade; os dados (Filuna.api) podem ir a um site de teste (FILUNA_SITE_TESTE no programa).
@@ -532,15 +535,15 @@ var Filuna = (function () {
 			'<div class="sub" style="margin-bottom:14px">' + esc(texto || "Os mesmos dados do filuna3d.com, aqui no Filuna.") + '</div>' +
 			'<div class="campo"><label>E-mail</label><input type="email" id="flEmail"></div>' +
 			'<div class="campo"><label>Senha</label><input type="password" id="flSenha"></div>' +
-			'<div id="flErro"></div><button class="btn primario" id="flEntrar" style="width:100%">Entrar</button>' +
+			'<div id="flErro"></div><button class="btn primario" id="flEntrar" data-ajuda="inicio.conta_entrar" style="width:100%">Entrar</button>' +
 			'<div class="ajuda" style="margin-top:10px">Sem conta? <a id="flCriar">Crie em filuna3d.com</a></div>' +
-			'<div class="ajuda" style="margin-top:6px">Entra com o Google? <a id="flCodigo">Entrar com código de ligação</a></div></div>';
+			'<div class="ajuda" style="margin-top:6px">Entra com o Google? <a id="flCodigo" data-ajuda="inicio.conta_codigo_abrir">Entrar com código de ligação</a></div></div>';
 		el.querySelector("#flCriar").onclick = function () { abrirLink("https://filuna3d.com/entrar"); };
 		el.querySelector("#flCodigo").onclick = function () {
 			el.querySelector(".login").innerHTML = '<div class="lbl">Conta Filuna</div><div class="h1" style="font-size:22px;margin:6px 0 4px">Entrar com código</div>' +
 				'<div class="sub" style="margin-bottom:14px">Abra <a id="flSite">filuna3d.com/farm/slicer</a>, toque em "Gerar código" e digite aqui. Vale por 10 minutos.</div>' +
 				'<div class="campo"><label>Código de ligação</label><input type="text" id="flCod" maxlength="9" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em"></div>' +
-				'<div id="flErro"></div><button class="btn primario" id="flLigar" style="width:100%">Entrar</button>' +
+				'<div id="flErro"></div><button class="btn primario" id="flLigar" data-ajuda="inicio.conta_codigo" style="width:100%">Entrar</button>' +
 				'<div class="ajuda" style="margin-top:10px"><a id="flVoltar">Voltar para e-mail e senha</a></div>';
 			el.querySelector("#flSite").onclick = function () { abrirLink("https://filuna3d.com/farm/slicer"); };
 			el.querySelector("#flVoltar").onclick = function () { telaLogin(el, aoEntrar, texto); };

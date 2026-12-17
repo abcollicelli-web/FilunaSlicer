@@ -1,0 +1,11 @@
+/* Cartão da Autoajuda das telas Filuna (autoajuda.js): mesmo desenho do cartão do programa — fundo creme, título
+   em vinho, texto escuro, uma borda fina. Não recebe clique (pointer-events: none), então não atrapalha a tela. */
+.fl-autoajuda{position:fixed;z-index:2147483000;max-width:300px;padding:12px 14px;border:1px solid #E4DCD2;border-radius:12px;
+	background:#FFFDF9;color:#3C3732;box-shadow:0 10px 28px rgba(40,30,20,.16);pointer-events:none;
+	font:13px/1.45 'Inter','Segoe UI',system-ui,sans-serif;text-align:left;white-space:normal;animation:fl-aa-entra .12s ease-out}
+.fl-autoajuda b{display:block;margin:0 0 4px;font-size:14px;font-weight:700;color:#B3124F}
+.fl-autoajuda p{margin:0}
+html.fl-noite .fl-autoajuda{background:#1E2430;border-color:#323B4C;color:#D9DEE8;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+html.fl-noite .fl-autoajuda b{color:#FF7AAE}
+@keyframes fl-aa-entra{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fl-autoajuda{animation:none}}
