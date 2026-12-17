@@ -1481,9 +1481,9 @@
 },
 "cooling_filter_enabled": {
 "titulo": "Usar filtro de resfriamento",
-"oque": "Informa que o filtro de resfriamento está instalado na impressora.",
-"efeito": "Só aparece em impressoras que têm esse acessório. O valor vai para o G-code de início; ligue apenas se o filtro estiver instalado.",
-"revisar": "O fatiamento não usa o valor; ele só entra no G-code de início dos perfis Bambu H2 (comando M145.2). O que a impressora faz com ele depende do firmware."
+"oque": "Diz ao programa que o filtro de resfriamento está instalado. O programa só passa esse valor para o G-code de início do perfil da impressora.",
+"efeito": "Só aparece quando o perfil da impressora tem esse acessório, hoje os perfis Bambu Lab H2. Nesses perfis, o G-code de início manda um comando com o filtro ligado e outro com ele desligado. O que a impressora faz com esse comando depende dela. Ligue só se o filtro estiver instalado.",
+"revisar": "O valor só entra no G-code de início dos perfis Bambu H2 ({if(cooling_filter_enabled)} M145.2 P0 F0, senão F1). O que a impressora faz com M145.2 depende do firmware."
 },
 "cooling_tube_length": {
 "titulo": "Comprimento do tubo de resfriamento",
@@ -1902,9 +1902,9 @@
 },
 "high_current_on_filament_swap": {
 "titulo": "Corrente alta na troca de filamento",
-"oque": "Manda à impressora um comando para aumentar a corrente do motor da extrusora durante a troca de filamento, e outro para voltar ao normal depois.",
-"efeito": "Só vale para impressoras de um bico com troca automática (tipo MMU) e torre Tipo 2. No Klipper o comando não é enviado; nos outros firmwares, o efeito depende da impressora.",
-"revisar": "O código só envia M907 E750 (M906 E750 em RepRap) antes da troca e 550 depois; não dá para confirmar a unidade desse valor nem o efeito real em cada placa e firmware."
+"oque": "Faz o programa escrever no G-code um comando que pede corrente mais alta no motor da extrusora durante a troca de filamento, e outro que volta ao valor normal depois.",
+"efeito": "Só vale para impressora de um bico com vários filamentos e torre de limpeza Tipo 2. Não aparece em impressoras Bambu Lab. O programa escreve M907 E750 antes da troca e M907 E550 depois, ou M906 em firmware RepRap. Em firmware Klipper nada é escrito. O que a impressora faz com esses números depende dela.",
+"revisar": "O programa só escreve M907 E750/E550 (M906 em RepRap). A unidade desses números e o efeito real dependem da placa e do firmware."
 },
 "high_precision_gcode": {
 "titulo": "G-code de alta precisão",
@@ -2203,15 +2203,15 @@
 },
 "long_retractions_when_cut": {
 "titulo": "Retração longa ao cortar (beta)",
-"oque": "Liga o recuo mais longo do filamento antes do corte na troca de filamento, em impressoras com cortador.",
-"efeito": "O programa passa a usar a Retração antes do corte e diminui a purga mínima calculada. Recurso experimental; pode aumentar o risco de entupir o bico.",
-"revisar": "Quem faz o recuo é a impressora: o programa só passa o valor para o G-code de troca (perfis Bambu) e reduz a purga mínima calculada. O efeito real na troca não dá para confirmar no código."
+"oque": "Liga o uso da Retração antes do corte nas trocas de filamento, em impressoras com cortador de filamento.",
+"efeito": "Só aparece quando o perfil da impressora permite e com a retração pelo firmware desligada. Ao ligar, o programa mostra um aviso de recurso experimental. O valor vai para o G-code de troca de filamento do perfil, e o programa desconta o filamento recuado da purga mínima no cálculo dos volumes de purga. Quem faz o recuo é a impressora, então o efeito na troca depende dela.",
+"revisar": "O recuo é feito pelo G-code de troca do perfil (nos Bambu, M620.11 ... E-{retraction_distance_when_cut}); o programa só passa o valor e reduz a purga mínima. O efeito real na troca depende do firmware."
 },
 "long_retractions_when_ec": {
 "titulo": "Retração longa na troca de extrusora",
-"oque": "Liga um recuo mais longo do filamento quando a impressora troca de uma extrusora para outra.",
-"efeito": "Ajuste do filamento que só aparece em impressoras Bambu Lab com mais de uma extrusora. O valor vai para o G-code da impressora, que faz o movimento; mexa só se souber o efeito na sua impressora.",
-"revisar": "Sem tooltip; o código só passa o valor para o G-code (variável long_retraction_when_ec, usada pelo comando M620.11 nos perfis Bambu H2). O recuo real e o efeito na peça dependem do firmware."
+"oque": "Liga um recuo mais longo do filamento quando a impressora troca de uma extrusora para a outra.",
+"efeito": "Ajuste do filamento, no grupo Multifilamento. Só aparece em impressoras Bambu Lab com mais de uma extrusora. O programa só passa o valor para o G-code de início, de troca de filamento e de fim do perfil. Quem faz o recuo é a impressora, então o efeito depende dela.",
+"revisar": "O valor só vira o comando M620.11 K1 ... R{retraction_distance_when_ec} nos perfis Bambu H2 e X2D. O recuo real e o efeito na peça dependem do firmware."
 },
 "machine_end_gcode": {
 "titulo": "G-code final",
@@ -2655,15 +2655,15 @@
 },
 "retraction_distances_when_cut": {
 "titulo": "Retração antes do corte",
-"oque": "Quanto o filamento recua antes de ser cortado na troca de filamento, em mm.",
-"efeito": "Só vale com Retração longa ao cortar ligada; em impressoras Bambu Lab precisa ficar entre 10 e 18 mm. Recurso experimental; vem do perfil, não mude sem motivo.",
-"revisar": "O programa só passa a distância para o G-code de troca e para o cálculo da purga mínima; quem faz o recuo é a impressora, e o efeito real na troca não dá para confirmar no código."
+"oque": "Distância, em mm, que o filamento recua antes do corte na troca de filamento.",
+"efeito": "Só aparece com a Retração longa ao cortar ligada. O valor vai para o G-code de troca do perfil e é descontado da purga mínima no cálculo dos volumes de purga. A caixa aceita de 0 a 18 mm. Em impressoras Bambu Lab o fatiamento só aceita de 10 a 18 mm; nas outras, só recusa zero ou valor inválido. O recuo real depende da impressora.",
+"revisar": "O programa só passa a distância para o G-code de troca do perfil e para o cálculo da purga mínima; quem faz o recuo é a impressora, e o efeito real na troca depende do firmware."
 },
 "retraction_distances_when_ec": {
 "titulo": "Retração na troca de extrusora",
-"oque": "Quanto o filamento recua quando a impressora troca de uma extrusora para outra, em mm (até 10).",
-"efeito": "Ajuste do filamento que só aparece em impressoras Bambu Lab com mais de uma extrusora e com a Retração longa na troca de extrusora ligada. Vem do perfil; não mude sem motivo.",
-"revisar": "Sem tooltip; o valor só vai para o G-code (variável retraction_distance_when_ec nos perfis Bambu H2). O recuo real e o efeito na peça dependem do firmware."
+"oque": "Distância, em mm, que o filamento recua quando a impressora troca de uma extrusora para a outra. Aceita de 0 a 10.",
+"efeito": "Ajuste do filamento que só aparece em impressoras Bambu Lab com mais de uma extrusora e com a Retração longa na troca de extrusora ligada. O programa só passa o valor para o G-code do perfil. O recuo real depende da impressora.",
+"revisar": "O valor só vai para o G-code (R{retraction_distance_when_ec} no M620.11 K1 dos perfis Bambu H2 e X2D). O recuo real e o efeito na peça dependem do firmware."
 },
 "retraction_minimum_travel": {
 "titulo": "Distância mínima para retrair",
@@ -2923,8 +2923,8 @@
 "support_air_filtration": {
 "titulo": "Tem filtragem de ar",
 "oque": "Diz ao programa que a impressora tem exaustor ou filtro de ar.",
-"efeito": "Ligado, o programa pode ligar o exaustor durante e depois da impressão, conforme a Filtragem de ar de cada filamento. Só ligue se a sua impressora tiver esse acessório.",
-"revisar": "O programa só manda o comando de ventilador M106 P3 (velocidade do exaustor); não dá para confirmar no código se cada impressora do Filuna usa a saída P3 como exaustor."
+"efeito": "Desligado, as opções de Filtragem de ar do filamento ficam escondidas. Ligado, se algum filamento usado tiver a Filtragem de ar ativada, o programa escreve o comando M106 P3 com a velocidade do exaustor desse filamento: logo depois do início, se a opção durante a impressão estiver ligada, e depois do G-code final, se a opção ao terminar estiver ligada. Com vários filamentos, vale a velocidade mais alta. O que a impressora faz com M106 P3 depende dela.",
+"revisar": "O programa só escreve M106 P3 S(0 a 255); se a saída P3 é mesmo o exaustor depende do firmware de cada impressora."
 },
 "support_angle": {
 "titulo": "Ângulo do padrão do suporte",
@@ -3279,8 +3279,8 @@
 "wrapping_detection_gcode": {
 "titulo": "G-code da detecção de aglomeração",
 "oque": "Comandos que o programa coloca no G-code, durante a impressão, para a impressora fazer a detecção de aglomeração.",
-"efeito": "Só entra no arquivo com a Detecção de aglomeração ligada e só aparece em impressoras que têm esse recurso. Vem do perfil; só mude se souber o que está fazendo.",
-"revisar": "Sem tooltip; o código só insere esse texto no G-code. O que cada comando faz na impressora depende do firmware (impressoras Bambu com detecção de aglomeração)."
+"efeito": "Só entra no arquivo com a Detecção de aglomeração ligada e o campo preenchido. Só aparece em impressoras que têm esse recurso. O programa coloca o texto no máximo uma vez por camada, depois de uma retração e antes de trocar ou escolher o filamento, e preenche variáveis como o número da camada. O próprio texto do perfil decide em quais camadas age. O que cada comando faz depende da impressora. Vem do perfil; só mude se souber o que está fazendo.",
+"revisar": "O programa só insere e preenche o texto. O que M993, M622.1, M1002 e os outros comandos fazem depende do firmware (impressoras Bambu com detecção de aglomeração)."
 },
 "z_hop_types": {
 "titulo": "Tipo de salto em Z",
@@ -3624,19 +3624,13 @@
 },
 "pref:filuna_pref_farm_avisar_limpar_mesa": {
 "titulo": "Avisar quando a impressão terminar",
-"oque": "Mostra o aviso para tirar as peças e limpar a mesa quando uma impressão da Farm termina ou falha.",
-"efeito": "Desligado, o aviso some da lista, mas a próxima mesa da fila continua esperando você confirmar que a mesa está limpa."
+"oque": "Liga ou desliga o aviso para tirar as peças e limpar a mesa quando uma impressão da Farm termina ou falha.",
+"efeito": "Esconde o aviso da lista. A fila continua esperando você confirmar que a mesa está limpa."
 },
 "pref:filuna_pref_farm_avisar_filamento": {
 "titulo": "Avisar filamento insuficiente",
-"oque": "Avisa quando uma mesa da Farm não cabe no filamento que resta na bobina da impressora.",
-"efeito": "Desligado, o aviso some da lista, mas essa mesa continua parada até ter filamento suficiente."
-},
-"pref:filuna_pref_inicio_tendencias": {
-"titulo": "Mostrar tendências de venda no Início",
-"oque": "Opção para mostrar no Início produtos em alta que dá para imprimir.",
-"efeito": "A escolha fica salva neste computador e na sua conta Filuna.",
-"revisar": "Nenhum código lê esta chave: nem o programa (Início em resources/web/homepage não tem tendências) nem o site (inicio.tendencias só aparece na lista PREFERENCIAS de farm.py). Hoje a opção não muda nada; cartão escrito sem prometer efeito."
+"oque": "Liga ou desliga o aviso de quando uma mesa da Farm precisa de mais filamento do que resta na bobina da impressora.",
+"efeito": "Esconde o aviso da lista. A mesa sem filamento suficiente continua parada até a bobina ter filamento suficiente."
 },
 "pref:filuna_pref_calculo_margem": {
 "titulo": "Margem de lucro",
@@ -4045,9 +4039,8 @@
 },
 "barra:Sync Presets": {
 "titulo": "Sincronizar Predefinições",
-"oque": "Busca na nuvem as predefinições mais novas da sua conta e aplica.",
-"efeito": "Só ativo com a conta de nuvem de perfis conectada; útil quando mudou perfis em outro computador.",
-"revisar": "A ação puxa perfis da OrcaCloud (is_user_login com o provedor padrão ORCA_CLOUD_PROVIDER); não confirmei se no Filuna esse login existe ou se é a conta Filuna. Por isso escrevi 'conta de nuvem de perfis'."
+"oque": "Baixa da OrcaCloud as predefinições salvas na sua conta de lá e carrega neste computador.",
+"efeito": "Só fica ativo com uma conta OrcaCloud conectada e com o Modo Furtivo desligado. A conta Filuna não liga este item, e o Filuna esconde a entrada da OrcaCloud na tela Início. Por isso o item normalmente fica apagado."
 },
 "barra:Plugins": {
 "titulo": "Plugins",
@@ -4351,15 +4344,13 @@
 },
 "visualizar:papel:SupportTransition": {
 "titulo": "Transição de suporte",
-"oque": "Linhas de suporte do tipo transição, que o fatiador imprime na velocidade de ponte.",
-"efeito": "Aparecem pouco. Clique para mostrar ou esconder.",
-"revisar": "No código só achei esse papel sendo lido do G-code e impresso na velocidade de ponte; nenhum gerador de suporte deste repositório parece criá-lo. Confirmar quando ele aparece."
+"oque": "Linhas que o G-code marca como transição de suporte.",
+"efeito": "O Filuna não cria esse tipo ao fatiar. Ele só aparece na legenda ao abrir um G-code de outro programa que marque linhas assim. Clique para mostrar ou esconder essas linhas."
 },
 "visualizar:papel:Mixed": {
-"titulo": "Múltiplo",
-"oque": "Trechos marcados com mais de um tipo de linha ao mesmo tempo.",
-"efeito": "Aparecem pouco. Clique para mostrar ou esconder.",
-"revisar": "Papel genérico (erMixed) de coleções com tipos misturados; não ficou claro em que impressão ele chega à legenda."
+"titulo": "Misturado",
+"oque": "Linhas que o G-code marca com o tipo Multiple, sem dizer qual parte da peça são.",
+"efeito": "O Filuna não escreve esse tipo ao fatiar. Ele só aparece na legenda ao abrir um G-code de outro programa que marque linhas assim. Clique para mostrar ou esconder essas linhas."
 },
 "visualizar:opcao:Travels": {
 "titulo": "Deslocamento",

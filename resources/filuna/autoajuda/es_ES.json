@@ -1481,8 +1481,8 @@
  },
  "cooling_filter_enabled": {
   "titulo": "Usar filtro de enfriamiento",
-  "oque": "Indica que el filtro de enfriamiento está instalado en la impresora.",
-  "efeito": "Solo aparece en impresoras que tienen ese accesorio. El valor va al G-code de inicio; actívalo solo si el filtro está instalado."
+  "oque": "Le indica al programa que el filtro de enfriamiento está instalado. El programa solo pasa este valor al G-code de inicio del perfil de la impresora.",
+  "efeito": "Solo aparece cuando el perfil de la impresora tiene ese accesorio, hoy los perfiles Bambu Lab H2. En esos perfiles, el G-code de inicio envía un comando con el filtro activado y otro con él desactivado. Lo que tu impresora hace con ese comando depende de ella. Actívalo solo si el filtro está instalado."
  },
  "cooling_tube_length": {
   "titulo": "Longitud del tubo de enfriamiento",
@@ -1901,8 +1901,8 @@
  },
  "high_current_on_filament_swap": {
   "titulo": "Corriente alta en el cambio de filamento",
-  "oque": "Envía a la impresora un comando para subir la corriente del motor del extrusor durante el cambio de filamento, y otro para volver a lo normal después.",
-  "efeito": "Solo vale para impresoras de una boquilla con cambio automático (tipo MMU) y torre Tipo 2. En Klipper no se envía; en otros firmwares el efecto depende de la impresora."
+  "oque": "Hace que el programa escriba en el G-code un comando que pide más corriente en el motor del extrusor durante el cambio de filamento, y otro que la vuelve a lo normal después.",
+  "efeito": "Solo vale para una impresora de una boquilla con varios filamentos y torre de purga Tipo 2. No aparece en impresoras Bambu Lab. El programa escribe M907 E750 antes del cambio y M907 E550 después, o M906 en firmware RepRap. En firmware Klipper no se escribe nada. Lo que tu impresora hace con esos números depende de ella."
  },
  "high_precision_gcode": {
   "titulo": "G-code de alta precisión",
@@ -2201,13 +2201,13 @@
  },
  "long_retractions_when_cut": {
   "titulo": "Retracción larga al cortar (beta)",
-  "oque": "Activa un retroceso más largo del filamento antes del corte en el cambio de filamento, en impresoras con cortador.",
-  "efeito": "El programa pasa a usar la Retracción antes del corte y baja la purga mínima calculada. Función experimental; puede aumentar el riesgo de tapar la boquilla."
+  "oque": "Activa el uso de la Retracción antes del corte en los cambios de filamento, en impresoras con cortador de filamento.",
+  "efeito": "Solo aparece cuando el perfil de la impresora lo permite y con la retracción por firmware desactivada. Al activarlo, el programa muestra un aviso de función experimental. El valor va al G-code de cambio de filamento del perfil, y el programa descuenta el filamento retraído de la purga mínima al calcular los volúmenes de purga. Quien hace el retroceso es tu impresora, así que el efecto en el cambio depende de ella."
  },
  "long_retractions_when_ec": {
   "titulo": "Retracción larga al cambiar de extrusor",
-  "oque": "Activa un retroceso más largo del filamento cuando la impresora cambia de un extrusor a otro.",
-  "efeito": "Ajuste del filamento que solo aparece en impresoras Bambu Lab con más de un extrusor. El valor va al G-code de la impresora, que hace el movimiento; cámbialo solo si sabes cómo afecta a tu impresora."
+  "oque": "Activa un retroceso más largo del filamento cuando la impresora cambia de un extrusor al otro.",
+  "efeito": "Ajuste del filamento, en el grupo Multifilamento. Solo aparece en impresoras Bambu Lab con más de un extrusor. El programa solo pasa el valor al G-code de inicio, de cambio de filamento y de final del perfil. Quien hace el retroceso es tu impresora, así que el efecto depende de ella."
  },
  "machine_end_gcode": {
   "titulo": "G-code final",
@@ -2651,13 +2651,13 @@
  },
  "retraction_distances_when_cut": {
   "titulo": "Retracción antes del corte",
-  "oque": "Cuánto retrocede el filamento antes de cortarlo en el cambio de filamento, en mm.",
-  "efeito": "Solo se usa con Retracción larga al cortar activada; en impresoras Bambu Lab tiene que estar entre 10 y 18 mm. Función experimental; viene del perfil, no la cambies sin motivo."
+  "oque": "Distancia, en mm, que el filamento retrocede antes del corte en el cambio de filamento.",
+  "efeito": "Solo aparece con la Retracción larga al cortar activada. El valor va al G-code de cambio del perfil y se descuenta de la purga mínima al calcular los volúmenes de purga. La casilla acepta de 0 a 18 mm. En impresoras Bambu Lab el laminado solo acepta de 10 a 18 mm; en las demás, solo rechaza cero o un valor inválido. El retroceso real depende de tu impresora."
  },
  "retraction_distances_when_ec": {
   "titulo": "Retracción al cambiar de extrusor",
-  "oque": "Cuánto retrocede el filamento cuando la impresora cambia de un extrusor a otro, en mm (hasta 10).",
-  "efeito": "Ajuste del filamento que solo aparece en impresoras Bambu Lab con más de un extrusor y con la Retracción larga al cambiar de extrusor activada. Viene del perfil; no la cambies sin motivo."
+  "oque": "Distancia, en mm, que el filamento retrocede cuando la impresora cambia de un extrusor al otro. Acepta de 0 a 10.",
+  "efeito": "Ajuste del filamento que solo aparece en impresoras Bambu Lab con más de un extrusor y con la Retracción larga al cambiar de extrusor activada. El programa solo pasa el valor al G-code del perfil. El retroceso real depende de tu impresora."
  },
  "retraction_minimum_travel": {
   "titulo": "Distancia mínima para retraer",
@@ -2917,7 +2917,7 @@
  "support_air_filtration": {
   "titulo": "Tiene filtración de aire",
   "oque": "Le indica al programa que la impresora tiene extractor o filtro de aire.",
-  "efeito": "Activado, el programa puede encender el extractor durante y después de la impresión, según la Filtración de aire de cada filamento. Actívalo solo si tu impresora tiene ese accesorio."
+  "efeito": "Desactivado, las opciones de Filtración de aire del filamento quedan ocultas. Activado, si algún filamento usado tiene la Filtración de aire activada, el programa escribe el comando M106 P3 con la velocidad del extractor de ese filamento: justo después del inicio, si la opción durante la impresión está activada, y después del G-code final, si la opción al terminar está activada. Con varios filamentos, vale la velocidad más alta. Lo que tu impresora hace con M106 P3 depende de ella."
  },
  "support_angle": {
   "titulo": "Ángulo del patrón del soporte",
@@ -3272,7 +3272,7 @@
  "wrapping_detection_gcode": {
   "titulo": "G-code de detección de aglomeraciones",
   "oque": "Comandos que el programa pone en el G-code, durante la impresión, para que la impresora haga la detección de aglomeraciones.",
-  "efeito": "Solo entra en el archivo con la Detección de aglomeración activada y solo aparece en impresoras que tienen esa función. Viene del perfil; cámbialo solo si sabes lo que haces."
+  "efeito": "Solo entra en el archivo con la Detección de aglomeración activada y el campo lleno. Solo aparece en impresoras que tienen esa función. El programa pone el texto como máximo una vez por capa, después de una retracción y antes de cambiar o elegir el filamento, y rellena variables como el número de capa. El propio texto del perfil decide en qué capas actúa. Lo que hace cada comando depende de tu impresora. Viene del perfil; cámbialo solo si sabes lo que haces."
  },
  "z_hop_types": {
   "titulo": "Tipo de salto Z",
@@ -3616,18 +3616,13 @@
  },
  "pref:filuna_pref_farm_avisar_limpar_mesa": {
   "titulo": "Avisar cuando termine la impresión",
-  "oque": "Muestra el aviso para retirar las piezas y limpiar la cama cuando una impresión de la Farm termina o falla.",
-  "efeito": "Desactivado, el aviso sale de la lista, pero la siguiente cama de la cola sigue esperando que confirme que la cama está limpia."
+  "oque": "Activa o desactiva el aviso para retirar las piezas y limpiar la cama cuando una impresión de la Farm termina o falla.",
+  "efeito": "Oculta el aviso de la lista. La cola sigue esperando que confirmes que la cama está limpia."
  },
  "pref:filuna_pref_farm_avisar_filamento": {
   "titulo": "Avisar filamento insuficiente",
-  "oque": "Avisa cuando una cama de la Farm no cabe en el filamento que queda en la bobina de la impresora.",
-  "efeito": "Desactivado, el aviso sale de la lista, pero esa cama sigue detenida hasta tener filamento suficiente."
- },
- "pref:filuna_pref_inicio_tendencias": {
-  "titulo": "Mostrar tendencias de venta en Inicio",
-  "oque": "Opción para mostrar en Inicio productos en tendencia que se pueden imprimir.",
-  "efeito": "La elección se guarda en esta computadora y en tu cuenta Filuna."
+  "oque": "Activa o desactiva el aviso de cuando una cama de la Farm necesita más filamento del que queda en la bobina de la impresora.",
+  "efeito": "Oculta el aviso de la lista. La cama sin filamento suficiente sigue detenida hasta que la bobina tenga filamento suficiente."
  },
  "pref:filuna_pref_calculo_margem": {
   "titulo": "Margen de ganancia",
@@ -4036,8 +4031,8 @@
  },
  "barra:Sync Presets": {
   "titulo": "Sincronizar perfiles",
-  "oque": "Trae de la nube los perfiles más nuevos de tu cuenta y los aplica.",
-  "efeito": "Solo activo con la cuenta de la nube de perfiles conectada; útil cuando cambiaste perfiles en otro equipo."
+  "oque": "Descarga de OrcaCloud los perfiles guardados en tu cuenta de allí y los carga en este equipo.",
+  "efeito": "Solo está activo con una cuenta de OrcaCloud conectada y con el Modo sigiloso desactivado. La cuenta Filuna no activa este elemento, y Filuna oculta el acceso a OrcaCloud en la pantalla Inicio. Por eso el elemento normalmente aparece desactivado."
  },
  "barra:Plugins": {
   "titulo": "Plugins",
@@ -4341,13 +4336,13 @@
  },
  "visualizar:papel:SupportTransition": {
   "titulo": "Transición de soporte",
-  "oque": "Líneas de soporte del tipo transición, que el laminador imprime a la velocidad de puente.",
-  "efeito": "Aparecen poco. Haz clic para mostrar u ocultar."
+  "oque": "Líneas que el G-code marca como transición de soporte.",
+  "efeito": "Filuna no crea este tipo al laminar. Solo aparece en la leyenda al abrir un G-code de otro programa que marque líneas así. Haz clic para mostrar u ocultar esas líneas."
  },
  "visualizar:papel:Mixed": {
-  "titulo": "Múltiple",
-  "oque": "Tramos marcados con más de un tipo de línea a la vez.",
-  "efeito": "Aparecen poco. Haz clic para mostrar u ocultar."
+  "titulo": "Mixto",
+  "oque": "Líneas que el G-code marca con el tipo Multiple, sin decir qué parte de la pieza son.",
+  "efeito": "Filuna no escribe este tipo al laminar. Solo aparece en la leyenda al abrir un G-code de otro programa que marque líneas así. Haz clic para mostrar u ocultar esas líneas."
  },
  "visualizar:opcao:Travels": {
   "titulo": "Desplazamientos",

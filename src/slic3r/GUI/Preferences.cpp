@@ -1814,11 +1814,15 @@ void PreferencesDialog::create_items()
                                       "filuna_pref_estoque_alerta_baixo"), "pref:filuna_pref_estoque_alerta_baixo"));
     g_sizer->Add(filuna_cartao_pref(create_item_spinctrl(_L("Running-out limit"), "", "g", _L("Remaining weight below which a spool counts as running out."),
                                       "filuna_pref_estoque_limite_baixo_g", 0, 5000), "pref:filuna_pref_estoque_limite_baixo_g"));
-    g_sizer->Add(filuna_cartao_pref(create_item_checkbox(_L("Warn when a print finishes"), _L("Asks to clear the bed before the next Farm job is sent."),
+    g_sizer->Add(filuna_cartao_pref(create_item_checkbox(_L("Warn when a print finishes"),
+                                      // Filuna (rodada 3 da autoajuda): diz o que a opção faz de verdade; a fila não muda.
+                                      Filuna::trw("Esconde o aviso da lista. A fila continua esperando você confirmar que a mesa está limpa."),
                                       "filuna_pref_farm_avisar_limpar_mesa"), "pref:filuna_pref_farm_avisar_limpar_mesa"));
-    g_sizer->Add(filuna_cartao_pref(create_item_checkbox(_L("Warn about insufficient filament"), _L("Warns before a job when the spool in the printer does not have enough filament."),
+    g_sizer->Add(filuna_cartao_pref(create_item_checkbox(_L("Warn about insufficient filament"),
+                                      Filuna::trw("Esconde o aviso da lista. A mesa sem filamento suficiente continua parada até você resolver a bobina."),
                                       "filuna_pref_farm_avisar_filamento"), "pref:filuna_pref_farm_avisar_filamento"));
-    g_sizer->Add(filuna_cartao_pref(create_item_checkbox(_L("Show sales trends on Home"), "", "filuna_pref_inicio_tendencias"), "pref:filuna_pref_inicio_tendencias"));
+    // "Show sales trends on Home" (filuna_pref_inicio_tendencias) fica escondida: nenhuma parte do programa nem do site
+    // lê esse valor, então a opção não fazia nada. O valor guardado não é apagado (continua no app_config e na conta).
 
     g_sizer->Add(create_item_title(_L("Costs for the sale suggestion")), 1, wxEXPAND);
     // Moeda da conta Filuna (as telas gravam "filuna_moeda" quando a conta carrega): EUA = "$", sem moeda = "R$";

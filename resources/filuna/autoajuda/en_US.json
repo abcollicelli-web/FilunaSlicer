@@ -1481,8 +1481,8 @@
  },
  "cooling_filter_enabled": {
   "titulo": "Use cooling filter",
-  "oque": "Tells the slicer the cooling filter is installed in the printer.",
-  "efeito": "Only shows on printers that have this accessory. The value goes into the start G-code; turn it on only if the filter is installed."
+  "oque": "Tells the program the cooling filter is installed. The program only passes this value to the printer profile's start G-code.",
+  "efeito": "Only shows when the printer profile has this accessory, today the Bambu Lab H2 profiles. In those profiles, the start G-code sends one command with the filter on and another with it off. What the printer does with that command depends on the printer. Only turn it on if the filter is installed."
  },
  "cooling_tube_length": {
   "titulo": "Cooling tube length",
@@ -1901,8 +1901,8 @@
  },
  "high_current_on_filament_swap": {
   "titulo": "High extruder current on filament swap",
-  "oque": "Sends the printer a command to raise the extruder motor current during the filament change, and another to set it back afterwards.",
-  "efeito": "Only for single-nozzle printers with automatic filament changes (MMU style) and a Type 2 tower. It isn't sent on Klipper; on other firmware the effect depends on the printer."
+  "oque": "Makes the program write a G-code command that asks for a higher extruder motor current during the filament change, and another one that sets it back afterwards.",
+  "efeito": "Only for a single-nozzle printer with several filaments and wipe tower Type 2. It doesn't show on Bambu Lab printers. The program writes M907 E750 before the change and M907 E550 after it, or M906 on RepRap firmware. On Klipper firmware nothing is written. What the printer does with these numbers depends on the printer."
  },
  "high_precision_gcode": {
   "titulo": "High precision G-code (experimental)",
@@ -2201,13 +2201,13 @@
  },
  "long_retractions_when_cut": {
   "titulo": "Long retraction when cut (beta)",
-  "oque": "Turns on a longer filament pull-back before the cut at filament changes, on printers with a filament cutter.",
-  "efeito": "The slicer then uses the Retraction distance when cut and lowers the calculated minimum purge. Experimental feature; it can raise the risk of nozzle clogs."
+  "oque": "Turns on the use of Retraction distance when cut at filament changes, on printers with a filament cutter.",
+  "efeito": "Only shows when the printer profile allows it and firmware retraction is off. When you turn it on, the program shows an experimental feature warning. The value goes into the profile's filament change G-code, and the program subtracts the pulled-back filament from the minimum purge when it calculates purge volumes. The printer does the pull-back, so the effect at the change depends on the printer."
  },
  "long_retractions_when_ec": {
   "titulo": "Long retraction when extruder change",
-  "oque": "Turns on a longer filament pull-back when the printer switches from one extruder to another.",
-  "efeito": "Filament setting that only shows on Bambu Lab printers with more than one extruder. The value goes into the printer's G-code, which does the move; change it only if you know how it affects your printer."
+  "oque": "Turns on a longer filament pull-back when the printer switches from one extruder to the other.",
+  "efeito": "Filament setting, in the Multi Filament group. Only shows on Bambu Lab printers with more than one extruder. The program only passes the value to the profile's start, filament change and end G-code. The printer does the pull-back, so the effect depends on the printer."
  },
  "machine_end_gcode": {
   "titulo": "End G-code",
@@ -2651,13 +2651,13 @@
  },
  "retraction_distances_when_cut": {
   "titulo": "Retraction distance when cut",
-  "oque": "How far the filament pulls back before it's cut at a filament change, in mm.",
-  "efeito": "Only used with Long retraction when cut on; on Bambu Lab printers it must be between 10 and 18 mm. Experimental feature; it comes from the profile, don't change it without a reason."
+  "oque": "How far, in mm, the filament pulls back before the cut at a filament change.",
+  "efeito": "Only shows with Long retraction when cut on. The value goes into the profile's filament change G-code and is subtracted from the minimum purge when purge volumes are calculated. The box accepts 0 to 18 mm. On Bambu Lab printers slicing only accepts 10 to 18 mm; on other printers it only refuses zero or an invalid value. The real pull-back depends on the printer."
  },
  "retraction_distances_when_ec": {
   "titulo": "Retraction distance when extruder change",
-  "oque": "How far the filament pulls back when the printer switches from one extruder to another, in mm (up to 10).",
-  "efeito": "Filament setting that only shows on Bambu Lab printers with more than one extruder and Long retraction when extruder change on. It comes from the profile; don't change it without a reason."
+  "oque": "How far, in mm, the filament pulls back when the printer switches from one extruder to the other. Accepts 0 to 10.",
+  "efeito": "Filament setting that only shows on Bambu Lab printers with more than one extruder and Long retraction when extruder change on. The program only passes the value to the profile's G-code. The real pull-back depends on the printer."
  },
  "retraction_minimum_travel": {
   "titulo": "Travel distance threshold",
@@ -2917,7 +2917,7 @@
  "support_air_filtration": {
   "titulo": "Support air filtration",
   "oque": "Tells the program the printer has an exhaust fan or air filter.",
-  "efeito": "When on, the slicer can turn on the exhaust fan during and after the print, based on each filament's Activate air filtration. Only turn it on if your printer has this accessory."
+  "efeito": "When off, the filament's air filtration options are hidden. When on, if a filament in use has Activate air filtration on, the program writes the M106 P3 command with that filament's exhaust fan speed: right after the start, if the during print option is on, and after the end G-code, if the on completion option is on. With several filaments, the highest speed wins. What the printer does with M106 P3 depends on the printer."
  },
  "support_angle": {
   "titulo": "Pattern angle",
@@ -3271,8 +3271,8 @@
  },
  "wrapping_detection_gcode": {
   "titulo": "Clumping detection G-code",
-  "oque": "Commands the slicer puts into the G-code during the print so the printer can run clumping detection.",
-  "efeito": "Only added with Enable clumping detection on, and only shows on printers that support it. It comes from the profile; only change it if you know what you're doing."
+  "oque": "Commands the program puts into the G-code during the print so the printer can run clumping detection.",
+  "efeito": "Only added with Enable clumping detection on and the field filled in. Only shows on printers that have this feature. The program adds the text at most once per layer, after a retraction and before changing or selecting the filament, and fills in variables such as the layer number. The profile's own text decides on which layers it acts. What each command does depends on the printer. It comes from the profile; only change it if you know what you're doing."
  },
  "z_hop_types": {
   "titulo": "Z-hop type",
@@ -3616,18 +3616,13 @@
  },
  "pref:filuna_pref_farm_avisar_limpar_mesa": {
   "titulo": "Warn when a print finishes",
-  "oque": "Shows the warning to remove the parts and clean the bed when a Farm print finishes or fails.",
-  "efeito": "When off, the warning leaves the list, but the next plate in the queue still waits for you to confirm the bed is clean."
+  "oque": "Turns on or off the warning to remove the parts and clean the bed when a Farm print finishes or fails.",
+  "efeito": "Hides the warning from the list. The queue keeps waiting for you to confirm the bed is clean."
  },
  "pref:filuna_pref_farm_avisar_filamento": {
   "titulo": "Warn about insufficient filament",
-  "oque": "Warns when a Farm plate does not fit in the filament left on the printer spool.",
-  "efeito": "When off, the warning leaves the list, but that plate stays on hold until there is enough filament."
- },
- "pref:filuna_pref_inicio_tendencias": {
-  "titulo": "Show sales trends on Home",
-  "oque": "Option to show trending products you can print on Home.",
-  "efeito": "The choice is saved on this computer and in your Filuna account."
+  "oque": "Turns on or off the warning for when a Farm plate needs more filament than is left on the printer spool.",
+  "efeito": "Hides the warning from the list. The plate without enough filament stays on hold until the spool has enough filament."
  },
  "pref:filuna_pref_calculo_margem": {
   "titulo": "Profit margin",
@@ -4036,8 +4031,8 @@
  },
  "barra:Sync Presets": {
   "titulo": "Sync Presets",
-  "oque": "Fetches the newest presets of your account from the cloud and applies them.",
-  "efeito": "Only active with the profiles cloud account signed in; useful when you changed profiles on another computer."
+  "oque": "Downloads the presets saved in your OrcaCloud account and loads them on this computer.",
+  "efeito": "Only active with an OrcaCloud account signed in and Stealth Mode off. The Filuna account doesn't turn this item on, and Filuna hides the OrcaCloud sign-in on the Home screen. So the item is usually grayed out."
  },
  "barra:Plugins": {
   "titulo": "Plugins",
@@ -4341,13 +4336,13 @@
  },
  "visualizar:papel:SupportTransition": {
   "titulo": "Support transition",
-  "oque": "Support lines of the transition type, which the slicer prints at bridge speed.",
-  "efeito": "They rarely show up. Click to show or hide."
+  "oque": "Lines the G-code marks as support transition.",
+  "efeito": "Filuna doesn't create this type when slicing. It only shows in the legend when you open G-code from another program that marks lines this way. Click to show or hide these lines."
  },
  "visualizar:papel:Mixed": {
-  "titulo": "Multiple",
-  "oque": "Stretches marked with more than one line type at once.",
-  "efeito": "They rarely show up. Click to show or hide."
+  "titulo": "Mixed",
+  "oque": "Lines the G-code marks with the Multiple type, without saying which part of the model they are.",
+  "efeito": "Filuna doesn't write this type when slicing. It only shows in the legend when you open G-code from another program that marks lines this way. Click to show or hide these lines."
  },
  "visualizar:opcao:Travels": {
   "titulo": "Travel",
