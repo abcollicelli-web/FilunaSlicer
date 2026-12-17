@@ -35,15 +35,15 @@
 		var h = '<div class="ent"><h1><span class="ad-selo">ADMIN</span> Filuna Slicer Admin</h1>';
 		if (!est.conta_no_slicer) {
 			h += '<p>Entre primeiro na sua conta Filuna da equipe, em Meu espaço. Depois volte aqui.</p>';
-			h += '<div class="acoes"><button class="bt" id="ir-conta">Abrir Meu espaço</button></div>';
+			h += '<div class="acoes"><button data-ajuda="admin.abrir_meu_espaco" class="bt" id="ir-conta">Abrir Meu espaço</button></div>';
 		} else if (!esperando) {
 			h += '<p>O modo administrador liga só depois que você confirmar a entrada no app Filuna Admin do seu celular.</p>';
-			h += '<div class="acoes"><button class="bt" id="pedir">Pedir entrada</button></div>';
+			h += '<div class="acoes"><button data-ajuda="admin.pedir_entrada" class="bt" id="pedir">Pedir entrada</button></div>';
 		} else {
 			h += '<p>Confirme no app Filuna Admin: abra a notificação "Entrar no Filuna Slicer Admin?" e toque em aprovar.</p>';
 			h += '<p class="dica">Sem notificação? Digite o código de 6 números que aparece no app.</p>';
-			h += '<div class="cod"><input id="codigo" inputmode="numeric" maxlength="7" placeholder="000000" autocomplete="one-time-code"><button class="bt" id="enviar">Confirmar</button></div>';
-			h += '<p class="dica" id="falta"></p><div class="acoes"><button class="bt sec pq" id="cancelar">Cancelar</button></div>';
+			h += '<div class="cod"><input id="codigo" inputmode="numeric" maxlength="7" placeholder="000000" autocomplete="one-time-code"><button data-ajuda="admin.confirmar_codigo" class="bt" id="enviar">Confirmar</button></div>';
+			h += '<p class="dica" id="falta"></p><div class="acoes"><button data-ajuda="admin.cancelar_entrada" class="bt sec pq" id="cancelar">Cancelar</button></div>';
 		}
 		h += '<div class="erro">' + esc(p.erro || "") + '</div></div>';
 		tela.innerHTML = h;
@@ -71,10 +71,10 @@
 	// ---------- moldura ----------
 	function moldura() {
 		var h = '<div class="ad-app"><nav class="ad-lado"><div class="ad-marca"><span class="ad-selo">ADMIN</span><b>Filuna Slicer</b></div>';
-		SECOES.forEach(function (s) { h += '<button class="ad-item' + (s[0] == secao ? " on" : "") + '" data-s="' + s[0] + '"><span>' + esc(s[1]) + '</span><i id="cont-' + s[0] + '" hidden></i></button>'; });
-		if (est.dono) h += '<button class="ad-item" id="terminal"><span>Terminal do servidor</span></button>';
+		SECOES.forEach(function (s) { h += '<button data-ajuda="admin.secao" class="ad-item' + (s[0] == secao ? " on" : "") + '" data-s="' + s[0] + '"><span>' + esc(s[1]) + '</span><i id="cont-' + s[0] + '" hidden></i></button>'; });
+		if (est.dono) h += '<button data-ajuda="admin.terminal" class="ad-item" id="terminal"><span>Terminal do servidor</span></button>';
 		h += '<div class="ad-quem"><b>' + esc(est.nome) + '</b>' + esc(est.email) + (est.dono ? " · dono" : " · equipe") +
-			'<br>' + esc(est.programa) + " " + esc(est.versao) + '<br><button id="sair">Sair do modo Admin</button></div></nav><main class="ad-main" id="corpo"></main></div>';
+			'<br>' + esc(est.programa) + " " + esc(est.versao) + '<br><button data-ajuda="admin.sair" id="sair">Sair do modo Admin</button></div></nav><main class="ad-main" id="corpo"></main></div>';
 		tela.innerHTML = h;
 		tela.querySelectorAll("[data-s]").forEach(function (b) { b.onclick = function () { ir(b.getAttribute("data-s")); }; });
 		var t = document.getElementById("terminal");
@@ -95,7 +95,7 @@
 		return '<div class="lista"><h2>' + esc(titulo) + "</h2>" + (itens.length ? itens.join("") : '<div class="vazio">' + esc(vazio) + "</div>") + "</div>";
 	}
 	function linha(o) {
-		return '<div class="li' + (o.id ? ' clica" data-id="' + esc(o.id) : "") + '">' + (o.pt !== undefined ? '<span class="pt ' + esc(o.pt) + '"></span>' : "") +
+		return '<div class="li' + (o.id ? ' clica" data-ajuda="admin.abrir_item" data-id="' + esc(o.id) : "") + '">' + (o.pt !== undefined ? '<span class="pt ' + esc(o.pt) + '"></span>' : "") +
 			'<div class="t"><b>' + esc(o.titulo) + "</b>" + (o.texto ? "<div>" + esc(o.texto) + "</div>" : "") + (o.extra || "") + '</div><span class="q">' + esc(o.q || "") + "</span></div>";
 	}
 	function num(r, v, alerta) { return '<div class="num' + (alerta && v ? " al" : "") + '"><div class="r">' + esc(r) + '</div><div class="v">' + esc(v) + "</div></div>"; }
@@ -136,7 +136,7 @@
 		carregando("Avisos");
 		api("/eventos").then(function (r) {
 			var itens = (r.eventos || []).map(function (e) {
-				var resolver = e.resolvido_em ? '<div class="ok">Resolvido</div>' : '<div class="acoes"><button class="bt sec pq" data-resolver="' + esc(e.id) + '">Marcar como resolvido</button></div>';
+				var resolver = e.resolvido_em ? '<div class="ok">Resolvido</div>' : '<div class="acoes"><button data-ajuda="admin.marcar_resolvido" class="bt sec pq" data-resolver="' + esc(e.id) + '">Marcar como resolvido</button></div>';
 				return linha({ pt: e.nivel, titulo: e.titulo, texto: e.texto, q: quando(e.momento), extra: resolver });
 			});
 			corpo().innerHTML = '<h1>Avisos</h1><p class="sub">Os mesmos avisos do app Filuna Admin.</p>' + lista("Mais recentes", itens, "Nenhum aviso.");
@@ -157,7 +157,7 @@
 				return linha({ id: c.id, pt: c.nao_lidas ? "aviso" : "", titulo: (canais[c.canal] || c.canal) + " · " + (c.contato_nome || c.titulo || ""), texto: c.ultimo_texto, q: quando(c.ultimo_em) });
 			});
 			corpo().innerHTML = '<h1>Central</h1><p class="sub">E-mail, WhatsApp e redes num lugar só.</p><div class="busca"><input id="busca-central" placeholder="Procurar" value="' + esc(busca) +
-				'"><button class="bt sec" id="procurar">Procurar</button></div>' + lista("Conversas", itens, "Nenhuma conversa.");
+				'"><button data-ajuda="admin.procurar_conversas" class="bt sec" id="procurar">Procurar</button></div>' + lista("Conversas", itens, "Nenhuma conversa.");
 			document.getElementById("procurar").onclick = central;
 			document.getElementById("busca-central").onkeydown = function (e) { if (e.key == "Enter") central(); };
 			corpo().querySelectorAll(".li[data-id]").forEach(function (l) { l.onclick = function () { abrirConversa(l.getAttribute("data-id")); }; });
@@ -169,9 +169,9 @@
 		api("/conversas/" + q(id)).then(function (r) {
 			var c = r.conversa || {};
 			var msgs = (r.mensagens || []).map(function (m) { return '<div class="msg' + (m.de_nos ? " nos" : "") + '">' + esc(m.texto) + "<small>" + esc(m.autor || "") + " · " + esc(quando(m.em)) + "</small></div>"; }).join("");
-			corpo().innerHTML = '<h1>' + esc(c.contato_nome || c.titulo || "Conversa") + '</h1><p class="sub"><button class="bt sec pq" id="voltar">Voltar</button></p>' +
-				'<div class="lista"><div class="msgs" id="msgs">' + (msgs || '<div class="vazio">Sem mensagens.</div>') + '</div><div class="resp"><textarea id="texto" placeholder="Escreva a resposta"></textarea><button class="bt" id="responder">Responder</button></div></div>' +
-				'<div class="acoes"><button class="bt sec pq" data-a="assumir">Assumir</button><button class="bt sec pq" data-a="devolver">Devolver para a IA</button><button class="bt sec pq" data-a="arquivar">Arquivar</button></div>';
+			corpo().innerHTML = '<h1>' + esc(c.contato_nome || c.titulo || "Conversa") + '</h1><p class="sub"><button data-ajuda="admin.voltar" class="bt sec pq" id="voltar">Voltar</button></p>' +
+				'<div class="lista"><div class="msgs" id="msgs">' + (msgs || '<div class="vazio">Sem mensagens.</div>') + '</div><div class="resp"><textarea id="texto" placeholder="Escreva a resposta"></textarea><button data-ajuda="admin.responder" class="bt" id="responder">Responder</button></div></div>' +
+				'<div class="acoes"><button data-ajuda="admin.assumir" class="bt sec pq" data-a="assumir">Assumir</button><button data-ajuda="admin.devolver_ia" class="bt sec pq" data-a="devolver">Devolver para a IA</button><button data-ajuda="admin.arquivar" class="bt sec pq" data-a="arquivar">Arquivar</button></div>';
 			var m = document.getElementById("msgs"); m.scrollTop = m.scrollHeight;
 			document.getElementById("voltar").onclick = function () { conversaAberta = null; central(); };
 			document.getElementById("responder").onclick = function () {
@@ -193,7 +193,7 @@
 			var decidir = function (prefixo, x) {
 				if (x.estado != "pendente") return '<div class="dica">' + esc(x.estado) + (x.resposta ? " · " + esc(x.resposta) : "") + "</div>";
 				pend++;
-				return r.dono ? '<div class="acoes"><button class="bt pq" data-d="' + prefixo + "/" + esc(x.id) + '" data-v="aprovar">Aprovar</button><button class="bt sec pq" data-d="' + prefixo + "/" + esc(x.id) + '" data-v="recusar">Recusar</button></div>' :
+				return r.dono ? '<div class="acoes"><button data-ajuda="admin.aprovar" class="bt pq" data-d="' + prefixo + "/" + esc(x.id) + '" data-v="aprovar">Aprovar</button><button data-ajuda="admin.recusar" class="bt sec pq" data-d="' + prefixo + "/" + esc(x.id) + '" data-v="recusar">Recusar</button></div>' :
 					'<div class="dica">Só o dono decide.</div>';
 			};
 			var ped = (r.pedidos || []).map(function (x) { return linha({ pt: x.estado == "pendente" ? "aviso" : "", titulo: x.titulo, texto: [x.origem, x.detalhe].filter(Boolean).join(" · "), q: quando(x.criado_em), extra: decidir("/autorizacoes", x) }); });
@@ -222,7 +222,7 @@
 				return linha({ id: p.id, pt: p.ativo ? "" : "grave", titulo: p.nome + " · " + p.email, texto: [p.plano || "Grátis", p.papel != "cliente" ? p.papel : "", p.ativo ? "" : "desativada"].filter(Boolean).join(" · "), q: quando(p.visto_em || p.ultimo_acesso_em || p.criado_em) });
 			});
 			corpo().innerHTML = '<h1>Pessoas e planos</h1><p class="sub">' + esc(r.total || 0) + ' contas.</p><div class="busca"><input id="busca-pessoas" placeholder="Nome ou e-mail" value="' + esc(busca) +
-				'"><button class="bt sec" id="procurar">Procurar</button></div>' + lista("Contas", itens, "Ninguém encontrado.");
+				'"><button data-ajuda="admin.procurar_pessoas" class="bt sec" id="procurar">Procurar</button></div>' + lista("Contas", itens, "Ninguém encontrado.");
 			document.getElementById("procurar").onclick = pessoas;
 			document.getElementById("busca-pessoas").onkeydown = function (e) { if (e.key == "Enter") pessoas(); };
 			corpo().querySelectorAll(".li[data-id]").forEach(function (l) { l.onclick = function () { abrirPessoa(l.getAttribute("data-id")); }; });
@@ -233,13 +233,13 @@
 		carregando("Pessoas e planos");
 		api("/pessoas/" + q(id)).then(function (p) {
 			var plano = (p.assinaturas || [])[0];
-			var h = "<h1>" + esc(p.nome) + '</h1><p class="sub">' + esc(p.email) + " · entrou por " + esc(p.via || "") + ' · <button class="bt sec pq" id="voltar">Voltar</button></p>';
+			var h = "<h1>" + esc(p.nome) + '</h1><p class="sub">' + esc(p.email) + " · entrou por " + esc(p.via || "") + ' · <button data-ajuda="admin.voltar" class="bt sec pq" id="voltar">Voltar</button></p>';
 			h += '<div class="grade">' + num("Plano", plano ? plano.plano + " (" + plano.estado + ")" : "Grátis") + num("Conta", p.ativo ? "Ativa" : "Desativada") +
 				num("Criada", quando(p.criado_em)) + num("Aparelhos", (p.dispositivos || []).filter(function (d) { return !d.revogado; }).length) + "</div>";
 			if (est.dono) {
 				h += '<div class="lista"><h2>Mudar plano</h2><div class="li"><select id="plano">' + (p.planos || []).map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nome) + "</option>"; }).join("") +
-					'</select><input id="dias" type="number" min="0" max="3650" value="30" style="width:90px"> <span class="dica" style="align-self:center">dias</span><button class="bt" id="mudar-plano">Mudar</button></div>' +
-					'<div class="li"><button class="bt sec pq" data-a="' + (p.ativo ? "desativar" : "ativar") + '">' + (p.ativo ? "Desativar conta" : "Reativar conta") + '</button><button class="bt sec pq" data-a="sair_de_tudo">Tirar de todos os aparelhos</button></div></div>';
+					'</select><input id="dias" type="number" min="0" max="3650" value="30" style="width:90px"> <span class="dica" style="align-self:center">dias</span><button data-ajuda="admin.mudar_plano" class="bt" id="mudar-plano">Mudar</button></div>' +
+					'<div class="li"><button data-ajuda="admin.ativar_conta" class="bt sec pq" data-a="' + (p.ativo ? "desativar" : "ativar") + '">' + (p.ativo ? "Desativar conta" : "Reativar conta") + '</button><button data-ajuda="admin.tirar_aparelhos" class="bt sec pq" data-a="sair_de_tudo">Tirar de todos os aparelhos</button></div></div>';
 			}
 			h += lista("Chamados", (p.chamados || []).map(function (c) { return linha({ titulo: c.assunto, texto: c.estado, q: quando(c.atualizado_em || c.criado_em) }); }), "Nenhum chamado.");
 			h += lista("Aparelhos do Filuna Slicer", (p.dispositivos || []).map(function (d) { return linha({ pt: d.revogado ? "grave" : "ok", titulo: d.nome, q: quando(d.visto_em || d.criado_em) }); }), "Nenhum aparelho.");
@@ -313,11 +313,11 @@
 			var ap = (r[2].aparelhos || []).map(function (a) {
 				var este = a.id == r[2].este;
 				return linha({ pt: a.revogado ? "grave" : "ok", titulo: (a.aparelho || "App Filuna Admin") + (este ? " (este programa)" : ""), texto: [a.nome, a.ip].filter(Boolean).join(" · "), q: quando(a.visto_em || a.criado_em),
-					extra: a.revogado || este ? "" : '<div class="acoes"><button class="bt sec pq" data-rev="' + esc(a.id) + '">Tirar o acesso</button></div>' });
+					extra: a.revogado || este ? "" : '<div class="acoes"><button data-ajuda="admin.tirar_acesso" class="bt sec pq" data-rev="' + esc(a.id) + '">Tirar o acesso</button></div>' });
 			});
 			h += lista("Aparelhos com acesso de administrador", ap, "Nenhum aparelho.");
 			h += lista("Robôs barrados", (r[1].robos || []).slice(0, 30).map(function (x) { return linha({ titulo: x.detalhe, q: quando(x.momento) }); }), "Nenhum robô barrado.");
-			if (est.dono) h += '<div class="acoes"><button class="bt sec" id="abrir-terminal">Abrir o Terminal do servidor</button></div>';
+			if (est.dono) h += '<div class="acoes"><button data-ajuda="admin.terminal" class="bt sec" id="abrir-terminal">Abrir o Terminal do servidor</button></div>';
 			corpo().innerHTML = h;
 			var t = document.getElementById("abrir-terminal");
 			if (t) t.onclick = function () { Filuna.nativo("aba.abrir", { aba: "filuna.servidor" }); };
@@ -349,10 +349,10 @@
 		h += '<div class="lista"><div class="li"><span class="pt ' + (e == "erro" ? "grave" : e == "pronta" || e == "disponivel" ? "aviso" : "ok") + '"></span><div class="t"><b>' + esc(txt) + "</b>" +
 			(e == "baixando" ? '<div class="barra"><i id="progresso" style="width:0%"></i></div>' : "") +
 			'<div class="dica">Só versões assinadas pela Filuna são aceitas. A versão de agora fica guardada para voltar.</div></div></div></div><div class="acoes">';
-		if (e != "verificando" && e != "baixando") h += '<button class="bt sec" id="procurar">Procurar versão nova</button>';
-		if (e == "disponivel") h += '<button class="bt" id="baixar">Baixar e conferir</button>';
-		if (e == "pronta") h += '<button class="bt lar" id="trocar">Trocar para a versão ' + esc(a.versao) + "</button>";
-		if (est.anterior) h += '<button class="bt sec" id="voltar-versao">Voltar para a versão anterior</button>';
+		if (e != "verificando" && e != "baixando") h += '<button data-ajuda="admin.procurar_versao" class="bt sec" id="procurar">Procurar versão nova</button>';
+		if (e == "disponivel") h += '<button data-ajuda="admin.baixar_versao" class="bt" id="baixar">Baixar e conferir</button>';
+		if (e == "pronta") h += '<button data-ajuda="admin.trocar_versao" class="bt lar" id="trocar">Trocar para a versão ' + esc(a.versao) + "</button>";
+		if (est.anterior) h += '<button data-ajuda="admin.voltar_versao" class="bt sec" id="voltar-versao">Voltar para a versão anterior</button>';
 		h += "</div>";
 		corpo().innerHTML = h;
 		var b;

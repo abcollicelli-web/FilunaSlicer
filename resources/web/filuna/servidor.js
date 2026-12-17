@@ -170,13 +170,13 @@
 		var st = rod ? '<span class="sv-gira"></span>' : b.codigo == null ? '<span class="sv-gira" style="animation:none;opacity:.4"></span>' : falhou ? ICONE.err : ICONE.ok;
 		var meta = rod ? "rodando · Ctrl C para parar" : b.codigo == null ? "esperando" :
 			(falhou ? '<span class="sv-er">' + (b.caiu ? "conexão caiu" : "código " + b.codigo) + "</span> · " : "") + dur(b.dur || 0) + " · " + hora(new Date(b.inicio));
-		var acoes = rod ? "" : '<button data-copiar="' + i + '" title="Copiar comando e saída">' + ICONE.copiar + '</button><button data-filuna="' + i + '" title="Perguntar à Filuna">' + ICONE.filuna + "</button>";
+		var acoes = rod ? "" : '<button data-ajuda="servidor.copiar_bloco" data-copiar="' + i + '" title="Copiar comando e saída">' + ICONE.copiar + '</button><button data-ajuda="servidor.perguntar_filuna" data-filuna="' + i + '" title="Perguntar à Filuna">' + ICONE.filuna + "</button>";
 		var resp = (b.respostas || []).map(function (r) { return '<div class="sv-resp"><b>Filuna:</b> ' + esc(r) + "</div>"; }).join("") +
 			(b.perguntando ? '<div class="sv-resp"><b>Filuna:</b> pensando…</div>' : "");
 		return '<div class="sv-b' + (falhou ? " falhou" : "") + (rod ? " rodando" : "") + '" data-i="' + i + '"><div class="cab">' + st +
 			'<span class="cmd"><span class="pr">' + esc(b.cwd || a.cwd) + "</span>" + esc(b.cmd) + '</span><span class="meta">' + meta + acoes + "</span></div>" +
 			'<div class="saida">' + (b.html ? "<pre>" + b.html + "</pre>" : "") + "</div>" +
-			(falhou && !b.respostas && !b.perguntando ? '<button class="sv-fil" data-filuna="' + i + '">' + ICONE.filuna + "Perguntar à Filuna</button>" : "") + resp + "</div>";
+			(falhou && !b.respostas && !b.perguntando ? '<button data-ajuda="servidor.perguntar_filuna" class="sv-fil" data-filuna="' + i + '">' + ICONE.filuna + "Perguntar à Filuna</button>" : "") + resp + "</div>";
 	}
 	function pintarBloco(a, b) {
 		if (aba() !== a) return;
@@ -196,18 +196,18 @@
 			c.innerHTML = '<div class="sv-vazio"><h1>Terminal do servidor</h1><p>Entra direto no servidor do Filuna pela porta 22, sem depender do site. ' +
 				"Cada comando vira um cartão, com o resultado, o tempo e um botão para perguntar à Filuna.</p>" +
 				(info.erro ? '<div class="sv-aviso">' + esc(info.erro) + "</div>" :
-					info.tem_chave ? '<button class="sv-bt mag" id="sv-conectar">' + ICONE.chave + "Conectar ao servidor</button>" :
+					info.tem_chave ? '<button data-ajuda="servidor.conectar" class="sv-bt mag" id="sv-conectar">' + ICONE.chave + "Conectar ao servidor</button>" :
 					'<p>Primeiro crie a chave deste PC (no painel ao lado).</p>') + "</div>";
 			var b = $("sv-conectar"); if (b) b.onclick = novaAba;
 			return;
 		}
 		if (a.estado == "caiu" && !a.blocos.length) {
-			c.innerHTML = '<div class="sv-vazio"><h1>Não conectou</h1><p>' + esc(a.erro || "") + '</p><button class="sv-bt mag" id="sv-recon">Tentar de novo</button></div>';
+			c.innerHTML = '<div class="sv-vazio"><h1>Não conectou</h1><p>' + esc(a.erro || "") + '</p><button data-ajuda="servidor.reconectar" class="sv-bt mag" id="sv-recon">Tentar de novo</button></div>';
 			$("sv-recon").onclick = function () { reconectar(a); };
 			return;
 		}
 		c.innerHTML = a.blocos.map(function (b, i) { return htmlBloco(a, b, i); }).join("") +
-			(a.estado == "caiu" ? '<div class="sv-aviso">' + esc(a.erro || "A sessão terminou.") + ' <button class="sv-bt sec" id="sv-recon" style="margin-left:8px">Reconectar</button></div>' : "");
+			(a.estado == "caiu" ? '<div class="sv-aviso">' + esc(a.erro || "A sessão terminou.") + ' <button data-ajuda="servidor.reconectar" class="sv-bt sec" id="sv-recon" style="margin-left:8px">Reconectar</button></div>' : "");
 		var r = $("sv-recon"); if (r) r.onclick = function () { reconectar(a); };
 		rolar();
 	}
@@ -259,7 +259,7 @@
 	function confirmar(cmd) {
 		var f = document.createElement("div"); f.className = "sv-fundo";
 		f.innerHTML = '<div class="sv-jan" role="dialog" aria-modal="true"><h2>Rodar este comando?</h2><p>Ele muda algo no servidor. Se for reiniciar o site, ele fica alguns segundos fora do ar.</p>' +
-			"<pre>" + esc(cmd) + '</pre><div class="bts"><button class="sv-bt sec" id="sv-nao">Cancelar</button><button class="sv-bt mag" id="sv-sim">Rodar</button></div></div>';
+			"<pre>" + esc(cmd) + '</pre><div class="bts"><button data-ajuda="servidor.nao_rodar" class="sv-bt sec" id="sv-nao">Cancelar</button><button data-ajuda="servidor.rodar_comando" class="sv-bt mag" id="sv-sim">Rodar</button></div></div>';
 		document.body.appendChild(f);
 		$("sv-sim").focus();
 		$("sv-nao").onclick = function () { f.remove(); focarEntrada(); };
@@ -279,7 +279,7 @@
 		var l = sugestoes(), el = $("sv-sug");
 		S.sugLista = l; S.sugSel = Math.min(S.sugSel, Math.max(0, l.length - 1));
 		el.innerHTML = l.map(function (s, i) {
-			return '<div class="sv-s' + (i == S.sugSel ? " on" : "") + '" data-s="' + i + '"><code>' + esc(s[0]) + "</code>" +
+			return '<div data-ajuda="servidor.sugestao" class="sv-s' + (i == S.sugSel ? " on" : "") + '" data-s="' + i + '"><code>' + esc(s[0]) + "</code>" +
 				(s[2] || PERIGO.test(s[0]) ? '<span class="tag">pede confirmação</span>' : "") + '<span class="d">' + esc(s[1]) + "</span></div>";
 		}).join("");
 	}
@@ -329,8 +329,8 @@
 	function pintarAbas() {
 		$("sv-lista-abas").innerHTML = S.abas.map(function (a, i) {
 			var cor = a.estado == "pronto" ? "ok" : a.estado == "caiu" ? "err" : "esp";
-			return '<div class="sv-aba' + (i == S.atual ? " on" : "") + '" data-a="' + i + '"><span class="sv-pt ' + cor + '"></span>Servidor ' + a.n +
-				'<button class="x" data-x="' + i + '" title="Fechar">×</button></div>';
+			return '<div data-ajuda="servidor.aba" class="sv-aba' + (i == S.atual ? " on" : "") + '" data-a="' + i + '"><span class="sv-pt ' + cor + '"></span>Servidor ' + a.n +
+				'<button data-ajuda="servidor.fechar_aba" class="x" data-x="' + i + '" title="Fechar">×</button></div>';
 		}).join("");
 		$("sv-nova").style.display = S.abas.length && S.abas.length < MAX_ABAS ? "" : "none";
 		estadoGeral();
@@ -357,7 +357,7 @@
 	// ------------------------------------------------------------------ painel ao vivo e ações
 	function acao(x) { if (!aba() || aba().estado != "pronto") return; if (S.classico) alternarModo(); if (x.perigo) confirmar(x.c); else enviar(x.c); }
 	$("sv-acoes").innerHTML = ACOES.map(function (x, i) {
-		return '<button class="sv-ac' + (x.perigo ? " perigo" : "") + '" data-ac="' + i + '" disabled><svg class="i" viewBox="0 0 24 24">' + x.ic + "</svg>" + esc(x.t) +
+		return '<button data-ajuda="servidor.acao_rapida" class="sv-ac' + (x.perigo ? " perigo" : "") + '" data-ac="' + i + '" disabled><svg class="i" viewBox="0 0 24 24">' + x.ic + "</svg>" + esc(x.t) +
 			(x.k ? '<span class="k">' + x.k + "</span>" : "") + "</button>";
 	}).join("");
 	$("sv-acoes").addEventListener("click", function (e) { var b = e.target.closest("[data-ac]"); if (b) acao(ACOES[+b.dataset.ac]); });
@@ -388,14 +388,14 @@
 		if (info.erro) { c.innerHTML = '<div class="l">' + ICONE.chave + '<b style="color:#ffd2b5">Falta preparar o Windows</b></div><div>' + esc(info.erro) + "</div>"; return; }
 		if (!info.tem_chave) {
 			c.innerHTML = '<div class="l">' + ICONE.chave + "Este PC ainda não tem chave</div><div>A chave fica só neste computador, protegida por uma senha que você cria agora.</div>" +
-				'<button class="sv-bt mag" id="sv-criar">Criar a chave deste PC</button>';
+				'<button data-ajuda="servidor.criar_chave" class="sv-bt mag" id="sv-criar">Criar a chave deste PC</button>';
 			$("sv-criar").onclick = criarChave; return;
 		}
 		var lista = (S.servidor && S.servidor.chaves) || [], minha = lista.filter(function (k) { return k.impressao == S.chaveFp; })[0];
 		var estado = minha ? minha.estado : S.servidor ? "nao" : "?";
 		var txt = { instalada: "Chave deste PC liberada no servidor", pendente: "Esperando o servidor liberar a chave", erro: "O servidor recusou a chave", nao: "Chave criada, ainda não liberada", "?": "Chave deste PC protegida pela sua senha" }[estado];
 		c.innerHTML = '<div class="l">' + ICONE.chave + esc(txt) + "</div><code>" + esc(S.chaveFp) + "</code>" +
-			(estado == "nao" ? '<button class="sv-bt sec" id="sv-liberar">Pedir a liberação</button>' : "") + (minha && minha.erro ? "<div>Motivo: " + esc(minha.erro) + "</div>" : "");
+			(estado == "nao" ? '<button data-ajuda="servidor.pedir_liberacao" class="sv-bt sec" id="sv-liberar">Pedir a liberação</button>' : "") + (minha && minha.erro ? "<div>Motivo: " + esc(minha.erro) + "</div>" : "");
 		var b = $("sv-liberar"); if (b) b.onclick = pedirLiberacao;
 		if (estado == "pendente") setTimeout(lerServidor, 4000);
 	}
@@ -409,7 +409,7 @@
 	function criarChave() {
 		var f = document.createElement("div"); f.className = "sv-fundo";
 		f.innerHTML = '<div class="sv-jan" role="dialog" aria-modal="true"><h2>Criar a chave deste PC</h2><p>O Windows vai pedir uma senha para a chave, duas vezes. Crie uma senha forte e guarde: ela é pedida a cada conexão. O Filuna não vê essa senha.</p>' +
-			'<div class="xt" id="sv-xt-chave"></div><div class="bts"><button class="sv-bt sec" id="sv-ch-fechar">Fechar</button></div></div>';
+			'<div class="xt" id="sv-xt-chave"></div><div class="bts"><button data-ajuda="servidor.fechar_chave" class="sv-bt sec" id="sv-ch-fechar">Fechar</button></div></div>';
 		document.body.appendChild(f);
 		var term = new Terminal({ fontSize: 13, fontFamily: "SvMono, Consolas, monospace", theme: { background: "#110d17", foreground: "#efe9f5", cursor: "#FF2E8A" } });
 		var fit = new FitAddon.FitAddon(); term.loadAddon(fit); term.open($("sv-xt-chave")); fit.fit(); term.focus();

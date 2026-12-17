@@ -14,7 +14,7 @@ O que entra na lista:
   3. Abas, botões e menus do programa ("aba:", "botao:", "menu:"): a lista fica em
      resources/filuna/autoajuda/interface.json, junto com o arquivo e o trecho de código de onde cada um vem; o script
      confere que o trecho ainda existe no arquivo (se o código mudar, o teste avisa).
-  4. Telas Filuna (resources/web/filuna/*.html e *.js, menos as do dono, e a Início em resources/web/homepage): cada
+  4. Telas Filuna (resources/web/filuna/*.html e *.js, também as do dono, Admin e Servidor, e a Início em resources/web/homepage): cada
      data-ajuda="<chave>" tem que ter texto em resources/web/filuna/autoajuda-textos.js, e o texto (título e corpo) tem
      tradução em i18n/en.json e i18n/es.json. Também confere que todo botão, onclick, aba, item de menu ou de navegação,
      escrito no HTML ou montado em texto no JavaScript, tem data-ajuda.
@@ -266,7 +266,7 @@ def textos_web():
     return dados, erros
 
 
-# Telas que o cliente vê: resources/web/filuna (menos as do dono, admin.* e servidor.*, e as bibliotecas) e a Início
+# Telas Filuna: resources/web/filuna (também as do dono, admin.* e servidor.*; menos as bibliotecas) e a Início
 # (homepage/index.html e homepage/js/filuna-*.js). Os botões montados em texto dentro do JavaScript contam também.
 WEB_FORA = ("autoajuda.js", "autoajuda-textos.js", "mpegts.js", "qr.js")
 TAG_RE = re.compile(r'<(button|a|div|span|li|label|img|td|tr|section|article)\b([^<>]*)>', re.S)
@@ -275,8 +275,6 @@ TAG_RE = re.compile(r'<(button|a|div|span|li|label|img|td|tr|section|article)\b(
 def arquivos_web():
     for nome in sorted(os.listdir(WEB)):
         if not (nome.endswith(".html") or nome.endswith(".js")) or nome in WEB_FORA or nome.endswith(".test.js"):
-            continue
-        if nome.startswith("admin.") or nome.startswith("servidor."):
             continue
         yield os.path.join(WEB, nome)
     casa = os.path.join(RAIZ, "resources", "web", "homepage")

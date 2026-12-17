@@ -3,13 +3,117 @@
  * como chave). O script FILUNA/scripts/autoajuda_cobertura.py --verificar confere que toda chave usada nas telas tem
  * texto aqui e tradução nos dois dicionários. Entre os marcadores fica JSON puro (o script lê). */
 window.FILUNA_AUTOAJUDA = /*JSON*/{
+ "admin.abrir_item": {
+  "titulo": "Abrir",
+  "texto": "Abre os detalhes desta conversa ou desta pessoa."
+ },
+ "admin.abrir_meu_espaco": {
+  "titulo": "Abrir Meu espaço",
+  "texto": "Abre a aba Meu espaço para você entrar na sua conta Filuna da equipe. Depois volte aqui."
+ },
+ "admin.aprovar": {
+  "titulo": "Aprovar",
+  "texto": "Aprova este pedido, depois de você confirmar. Só o dono decide."
+ },
+ "admin.arquivar": {
+  "titulo": "Arquivar",
+  "texto": "Arquiva esta conversa."
+ },
+ "admin.assumir": {
+  "titulo": "Assumir",
+  "texto": "Passa esta conversa para você cuidar."
+ },
+ "admin.ativar_conta": {
+  "titulo": "Desativar ou reativar conta",
+  "texto": "Desativa esta conta, ou reativa se ela já estiver desativada. Pede confirmação antes."
+ },
+ "admin.baixar_versao": {
+  "titulo": "Baixar e conferir",
+  "texto": "Baixa a versão nova e confere a assinatura da Filuna. O programa ainda não é trocado."
+ },
+ "admin.cancelar_entrada": {
+  "titulo": "Cancelar pedido",
+  "texto": "Desiste deste pedido de entrada. Para entrar depois, peça de novo."
+ },
+ "admin.confirmar_codigo": {
+  "titulo": "Confirmar código",
+  "texto": "Envia o código de 6 números que aparece no app Filuna Admin. Se ele for aceito, o modo administrador liga."
+ },
+ "admin.devolver_ia": {
+  "titulo": "Devolver para a IA",
+  "texto": "Devolve esta conversa para a IA cuidar dela de novo."
+ },
+ "admin.marcar_resolvido": {
+  "titulo": "Marcar como resolvido",
+  "texto": "Marca este aviso como resolvido. Ele continua na lista, com a marca Resolvido."
+ },
+ "admin.mudar_plano": {
+  "titulo": "Mudar plano",
+  "texto": "Coloca esta pessoa no plano escolhido, pelo número de dias informado. Pede confirmação antes."
+ },
+ "admin.pedir_entrada": {
+  "titulo": "Pedir entrada",
+  "texto": "Manda um pedido de entrada para o app Filuna Admin do seu celular. O modo administrador liga quando você aprovar lá."
+ },
+ "admin.procurar_conversas": {
+  "titulo": "Procurar conversas",
+  "texto": "Mostra só as conversas da Central que combinam com o que você digitou."
+ },
+ "admin.procurar_pessoas": {
+  "titulo": "Procurar pessoas",
+  "texto": "Mostra só as contas que combinam com o nome ou o e-mail que você digitou."
+ },
+ "admin.procurar_versao": {
+  "titulo": "Procurar versão nova",
+  "texto": "Confere se há uma versão nova do Filuna Slicer Admin publicada."
+ },
+ "admin.recusar": {
+  "titulo": "Recusar",
+  "texto": "Recusa este pedido. Só o dono decide."
+ },
+ "admin.responder": {
+  "titulo": "Responder",
+  "texto": "Envia o texto que você escreveu como resposta nesta conversa."
+ },
+ "admin.sair": {
+  "titulo": "Sair do modo Admin",
+  "texto": "Desliga o modo administrador neste programa. Para voltar, é preciso pedir a entrada de novo."
+ },
+ "admin.secao": {
+  "titulo": "Seção do Admin",
+  "texto": "Abre esta parte do painel de administrador e busca os dados dela na hora."
+ },
+ "admin.terminal": {
+  "titulo": "Terminal do servidor",
+  "texto": "Abre a aba do Terminal do servidor, para rodar comandos direto no servidor do Filuna. Só para o dono."
+ },
+ "admin.tirar_acesso": {
+  "titulo": "Tirar o acesso",
+  "texto": "Tira o acesso de administrador deste aparelho. Pede confirmação antes."
+ },
+ "admin.tirar_aparelhos": {
+  "titulo": "Tirar de todos os aparelhos",
+  "texto": "Tira esta pessoa da conta em todos os aparelhos onde ela entrou. Pede confirmação antes."
+ },
+ "admin.trocar_versao": {
+  "titulo": "Trocar de versão",
+  "texto": "Depois de você confirmar, o programa fecha e abre de novo na versão nova. A versão de agora fica guardada para voltar."
+ },
+ "admin.voltar": {
+  "titulo": "Voltar",
+  "texto": "Volta para a lista desta seção."
+ },
+ "admin.voltar_versao": {
+  "titulo": "Voltar para a versão anterior",
+  "texto": "Depois de você confirmar, o programa fecha e abre de novo na versão anterior que ficou guardada."
+ },
  "assistente.aba": {
   "titulo": "Abas do Assistente",
   "texto": "Troca entre as Etapas da impressão, a sua IA e as perguntas à Filuna IA."
  },
  "assistente.acao": {
   "titulo": "Fazer esta ação",
-  "texto": "Faz o que o botão diz para este item, como consertar a malha, ligar o suporte ou desfazer."
+  "texto": "Faz o que está escrito no botão para este item."
  },
  "assistente.desfazer_ia": {
   "titulo": "Desfazer",
@@ -45,7 +149,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "assistente.rodape": {
   "titulo": "Botão do passo",
-  "texto": "Faz o que o botão diz: avançar, voltar, fatiar, comparar, imprimir ou abrir a sua IA."
+  "texto": "Faz o que está escrito no botão nesta etapa do assistente."
  },
  "cad.comecar": {
   "titulo": "Começar",
@@ -85,11 +189,11 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "cad.passo": {
   "titulo": "Fazer este passo",
-  "texto": "Faz o que o botão diz: entrar na IA, copiar o endereço do conector, conferir ou desfazer a última mudança."
+  "texto": "Faz o que está escrito no botão neste passo."
  },
  "calibracao.aplicar": {
   "titulo": "Aplicar no filamento",
-  "texto": "Salva o valor escolhido no perfil, para as próximas impressões já saírem calibradas."
+  "texto": "Salva o valor escolhido no perfil do filamento, para as próximas impressões saírem calibradas. Na retração, o valor vai para o perfil da impressora, que você precisa salvar."
  },
  "calibracao.bloco": {
   "titulo": "Escolher este bloco",
@@ -525,7 +629,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "dispositivo.revisar_envio": {
   "titulo": "Revisar envio",
-  "texto": "Abre a Preparação para revisar a peça e o envio para a impressora."
+  "texto": "Abre a Preparação para você conferir a peça e as configurações antes de mandar imprimir."
  },
  "dispositivo.rodape_fila": {
   "titulo": "Fila e histórico",
@@ -569,7 +673,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "espaco.estoque.bobina": {
   "titulo": "Bobina",
-  "texto": "Mostra quanto filamento ainda resta nesta bobina."
+  "texto": "O desenho enche conforme o filamento que resta. Quando gira, essa bobina está imprimindo agora."
  },
  "espaco.estoque.erros_bobina": {
   "titulo": "Erros com a bobina",
@@ -653,7 +757,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "espaco.historico.localizar_arquivo": {
   "titulo": "Localizar arquivo",
-  "texto": "Ajuda a achar no seu computador o arquivo desta impressão."
+  "texto": "Abre uma janela para você mostrar onde está o arquivo desta impressão. O Filuna guarda o novo lugar e abre o arquivo."
  },
  "espaco.historico.terminou": {
   "titulo": "Terminou",
@@ -725,7 +829,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "espaco.marca.conectar_rede": {
   "titulo": "Conectar",
-  "texto": "Abre o site da Filuna para você conectar a sua rede social."
+  "texto": "Abre no navegador a página do site da Filuna para conectar a sua rede social."
  },
  "espaco.marca.logo": {
   "titulo": "Logo",
@@ -825,7 +929,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "espaco.projetos.importar": {
   "titulo": "Importar modelo",
-  "texto": "Escolha um arquivo de modelo no seu computador para abrir no Filuna Slicer."
+  "texto": "Vai para a Preparação e abre a janela para você escolher um modelo no computador. Ele entra na mesa."
  },
  "espaco.reparacao.reparar": {
   "titulo": "Reparar",
@@ -896,8 +1000,8 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "texto": "Fica liberado quando você registrar a troca de filamento ou escolher avançar sem a cor."
  },
  "farm.ajustar_bobina": {
-  "titulo": "Salvar",
-  "texto": "Corrige quantos gramas restam nesta bobina."
+  "titulo": "Salvar peso",
+  "texto": "Grava o peso que você digitou ao lado como o que resta nesta bobina."
  },
  "farm.analisar": {
   "titulo": "Analisar",
@@ -905,7 +1009,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "farm.bobina_acabou": {
   "titulo": "Acabou",
-  "texto": "Avisa que esta bobina acabou e a tira do estoque."
+  "texto": "Avisa que esta bobina acabou."
  },
  "farm.cadastrar_bobina": {
   "titulo": "Cadastrar bobina",
@@ -937,7 +1041,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "farm.corrigir": {
   "titulo": "Corrigir",
-  "texto": "Abre a tela onde você resolve este problema."
+  "texto": "Leva à tela da Farm onde você resolve o que falta, como cadastrar uma impressora ou uma bobina."
  },
  "farm.escolher_arquivo": {
   "titulo": "Escolher arquivo",
@@ -1212,8 +1316,8 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "texto": "Mostra ou esconde a conta Bambu Cloud."
  },
  "inicio.conta_codigo": {
-  "titulo": "Ligar com o código",
-  "texto": "Liga este programa à sua conta Filuna usando o código de ligação digitado."
+  "titulo": "Entrar com o código",
+  "texto": "Liga este programa à sua conta com o código gerado em filuna3d.com/farm/slicer. O código vale por 10 minutos."
  },
  "inicio.conta_codigo_abrir": {
   "titulo": "Entrar com código",
@@ -1225,7 +1329,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "inicio.conta_nuvem_sair": {
   "titulo": "Sair",
-  "texto": "Sai desta conta na nuvem neste programa."
+  "texto": "Sai da conta Orca Cloud ou Bambu Cloud escolhida, só neste programa. A sua conta Filuna continua ligada."
  },
  "inicio.conta_sair": {
   "titulo": "Sair desta conta",
@@ -1257,7 +1361,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "inicio.menu_ferramentas": {
   "titulo": "Ferramentas",
-  "texto": "Abre as Ferramentas da Filuna."
+  "texto": "Abre as Ferramentas da Filuna. Elas rodam no seu computador e o resultado vai direto para a mesa da Preparação."
  },
  "inicio.menu_inicio": {
   "titulo": "Início",
@@ -1297,7 +1401,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "inicio.recentes_limpar": {
   "titulo": "Limpar tudo",
-  "texto": "Tira todos os projetos da lista de recentes."
+  "texto": "Tira todos os projetos da lista de recentes. Os arquivos continuam no seu computador."
  },
  "inicio.resumo": {
   "titulo": "Resumo",
@@ -1409,7 +1513,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "loja.mf_ver_loja": {
   "titulo": "Ver minha loja",
-  "texto": "Abre sua loja do Mercado Filuna no navegador, como o comprador vê."
+  "texto": "Abre a sua loja do Mercado Filuna no navegador."
  },
  "loja.ordenar": {
   "titulo": "Ordenar",
@@ -1533,7 +1637,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "modelo.tabela_mesas": {
   "titulo": "Mesa a mesa",
-  "texto": "Mostra filamento, purga, camadas e tempo de cada mesa do projeto."
+  "texto": "Mostra, para cada mesa deste modelo, as cores, o filamento, a purga, as camadas e o tempo."
  },
  "modelo.trilha_modelos": {
   "titulo": "Modelos 3D",
@@ -1581,7 +1685,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "ofertas.nao_mostrar": {
   "titulo": "Não mostrar ofertas",
-  "texto": "Desliga o cartão de ofertas."
+  "texto": "Desliga as ofertas e fecha este cartão. Para ligar de novo, use as Configurações."
  },
  "ofertas.ver": {
   "titulo": "Ver oferta",
@@ -1589,7 +1693,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "parametricos.abrir": {
   "titulo": "Abrir",
-  "texto": "Abre este modelo para você personalizar; a peça gerada vai direto para a mesa da Preparação."
+  "texto": "Abre este modelo para você personalizar; a peça gerada vai para a mesa da Preparação. Com a etiqueta Plano, só avisa que o seu plano não libera o item."
  },
  "parametricos.categoria": {
   "titulo": "Categoria",
@@ -1849,6 +1953,70 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "rodape.sugestao_venda": {
   "titulo": "Sugestão de venda",
-  "texto": "Preço sugerido para vender a peça fatiada, com os seus custos. Clique para abri-los em Meu espaço."
+  "texto": "Preço sugerido para vender a peça fatiada, já com os seus custos. Você ajusta os custos e a margem nas Configurações."
+ },
+ "servidor.aba": {
+  "titulo": "Aba do servidor",
+  "texto": "Mostra esta conexão com o servidor. A bolinha diz se ela está pronta, conectando ou se caiu."
+ },
+ "servidor.acao_rapida": {
+  "titulo": "Ação rápida",
+  "texto": "Roda este comando pronto no servidor quando a conexão está pronta. O que muda algo pede confirmação antes."
+ },
+ "servidor.comandos": {
+  "titulo": "Comandos e histórico",
+  "texto": "Mostra os comandos conhecidos e os que você já usou, para escolher um. Atalho: Ctrl K."
+ },
+ "servidor.conectar": {
+  "titulo": "Conectar ao servidor",
+  "texto": "Entra no servidor do Filuna com a chave deste PC. A senha da chave é pedida em seguida."
+ },
+ "servidor.copiar_bloco": {
+  "titulo": "Copiar",
+  "texto": "Copia o comando e a saída deste cartão."
+ },
+ "servidor.criar_chave": {
+  "titulo": "Criar a chave deste PC",
+  "texto": "Cria a chave de acesso deste computador, protegida por uma senha que você digita. Depois pede a liberação no servidor."
+ },
+ "servidor.fechar_aba": {
+  "titulo": "Fechar aba",
+  "texto": "Fecha esta conexão com o servidor."
+ },
+ "servidor.fechar_chave": {
+  "titulo": "Fechar",
+  "texto": "Fecha esta janela. Se a chave ainda estava sendo criada, a criação para."
+ },
+ "servidor.modo": {
+  "titulo": "Terminal clássico ou cartões",
+  "texto": "Troca entre os cartões de comando e o terminal como ele é, que serve para programas de tela cheia."
+ },
+ "servidor.nao_rodar": {
+  "titulo": "Cancelar",
+  "texto": "Fecha esta janela sem rodar o comando."
+ },
+ "servidor.nova_aba": {
+  "titulo": "Nova aba",
+  "texto": "Abre mais uma conexão com o servidor, em outra aba. Cabem até 3."
+ },
+ "servidor.pedir_liberacao": {
+  "titulo": "Pedir a liberação",
+  "texto": "Pede ao servidor para aceitar a chave deste PC. Depois disso você pode conectar."
+ },
+ "servidor.perguntar_filuna": {
+  "titulo": "Perguntar à Filuna",
+  "texto": "Manda o comando e a saída para a Filuna do servidor. A resposta sobre o que aconteceu e como resolver aparece neste cartão."
+ },
+ "servidor.reconectar": {
+  "titulo": "Reconectar",
+  "texto": "Tenta abrir de novo a conexão com o servidor nesta aba."
+ },
+ "servidor.rodar_comando": {
+  "titulo": "Rodar",
+  "texto": "Roda este comando no servidor. Ele muda algo lá; se for reiniciar o site, ele fica alguns segundos fora do ar."
+ },
+ "servidor.sugestao": {
+  "titulo": "Sugestão de comando",
+  "texto": "Coloca este comando na caixa de digitação. Ele só roda quando você aperta Enter."
  }
 }/*FIM*/;
