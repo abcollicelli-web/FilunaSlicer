@@ -29,6 +29,9 @@ namespace {
 
 const char* const VAR_DE_TESTE = "FILUNA_VERIFICACAO";
 std::atomic<bool> g_procurando{false};
+// Sobe quando o cliente atualiza um endereço ou salva um código: uma conferência que começou antes disso traz o estado
+// velho ("mudou de endereço" de novo) e é descartada e refeita.
+std::atomic<int> g_geracao{0};
 
 class Janela;
 Janela* g_janela = nullptr;
@@ -102,7 +105,8 @@ void verificar_em_segundo_plano(bool abrir_se_preciso, bool so_novos = false)
     if (g_procurando.exchange(true))
         return;
     const json agora = FilunaDispositivos::acesso_agora(); // linha da tela: conexões vivas e códigos em memória
-    std::thread([abrir_se_preciso, so_novos, agora] {
+    const int  geracao = g_geracao.load();
+    std::thread([abrir_se_preciso, so_novos, agora, geracao] {
         json r;
         try {
             r = FilunaDispositivos::verificar_conexoes(agora);
@@ -111,7 +115,11 @@ void verificar_em_segundo_plano(bool abrir_se_preciso, bool so_novos = false)
             r = {{"impressoras", json::array()}, {"erro", e.what()}};
         }
         g_procurando = false;
-        wxGetApp().CallAfter([r, abrir_se_preciso, so_novos] {
+        wxGetApp().CallAfter([r, abrir_se_preciso, so_novos, geracao] {
+            if (geracao != g_geracao.load()) { // o cliente mudou algo no meio: confere de novo com o estado novo
+                verificar_em_segundo_plano(abrir_se_preciso, so_novos);
+                return;
+            }
             FilunaPanel::broadcast("verificacao.resultado", r);
             const bool forcar = [] { wxString v; return wxGetEnv(VAR_DE_TESTE, &v) && v == "1"; }();
             const std::vector<std::string> novos = problemas(r, so_novos);
@@ -166,12 +174,15 @@ std::optional<json> acao(const std::string& nome, const json& d)
         verificar_em_segundo_plano(false);
         return json{{"procurando", true}};
     }
-    if (nome == "verificacao.atualizar")
+    if (nome == "verificacao.atualizar") {
+        ++g_geracao;
         return FilunaDispositivos::atualizar_endereco(d.value("dev_id", std::string()), d.value("ip", std::string()));
+    }
     if (nome == "verificacao.codigo") {
         const std::string codigo = d.value("codigo", std::string());
         if (codigo.empty())
             return json{{"erro", "Digite o código."}};
+        ++g_geracao;
         return FilunaDispositivos::conectar(d.value("dev_id", std::string()), codigo);
     }
     if (nome == "verificacao.fechar") {
