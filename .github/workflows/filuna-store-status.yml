@@ -1,0 +1,22 @@
+name: Filuna Store status (só leitura)
+# Só consulta: mostra o estado do envio da Microsoft Store (certificação/publicação). Não envia nada.
+on:
+  push:
+    branches: [ci/store-status]
+jobs:
+  status:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: microsoft/microsoft-store-apppublisher@v1.1
+      - name: Estado do envio
+        shell: pwsh
+        env:
+          T: ${{ secrets.MSSTORE_TENANT_ID }}
+          S: ${{ secrets.MSSTORE_SELLER_ID }}
+          C: ${{ secrets.MSSTORE_CLIENT_ID }}
+          CS: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+        run: |
+          msstore reconfigure --tenantId $env:T --sellerId $env:S --clientId $env:C --clientSecret $env:CS
+          msstore submission status 9MV6C5DJ3201
+          msstore submission get 9MV6C5DJ3201 | Select-String -Pattern 'status|Status|version|Version|fileName|published|Publish' | Select-Object -First 40
