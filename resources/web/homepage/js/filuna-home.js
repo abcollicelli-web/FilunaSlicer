@@ -103,7 +103,7 @@ function FlAtualizar() {
 		r.avisos.forEach(function (a) {
 			h += '<div class="FlAviso ' + (a.tipo === "limpar" ? "FlVioleta" : "FlLaranja") + '"><b>' + FlEsc(a.titulo) + "</b><p>" + FlEsc(a.texto) + "</p>";
 			if (a.tipo === "limpar" && a.impressora_id)
-				h += '<button type="button" class="FlBotao" onclick="FlMesaLimpa(\'' + FlEsc(a.impressora_id) + '\', this)">Mesa limpa, liberar a próxima</button>';
+				h += '<button type="button" class="FlBotao" data-ajuda="dispositivo.mesa_limpa" onclick="FlMesaLimpa(\'' + FlEsc(a.impressora_id) + '\', this)">Mesa limpa, liberar a próxima</button>';
 			h += "</div>";
 		});
 		$("#FlAvisos").html(h || '<p class="FlVazio">Nada precisa de você agora.</p>');
@@ -131,7 +131,7 @@ function FlImpressoras() {
 					(s.bobina_restante_g != null ? FlGramas(s.bobina_restante_g) : "") + "</em></div>";
 			});
 			if (i.estado === "limpar_mesa")
-				h += '<button type="button" class="FlBotao" onclick="event.stopPropagation(); FlMesaLimpa(\'' + FlEsc(i.id) + '\', this)">Mesa limpa</button>';
+				h += '<button type="button" class="FlBotao" data-ajuda="dispositivo.mesa_limpa" onclick="event.stopPropagation(); FlMesaLimpa(\'' + FlEsc(i.id) + '\', this)">Mesa limpa</button>';
 			h += "</div>";
 		});
 		$("#FlImpressoras").html(h || '<p class="FlVazio">Nenhuma impressora na Farm ainda.</p>');
@@ -335,14 +335,14 @@ $(function () {
 		'<small>Atualização do Filuna Slicer</small><h2 id="FlUpdTitulo"></h2>' +
 		'<h4>Novidades</h4><ul id="FlUpdNotas"></ul><div id="FlUpdInternos"></div>' +
 		'<div id="FlUpdBarra" style="display:none"><i></i></div><p id="FlUpdMsg"></p><p id="FlUpdTam"></p>' +
-		'<div class="bt"><button id="FlUpdDepois" class="sec">Depois</button><button id="FlUpdAgora">Atualizar agora</button></div></div></div>' +
+		'<div class="bt"><button id="FlUpdDepois" class="sec" data-ajuda="geral.depois">Depois</button><button id="FlUpdAgora" data-ajuda="inicio.atualizar_agora">Atualizar agora</button></div></div></div>' +
 		'<div id="FlPrimeira" class="FlJan" style="display:none"><div class="cx">' +
 		'<small>Primeira vez neste computador</small><h2>Como você quer usar o Filuna?</h2>' +
 		'<label><input type="checkbox" id="FlPrefWin"> Abrir o Filuna junto com o Windows</label>' +
 		'<label><input type="checkbox" id="FlPrefLogin" checked> Manter minha conta conectada neste computador</label>' +
 		'<label><input type="checkbox" id="FlPrefDisp" checked> Atualizar sozinho os dispositivos e o suporte às minhas impressoras</label>' +
 		'<p>Você muda isso depois, quando quiser.</p>' +
-		'<div class="bt"><button id="FlPrefSalvar">Salvar</button></div></div></div>');
+		'<div class="bt"><button id="FlPrefSalvar" data-ajuda="geral.salvar">Salvar</button></div></div></div>');
 	$("#FlUpdAviso").on("click", function () {
 		// na versão da Store o aviso abre a janela com "Atualizar agora", que pede a instalação à própria Store
 		if (m_FlUpd.situacao == "loja") { $("#FlUpdJanela").show(); FlLojaJanela(); return; }
@@ -390,15 +390,15 @@ function FlSupDesenhar(r) {
 		var nomes = (r.opcoes || []).filter(function (o) { return (r.categorias || []).indexOf(o.id) >= 0; }).map(function (o) { return o.nome; });
 		h += '<p class="ok">Suporte remoto <b>autorizado</b> ' + (r.permanente ? "até você desligar" : "até " + FlEsc(FlSupData(r.expira_em))) + '.</p>' +
 			(nomes.length ? "<p>Liberado: <b>" + FlEsc(nomes.join(", ")) + "</b>.</p>" : "") +
-			'<div class="bt"><button id="FlSupEncerrar" class="sec">Encerrar agora</button></div>';
+			'<div class="bt"><button id="FlSupEncerrar" class="sec" data-ajuda="inicio.suporte_encerrar">Encerrar agora</button></div>';
 	} else {
 		h += "<p>Marque o que o suporte da Filuna pode fazer:</p>" + (r.opcoes || []).map(function (o) {
 			return '<label class="FlSupCat"><input type="checkbox" value="' + FlEsc(o.id) + '"' + (o.obrigatoria ? " checked disabled" : (o.id == "fatiador" ? "" : " checked")) + "> <b>" +
 				FlEsc(o.nome) + "</b><span>" + FlEsc(o.texto) + "</span></label>";
 		}).join("") +
 			'<p>E por quanto tempo:</p><div class="FlSupOp">' +
-			'<button data-h="1">1 hora</button><button data-h="24">24 horas</button><button data-h="168">7 dias</button>' +
-			(r.pode_permanente ? '<button data-p="1" class="sec">Até eu desligar</button>' : "") + '</div>';
+			'<button data-ajuda="inicio.suporte_tempo" data-h="1">1 hora</button><button data-ajuda="inicio.suporte_tempo" data-h="24">24 horas</button><button data-ajuda="inicio.suporte_tempo" data-h="168">7 dias</button>' +
+			(r.pode_permanente ? '<button data-ajuda="inicio.suporte_permanente" data-p="1" class="sec">Até eu desligar</button>' : "") + '</div>';
 	}
 	var hist = (r.historico || []).slice(0, 12);
 	if (hist.length) {
@@ -426,7 +426,7 @@ $(function () {
 	$("body").append('<div id="FlSupLink" style="display:none">Suporte remoto</div>' +
 		'<div id="FlSup" class="FlJan" style="display:none"><div class="cx"><small>Suporte remoto da Filuna</small><h2>Você decide quando e por quanto tempo</h2>' +
 		'<p>Com a sua autorização, o suporte da Filuna pode <b>ler os dados do Filuna Slicer</b> deste computador (versão, impressoras, módulos, registro de erros) e <b>fazer só o que você marcar</b>, de uma lista fechada: conexão e reparos, controle das impressoras e o fatiador completo (perfis, ajustes, peças, fatiar e mandar imprimir). O suporte <b>não vê a sua tela, não acessa seus arquivos e não roda comandos</b> no seu computador. Você pode encerrar a qualquer momento.</p>' +
-		'<div id="FlSupCorpo"></div><div class="bt"><button id="FlSupFechar" class="sec">Fechar</button></div></div></div>');
+		'<div id="FlSupCorpo"></div><div class="bt"><button id="FlSupFechar" class="sec" data-ajuda="geral.fechar">Fechar</button></div></div></div>');
 	$("#FlSupLink").on("click", function () { $("#FlSup").show(); FlSupCarregar(); });
 	$("#FlSupFechar").on("click", function () { $("#FlSup").hide(); });
 	setTimeout(FlSupCarregar, 1500);

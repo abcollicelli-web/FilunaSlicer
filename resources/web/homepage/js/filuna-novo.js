@@ -8,7 +8,7 @@ var FN_IC = {
 	venda: '<svg viewBox="0 0 24 24"><path d="M3 4h2l2.500 11h11L21 7H6.500"/><circle cx="9" cy="19.500" r="1.500"/><circle cx="17" cy="19.500" r="1.500"/></svg>'
 };
 function fnCartao(cor, ic, nome, valor, sub, aba, secao) {
-	return '<a class="FiCard FnKpi" onclick="FlAbrirAba(\'' + aba + "', '" + (secao || "") + '\')"><span class="ic ' + cor + '">' + FN_IC[ic] + '</span><span class="t"><small>' + nome + "</small><b>" + FlEsc(valor) + "</b><em>" + FlEsc(sub) + "</em></span></a>";
+	return '<a class="FiCard FnKpi" data-ajuda="inicio.resumo" onclick="FlAbrirAba(\'' + aba + "', '" + (secao || "") + '\')"><span class="ic ' + cor + '">' + FN_IC[ic] + '</span><span class="t"><small>' + nome + "</small><b>" + FlEsc(valor) + "</b><em>" + FlEsc(sub) + "</em></span></a>";
 }
 function fnResumo() {
 	if (typeof FI == "undefined") return;

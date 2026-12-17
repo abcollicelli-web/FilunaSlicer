@@ -83,14 +83,14 @@ function fiCartaoImp(i) {
 		var p = Math.max(0, Math.min(100, Math.round(+i.progresso || 0))), resta = +i.restante_s || 0;
 		var total = p > 0 && p < 100 && resta ? Math.round(resta / (1 - p / 100)) : 0, ativa = fiEntrada(i.slot_ativo);
 		var linha = (i.peca || "Impressão em andamento") + (i.camadas ? " · camada " + (i.camada || 0) + " de " + i.camadas : "");
-		return '<a class="FiCard FiImp ativa" onclick="' + abre + '"><span class="FiImpFoto">' + FI_IMP_SVG + '</span><span class="FiImpTxt">' +
+		return '<a class="FiCard FiImp ativa" data-ajuda="dispositivo.abrir_unidade" onclick="' + abre + '"><span class="FiImpFoto">' + FI_IMP_SVG + '</span><span class="FiImpTxt">' +
 			'<span class="FiImpCab"><b>' + FlEsc(nome) + '</b><span class="FiPil ' + e[1] + '">' + e[0] + "</span></span>" +
 			'<span class="FiLin">' + FlEsc(linha) + "</span>" +
 			'<span class="FiNums"><b>' + p + "%</b><span>" + (resta ? Filuna.tempo(resta) + " restantes" : "calculando o tempo") + "</span>" + (total ? "<small>" + Filuna.tempo(total) + " no total</small>" : "") + "</span>" +
 			'<span class="FiBarra"><i style="width:' + p + '%"></i></span>' +
 			'<span class="FiCores">' + fiCores(i, ativa) + (i.bico ? "<span>· bico " + fiGraus(i.bico.atual) + " · mesa " + fiGraus(i.mesa && i.mesa.atual) + "</span>" : "") + "</span></span></a>";
 	}
-	return '<a class="FiCard FiImp FiLivre" onclick="' + abre + '"><span class="FiImpCab"><b>' + FlEsc(nome) + '</b><span class="FiPil ' + e[1] + '">' + e[0] + "</span></span>" +
+	return '<a class="FiCard FiImp FiLivre" data-ajuda="dispositivo.abrir_unidade" onclick="' + abre + '"><span class="FiImpCab"><b>' + FlEsc(nome) + '</b><span class="FiPil ' + e[1] + '">' + e[0] + "</span></span>" +
 		'<span class="FiLin">' + (i.ligada ? (i.estado == "limpar_mesa" ? "Retire as peças e limpe a mesa" : "Livre") + " · bico " + fiGraus(i.bico && i.bico.atual) + " · mesa " + fiGraus(i.mesa && i.mesa.atual) : "Fora da rede ou desligada") + "</span>" +
 		'<span class="FiCores">' + fiCores(i, 0) + "</span>" +
 		'<span class="FiIr">' + (i.ligada ? "Mandar uma impressão →" : "Ver a impressora →") + "</span></a>";
@@ -101,7 +101,7 @@ function fiImpressoras() {
 	l.sort(function (a, b) { return (ordem[a.estado] == null ? 4 : ordem[a.estado]) - (ordem[b.estado] == null ? 4 : ordem[b.estado]); });
 	var el = $("#FiImps");
 	if (!l.length) {
-		el.addClass("uma").html('<a class="FiCard FiImp FiLivre" onclick="FlAbrirAba(\'filuna.dispositivo\')"><span class="FiImpCab"><b>Nenhuma impressora conectada</b></span>' +
+		el.addClass("uma").html('<a class="FiCard FiImp FiLivre" data-ajuda="inicio.conectar_impressora" onclick="FlAbrirAba(\'filuna.dispositivo\')"><span class="FiImpCab"><b>Nenhuma impressora conectada</b></span>' +
 			'<span class="FiLin">Conecte a sua impressora pela rede para mandar impressões e ver o andamento aqui.</span><span class="FiIr">Conectar impressora →</span></a>');
 		return;
 	}
@@ -168,20 +168,20 @@ function fiEstoque() {
 	var uso = ativas.filter(function (x) { return FI.giram[x.id]; })[0];
 	if (uso) {
 		var p = Math.round(fiPct(uso));
-		$("#FiEstUso").html('<a class="FiUso" onclick="FlAbrirAba(\'filuna.espaco\', \'estoque\')"><span class="bob girando">' + Filuna.bobinaSVG(uso.cor, 84, uso.peso_inicial_g ? p / 100 : null) +
+		$("#FiEstUso").html('<a class="FiUso" data-ajuda="inicio.menu_estoque" onclick="FlAbrirAba(\'filuna.espaco\', \'estoque\')"><span class="bob girando">' + Filuna.bobinaSVG(uso.cor, 84, uso.peso_inicial_g ? p / 100 : null) +
 			'</span><span class="t"><span class="k">IMPRIMINDO AGORA</span><b>' + FlEsc((uso.marca ? uso.marca + " " : "") + uso.material + " " + uso.cor_nome) + "</b><small>" +
 			FlEsc((fiNomeImp(uso.na_impressora) || "Impressora") + (uso.entrada ? " · entrada " + uso.entrada : "")) + '</small><span class="FiBarra"><i style="width:' + p + "%;background:" + FlEsc(uso.cor) + '"></i></span><small>' +
 			p + "% · " + Filuna.gramas(uso.restante_g) + " restantes</small></span></a>");
 	} else {
-		$("#FiEstUso").html(ativas.length ? '<a class="FiUso parada" onclick="FlAbrirAba(\'filuna.espaco\', \'estoque\')"><span class="bob">' + Filuna.bobinaSVG(ativas[0].cor, 84, null) +
+		$("#FiEstUso").html(ativas.length ? '<a class="FiUso parada" data-ajuda="inicio.menu_estoque" onclick="FlAbrirAba(\'filuna.espaco\', \'estoque\')"><span class="bob">' + Filuna.bobinaSVG(ativas[0].cor, 84, null) +
 			'</span><span class="t"><span class="k" style="color:#5E5752">NADA IMPRIMINDO</span><b>' + Filuna.gramas(total) + "</b><small>" + ativas.length + (ativas.length == 1 ? " bobina ativa" : " bobinas ativas") + "</small></span></a>"
-			: '<a class="FiUso parada" onclick="FlAbrirAba(\'filuna.espaco\', \'estoque\')"><span class="t"><b>Estoque vazio</b><small>Cadastre as bobinas para a baixa automática.</small></span></a>');
+			: '<a class="FiUso parada" data-ajuda="inicio.menu_estoque" onclick="FlAbrirAba(\'filuna.espaco\', \'estoque\')"><span class="t"><b>Estoque vazio</b><small>Cadastre as bobinas para a baixa automática.</small></span></a>');
 	}
 	// as outras: as que estão nas impressoras primeiro, depois as guardadas
 	var resto = ativas.filter(function (x) { return x !== uso; }).sort(function (a, b) { return (b.na_impressora ? 1 : 0) - (a.na_impressora ? 1 : 0) || a.restante_g - b.restante_g; });
 	$("#FiEstLista").html(resto.slice(0, 12).map(function (x) {
 		var onde = x.na_impressora ? (fiNomeImp(x.na_impressora) || "Impressora").split(" ")[0] + (x.entrada ? " · entrada " + x.entrada : "") : "guardada";
-		return '<a class="FiBob' + (x.restante_g < 150 ? " baixa" : "") + '" onclick="FlAbrirAba(\'filuna.espaco\', \'estoque\')" title="' + FlEsc(x.material + " " + x.cor_nome + " · " + Math.round(fiPct(x)) + "% · " + Filuna.gramas(x.restante_g)) + '">' +
+		return '<a class="FiBob' + (x.restante_g < 150 ? " baixa" : "") + '" data-ajuda="inicio.menu_estoque" onclick="FlAbrirAba(\'filuna.espaco\', \'estoque\')" title="' + FlEsc(x.material + " " + x.cor_nome + " · " + Math.round(fiPct(x)) + "% · " + Filuna.gramas(x.restante_g)) + '">' +
 			Filuna.bobinaSVG(x.cor, 46, x.peso_inicial_g ? fiPct(x) / 100 : null) + "<b>" + FlEsc(x.material) + "</b><span>" + FlEsc(x.cor_nome || "") + "</span><span>" + FlEsc(onde) + "</span></a>";
 	}).join(""));
 }
@@ -219,7 +219,7 @@ function fiRecursos() {
 			if (!l.length) l = itens.filter(function (i) { return i.tipo == q[0]; }).slice(0, 2);
 			$(q[1]).html(l.length ? l.map(function (i) {
 				var d = String(i.descricao || "").split(/(?<=[.!?])\s/)[0];
-				return '<a class="FiItem" onclick="FlAbrirAba(\'filuna.parametricos\', \'' + q[2] + '\')"><span class="foto"><img alt="" data-foto="' + FlEsc(i.miniatura || "") + '"></span><span class="txt"><div class="n">' +
+				return '<a class="FiItem" data-ajuda="inicio.menu_' + q[2] + '" onclick="FlAbrirAba(\'filuna.parametricos\', \'' + q[2] + '\')"><span class="foto"><img alt="" data-foto="' + FlEsc(i.miniatura || "") + '"></span><span class="txt"><div class="n">' +
 					FlEsc(i.nome) + '</div><div class="s"><span>' + FlEsc(d.length > 60 ? d.slice(0, 57) + "…" : d || i.categoria || "") + "</span></div></span></a>";
 			}).join("") : '<p class="FiVazio">Nada liberado para a sua conta ainda.</p>');
 			$(q[1] + " img[data-foto]").each(function () { fiFoto(this.getAttribute("data-foto"), this); });
