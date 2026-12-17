@@ -72,7 +72,12 @@ F::FilunaDb& filuna_db()
         BOOST_LOG_TRIVIAL(info) << "Filuna: banco local aberto, esquema " << db->versao_esquema();
         // Cópia no servidor (03-SERVIDOR §4): a sincronização usa uma conexão própria do mesmo arquivo.
         FilunaSync::instancia().iniciar((pasta / "filuna.db").string(), wxGetApp().app_config->get("filuna_token"),
-                                        [] { wxGetApp().CallAfter([] { FilunaPanel::broadcast("estoque"); }); });
+                                        [] { wxGetApp().CallAfter([] {
+                                            FilunaPanel::broadcast("estoque");
+                                            // chegaram da conta impressoras salvas (Filuna reinstalado): voltam sem configurar
+                                            if (FilunaDispositivos::restaurar_conexoes() > 0)
+                                                FilunaPanel::broadcast("dispositivos");
+                                        }); });
     }
     return *db;
 }
