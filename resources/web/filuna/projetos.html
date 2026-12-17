@@ -145,7 +145,7 @@ function avisarNovas() {
 
 function toast(titulo, texto, pid) {
 	var x = document.getElementById("extra");
-	x.innerHTML = '<div class="toast"><b>' + E(titulo) + '</b>' + E(texto || "") + '<div class="a"><span id="tAbrir">Abrir projeto</span><i id="tDepois">Depois</i></div></div>';
+	x.innerHTML = '<div class="toast"><b>' + E(titulo) + '</b>' + E(texto || "") + '<div class="a"><span id="tAbrir" data-ajuda="projetos.toast_abrir">Abrir projeto</span><i id="tDepois" data-ajuda="projetos.toast_depois">Depois</i></div></div>';
 	document.getElementById("tAbrir").onclick = function () { x.innerHTML = ""; st.sel = pid; abrir(pid); };
 	document.getElementById("tDepois").onclick = function () { x.innerHTML = ""; };
 }
@@ -155,12 +155,12 @@ function telaConectar() {
 	raiz().innerHTML = '<div class="liga"><div class="cx"><h1>Conecte seu e-mail</h1>' +
 		'<p>Os orçamentos saem pela sua própria conta e a Filuna avisa aqui quando o cliente responder. Nada é enviado sem você clicar em “Enviar”.</p>' +
 		'<div class="ps"><div><b>1. Clique</b>Abre a página segura do filuna3d.com no navegador.</div><div><b>2. Autorize</b>Entre na sua conta de e-mail e permita enviar e ler respostas.</div><div><b>3. Pronto</b>Volte ao Filuna Slicer: a conta já aparece.</div></div>' +
-		'<button class="gb" id="cGmail"><span class="gl"></span>Conectar com Gmail</button>' +
-		'<button class="ob" id="cOutro">Usar outro e-mail (Outlook, Hostinger, UOL…)</button>' +
+		'<button class="gb" id="cGmail" data-ajuda="projetos.conectar_gmail"><span class="gl"></span>Conectar com Gmail</button>' +
+		'<button class="ob" id="cOutro" data-ajuda="projetos.conectar_outro">Usar outro e-mail (Outlook, Hostinger, UOL…)</button>' +
 		'<div class="sg">A Filuna só lê as respostas aos seus orçamentos. Você desconecta quando quiser.</div>' +
 		(st.esperando ? '<div class="esp">Conclua no navegador. Esta tela muda sozinha quando o e-mail estiver conectado.</div>' : "") +
 		(st.erro ? '<div class="msg e" style="margin-top:12px">' + E(st.erro) + '</div>' : "") +
-		'<button class="pular" id="cPular">Ver meus projetos sem conectar agora</button></div></div>';
+		'<button class="pular" id="cPular" data-ajuda="projetos.pular">Ver meus projetos sem conectar agora</button></div></div>';
 	document.getElementById("cGmail").onclick = function () { irConectar(st.gmail ? "/conta/conectar-email/google" : "/conta/conectar-email?modo=gmail"); };
 	document.getElementById("cOutro").onclick = function () { irConectar("/conta/conectar-email?modo=outro"); };
 	document.getElementById("cPular").onclick = function () { st.pulouConta = true; desenhar(); };
@@ -194,10 +194,10 @@ function desenhar() {
 }
 
 function htmlConta() {
-	if (!st.conta) return '<div class="conta"><span class="gl im"></span><div class="mn"><b>E-mail não conectado</b><span class="ruim">Conecte para enviar orçamentos</span></div><a id="ctaLigar">Conectar</a></div>';
+	if (!st.conta) return '<div class="conta"><span class="gl im"></span><div class="mn"><b>E-mail não conectado</b><span class="ruim">Conecte para enviar orçamentos</span></div><a id="ctaLigar" data-ajuda="projetos.conectar_email">Conectar</a></div>';
 	var ok = st.conta.estado == "ok";
 	return '<div class="conta"><span class="gl' + (st.conta.tipo == "gmail" ? "" : " im") + '"></span><div class="mn"><b>' + E(st.conta.email) + '</b>' +
-		(ok ? '<span>● E-mail conectado</span>' : '<span class="ruim">Conecte de novo</span>') + '</div><a id="ctaLigar">' + (ok ? "Trocar" : "Conectar") + '</a></div>';
+		(ok ? '<span>● E-mail conectado</span>' : '<span class="ruim">Conecte de novo</span>') + '</div><a id="ctaLigar" data-ajuda="projetos.conectar_email">' + (ok ? "Trocar" : "Conectar") + '</a></div>';
 }
 
 function htmlLista() {
@@ -208,16 +208,16 @@ function htmlLista() {
 		return (st.filtro == "todos" || p.situacao == st.filtro) && (!b || (p.titulo + " " + p.cliente_nome + " " + p.cliente_email).toLowerCase().indexOf(b) >= 0);
 	});
 	var f = [["todos", "Todos"], ["pedido", "Pedidos"], ["aguardando", "Aguardando"], ["respondeu", "Respondidos"], ["aprovado", "Aprovados"]].filter(function (x) { return x[0] != "pedido" || n.pedido; }).map(function (x) {
-		return '<span data-f="' + x[0] + '" class="' + (st.filtro == x[0] ? "on" : "") + '">' + x[1] + " " + n[x[0]] + "</span>";
+		return '<span data-ajuda="projetos.filtro" data-f="' + x[0] + '" class="' + (st.filtro == x[0] ? "on" : "") + '">' + x[1] + " " + n[x[0]] + "</span>";
 	}).join("");
 	return '<h1>Projetos</h1><p class="sub">Orçamentos, e-mails e tarefas num lugar só.</p>' + htmlConta() +
-		'<div class="busca"><input id="bsc" placeholder="Procurar cliente ou peça" value="' + E(st.busca) + '"><button class="bt p" id="novo">+ Novo</button></div>' +
+		'<div class="busca"><input id="bsc" placeholder="Procurar cliente ou peça" value="' + E(st.busca) + '"><button class="bt p" id="novo" data-ajuda="projetos.novo">+ Novo</button></div>' +
 		'<div class="fil">' + f + '</div>' +
 		(itens.length ? itens.map(function (p) {
-			return '<div class="it' + (p.id == st.sel ? " on" : "") + (p.nao_lida ? " novo" : "") + '" data-p="' + p.id + '"><div class="t"><b>' + E(p.titulo) + '</b><span class="chip c-' + p.situacao + '">' + E(p.rotulo) + '</span></div>' +
+			return '<div data-ajuda="projetos.projeto" class="it' + (p.id == st.sel ? " on" : "") + (p.nao_lida ? " novo" : "") + '" data-p="' + p.id + '"><div class="t"><b>' + E(p.titulo) + '</b><span class="chip c-' + p.situacao + '">' + E(p.rotulo) + '</span></div>' +
 				'<div class="m">' + E(p.cliente_nome || "Sem cliente ainda") + " · nº " + p.numero + " · " + E(p.total) + "</div></div>";
 		}).join("") : '<div class="vazio">' + (st.projetos.length ? "Nada com esse filtro." : "Nenhum projeto ainda. Clique em “+ Novo”.") + "</div>") +
-		'<a class="cat" id="cat">Catálogo de produtos</a> · <a class="cat" id="catOnline">Meu catálogo online</a>';
+		'<a class="cat" id="cat" data-ajuda="projetos.catalogo">Catálogo de produtos</a> · <a class="cat" id="catOnline" data-ajuda="projetos.catalogo_online">Meu catálogo online</a>';
 }
 
 function quando(iso) {
@@ -236,7 +236,7 @@ function htmlDetalhe() {
 		// o Preparar manda o peso como {"total": g, ...}; texto ou número também valem (antes saía "NaN g")
 		function gramasDe(g) { if (g && typeof g == "object") g = g.total != null ? g.total : g.gramas; g = Number(String(g == null ? "" : g).replace(",", ".")); return isFinite(g) && g > 0 ? g : 0; }
 		var d = i.detalhes || {}, info = [i.material, d.tempo_s ? Filuna.tempo(d.tempo_s) : "", gramasDe(d.gramas) ? Math.round(gramasDe(d.gramas)) + " g cada" : ""].filter(Boolean).join(" · ");
-		return '<div class="pc"><div class="th">3D</div><div class="n"><b>' + E(i.descricao) + " · " + i.quantidade + ' un.</b><span>' + E(info || i.preco_unit + " cada") + '</span></div><div class="v">' + E(i.total) + '</div><span class="x" data-x="' + i.id + '" title="Tirar">×</span></div>';
+		return '<div class="pc"><div class="th">3D</div><div class="n"><b>' + E(i.descricao) + " · " + i.quantidade + ' un.</b><span>' + E(info || i.preco_unit + " cada") + '</span></div><div class="v">' + E(i.total) + '</div><span class="x" data-ajuda="projetos.tirar_peca" data-x="' + i.id + '" title="Tirar">×</span></div>';
 	}).join("") : '<div class="vazio" style="padding:18px 0">Puxe as peças da mesa do Preparar ou digite uma peça.</div>';
 	var cont = st.conta && st.conta.estado == "ok";
 	var evs = p.eventos.map(function (e) {
@@ -247,18 +247,18 @@ function htmlDetalhe() {
 	return (st.msg ? '<div class="msg o">' + E(st.msg) + "</div>" : "") + (st.erro ? '<div class="msg e">' + E(st.erro) + "</div>" : "") +
 		'<div class="cab"><div style="flex:1;min-width:0"><input class="tit" id="fTit" value="' + E(p.titulo) + '" maxlength="120">' +
 		'<div class="cli"><input id="fNome" placeholder="Nome do cliente" value="' + E(p.cliente_nome) + '"><input id="fEmail" placeholder="E-mail do cliente" value="' + E(p.cliente_email) + '"><input id="fFone" placeholder="Telefone" value="' + E(p.cliente_telefone) + '"></div></div>' +
-		'<div class="ac">' + (p.situacao != "aprovado" ? '<button class="bt s" id="aprovar">Marcar aprovado</button>' : "") + '<button class="bt s" id="pdf">PDF</button></div></div>' +
-		'<div class="g2"><div class="card"><h3>Calculadora <span><button class="bt s" id="manual">+ Peça</button> <button class="bt s" id="preparar">Puxar do Preparar</button></span></h3>' + itens +
+		'<div class="ac">' + (p.situacao != "aprovado" ? '<button class="bt s" id="aprovar" data-ajuda="projetos.aprovar">Marcar aprovado</button>' : "") + '<button class="bt s" id="pdf" data-ajuda="projetos.pdf">PDF</button></div></div>' +
+		'<div class="g2"><div class="card"><h3>Calculadora <span><button class="bt s" id="manual" data-ajuda="projetos.peca_manual">+ Peça</button> <button class="bt s" id="preparar" data-ajuda="projetos.puxar_preparar">Puxar do Preparar</button></span></h3>' + itens +
 		'<div class="ln" style="margin-top:8px"><span>Subtotal</span><b>' + E(p.subtotal) + '</b></div>' +
 		(p.desconto_centavos ? '<div class="ln"><span>Desconto</span><b>− ' + E(Filuna.reais(p.desconto_centavos / 100)) + "</b></div>" : "") +
 		(p.frete_centavos ? '<div class="ln"><span>Frete</span><b>' + E(Filuna.reais(p.frete_centavos / 100)) + "</b></div>" : "") +
 		'<div class="ln"><span>Prazo</span><b><input id="fPrazo" style="border:0;text-align:right;font:inherit;font-weight:700;width:160px;background:transparent" placeholder="ex.: 5 dias úteis" value="' + E(p.prazo) + '"></b></div>' +
 		'<div class="tot"><span>Total para o cliente</span><b>' + E(p.total) + "</b></div></div>" +
 		'<div class="card"><h3>Enviar orçamento</h3>' +
-		'<div class="cp">De</div><div class="cp fixo" style="margin:0">' + (cont ? E(st.conta.email) : '<a id="ctaLigar2" style="color:var(--magenta-deep);cursor:pointer;font-weight:600">Conectar meu e-mail</a>') + "</div>" +
+		'<div class="cp">De</div><div class="cp fixo" style="margin:0">' + (cont ? E(st.conta.email) : '<a id="ctaLigar2" data-ajuda="projetos.conectar_email" style="color:var(--magenta-deep);cursor:pointer;font-weight:600">Conectar meu e-mail</a>') + "</div>" +
 		'<div class="cp">Assunto</div><div class="cp" style="margin:0"><input id="fAss" value="' + E(p.assunto) + '"></div>' +
 		'<div class="cp">Mensagem</div><div class="cp" style="margin:0"><textarea id="fMsg">' + E(p.mensagem) + "</textarea></div>" +
-		'<div class="env"><small>Sai pela sua conta, com o PDF anexado</small><button class="bt p" id="enviar"' + (cont ? "" : " disabled") + ">" + (p.enviado_em ? "Enviar de novo" : "Enviar e-mail") + "</button></div></div></div>" +
+		'<div class="env"><small>Sai pela sua conta, com o PDF anexado</small><button class="bt p" id="enviar" data-ajuda="projetos.enviar"' + (cont ? "" : " disabled") + ">" + (p.enviado_em ? "Enviar de novo" : "Enviar e-mail") + "</button></div></div></div>" +
 		'<div class="card hist"><h3>Conversa</h3>' + (evs || '<div class="vazio" style="padding:10px">Ainda nada por aqui.</div>') + "</div>";
 }
 
@@ -280,11 +280,11 @@ function htmlAgenda() {
 		var g = diaDe(a.quando);
 		if (g != grupo) { grupo = g; h += '<div class="dia">' + g + "</div>"; }
 		var hora = a.quando && a.quando.length > 10 && a.tipo == "responder" ? new Date(a.quando).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
-		h += '<div class="tf' + (a.alerta ? " alerta" : "") + '" data-a="' + i + '">' + (a.tipo == "tarefa" ? '<span class="bx" data-feita="' + a.id + '" title="Feita"></span>' : (hora ? '<span class="h">' + hora + "</span>" : '<span class="bx" style="visibility:hidden"></span>')) +
+		h += '<div data-ajuda="projetos.agenda_item" class="tf' + (a.alerta ? " alerta" : "") + '" data-a="' + i + '">' + (a.tipo == "tarefa" ? '<span class="bx" data-ajuda="projetos.tarefa_feita" data-feita="' + a.id + '" title="Feita"></span>' : (hora ? '<span class="h">' + hora + "</span>" : '<span class="bx" style="visibility:hidden"></span>')) +
 			"<div><b>" + E(a.titulo) + "</b>" + (a.detalhe ? "<small>" + E(a.detalhe) + "</small>" : "") + "</div></div>";
 	});
 	if (!st.agenda.length) h += '<div class="vazio">Nada para hoje.</div>';
-	return h + '<div class="nt"><input id="ntT" placeholder="Nova tarefa"><input type="date" id="ntD"></div><button class="bt s" id="ntOk" style="width:100%;margin-top:6px">+ Tarefa</button>';
+	return h + '<div class="nt"><input id="ntT" placeholder="Nova tarefa"><input type="date" id="ntD"></div><button class="bt s" id="ntOk" data-ajuda="projetos.nova_tarefa" style="width:100%;margin-top:6px">+ Tarefa</button>';
 }
 
 function ligar() {
@@ -341,7 +341,7 @@ function modal(titulo, campos, ok) {
 	var x = document.getElementById("extra");
 	x.innerHTML = '<div class="modal"><div class="cx"><h2>' + E(titulo) + "</h2>" + campos.map(function (c) {
 		return '<div class="cp">' + E(c[1]) + '</div><div class="cp" style="margin:0"><input id="m_' + c[0] + '" type="' + (c[2] || "text") + '" value="' + E(c[3] || "") + '"></div>';
-	}).join("") + '<div class="bts"><button class="bt s" id="mNao">Cancelar</button><button class="bt p" id="mSim">Salvar</button></div></div></div>';
+	}).join("") + '<div class="bts"><button class="bt s" id="mNao" data-ajuda="geral.cancelar">Cancelar</button><button class="bt p" id="mSim" data-ajuda="geral.salvar">Salvar</button></div></div></div>';
 	document.getElementById("mNao").onclick = function () { x.innerHTML = ""; };
 	document.getElementById("mSim").onclick = function () {
 		var v = {}; campos.forEach(function (c) { v[c[0]] = document.getElementById("m_" + c[0]).value; });

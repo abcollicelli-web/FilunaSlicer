@@ -51,7 +51,7 @@ table.l input{width:86px;padding:6px 8px}
 	<div class="side">
 		<div class="lbl">Loja</div>
 		<div id="menu"></div>
-		<div id="voltarLugar" style="margin-left:auto"></div>
+		<div id="voltarLugar" data-ajuda="loja.voltar" style="margin-left:auto"></div>
 		<div style="margin-top:auto" class="ajuda">Anúncios, vendas, envios, perguntas e mensagens das suas lojas direto da sua conta. Para anunciar uma peça, use a aba Projeto.</div>
 	</div>
 	<div class="principal" id="tela"><div class="carregando">Carregando…</div></div>
@@ -104,7 +104,7 @@ function menu() {
 	var atual = abaDe(st.secao);
 	document.getElementById("menu").innerHTML = ABAS.map(function (a, k) {
 		var n = secoesDaAba(a).reduce(function (t, s) { return t + contagem(s); }, 0);
-		return '<button class="nav' + (a == atual ? " on" : "") + '" data-aba="' + k + '">' + E(a[0]) + (n ? '<span class="bolinha">' + n + "</span>" : "") + "</button>"; }).join("");
+		return '<button data-ajuda="loja.aba" class="nav' + (a == atual ? " on" : "") + '" data-aba="' + k + '">' + E(a[0]) + (n ? '<span class="bolinha">' + n + "</span>" : "") + "</button>"; }).join("");
 	document.querySelectorAll("#menu [data-aba]").forEach(function (b) {
 		b.onclick = function () {
 			var l = secoesDaAba(ABAS[+b.dataset.aba]);
@@ -118,27 +118,27 @@ function botoesDaAba() {
 	if (l.length < 2 || !el().firstChild || el().querySelector(".abas-g")) return;
 	el().insertAdjacentHTML("afterbegin", '<nav class="abas-g" aria-label="' + E(abaDe(st.secao)[0]) + '">' + l.map(function (s) {
 		var n = contagem(s);
-		return '<button data-s="' + s + '" class="' + (s == st.secao ? "on" : "") + '">' + E(s == "mf_visao" && !mfAberto() ? "Mercado Filuna · em breve" : ROTULO[s]) +
+		return '<button data-ajuda="loja.secao" data-s="' + s + '" class="' + (s == st.secao ? "on" : "") + '">' + E(s == "mf_visao" && !mfAberto() ? "Mercado Filuna · em breve" : ROTULO[s]) +
 			(n ? '<span class="bolinha">' + n + "</span>" : "") + "</button>"; }).join("") + "</nav>");
 }
 function ir(s) { st.secao = s; st.escolhida = true; st.mfConversa = null; st.msg = st.erro = ""; if (s == "avisos" && st.ml && st.ml.avisos_novos) marcarAvisos(); desenhar(); }
 function cab(l, t, s) {
 	return '<div class="entre"><div><div class="lbl">' + E(l) + '</div><div class="h1" style="margin-top:6px">' + E(t) + "</div>" + (s ? '<div class="sub">' + E(s) + "</div>" : "") + "</div>" +
-		((secaoMF() ? st.mf && st.mf.conectada : st.ml && st.ml.conectada) ? '<button class="btn peq" id="atualizar">Atualizar</button>' : "") + "</div>" +
+		((secaoMF() ? st.mf && st.mf.conectada : st.ml && st.ml.conectada) ? '<button class="btn peq" id="atualizar" data-ajuda="geral.atualizar">Atualizar</button>' : "") + "</div>" +
 		(st.msg ? '<div class="okmsg">' + E(st.msg) + "</div>" : "") + (st.erro ? '<div class="erro">' + E(st.erro) + "</div>" : "") +
-		(!secaoMF() && st.ml && st.ml.erro ? '<div class="erro">' + E(st.ml.erro) + (st.ml.reconectar ? ' <a id="reconectar">Conectar de novo</a>' : "") + "</div>" : "");
+		(!secaoMF() && st.ml && st.ml.erro ? '<div class="erro">' + E(st.ml.erro) + (st.ml.reconectar ? ' <a id="reconectar" data-ajuda="loja.reconectar">Conectar de novo</a>' : "") + "</div>" : "");
 }
 function foto(u) { return u ? '<img class="foto" src="' + E(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="foto"></span>'; }
 function pill(s, t) { return '<span class="pill' + ({ active: " ok", paid: " ok", paused: " alerta", cancelled: " alerta" }[s] || "") + '">' + E(t) + "</span>"; }
 function vazio(t) { return '<div class="vazio">' + E(t) + "</div>"; }
-function card(titulo, corpo, link) { return '<div class="card" style="margin-top:14px"><div class="ch"><span class="lbl">' + E(titulo) + "</span>" + (link ? '<a data-s="' + link[0] + '">' + E(link[1]) + "</a>" : "") + "</div>" + corpo + "</div>"; }
+function card(titulo, corpo, link) { return '<div class="card" style="margin-top:14px"><div class="ch"><span class="lbl">' + E(titulo) + "</span>" + (link ? '<a data-ajuda="loja.ver_lista" data-s="' + link[0] + '">' + E(link[1]) + "</a>" : "") + "</div>" + corpo + "</div>"; }
 
 function confirmar(texto, titulo) {
 	return new Promise(function (ok) {
 		var f = document.createElement("div");
 		f.className = "fundo";
 		f.innerHTML = '<div class="card"><div style="font-weight:700;font-size:15px;margin-bottom:8px">' + E(titulo || "Confirmar no Mercado Livre") + '</div><div class="sub" style="margin-bottom:14px">' + E(texto) +
-			'</div><div class="linha" style="justify-content:flex-end"><button class="btn peq" data-r="0">Cancelar</button><button class="btn primario peq" data-r="1">Confirmar</button></div></div>';
+			'</div><div class="linha" style="justify-content:flex-end"><button class="btn peq" data-r="0" data-ajuda="geral.cancelar">Cancelar</button><button class="btn primario peq" data-r="1" data-ajuda="geral.confirmar">Confirmar</button></div></div>';
 		document.body.appendChild(f);
 		f.querySelectorAll("[data-r]").forEach(function (b) { b.onclick = function () { f.remove(); ok(b.dataset.r == "1"); }; });
 	});
@@ -150,7 +150,7 @@ function pedirTexto(titulo, texto) {
 		f.className = "fundo";
 		f.innerHTML = '<div class="card"><div style="font-weight:700;font-size:15px;margin-bottom:8px">' + E(titulo) + '</div><div class="sub" style="margin-bottom:10px">' + E(texto) + "</div>" +
 			'<input id="pedirTx" maxlength="80" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit">' +
-			'<div class="linha" style="justify-content:flex-end;margin-top:14px"><button class="btn peq" data-r="0">Cancelar</button><button class="btn primario peq" data-r="1">Confirmar</button></div></div>';
+			'<div class="linha" style="justify-content:flex-end;margin-top:14px"><button class="btn peq" data-r="0" data-ajuda="geral.cancelar">Cancelar</button><button class="btn primario peq" data-r="1" data-ajuda="geral.confirmar">Confirmar</button></div></div>';
 		document.body.appendChild(f);
 		var campo = f.querySelector("#pedirTx");
 		campo.focus();
@@ -230,13 +230,13 @@ function mfEmBreve() {
 }
 function mfFora() {
 	el().innerHTML = cab("Mercado Filuna", "Mercado Filuna", "") + vazio("Não consegui carregar o Mercado Filuna agora.") +
-		'<div class="linha" style="margin-top:12px"><button class="btn" id="mfDeNovo">Tentar de novo</button></div>';
+		'<div class="linha" style="margin-top:12px"><button class="btn" id="mfDeNovo" data-ajuda="loja.mf_tentar_de_novo">Tentar de novo</button></div>';
 	document.getElementById("mfDeNovo").onclick = function () { this.disabled = true; mfRecarregar(); };
 }
 function mfAbrir() {
 	el().innerHTML = cab("Mercado Filuna", "Abra sua loja no Mercado Filuna", "O marketplace de impressão 3D do Brasil, dentro do Filuna.") + mfVitrine() +
 		'<div class="card"><div class="ajuda">Abra a loja no site (2 minutos). Depois, os pedidos, mensagens e etiquetas aparecem aqui, e a aba Projeto ganha o botão “Publicar no Mercado Filuna”.</div>' +
-		'<div class="linha" style="margin-top:12px"><button class="btn primario" id="mfAbrir">Abrir minha loja</button><button class="btn" id="mfVer">Ver o Mercado Filuna</button></div></div>';
+		'<div class="linha" style="margin-top:12px"><button class="btn primario" id="mfAbrir" data-ajuda="loja.mf_abrir_loja">Abrir minha loja</button><button class="btn" id="mfVer" data-ajuda="loja.mf_ver">Ver o Mercado Filuna</button></div></div>';
 	document.getElementById("mfAbrir").onclick = function () {
 		Filuna.abrirLink(st.mf.abrir_url || "https://filuna3d.com/conta/mercado/abrir");
 		st.msg = "Conclua no navegador. Esta tela atualiza em seguida."; desenhar(); setTimeout(carregar, 20000);
@@ -251,7 +251,7 @@ function mfVisao() {
 		k("Mensagens novas", r.mensagens || 0, r.mensagens > 0) + k("Anúncios no ar", r.ativos || 0, false) + "</div>" +
 		(m.etiqueta_automatica ? "" : '<div class="card" style="margin-bottom:14px"><div class="ajuda">Ligue o Melhor Envio no site (Loja e envio) para comprar e imprimir a etiqueta aqui.</div></div>') +
 		card("Últimos pedidos", mfTabela((m.pedidos || []).slice(0, 5)), ["mf_pedidos", "Ver todos"]) +
-		'<div class="linha" style="margin-top:14px"><button class="btn" data-link="' + E(m.link || "") + '">Ver minha loja</button><button class="btn" data-link="' + E(m.painel || "") + '">Painel completo no site</button></div>';
+		'<div class="linha" style="margin-top:14px"><button class="btn" data-ajuda="loja.mf_ver_loja" data-link="' + E(m.link || "") + '">Ver minha loja</button><button class="btn" data-ajuda="loja.mf_painel" data-link="' + E(m.painel || "") + '">Painel completo no site</button></div>';
 	mfLigarPedidos();
 }
 var MF_ESTADO = { pago: "Pago", producao: "Em produção", enviado: "Enviado", entregue: "Entregue", cancelado: "Cancelado", aguardando: "Aguardando pagamento" };
@@ -262,10 +262,10 @@ function mfTabela(l) {
 		return "<tr><td><b>" + E(p.numero) + "</b></td><td>" + E(dataCurta(p.data)) + "</td><td>" + E(p.comprador) + "</td><td>" + (p.itens || []).map(E).join("<br>") +
 			"<div class='ajuda'>" + E(p.frete || "") + "</div></td><td><b>" + R(p.total) + "</b></td><td>" + (pend ? "<span class='pill alerta'>" : "<span class='pill" + (p.status == "entregue" ? " ok" : "") + "'>") +
 			E(p.status_nome || MF_ESTADO[p.status] || p.status) + "</span>" + (p.rastreio ? "<div class='ajuda'>" + E(p.rastreio) + "</div>" : "") + "</td><td style='white-space:nowrap'>" +
-			((p.seguinte || []).indexOf("producao") >= 0 ? "<button class='btn peq' data-mfest='" + E(p.id) + "' data-v='producao'>Produzir</button> " : "") +
-			(pend && p.pode_etiqueta ? "<button class='btn primario peq' data-mfetq='" + E(p.id) + "'>" + (p.etiqueta == "gerada" ? "Imprimir etiqueta" : "Comprar etiqueta") + "</button> " : "") +
-			(pend ? "<button class='btn peq' data-mfenv='" + E(p.id) + "'>Enviado</button> " : "") +
-			"<button class='btn peq' data-link='" + E(p.link) + "'>Abrir</button></td></tr>";
+			((p.seguinte || []).indexOf("producao") >= 0 ? "<button class='btn peq' data-ajuda='loja.mf_produzir' data-mfest='" + E(p.id) + "' data-v='producao'>Produzir</button> " : "") +
+			(pend && p.pode_etiqueta ? "<button class='btn primario peq' data-ajuda='loja.mf_etiqueta' data-mfetq='" + E(p.id) + "'>" + (p.etiqueta == "gerada" ? "Imprimir etiqueta" : "Comprar etiqueta") + "</button> " : "") +
+			(pend ? "<button class='btn peq' data-ajuda='loja.mf_enviado' data-mfenv='" + E(p.id) + "'>Enviado</button> " : "") +
+			"<button class='btn peq' data-ajuda='loja.mf_abrir_pedido' data-link='" + E(p.link) + "'>Abrir</button></td></tr>";
 	}).join("") + "</table>";
 }
 function mfPedidos() {
@@ -307,7 +307,7 @@ function mfMensagens() {
 	var l = st.mf.conversas || [];
 	el().innerHTML = cab("Mercado Filuna", "Mensagens", "Perguntas sobre anúncios e conversas dos pedidos. A resposta chega no e-mail do comprador.") + '<div style="margin-top:14px">' +
 		(l.length ? l.map(function (c, k) {
-			return '<button class="mf-conv" data-cv="' + k + '"><span><b>' + E(c.comprador) + "</b>" + (c.pedido ? " · pedido" : " · pergunta") + '<div class="ajuda">' + E((c.ultima || "").slice(0, 110)) + "</div></span>" +
+			return '<button class="mf-conv" data-ajuda="loja.mf_conversa" data-cv="' + k + '"><span><b>' + E(c.comprador) + "</b>" + (c.pedido ? " · pedido" : " · pergunta") + '<div class="ajuda">' + E((c.ultima || "").slice(0, 110)) + "</div></span>" +
 				(c.nao_lidas ? '<span class="pill alerta">' + (c.nao_lidas == 1 ? "1 nova" : c.nao_lidas + " novas") + "</span>" : '<span class="ajuda">' + E(dataCurta(c.data)) + "</span>") + "</button>";
 		}).join("") : vazio("Nenhuma mensagem ainda.")) + "</div>";
 	el().querySelectorAll("[data-cv]").forEach(function (b) { b.onclick = function () {
@@ -322,8 +322,8 @@ function mfConversa() {
 	el().innerHTML = cab("Mercado Filuna · Mensagens", d.comprador, d.pedido ? "Conversa de um pedido." : "Pergunta sobre um anúncio.") +
 		'<div class="mf-chat">' + (d.mensagens || []).map(function (m) {
 			return '<div class="mf-msg' + (m.autor == "vendedor" ? " eu" : "") + '">' + E(m.texto) + "<small>" + (m.autor == "vendedor" ? "<span>Você</span>" : E(d.comprador)) + " · " + E(dataHora(m.data)) + "</small></div>"; }).join("") + "</div>" +
-		'<textarea rows="3" id="mfTexto" placeholder="Sua resposta"></textarea><div class="linha" style="margin-top:8px"><button class="btn primario" id="mfEnviar">Enviar</button>' +
-		'<button class="btn" id="mfIA">✨ Sugerir resposta</button><button class="btn" id="mfVoltar">Voltar</button></div>';
+		'<textarea rows="3" id="mfTexto" placeholder="Sua resposta"></textarea><div class="linha" style="margin-top:8px"><button class="btn primario" id="mfEnviar" data-ajuda="geral.enviar_mensagem">Enviar</button>' +
+		'<button class="btn" id="mfIA" data-ajuda="loja.sugerir_resposta">✨ Sugerir resposta</button><button class="btn" id="mfVoltar" data-ajuda="geral.voltar">Voltar</button></div>';
 	var chat = el().querySelector(".mf-chat"); chat.scrollTop = chat.scrollHeight;
 	document.getElementById("mfVoltar").onclick = function () { st.mfConversa = null; desenhar(); };
 	document.getElementById("mfEnviar").onclick = function () {
@@ -345,9 +345,9 @@ function mfAnuncios() {
 				return "<tr><td>" + foto(a.foto) + "</td><td><b>" + E(a.titulo) + "</b></td>" +
 					"<td><input type='number' step='0.01' min='1' data-mfpreco='" + k + "' value='" + E(a.preco) + "'></td><td><input type='number' min='0' data-mfest2='" + k + "' value='" + E(a.estoque) + "' style='width:70px'></td>" +
 					"<td>" + E(a.vendidos || 0) + "</td><td>" + (a.status == "active" ? "<span class='pill ok'>No ar</span>" : a.status == "paused" ? "<span class='pill alerta'>Pausado</span>" : "<span class='pill'>Rascunho</span>") + "</td>" +
-					"<td style='white-space:nowrap'><button class='btn peq' data-mfsalvar='" + k + "'>Salvar</button> " +
-					(a.status == "active" ? "<button class='btn peq' data-mfstatus='" + k + "' data-v='paused'>Pausar</button>" : "<button class='btn peq' data-mfstatus='" + k + "' data-v='active'>Publicar</button>") +
-					(a.link ? " <button class='btn peq' data-link='" + E(a.link) + "'>Ver</button>" : "") + "</td></tr>";
+					"<td style='white-space:nowrap'><button class='btn peq' data-ajuda='loja.mf_salvar_anuncio' data-mfsalvar='" + k + "'>Salvar</button> " +
+					(a.status == "active" ? "<button class='btn peq' data-ajuda='loja.mf_pausar' data-mfstatus='" + k + "' data-v='paused'>Pausar</button>" : "<button class='btn peq' data-ajuda='loja.mf_publicar' data-mfstatus='" + k + "' data-v='active'>Publicar</button>") +
+					(a.link ? " <button class='btn peq' data-ajuda='loja.ver_anuncio' data-link='" + E(a.link) + "'>Ver</button>" : "") + "</td></tr>";
 			}).join("") + "</table></div>" : '<div style="margin-top:14px">' + vazio("Nenhum anúncio. Publique produtos pela aba Projeto.") + "</div>");
 	var mudar = function (k, corpo) {
 		Filuna.api("POST", "/lojas/filuna/anuncios/" + encodeURIComponent(l[k].id), corpo).then(function (r) {
@@ -369,9 +369,9 @@ function linhaEnvio(p) {
 	var e = p.envio_info || {};
 	return '<div class="it">' + foto(p.foto) + '<div class="tx"><b>' + E(p.titulo) + "</b><span>" + E(p.comprador) + " · " + R(p.valor) + " · venda " + E(p.id) + "</span>" +
 		'<span class="' + (e.atrasado ? "atraso" : "") + '">Despachar ' + E(e.prazo_txt || "sem prazo informado") + " · " + E(e.substatus_texto || e.status_texto || "") + (e.atrasado ? " · atrasado" : "") + "</span>" +
-		(p.produto_filuna ? "<span>Peça do seu catálogo: " + E(p.produto_filuna) + ' · <a data-farm="1">Produzir no Farm</a></span>' : "") + "</div>" +
-		'<div class="linha">' + (e.etiqueta ? '<button class="btn primario peq" data-etq="' + E(e.id) + '">Etiqueta</button><button class="btn peq" data-etq="' + E(e.id) + '" data-fmt="zpl" title="Impressora térmica">ZPL</button>' : "") +
-		'<button class="btn peq" data-msg="' + E(p.pack_id) + '">Mensagem</button></div></div>';
+		(p.produto_filuna ? "<span>Peça do seu catálogo: " + E(p.produto_filuna) + ' · <a data-ajuda="loja.produzir_farm" data-farm="1">Produzir no Farm</a></span>' : "") + "</div>" +
+		'<div class="linha">' + (e.etiqueta ? '<button class="btn primario peq" data-ajuda="loja.etiqueta" data-etq="' + E(e.id) + '">Etiqueta</button><button class="btn peq" data-ajuda="loja.etiqueta_zpl" data-etq="' + E(e.id) + '" data-fmt="zpl" title="Impressora térmica">ZPL</button>' : "") +
+		'<button class="btn peq" data-ajuda="loja.mensagem" data-msg="' + E(p.pack_id) + '">Mensagem</button></div></div>';
 }
 function filamento() {
 	return (st.ml.filamento || []).map(function (f) {
@@ -411,8 +411,8 @@ function anuncios() {
 	var editavel = function (a) { return a.status == "active" || a.status == "paused"; };
 	el().innerHTML = cab("Mercado Livre", "Anúncios", "Mude preço e estoque, pause ou reative. Vale na hora no Mercado Livre, depois de você confirmar.") +
 		'<div class="filtro">' + [["todos", "Todos"], ["active", "Ativos"], ["paused", "Pausados"], ["encerrados", "Encerrados"]].map(function (s) {
-			return '<button class="chip' + (f.status == s[0] ? " on" : "") + '" data-st="' + s[0] + '">' + E(s[1]) + " (" + conta(s[0]) + ")</button>"; }).join("") + "</div>" +
-		'<div class="filtro"><input id="busca" placeholder="Buscar por título ou código (MLB…)" value="' + E(f.q) + '"><select id="ordem">' +
+			return '<button data-ajuda="loja.filtro_anuncios" class="chip' + (f.status == s[0] ? " on" : "") + '" data-st="' + s[0] + '">' + E(s[1]) + " (" + conta(s[0]) + ")</button>"; }).join("") + "</div>" +
+		'<div class="filtro"><input id="busca" placeholder="Buscar por título ou código (MLB…)" value="' + E(f.q) + '"><select id="ordem" data-ajuda="loja.ordenar">' +
 		[["", "Mais recentes"], ["vendidos", "Mais vendidos"], ["visitas", "Mais visitados"], ["preco", "Menor preço"], ["estoque", "Menor estoque"]].map(function (o) {
 			return '<option value="' + o[0] + '"' + (f.ordem == o[0] ? " selected" : "") + ">" + E(o[1]) + "</option>"; }).join("") + "</select></div>" +
 		(l.length ? '<div class="card" style="padding:6px 8px"><table class="l"><tr><th></th><th>Anúncio</th><th>Preço (R$)</th><th>Estoque</th><th>Vendidos</th><th>Visitas</th><th>Situação</th><th></th></tr>' +
@@ -424,8 +424,8 @@ function anuncios() {
 					"<td><input type='number' min='0' data-est='" + k + "' value='" + E(a.estoque) + "' style='width:70px'" + (ed && !a.variacoes ? "" : " disabled") +
 					(a.variacoes ? " title='Anúncio com variações: o estoque muda no Mercado Livre'" : "") + "></td>" +
 					"<td>" + E(a.vendidos || 0) + "</td><td>" + (a.visitas == null ? "—" : E(a.visitas)) + "</td><td>" + pill(a.status, a.status_texto) + "</td>" +
-					"<td style='white-space:nowrap'>" + (ed ? "<button class='btn peq' data-salvar='" + k + "'>Salvar</button> <button class='btn peq' data-status='" + k + "' data-v='" +
-						(a.status == "active" ? "paused'>Pausar" : "active'>Reativar") + "</button> " : "") + (a.link ? "<button class='btn peq' data-link='" + E(a.link) + "'>Ver</button>" : "") + "</td></tr>";
+					"<td style='white-space:nowrap'>" + (ed ? "<button class='btn peq' data-ajuda='loja.salvar_anuncio' data-salvar='" + k + "'>Salvar</button> <button class='btn peq' data-ajuda='loja.pausar_reativar' data-status='" + k + "' data-v='" +
+						(a.status == "active" ? "paused'>Pausar" : "active'>Reativar") + "</button> " : "") + (a.link ? "<button class='btn peq' data-ajuda='loja.ver_anuncio' data-link='" + E(a.link) + "'>Ver</button>" : "") + "</td></tr>";
 			}).join("") + "</table></div>" : vazio(todos.length ? "Nenhum anúncio com esse filtro." : "Nenhum anúncio. Publique produtos pela aba Projeto."));
 	el().querySelectorAll("[data-st]").forEach(function (b) { b.onclick = function () { f.status = b.dataset.st; anuncios(); desenharExtras(); }; });
 	var busca = el().querySelector("#busca");
@@ -471,8 +471,8 @@ function tabelaVendas(l) {
 			: tags.indexOf("delivered") >= 0 ? "Entregue" : tags.indexOf("shipped") >= 0 ? "A caminho" : p.envio_id ? "—" : "Sem envio pelo ML";
 		return "<tr><td>" + foto(p.foto) + "</td><td><b>" + E(p.titulo) + "</b><div class='ajuda'>" + E(p.data_txt) + " · nº " + E(p.id) + "</div></td><td>" + E(p.comprador) +
 			"</td><td><b>" + R(p.valor) + "</b></td><td>" + pill(p.status, p.status_texto) + (p.pagamento && p.pagamento != "Aprovado" ? "<div class='ajuda'>" + E(p.pagamento) + "</div>" : "") +
-			"</td><td>" + envio + "</td><td style='white-space:nowrap'>" + (e && e.etiqueta ? "<button class='btn primario peq' data-etq='" + E(e.id) + "'>Etiqueta</button> " : "") +
-			"<button class='btn peq' data-link='" + E(p.link) + "'>Ver</button></td></tr>";
+			"</td><td>" + envio + "</td><td style='white-space:nowrap'>" + (e && e.etiqueta ? "<button class='btn primario peq' data-ajuda='loja.etiqueta' data-etq='" + E(e.id) + "'>Etiqueta</button> " : "") +
+			"<button class='btn peq' data-ajuda='loja.ver_venda' data-link='" + E(p.link) + "'>Ver</button></td></tr>";
 	}).join("") + "</table>";
 }
 function vendas() {
@@ -483,7 +483,7 @@ function vendas() {
 	});
 	el().innerHTML = cab("Mercado Livre", "Vendas", "As 50 vendas mais recentes, com foto, pagamento e envio. A etiqueta sai em PDF.") +
 		'<div class="filtro">' + [["todos", "Todas"], ["pagos", "Pagas"], ["cancelados", "Canceladas"]].map(function (s) {
-			return '<button class="chip' + (f.status == s[0] ? " on" : "") + '" data-stv="' + s[0] + '">' + E(s[1]) + "</button>"; }).join("") +
+			return '<button data-ajuda="loja.filtro_vendas" class="chip' + (f.status == s[0] ? " on" : "") + '" data-stv="' + s[0] + '">' + E(s[1]) + "</button>"; }).join("") +
 		'<input id="buscaV" placeholder="Buscar por comprador, produto ou número" value="' + E(f.q) + '"></div>' +
 		'<div class="card" style="padding:6px 8px">' + tabelaVendas(l) + "</div>";
 	el().querySelectorAll("[data-stv]").forEach(function (b) { b.onclick = function () { f.status = b.dataset.stv; desenhar(); }; });
@@ -518,8 +518,8 @@ function perguntas() {
 	el().innerHTML = cab("Mercado Livre", "Perguntas", "Responder rápido ajuda a vender. A resposta aparece pública no anúncio.") + '<div style="margin-top:14px">' +
 		(l.length ? l.map(function (q, k) {
 			return '<div class="perg"><div class="it">' + foto(q.foto) + '<div class="tx"><b>' + E(q.texto) + "</b><span>" + E(q.titulo) + " · " + E(q.data_txt) + "</span></div></div>" +
-				'<textarea rows="2" maxlength="2000" data-r="' + k + '" placeholder="Sua resposta"></textarea><div class="linha" style="margin-top:8px"><button class="btn primario peq" data-resp="' + k + '">Responder</button>' +
-				'<button class="btn peq" data-ia="' + k + '">✨ Sugerir resposta</button></div></div>'; }).join("") : vazio("Nenhuma pergunta esperando resposta.")) + "</div>";
+				'<textarea rows="2" maxlength="2000" data-r="' + k + '" placeholder="Sua resposta"></textarea><div class="linha" style="margin-top:8px"><button class="btn primario peq" data-ajuda="loja.responder_pergunta" data-resp="' + k + '">Responder</button>' +
+				'<button class="btn peq" data-ajuda="loja.sugerir_resposta" data-ia="' + k + '">✨ Sugerir resposta</button></div></div>'; }).join("") : vazio("Nenhuma pergunta esperando resposta.")) + "</div>";
 	el().querySelectorAll("[data-resp]").forEach(function (b) { b.onclick = function () {
 		var k = +b.dataset.resp, q = l[k], texto = el().querySelector("[data-r='" + k + "']").value.trim();
 		if (!texto) { st.erro = "Escreva a resposta."; desenhar(); return; }
@@ -542,11 +542,11 @@ function abrirConversa(pack) {
 function mensagens() {
 	var vend = st.ml.pedidos || [], nl = st.ml.mensagens_nao_lidas || {}, c = st.conversa;
 	var lista = vend.length ? vend.map(function (p) {
-		return '<div class="it" style="cursor:pointer' + (st.pack == p.pack_id ? ";background:var(--rose);border-radius:10px;padding-inline:8px" : "") + '" data-msg="' + E(p.pack_id) + '">' + foto(p.foto) +
+		return '<div data-ajuda="loja.conversa_venda" class="it" style="cursor:pointer' + (st.pack == p.pack_id ? ";background:var(--rose);border-radius:10px;padding-inline:8px" : "") + '" data-msg="' + E(p.pack_id) + '">' + foto(p.foto) +
 			'<div class="tx"><b>' + E(p.comprador) + "</b><span>" + E(p.titulo) + " · " + E(p.data_txt) + "</span></div>" + (nl[p.pack_id] ? '<span class="bolinha">' + nl[p.pack_id] + "</span>" : "") + "</div>"; }).join("") : vazio("Sem vendas recentes.");
 	var conversa = !st.pack ? vazio("Escolha uma venda para ver a conversa com o comprador.") : !c ? '<div class="carregando">Abrindo a conversa…</div>' :
 		'<div class="chat">' + (c.mensagens.length ? c.mensagens.map(function (m) { return '<div class="balao' + (m.de_mim ? " meu" : "") + '">' + E(m.texto) + "<small><span>" + (m.de_mim ? "Você" : "Comprador") + "</span> · " + E(m.data_txt) + (m.anexos ? " · " + m.anexos + " anexo(s)" : "") + "</small></div>"; }).join("") : vazio("Nenhuma mensagem nesta venda ainda.")) +
-		(c.bloqueada ? '<div class="erro">O Mercado Livre bloqueou novas mensagens nesta venda.</div>' : '<textarea id="txtMsg" rows="3" maxlength="350" placeholder="Mensagem ao comprador (até 350 caracteres)"></textarea><div class="linha" style="margin-top:8px"><button class="btn primario peq" id="envMsg">Enviar</button></div>') + "</div>";
+		(c.bloqueada ? '<div class="erro">O Mercado Livre bloqueou novas mensagens nesta venda.</div>' : '<textarea id="txtMsg" rows="3" maxlength="350" placeholder="Mensagem ao comprador (até 350 caracteres)"></textarea><div class="linha" style="margin-top:8px"><button class="btn primario peq" id="envMsg" data-ajuda="geral.enviar_mensagem">Enviar</button></div>') + "</div>";
 	el().innerHTML = cab("Mercado Livre", "Mensagens", "Conversas pós-venda com os compradores.") + '<div class="duas">' + card("Vendas", lista) + card(st.pack ? "Venda " + st.pack : "Conversa", conversa) + "</div>";
 	el().querySelectorAll("[data-msg]").forEach(function (b) { b.onclick = function () { abrirConversa(b.dataset.msg); }; });
 	var env = el().querySelector("#envMsg");
@@ -571,7 +571,7 @@ function reputacao() {
 			'<table class="l" style="margin-top:8px">' + linha("Vendas concluídas", E((r.concluidas || 0) + " de " + (r.vendas_total || 0))) +
 			linha("Avaliações", E((av.positive || 0) + "% positivas · " + (av.negative || 0) + "% negativas")) + linha("Reclamações", taxa(r.reclamacoes)) +
 			linha("Despachos com atraso", taxa(r.atrasos)) + linha("Cancelamentos", taxa(r.cancelamentos)) +
-			linha("Reclamações abertas", E(st.ml.reclamacoes || 0) + (st.ml.reclamacoes ? " · <a data-link='https://www.mercadolivre.com.br/vendas/reclamacoes'>Responder no ML</a>" : "")) + "</table>") +
+			linha("Reclamações abertas", E(st.ml.reclamacoes || 0) + (st.ml.reclamacoes ? " · <a data-ajuda='loja.reclamacoes_ml' data-link='https://www.mercadolivre.com.br/vendas/reclamacoes'>Responder no ML</a>" : "")) + "</table>") +
 		card("Métricas de " + (m.mes || "—"), '<table class="l">' + linha("Vendas pagas", E(m.vendas || 0)) + linha("Unidades vendidas", E(m.unidades || 0)) + linha("Faturamento", R(m.faturado)) +
 			linha("Ticket médio", R(m.ticket_medio)) + linha("Visitas", E(m.visitas || 0)) + linha("Conversão", m.conversao != null ? E(m.conversao + "%") : "—") + "</table>") + "</div>";
 }
@@ -580,7 +580,7 @@ function avisos() {
 	var l = st.ml.avisos || [];
 	el().innerHTML = cab("Mercado Livre", "Avisos", "Vendas, perguntas, mensagens, envios e mudanças nos anúncios, assim que o Mercado Livre avisa.") +
 		'<div class="card" style="margin-top:14px">' + (l.length ? l.map(function (a) {
-			return '<div class="it" style="cursor:pointer" data-s="' + E(a.aba || "visao") + '">' + foto(a.foto) + '<div class="tx"><b>' + (a.visto ? "" : "● ") + E(a.titulo) + "</b><span>" + E(a.texto) + '</span></div><span class="ajuda">' + E(a.quando) + "</span></div>"; }).join("")
+			return '<div data-ajuda="loja.aviso" class="it" style="cursor:pointer" data-s="' + E(a.aba || "visao") + '">' + foto(a.foto) + '<div class="tx"><b>' + (a.visto ? "" : "● ") + E(a.titulo) + "</b><span>" + E(a.texto) + '</span></div><span class="ajuda">' + E(a.quando) + "</span></div>"; }).join("")
 			: vazio("Nenhum aviso ainda. Eles chegam quando acontece algo na sua conta do Mercado Livre.")) + "</div>";
 }
 function marcarAvisos() { st.ml.avisos_novos = 0; Filuna.api("POST", "/lojas/mercadolivre/avisos", {}).catch(function () {}); }
@@ -599,7 +599,7 @@ function listaLojas() {
 	return '<div style="margin-top:14px">' + st.lojas.map(function (l) {
 		return '<div class="lojaC"><div><div class="n">' + E(l.nome) + '</div><div class="ajuda">' + (l.conectada ? "Conectada · " + E(l.conta) : l.disponivel ? "Não conectada" : "Integração em preparação") + "</div></div>" +
 			(!l.disponivel ? '<span class="pill">Em breve</span>' : l.conectada ? '<span class="pill ok">Conectada</span>' :
-				'<button class="btn primario" data-con="' + E(l.conectar_url || "") + '" data-loja="' + E(l.id) + '">' + (l.id == "filuna" ? "Abrir loja" : "Conectar") + "</button>") + "</div>";
+				'<button class="btn primario" data-ajuda="loja.conectar_loja" data-con="' + E(l.conectar_url || "") + '" data-loja="' + E(l.id) + '">' + (l.id == "filuna" ? "Abrir loja" : "Conectar") + "</button>") + "</div>";
 	}).join("") + "</div>";
 }
 function lojas() { el().innerHTML = cab("Integrações", "Lojas conectadas", "A conexão é feita no navegador, direto com a loja; o Filuna nunca vê sua senha.") + listaLojas(); ligarLojas(); }
