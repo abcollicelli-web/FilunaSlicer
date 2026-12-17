@@ -216,7 +216,7 @@ function linhaRede(k, nome, cor, sigla) {
 	var r = st.redes[k] || {};
 	var marcada = st.marcadas[k] && r.conectado;
 	return '<div class="it"><div class="lg" style="background:' + cor + '">' + sigla + "</div><div><b>" + nome + "</b>" + (r.conta ? " · " + E(r.conta) : "") +
-		"<small>" + (r.conectado ? "conectado" : "conecte em filuna3d.com › Conexões") + '</small></div><span class="ck ' + (marcada ? "on" : "off") + '" data-rede="' + k + '">' + (marcada ? "✓" : "") + "</span></div>";
+		"<small>" + (r.conectado ? "conectado" : "conecte em filuna3d.com › Conexões") + '</small></div><span class="ck ' + (marcada ? "on" : "off") + '" data-rede="' + k + '" data-ajuda="midia.marcar_rede">' + (marcada ? "✓" : "") + "</span></div>";
 }
 
 function desenhar() {
@@ -233,13 +233,13 @@ function desenhar() {
 			gerando: "Sua IA está criando a foto. Leva cerca de um minuto." }[st.fase];
 		c.innerHTML = entradas + '<div class="ajuda" style="margin-top:6px">' + E(msg) + "</div>" + (st.fase != "entrar" ? '<div class="prog"><div></div></div>' : "") +
 			(st.erro ? '<div class="erro">' + E(st.erro) + "</div>" : "");
-		rod.innerHTML = '<button class="bt s" id="fechar">Fechar</button>' + (st.fase == "gerando" ? '<button class="bt s" id="pegar">Pegar a foto</button>' : "");
+		rod.innerHTML = '<button class="bt s" id="fechar" data-ajuda="geral.fechar">Fechar</button>' + (st.fase == "gerando" ? '<button class="bt s" id="pegar" data-ajuda="midia.pegar_foto">Pegar a foto</button>' : "");
 		ligar(); return;
 	}
 	var foto = st.fotos[st.sel];
 	c.innerHTML = '<div class="foto">' + (foto ? '<img src="' + foto + '">' : '<span class="ajuda">Sem foto ainda</span>') + "</div>" +
-		(st.fotos.length > 1 ? '<div class="mini">' + st.fotos.map(function (f, i) { return '<img data-i="' + i + '" class="' + (i == st.sel ? "on" : "") + '" src="' + f + '">'; }).join("") + "</div>" : "") +
-		'<div class="fmt">' + ["1:1", "4:5", "9:16"].map(function (f) { return '<button data-f="' + f + '" class="' + (f == st.formato ? "on" : "") + '">' + f + "</button>"; }).join("") + "</div>" +
+		(st.fotos.length > 1 ? '<div class="mini">' + st.fotos.map(function (f, i) { return '<img data-i="' + i + '" data-ajuda="midia.escolher_foto" class="' + (i == st.sel ? "on" : "") + '" src="' + f + '">'; }).join("") + "</div>" : "") +
+		'<div class="fmt">' + ["1:1", "4:5", "9:16"].map(function (f) { return '<button data-f="' + f + '" data-ajuda="midia.formato" class="' + (f == st.formato ? "on" : "") + '">' + f + "</button>"; }).join("") + "</div>" +
 		'<div><label class="r">Legenda (escrita pela sua IA, pode editar)</label><textarea id="leg" rows="4">' + E(st.legenda) + "</textarea></div>" +
 		'<div><label class="r">Hashtags</label><input type="text" id="hash" value="' + E(st.hashtags) + '"></div>' +
 		'<div><label class="r">Enviar para</label>' + linhaRede("instagram", "Instagram", "linear-gradient(135deg,#F58529,#DD2A7B,#8134AF)", "IG") +
@@ -250,9 +250,9 @@ function desenhar() {
 		}).join(" · ") + "</div>" : "") + (st.fase == "salvo" ? '<div class="ajuda">Post salvo em Meu espaço › Posts. Conecte uma rede para publicar.</div>' : "") +
 		'<div class="ajuda">Nada é publicado sem o seu toque. Fica salvo em Meu espaço › Posts.</div>';
 	var conectada = Object.keys(st.marcadas).some(function (k) { return st.marcadas[k] && (st.redes[k] || {}).conectado; });
-	rod.innerHTML = '<button class="bt s" id="outro"' + (st.fase == "publicando" ? " disabled" : "") + '>↻ Outro cenário</button>' +
-		(st.fase == "publicado" || st.fase == "salvo" ? '<button class="bt" id="fechar" style="flex:1">Fechar</button>'
-			: '<button class="bt" id="pub" style="flex:1"' + (!foto || st.fase == "publicando" ? " disabled" : "") + ">" +
+	rod.innerHTML = '<button class="bt s" id="outro" data-ajuda="midia.outro_cenario"' + (st.fase == "publicando" ? " disabled" : "") + '>↻ Outro cenário</button>' +
+		(st.fase == "publicado" || st.fase == "salvo" ? '<button class="bt" id="fechar" data-ajuda="geral.fechar" style="flex:1">Fechar</button>'
+			: '<button class="bt" id="pub" data-ajuda="midia.publicar" style="flex:1"' + (!foto || st.fase == "publicando" ? " disabled" : "") + ">" +
 			(st.fase == "publicando" ? "Enviando…" : conectada ? "Enviar para minhas redes sociais" : "Salvar post") + "</button>");
 	ligar();
 }
