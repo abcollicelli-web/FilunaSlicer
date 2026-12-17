@@ -4,6 +4,7 @@
 #include "FilunaPanel.hpp"
 #include "GUI_App.hpp"
 #include "MainFrame.hpp"
+#include "MsgDialog.hpp"
 #include "libslic3r/AppConfig.hpp"
 #include "libslic3r/Utils.hpp"
 #include "slic3r/Filuna/FilunaPaises.hpp"
@@ -151,14 +152,22 @@ json salvar(const json& dados)
     cfg->save();
     BOOST_LOG_TRIVIAL(info) << "Filuna: primeira abertura: país " << p->codigo << ", moeda " << p->moeda << ", idioma " << alvo;
     const bool trocar = Filuna::idioma_das_telas(cfg->get("language")) != idioma;
-    wxGetApp().CallAfter([trocar, alvo] {
+    // O idioma novo vale na próxima abertura. Trocar com o programa aberto (recreate_GUI) logo depois de fechar esta
+    // janela derrubava o programa (teste de 17/12/2026 no Linux): aqui só grava e avisa.
+    if (trocar) {
+        cfg->set("language", alvo);
+        cfg->save();
+    }
+    wxGetApp().CallAfter([trocar, idioma] {
         if (g_janela != nullptr)
             g_janela->fechar();
-        if (trocar)
-            wxGetApp().CallAfter([alvo] {
-                if (!Filuna::aplicar_idioma(alvo))
-                    BOOST_LOG_TRIVIAL(warning) << "Filuna: primeira abertura: o idioma " << alvo << " não carregou";
-            });
+        if (trocar && wxGetApp().mainframe != nullptr) {
+            const char* texto = idioma == "es" ? "¡Listo! El nuevo idioma aparece la próxima vez que abras Filuna."
+                              : idioma == "en" ? "All set! The new language shows up the next time you open Filuna."
+                                               : "Pronto! O novo idioma aparece na próxima vez que você abrir o Filuna.";
+            MessageDialog dlg(wxGetApp().mainframe, wxString::FromUTF8(texto), "Filuna", wxOK | wxICON_INFORMATION);
+            dlg.ShowModal();
+        }
     });
     return json{{"ok", true}, {"pais", p->codigo}, {"moeda", p->moeda}, {"idioma", idioma}};
 }
