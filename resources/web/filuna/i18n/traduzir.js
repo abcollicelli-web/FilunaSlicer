@@ -1,5 +1,6 @@
-/* Telas Filuna em inglês: tradução por dicionário (i18n/en.json), feita na própria página.
- * - Só age quando o idioma do programa começa com "en". Em português não muda nada.
+/* Telas Filuna em inglês e espanhol: tradução por dicionário (i18n/en.json ou i18n/es.json), feita na própria página.
+ * - Só age quando o idioma do programa começa com "en" (inglês) ou "es" (espanhol, expansão §3.10). Em português não
+ *   muda nada. O espanhol usa o mesmo formato e as mesmas chaves do en.json.
  * - O programa injeta este arquivo e o dicionário antes da página carregar (FilunaPanel.cpp), então a tela já nasce em
  *   inglês. Fora disso (ponte.js carrega este arquivo), pergunta o idioma ao programa e traduz o que já está na tela.
  * - Traduz nós de texto e os atributos placeholder, title, aria-label, alt e value de botões, e tudo que entrar depois
@@ -46,9 +47,13 @@
 		cache = new Map();
 	}
 
-	// Sufixo de plural do português que vem numa variável ("peça{1}" com "s"/"es"): em inglês é "s".
+	// Sufixo de plural do português que vem numa variável ("peça{1}" com "s"/"es"): em inglês é "s"; em espanhol "s" e
+	// "es" ficam iguais ("colores"), "ões" vira "ones" ("correcciones"), o verbo "am" vira "an" ("entran") e os outros
+	// viram "s".
 	function captura(c, prof) {
-		if (/^(s|es|is|ns|ões|ães)$/.test(c)) return "s";
+		if (idioma == "es" && c == "ões") return "ones";
+		if (idioma == "es" && c == "am") return "an";
+		if (/^(s|es|is|ns|ões|ães)$/.test(c)) return idioma == "es" && c == "es" ? "es" : "s";
 		if (!c || !LETRA.test(c)) return c;
 		var r = traduzir(c, prof + 1);
 		return r == null ? c : r;
@@ -188,34 +193,36 @@
 		});
 	}
 
-	function iniciar(dic) {
+	// lingua: "en" (padrão, como antes) ou "es".
+	function iniciar(dic, lingua) {
 		if (ativo || !dic) return;
 		preparar(dic);
 		ativo = true;
-		idioma = "en";
+		idioma = lingua == "es" ? "es" : "en";
 		caixas();
 		observar();
-		if (document.documentElement) document.documentElement.lang = "en";
-		else document.addEventListener("DOMContentLoaded", function () { document.documentElement.lang = "en"; });
+		if (document.documentElement) document.documentElement.lang = idioma;
+		else document.addEventListener("DOMContentLoaded", function () { document.documentElement.lang = idioma; });
 		arvore(document);
 	}
 
 	window.FilunaI18n = {
 		t: t,
 		ativo: function () { return ativo; },
-		idioma: function () { return idioma == "en" ? "en" : "pt"; },
+		idioma: function () { return idioma == "en" || idioma == "es" ? idioma : "pt"; },
 		iniciar: iniciar
 	};
 
-	if (idioma == "en" && window.FILUNA_I18N) { iniciar(window.FILUNA_I18N); return; }
+	if ((idioma == "en" || idioma == "es") && window.FILUNA_I18N) { iniciar(window.FILUNA_I18N, idioma); return; }
 	if (idioma) return;   // o programa já disse o idioma (português): nada a fazer
 	// Sem a injeção do programa: pergunta o idioma pela ponte, quando ela existir.
 	setTimeout(function () {
 		if (!window.Filuna || !Filuna.nativo) return;
 		Filuna.nativo("app.idioma").then(function (r) {
-			idioma = r && r.idioma == "en" ? "en" : "pt";
-			if (idioma != "en") return;
-			return Filuna.nativo("app.dicionario").then(function (d) { iniciar(d); });
+			idioma = r && (r.idioma == "en" || r.idioma == "es") ? r.idioma : "pt";
+			if (idioma == "pt") return;
+			// o programa devolve o dicionário do idioma dele (en.json ou es.json)
+			return Filuna.nativo("app.dicionario").then(function (d) { iniciar(d, idioma); });
 		}).catch(function () {});
 	}, 0);
 })();
