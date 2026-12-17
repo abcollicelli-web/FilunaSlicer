@@ -63,19 +63,35 @@ function fcCeu(icone, mm) {
 	}
 	if (icone == "trovoada") ceu.insertAdjacentHTML("beforeend", '<b class="raio"></b>');
 }
+// O servidor manda o tempo em português ("Nublado"...): nas telas em inglês e espanhol o texto e a umidade seguem o
+// idioma do programa (sem mudar nada em português).
+var FC_TEXTOS = {
+	"Céu limpo": ["Clear sky", "Cielo despejado"], "Poucas nuvens": ["Few clouds", "Pocas nubes"],
+	"Parcialmente nublado": ["Partly cloudy", "Parcialmente nublado"], "Nublado": ["Cloudy", "Nublado"],
+	"Neblina": ["Fog", "Niebla"], "Pancadas fracas": ["Light showers", "Chubascos débiles"],
+	"Pancadas fortes": ["Heavy showers", "Chubascos fuertes"], "Pancadas de chuva": ["Rain showers", "Chubascos"],
+	"Chuva fraca": ["Light rain", "Lluvia débil"], "Chuva forte": ["Heavy rain", "Lluvia fuerte"], "Chuva": ["Rain", "Lluvia"],
+	"Trovoadas": ["Thunderstorms", "Tormentas"], "Chuva com neve": ["Sleet", "Aguanieve"], "Neve": ["Snow", "Nieve"],
+	"umidade": ["humidity", "humedad"], "clima indisponível agora": ["weather unavailable right now", "clima no disponible ahora"]
+};
+function fcIdioma() { return window.FilunaI18n && typeof FilunaI18n.idioma == "function" ? FilunaI18n.idioma() : "pt"; }
+function fcT(s) {
+	var i = fcIdioma() == "en" ? 0 : fcIdioma() == "es" ? 1 : -1, t = FC_TEXTOS[s];
+	return i >= 0 && t ? t[i] : s;
+}
 function fcDesenhar() {
 	var w = document.getElementById("FcWidget"), d = FC.dados;
 	if (!w) return;
 	if (!d || !d.agora) {
 		w.style.background = fcFundo("nuvem", new Date().getHours() < 6 || new Date().getHours() >= 19);
-		$("#FcTemp").html(d && d.cidade ? '<div class="cond"><b>' + FlEsc(d.cidade) + "</b><br>clima indisponível agora</div>" : "");
+		$("#FcTemp").html(d && d.cidade ? '<div class="cond"><b>' + FlEsc(d.cidade) + "</b><br>" + FlEsc(fcT("clima indisponível agora")) + "</div>" : "");
 		$("#FcProx").html(""); fcCeu("", 0);
 		return;
 	}
 	var a = d.agora, ic = a.noite && (a.icone == "sol" || a.icone == "sol_nuvem") ? (a.icone == "sol" ? "lua" : "sol_nuvem") : a.icone;
 	w.style.background = fcFundo(a.icone, a.noite);
-	$("#FcTemp").html('<span class="ic">' + (FC_ICONES[ic] || FC_ICONES.nuvem) + "</span><b>" + a.temp + '°</b><div class="cond">' + FlEsc(a.texto) +
-		"<br>" + FlEsc(d.cidade || "") + (a.umidade ? " · umidade " + a.umidade + "%" : "") + "</div>").attr("title", d.atribuicao || "");
+	$("#FcTemp").html('<span class="ic">' + (FC_ICONES[ic] || FC_ICONES.nuvem) + "</span><b>" + a.temp + '°</b><div class="cond">' + FlEsc(fcT(a.texto)) +
+		"<br>" + FlEsc(d.cidade || "") + (a.umidade ? " · " + fcT("umidade") + " " + a.umidade + "%" : "") + "</div>").attr("title", d.atribuicao || "");
 	$("#FcProx").html((d.proximas || []).map(function (p) {
 		var h = new Date(p.hora); return "<span>" + ("0" + h.getHours()).slice(-2) + "h<em>" + p.temp + "°</em></span>";
 	}).join(""));

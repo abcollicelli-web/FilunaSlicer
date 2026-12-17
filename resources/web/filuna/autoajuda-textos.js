@@ -17,11 +17,11 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "admin.arquivar": {
   "titulo": "Arquivar",
-  "texto": "Arquiva esta conversa."
+  "texto": "Tira esta conversa da caixa de entrada da Central e a marca como lida. Se for de e-mail, os e-mails recebidos também vão para a pasta Arquivo da caixa de e-mail. Se chegar mensagem nova, a conversa volta para a caixa de entrada. Não pede confirmação."
  },
  "admin.assumir": {
   "titulo": "Assumir",
-  "texto": "Passa esta conversa para você cuidar."
+  "texto": "Marca esta conversa como assumida pela equipe. Nas conversas do WhatsApp, a Ajuda IA para de responder até você devolver. Você responde pelo campo de resposta. Não pede confirmação."
  },
  "admin.ativar_conta": {
   "titulo": "Desativar ou reativar conta",
@@ -41,7 +41,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "admin.devolver_ia": {
   "titulo": "Devolver para a IA",
-  "texto": "Devolve esta conversa para a IA cuidar dela de novo."
+  "texto": "Tira a marca de assumida desta conversa. Nas conversas do WhatsApp, a Ajuda IA volta a responder. Não pede confirmação."
  },
  "admin.marcar_resolvido": {
   "titulo": "Marcar como resolvido",
@@ -93,7 +93,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "admin.tirar_aparelhos": {
   "titulo": "Tirar de todos os aparelhos",
-  "texto": "Tira esta pessoa da conta em todos os aparelhos onde ela entrou. Pede confirmação antes."
+  "texto": "Encerra todas as entradas desta pessoa no site e desliga do Filuna Slicer todos os aparelhos ligados à conta. Para voltar, ela precisa entrar de novo. A conta continua ativa. Pede confirmação antes."
  },
  "admin.trocar_versao": {
   "titulo": "Trocar de versão",
@@ -113,7 +113,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "assistente.acao": {
   "titulo": "Fazer esta ação",
-  "texto": "Faz o que está escrito no botão para este item."
+  "texto": "Faz o que está escrito no botão para este item. Consertar, Deitar, Girar, Ligar suporte, Pôr aba e os botões de corrigir mudam a peça ou os ajustes na mesa na hora, sem pedir confirmação. Alguns também fatiam de novo. Suporte e aba ligados aqui ganham o botão Desfazer. Nenhum botão desta lista manda imprimir."
  },
  "assistente.desfazer_ia": {
   "titulo": "Desfazer",
@@ -149,7 +149,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "assistente.rodape": {
   "titulo": "Botão do passo",
-  "texto": "Faz o que está escrito no botão nesta etapa do assistente."
+  "texto": "Faz o que está escrito no botão nesta etapa do assistente. Próximo e Voltar mudam de etapa. Fatiar mesa fatia a mesa atual. Enviar e imprimir faz o mesmo que o botão de imprimir a mesa do programa: começa a mandar a peça para a impressora. Esta tela não pede confirmação antes. Preparar troca a mesa pelos arquivos da pasta e pede confirmação antes, se a mesa tiver peças."
  },
  "autoverificacao.continuar": {
   "titulo": "Continuar o teste",
@@ -205,7 +205,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "cad.passo": {
   "titulo": "Fazer este passo",
-  "texto": "Faz o que está escrito no botão neste passo."
+  "texto": "Faz o que está escrito no botão. Entrar abre o site da sua IA aqui no painel. Copiar e abrir copia o endereço do conector da Filuna e abre a tela de conectores da sua IA. Conferir lê agora o que a sua IA mandou e atualiza esta tela. Desfazer desfaz tudo o que o último pedido da IA mudou na peça."
  },
  "calibracao.aplicar": {
   "titulo": "Aplicar no filamento",
@@ -857,7 +857,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "espaco.marca.conectar_rede": {
   "titulo": "Conectar",
-  "texto": "Abre no navegador a página do site da Filuna para conectar a sua rede social."
+  "texto": "Abre no navegador a página do Instagram no site da Filuna, para você conectar a sua conta. O Instagram e o Facebook usam a mesma conexão: é preciso uma conta profissional do Instagram ligada a uma Página do Facebook. Ao conectar, os dois ficam ligados."
  },
  "espaco.marca.logo": {
   "titulo": "Logo",
@@ -1021,7 +1021,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "farm.acao": {
   "titulo": "Botão de ação",
-  "texto": "Faz na hora o que está escrito no botão e atualiza a tela."
+  "texto": "Faz o que está escrito no botão e atualiza a tela. Não pede confirmação. Pausar, Retomar e Cancelar impressão mandam a ordem para a impressora pelo Filuna Slicer. Marcar como concluída dá baixa do filamento no estoque. Se era a última mesa do pedido, o pedido termina e os arquivos dele são apagados do site. Remover esta impressora da Farm tira a impressora da lista da Farm."
  },
  "farm.aguardando_troca": {
   "titulo": "Aguardando a troca de filamento",
@@ -1037,7 +1037,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "farm.bobina_acabou": {
   "titulo": "Acabou",
-  "texto": "Avisa que esta bobina acabou."
+  "texto": "Tira esta bobina do estoque e da impressora onde ela estava. A Farm confere de novo as mesas que esperam filamento. O histórico de uso da bobina continua guardado. Não pede confirmação."
  },
  "farm.cadastrar_bobina": {
   "titulo": "Cadastrar bobina",
@@ -1541,7 +1541,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "loja.mf_ver_loja": {
   "titulo": "Ver minha loja",
-  "texto": "Abre a sua loja do Mercado Filuna no navegador."
+  "texto": "Abre no navegador a página pública da sua loja no Mercado Filuna, a mesma que os compradores veem. A página só aparece com a loja aberta. Enquanto o Mercado Filuna não abre ao público, só quem tem acesso consegue ver."
  },
  "loja.ordenar": {
   "titulo": "Ordenar",

@@ -166,6 +166,8 @@ Pedido              g_pedido;
 wxWeakRef<Cartao>   g_cartao; // fraco: o cartão some junto se a janela dona dele fechar antes
 wxRect              g_menu;        // área do menu aberto (cartão de menu); vazia no cartão de controle
 std::string         g_menu_chave;  // chave do item de menu cujo cartão está pedido ou aberto
+bool                g_menu_sub = false;  // o item tem submenu: o cartão vai para o lado de fora (esquerda) e sai quando ele abre
+wxMenu*             g_sub_aberto = nullptr; // submenu aberto agora (só para comparar, nunca usado para acessar o menu)
 
 wxTimer& vigia_menu();
 
@@ -176,6 +178,7 @@ void esconder()
     g_cartao = nullptr;
     g_menu = wxRect();
     g_menu_chave.clear();
+    g_menu_sub = false;
 }
 
 bool mouse_dentro(wxWindow* w)
@@ -421,6 +424,7 @@ wxTimer& relogio_menu()
                 return;
             const wxRect      menu  = g_menu;
             const std::string chave = g_menu_chave;
+            const bool        sub   = g_menu_sub;
             if (Cartao* velho = g_cartao.get())
                 velho->Destroy();
             g_cartao       = new Cartao(janela, g_pedido.partes, g_pedido.img, g_pedido.extra);
@@ -428,16 +432,28 @@ wxTimer& relogio_menu()
             const wxPoint mouse = wxGetMousePosition();
             const wxRect a = area_da_tela(mouse);
             const int    folga = janela->FromDIP(4);
-            int          x     = menu.GetRight() + folga;
-            if (x + t.x > a.GetRight())
+            int          x;
+            if (sub) {
+                // Item com submenu (Arquivo, Edição, Vista, Ajuda...): o submenu abre à direita, então o cartão fica à
+                // esquerda do menu. Sem espaço à esquerda, não aparece (cobrir o submenu atrapalha mais do que ajuda).
                 x = menu.GetLeft() - t.x - folga;
-            x     = std::max(a.GetLeft(), x);
+                if (x < a.GetLeft()) {
+                    esconder();
+                    return;
+                }
+            } else {
+                x = menu.GetRight() + folga;
+                if (x + t.x > a.GetRight())
+                    x = menu.GetLeft() - t.x - folga;
+                x = std::max(a.GetLeft(), x);
+            }
             int y = std::min(mouse.y - janela->FromDIP(12), a.GetBottom() - t.y);
             y     = std::max(a.GetTop(), y);
             g_cartao->Position(wxPoint(x, y), wxSize(0, 0));
             g_cartao->Show();
             g_menu       = menu;
             g_menu_chave = chave;
+            g_menu_sub   = sub;
             vigia_menu().Start(300);
         });
         return r;
@@ -500,15 +516,40 @@ void ao_destacar(wxMenuEvent& e)
     g_alvo = nullptr;
     if (r.IsEmpty())
         return;
+    const bool sub = item->IsSubMenu();
+    if (sub && g_sub_aberto != nullptr && item->GetSubMenu() == g_sub_aberto)
+        return; // o submenu deste item já está aberto: nada de cartão
     g_pedido     = {it->second, boost::filesystem::path(), wxString()};
     g_menu       = r;
     g_menu_chave = chave;
-    relogio_menu().StartOnce(350);
+    g_menu_sub   = sub;
+    relogio_menu().StartOnce(sub ? 1000 : 350); // com submenu: só depois de ~1 s parado
+}
+
+// Um submenu abriu: o cartão de item com submenu sai na hora (e não aparece depois, se ainda estava para abrir).
+void ao_abrir_menu(wxMenuEvent& e)
+{
+    e.Skip();
+    wxMenu* m = e.GetMenu();
+    if (m == nullptr)
+        return;
+    if (m->GetParent() == nullptr) {
+        g_sub_aberto = nullptr; // menu de cima abrindo de novo: nenhum submenu aberto ainda
+        return;
+    }
+    g_sub_aberto = m;
+    if (g_menu_sub) {
+        relogio_menu().Stop();
+        esconder();
+    }
 }
 
 void ao_fechar_menu(wxMenuEvent& e)
 {
     e.Skip();
+    // Fechou o submenu aberto ou o menu de cima (que leva os submenus junto): nenhum submenu aberto.
+    if (e.GetMenu() == nullptr || e.GetMenu() == g_sub_aberto || e.GetMenu()->GetParent() == nullptr)
+        g_sub_aberto = nullptr;
     relogio_menu().Stop();
     if (!g_menu_chave.empty())
         esconder();
@@ -622,6 +663,12 @@ void ligar_menu(wxMenu* menu)
         return;
     menu->Bind(wxEVT_MENU_HIGHLIGHT, &ao_destacar);
     menu->Bind(wxEVT_MENU_CLOSE, &ao_fechar_menu);
+    menu->Bind(wxEVT_MENU_OPEN, &ao_abrir_menu);
+    // Os submenus (Arquivo, Edição, Vista, Ajuda...) também: o aviso de "submenu abriu" chega a eles, não ao menu de cima.
+    // Se o aviso também passar pelo menu de cima, cada função faz a mesma coisa duas vezes, sem efeito a mais.
+    for (wxMenuItem* item : menu->GetMenuItems())
+        if (item != nullptr && item->IsSubMenu())
+            ligar_menu(item->GetSubMenu());
 }
 
 void marcar_item(wxMenuItem* item, const std::string& chave)
