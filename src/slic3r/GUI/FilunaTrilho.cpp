@@ -1,5 +1,6 @@
 #include "FilunaTrilho.hpp"
 
+#include "FilunaAutoajuda.hpp"
 #include "FilunaBarra.hpp"
 #include "FilunaIdioma.hpp"
 #include "FilunaMensagens.hpp"
@@ -12,6 +13,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include <wx/dcbuffer.h>
@@ -142,9 +144,16 @@ private:
     void sobre(int i)
     {
         SetCursor(wxCursor(i != -1 ? wxCURSOR_HAND : wxCURSOR_ARROW));
+        // Filuna — Autoajuda: com ela ligada, cada item do menu mostra o cartão "menu:<item>" ao passar o mouse.
+        // Desligada (ou sem texto), fica como sempre foi: sem dica nos itens.
+        const wxString cartao = i >= 0 && i < int(itens().size()) ? FilunaAutoajuda::cartao_interface(std::string("menu:") + itens()[i].icone) :
+                                                                     wxString();
         if (i == BOTAO)
             SetToolTip(Filuna::trw(m_aberto ? "Esconder o menu" : "Mostrar o menu"));
-        else if (GetToolTip() != nullptr)
+        else if (!cartao.empty()) {
+            if (GetToolTipText() != cartao)
+                SetToolTip(cartao);
+        } else if (GetToolTip() != nullptr)
             UnsetToolTip();
         if (i != m_sobre) {
             m_sobre = i;

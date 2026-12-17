@@ -354,6 +354,11 @@ void ButtonsListCtrl::SetPageText(size_t n, const wxString& strText)
 }
 
 // Filuna
+wxWindow* ButtonsListCtrl::GetPageButton(size_t n) const
+{
+    return n < m_pageButtons.size() ? m_pageButtons[n] : nullptr;
+}
+
 void ButtonsListCtrl::ShowPageButton(size_t n, bool show)
 {
     if (n >= m_pageButtons.size() || m_pageButtons[n]->IsShown() == show)

@@ -21,6 +21,8 @@
 #include <wx/defs.h>
 #include <wx/notebook.h>
 
+#include "FilunaAutoajuda.hpp"
+
 class wxObject;
 
 class Button;
@@ -46,6 +48,8 @@ public:
     void SetCompact(size_t n, bool compact); // ORCA
     // Filuna: keeps the page in the book but takes its button off the tab bar.
     void ShowPageButton(size_t n, bool show);
+    // Filuna: o botão da aba n (para a Autoajuda explicar a aba ao passar o mouse); nullptr fora da lista.
+    wxWindow* GetPageButton(size_t n) const;
     // Filuna: main navigation bar of the approved Direção Visual C — text-only tabs, rose pill on the selected one,
     // no compact (icon-only) mode. Call before the pages are added.
     void SetFilunaNavbar(bool on);
@@ -212,6 +216,9 @@ public:
 
         m_pageNames.insert(m_pageNames.begin() + n, id);
         GetBtnsListCtrl()->InsertPage(n, text, bSelect, bmp_name, bmp);
+        // Filuna — Autoajuda: com ela ligada, a dica da aba vira o cartão "aba:<id>"; desligada, nada muda.
+        if (!id.empty())
+            Slic3r::GUI::FilunaAutoajuda::ligar_dica(GetBtnsListCtrl()->GetPageButton(n), "aba:" + std::string(id.ToUTF8().data()));
 
         // wxBookCtrlBase::InsertPage() only inserts into the page list and sizes the new
         // page to the current page's rect — it never touches visibility, and a freshly

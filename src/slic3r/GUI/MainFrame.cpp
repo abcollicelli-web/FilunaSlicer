@@ -2714,6 +2714,24 @@ wxString print_select_type_label(MainFrame::PrintSelectType type)
     }
     return _L("Print plate");
 }
+
+// Filuna — Autoajuda: chave do cartão de cada ação do botão Imprimir ("botao:<nome>").
+std::string filuna_chave_impressao(MainFrame::PrintSelectType type)
+{
+    switch (type) {
+    case MainFrame::ePrintAll:            return "botao:imprimir_tudo";
+    case MainFrame::ePrintPlate:          return "botao:imprimir_placa";
+    case MainFrame::eExportSlicedFile:    return "botao:exportar_placa_fatiada";
+    case MainFrame::eExportAllSlicedFile: return "botao:exportar_tudo_fatiado";
+    case MainFrame::eExportGcode:         return "botao:exportar_gcode";
+    case MainFrame::eSendGcode:           return "botao:imprimir_na_impressora";
+    case MainFrame::eSendToPrinter:       return "botao:enviar";
+    case MainFrame::eSendToPrinterAll:    return "botao:enviar_tudo";
+    case MainFrame::ePrintMultiMachine:   return "botao:enviar_varias";
+    case MainFrame::eUploadGcode:         break;
+    }
+    return "botao:imprimir_placa";
+}
 } // namespace
 
 std::vector<MainFrame::PrintSelectType> MainFrame::available_print_actions() const
@@ -2855,6 +2873,15 @@ wxBoxSizer* MainFrame::create_side_tools()
     update_side_button_style();
     m_slice_option_btn->Enable();
     m_print_option_btn->Enable();
+
+    // Filuna — Autoajuda: com ela ligada, a dica de cada botão da barra vira o cartão que explica o botão; ao sair,
+    // volta a dica de sempre. Desligada, nada muda.
+    FilunaAutoajuda::ligar_dica(m_slice_btn, [this] { return std::string(m_slice_select == eSliceAll ? "botao:fatiar_tudo" : "botao:fatiar_placa"); });
+    FilunaAutoajuda::ligar_dica(m_slice_option_btn, "botao:opcoes_fatiar");
+    FilunaAutoajuda::ligar_dica(m_print_btn, [this] { return filuna_chave_impressao(PrintSelectType(m_print_select)); });
+    FilunaAutoajuda::ligar_dica(m_print_option_btn, "botao:opcoes_imprimir");
+    FilunaAutoajuda::ligar_dica(m_novo_btn, "botao:novo");
+    FilunaAutoajuda::ligar_dica(m_salvar_btn, "botao:salvar");
 
     // Filuna — Autoajuda: o "?" liga/desliga as explicações em português dos parâmetros e dá acesso aos atalhos
     m_filuna_autoajuda = [this]() {
@@ -3035,6 +3062,8 @@ wxBoxSizer* MainFrame::create_side_tools()
             slice_all_btn->SetCornerRadius(0);
             SideButton* slice_plate_btn = new SideButton(m_slice_option_pop_up, _L("Slice plate"), "");
             slice_plate_btn->SetCornerRadius(0);
+            FilunaAutoajuda::ligar_dica(slice_all_btn, "botao:fatiar_tudo");
+            FilunaAutoajuda::ligar_dica(slice_plate_btn, "botao:fatiar_placa");
 
             slice_all_btn->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
                 m_slice_btn->SetLabel(_L("Slice all"));
@@ -3069,6 +3098,7 @@ wxBoxSizer* MainFrame::create_side_tools()
             for (PrintSelectType type : available_print_actions()) {
                 SideButton* btn = new SideButton(p, print_select_type_label(type), "");
                 btn->SetCornerRadius(0);
+                FilunaAutoajuda::ligar_dica(btn, filuna_chave_impressao(type));
                 btn->Bind(wxEVT_BUTTON, [this, p, type](wxCommandEvent&) {
                     select_print_action(type);
                     p->Dismiss();

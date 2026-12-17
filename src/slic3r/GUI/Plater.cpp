@@ -1,6 +1,7 @@
 #include "Plater.hpp"
 #include "FilunaPanel.hpp"
 #include "FilunaAdmin.hpp"
+#include "FilunaAutoajuda.hpp"
 #include "FilunaAssistente.hpp"
 #include "FilunaLateral.hpp"
 #include "FilunaFilamento.hpp"
@@ -3783,6 +3784,7 @@ Sidebar::Sidebar(Plater *parent)
         });
 
         p->combo_printer = new PlaterPresetComboBox(p->panel_printer_preset, Preset::TYPE_PRINTER);
+        FilunaAutoajuda::ligar_dica_arvore(p->combo_printer, "botao:escolher_impressora"); // Filuna — Autoajuda
         p->combo_printer->SetBorderWidth(0);
         p->combo_printer->SetMaxSize(wxSize(-1, FromDIP(30))); // limiting height makes badge visible
         // ORCA paint whole combobox on focus
@@ -4612,6 +4614,7 @@ void Sidebar::create_printer_preset()
 void Sidebar::init_filament_combo(PlaterPresetComboBox **combo, const int filament_idx)
 {
     *combo = new PlaterPresetComboBox(p->m_panel_filament_content, Slic3r::Preset::TYPE_FILAMENT);
+    FilunaAutoajuda::ligar_dica_arvore(*combo, "botao:escolher_filamento"); // Filuna — Autoajuda
     (*combo)->set_filament_idx(filament_idx);
 
     auto combo_and_btn_sizer = new wxBoxSizer(wxHORIZONTAL);
