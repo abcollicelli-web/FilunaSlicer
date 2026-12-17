@@ -396,11 +396,13 @@ std::string fmt1(double v)
 
 // Aquecimento (bico ou mesa): sobe até o alvo, mantém, mede e desliga. Regra de falha do próprio Klipper: o
 // aquecedor tem de subir pelo menos 2 °C a cada 20 s até chegar perto do alvo.
-json teste_aquecimento(const std::string& dev, const std::string& ag, bool mesa, json& e)
+// alvo_pedido/manter_pedido: a autoverificação usa um aquecimento curto (bico 120 °C, mesa 50 °C, 10 s); 0 = o
+// teste completo do Raio X. O alvo nunca passa dos limites fixos deste arquivo.
+json teste_aquecimento(const std::string& dev, const std::string& ag, bool mesa, json& e, int alvo_pedido = 0, int manter_pedido = 0)
 {
-    const int  alvo      = mesa ? MESA_TESTE : BICO_TESTE;
+    const int  alvo      = alvo_pedido > 0 ? std::min(alvo_pedido, mesa ? MESA_MAX : BICO_MAX) : (mesa ? MESA_TESTE : BICO_TESTE);
     const int  limite_s  = mesa ? 600 : 300;
-    const int  manter_s  = mesa ? 90 : 60;
+    const int  manter_s  = manter_pedido > 0 ? manter_pedido : (mesa ? 90 : 60);
     const auto t0        = Relogio::now();
     json       amostras  = json::array();
     Amostra    a0        = amostrar(dev, mesa, t0);
@@ -952,6 +954,27 @@ json parar()
         desligar_tudo(dev, ag);
     }).detach();
     return {{"ok", true}};
+}
+
+json aquecer_e_voltar(const std::string& dev_id, bool mesa, int alvo)
+{
+    json c;
+    try {
+        c = cartao(dev_id);
+    } catch (...) {
+    }
+    if (!c.value("ligada", false))
+        return {{"resultado", "falha"}, {"texto", "A impressora não está ligada."}};
+    if (c.value("estado", std::string()) == "imprimindo")
+        return {{"resultado", "pulado"}, {"texto", "A impressora está imprimindo: não aquecemos."}};
+    const std::string ag = c.value("agente", std::string());
+    if (!moonraker(ag) && !filuna_ctl(ag) && !bambu(ag))
+        return {{"resultado", "pulado"}, {"texto", "Esta impressora ainda não aceita o comando de aquecer pelo Filuna."}};
+    parar_pedido() = false;
+    json e = {{"execucao", -1}}; // fora do Raio X: publicar() ignora
+    json r = teste_aquecimento(dev_id, ag, mesa, e, alvo, 10);
+    aquecer(dev_id, ag, mesa, 0);
+    return r;
 }
 
 json presenca(const std::string& dev_id)

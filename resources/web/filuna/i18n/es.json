@@ -4164,7 +4164,16 @@
   "Procura outra vez as suas impressoras na rede do computador.": "Busca otra vez tus impresoras en la red de la computadora.",
   "Cadastrar como impressora nova": "Registrar como impresora nueva",
   "Abre a tela de conectar impressora para cadastrar esta como nova.": "Abre la pantalla de conectar impresora para registrar esta como nueva.",
-  "Fecha esta janela. Nada muda nas impressoras.": "Cierra esta ventana. Nada cambia en las impresoras."
+  "Fecha esta janela. Nada muda nas impressoras.": "Cierra esta ventana. Nada cambia en las impresoras.",
+  "Verificar impressora": "Revisar impresora",
+  "A Filuna confere tudo sozinha: conexão, sensores, câmera, envio de arquivo e aquecimento rápido do bico e da mesa. Não imprime nem move os eixos.": "Filuna revisa todo sola: conexión, sensores, cámara, envío de archivo y un calentamiento rápido de la boquilla y la cama. No imprime ni mueve los ejes.",
+  "Parar o teste": "Detener la prueba",
+  "Interrompe a verificação e desliga o bico e a mesa. Não é recomendado: o teste ajuda o Filuna a funcionar certinho com a sua impressora.": "Detiene la revisión y apaga la boquilla y la cama. No se recomienda: la prueba ayuda a que Filuna funcione bien con tu impresora.",
+  "Fecha esta janela. O resultado já ficou guardado na sua conta.": "Cierra esta ventana. El resultado ya quedó guardado en tu cuenta.",
+  "Continuar o teste": "Seguir la prueba",
+  "Volta para a verificação sem parar nada.": "Vuelve a la revisión sin detener nada.",
+  "Parar mesmo": "Detener",
+  "Para a verificação agora e desliga o bico e a mesa.": "Detiene la revisión ahora y apaga la boquilla y la cama."
  },
  "padroes": {
   "{0} para limpar": "{0} para limpiar",

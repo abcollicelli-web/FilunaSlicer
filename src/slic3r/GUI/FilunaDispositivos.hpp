@@ -74,6 +74,8 @@ int restaurar_conexoes();
 // (rodar fora da linha da tela). {"impressoras":[{dev_id,nome,ip,agente,cadastro,estado: ok|codigo|mudou|sumiu,
 // novo_ip?, provavel?}]}
 json verificar_conexoes();
+// Autoverificação: junta `extra` (câmera que funcionou, envio de arquivo...) à conexão salva na conta. Linha da tela.
+json salvar_autoconfig(const std::string& dev_id, const json& extra);
 json verificacao_ultima();
 // A impressora mudou de endereço: grava o novo (e leva para a conta); reconecta se for a impressora aberta.
 json atualizar_endereco(const std::string& dev_id, const std::string& novo_host);

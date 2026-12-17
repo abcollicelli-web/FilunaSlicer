@@ -1,0 +1,37 @@
+/* Autoverificação da impressora (17/12/2026). Tokens da primeira abertura. */
+:root{--magenta:#FF2E8A;--magenta-deep:#C2185B;--cream:#FFF8F0;--bg:#EDEBE7;--panel:#FFFFFF;--line:#ECE8E2;--muted:#9A948C;
+--ink:#2C2A28;--ink2:#6B6660;--rose:#FDE3EC;--ok:#1D9E75;--atencao:#BA7517;--erro:#C2410C}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);height:38px;padding:0 16px;border-radius:10px;font-weight:600}
+button.principal{background:var(--magenta);border-color:var(--magenta);color:#fff}
+button[hidden]{display:none}
+.pagina{display:flex;flex-direction:column;height:100%;padding:18px}
+.cartao{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel);border-radius:20px;overflow:hidden;max-width:640px;width:100%;margin:0 auto}
+.topo{display:flex;align-items:center;gap:14px;padding:18px 22px;background:var(--cream);border-bottom:1px solid var(--line)}
+.mascote{width:72px;height:72px;border-radius:50%;flex:none;box-shadow:0 8px 22px rgba(255,46,138,.18)}
+.mascote.falando{animation:fala .9s ease-in-out infinite alternate}
+@keyframes fala{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.mascote.falando{animation:none}}
+.balao{position:relative;flex:1;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.balao p{font-size:15px;line-height:1.45;font-weight:600}
+.corpo{flex:1;overflow:auto;padding:16px 22px}
+.corpo h1{font-size:18px;font-weight:800}
+.sub{color:var(--ink2);font-size:13px;margin:2px 0 12px}
+.passos{list-style:none;display:flex;flex-direction:column;gap:6px}
+.passos li{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:12px}
+.passos li .ic{width:22px;height:22px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:#f1eee9;color:var(--muted)}
+.passos li.fazendo{border-color:var(--magenta)}.passos li.fazendo .ic{background:var(--rose);color:var(--magenta-deep)}
+.passos li.ok .ic{background:#e3f4ed;color:var(--ok)}
+.passos li.atencao .ic{background:#fdf3e4;color:var(--atencao)}
+.passos li.falha .ic{background:#fdece4;color:var(--erro)}
+.passos li b{display:block;font-size:14px}
+.passos li small{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px;word-break:break-word}
+.aviso-site{margin-top:10px;font-size:13px;color:var(--ink2)}
+.rodape{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 22px;border-top:1px solid var(--line)}
+.rodape p{font-size:12.5px;color:var(--ink2)}
+.confirma{position:absolute;inset:0;background:rgba(44,42,40,.35);display:flex;align-items:center;justify-content:center;padding:24px}
+.confirma[hidden]{display:none}
+.confirma .caixa{background:#fff;border-radius:16px;padding:18px;max-width:420px}
+.confirma p{font-size:14.5px;line-height:1.5;margin-bottom:14px}
+.confirma .acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}

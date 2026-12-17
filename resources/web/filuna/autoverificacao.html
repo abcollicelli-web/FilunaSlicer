@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filuna</title>
+<!-- Autoverificação da impressora (desenho aprovado 17/12/2026): FilunaAutoverificacao.cpp faz os testes; esta tela
+     mostra a Filuna falando cada passo. Automática: só tem o botão de parar. Textos próprios em pt, es e en. -->
+<link rel="stylesheet" href="autoverificacao.css">
+</head>
+<body class="sem-traducao">
+<div class="pagina">
+	<div class="cartao">
+		<header class="topo">
+			<img class="mascote" id="mascote" src="filuna-rosto.png" alt="Filuna" width="72" height="72">
+			<div class="balao"><p id="fala"></p></div>
+		</header>
+		<main class="corpo">
+			<h1 id="titulo"></h1>
+			<p class="sub" id="sub"></p>
+			<ol class="passos" id="passos"></ol>
+			<p class="aviso-site" id="aviso"></p>
+		</main>
+		<footer class="rodape">
+			<p id="garantia"></p>
+			<button type="button" id="parar" data-ajuda="autoverificacao.parar"></button>
+			<button type="button" id="fechar" class="principal" data-ajuda="autoverificacao.fechar" hidden></button>
+		</footer>
+		<div class="confirma" id="confirma" hidden>
+			<div class="caixa">
+				<p id="confTexto"></p>
+				<div class="acoes"><button type="button" id="confNao" class="principal" data-ajuda="autoverificacao.continuar"></button><button type="button" id="confSim" data-ajuda="autoverificacao.parar_mesmo"></button></div>
+			</div>
+		</div>
+	</div>
+</div>
+<script src="ponte.js"></script>
+<script src="autoverificacao.js"></script>
+</body>
+</html>

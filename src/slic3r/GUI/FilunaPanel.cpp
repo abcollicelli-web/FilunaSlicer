@@ -24,6 +24,7 @@
 #include "FilunaNovidades.hpp"
 #include "FilunaPrimeiraAbertura.hpp"
 #include "FilunaVerificacao.hpp"
+#include "FilunaAutoverificacao.hpp"
 #include "FilunaChaves.hpp"
 #include "FilunaPerfisFabricante.hpp"
 #include "FilunaCameraIA.hpp"
@@ -1027,6 +1028,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *primeira;
     if (auto verif = FilunaVerificacao::acao(action, d)) // impressoras conferidas ao abrir: FilunaVerificacao.cpp
         return *verif;
+    if (auto auto_v = FilunaAutoverificacao::acao(action, d)) // autoverificação da impressora: FilunaAutoverificacao.cpp
+        return *auto_v;
     if (auto blender = FilunaBlender::acao(action, d)) // módulo Blender (beta), baixado só quando o cliente pede
         return *blender;
     if (auto chaves = FilunaChaves::acao(action, d)) // funções novas ligadas pelo servidor: FilunaChaves.cpp

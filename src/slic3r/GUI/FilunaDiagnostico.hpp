@@ -35,6 +35,9 @@ json testar(const json& pedido);
 json teste_estado();
 // Interrompe o teste: desliga aquecedores e cooler (e, num teste que movimenta o Klipper, parada de emergência).
 json parar();
+// Autoverificação: aquece bico ou mesa até o alvo (limitado a 240/70 °C), mantém 10 s e desliga. Bloqueia (chamar
+// fora da linha da tela). Não roda com a impressora imprimindo. A tela da autoverificação está aberta com o cliente.
+json aquecer_e_voltar(const std::string& dev_id, bool mesa, int alvo);
 // O cliente confirma, na tela do programa, que está ao lado da impressora (libera testes que aquecem/movem por 20 min).
 json presenca(const std::string& dev_id);
 

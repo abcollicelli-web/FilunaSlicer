@@ -4164,7 +4164,16 @@
   "Procura outra vez as suas impressoras na rede do computador.": "Looks for your printers on the computer's network again.",
   "Cadastrar como impressora nova": "Add as a new printer",
   "Abre a tela de conectar impressora para cadastrar esta como nova.": "Opens the connect-printer screen to add this one as new.",
-  "Fecha esta janela. Nada muda nas impressoras.": "Closes this window. Nothing changes on the printers."
+  "Fecha esta janela. Nada muda nas impressoras.": "Closes this window. Nothing changes on the printers.",
+  "Verificar impressora": "Check printer",
+  "A Filuna confere tudo sozinha: conexão, sensores, câmera, envio de arquivo e aquecimento rápido do bico e da mesa. Não imprime nem move os eixos.": "Filuna checks everything by itself: connection, sensors, camera, file upload and a quick nozzle and bed warm-up. It doesn't print or move the axes.",
+  "Parar o teste": "Stop the test",
+  "Interrompe a verificação e desliga o bico e a mesa. Não é recomendado: o teste ajuda o Filuna a funcionar certinho com a sua impressora.": "Stops the check and turns off the nozzle and bed. Not recommended: the test helps Filuna work right with your printer.",
+  "Fecha esta janela. O resultado já ficou guardado na sua conta.": "Closes this window. The result is already saved to your account.",
+  "Continuar o teste": "Keep testing",
+  "Volta para a verificação sem parar nada.": "Goes back to the check without stopping anything.",
+  "Parar mesmo": "Stop",
+  "Para a verificação agora e desliga o bico e a mesa.": "Stops the check now and turns off the nozzle and bed."
  },
  "padroes": {
   "{0} para limpar": "{0} to clean",

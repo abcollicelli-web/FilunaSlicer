@@ -529,6 +529,8 @@ set(SLIC3R_GUI_SOURCES
     GUI/FilunaNovidades.cpp
     GUI/FilunaPrimeiraAbertura.cpp
     GUI/FilunaPrimeiraAbertura.hpp
+    GUI/FilunaAutoverificacao.cpp
+    GUI/FilunaAutoverificacao.hpp
     GUI/FilunaVerificacao.cpp
     GUI/FilunaVerificacao.hpp
     GUI/FilunaBarra.cpp

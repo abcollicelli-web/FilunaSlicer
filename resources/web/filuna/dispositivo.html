@@ -514,6 +514,7 @@ function unidade(app, u) {
 		((estado.pedeCodigo || (v && v.codigo_recusado)) && aoVivo ? '<div class="campo" style="margin-top:12px"><label>Código de acesso (está na tela da impressora)</label><input type="text" id="codigoCartao" autocomplete="off"></div><div class="btns"><button data-ajuda="dispositivo.conectar_codigo" class="btn primario" id="conectarCartao">Conectar</button></div>' : "") +
 		(estado.pedeEndereco && aoVivo ? '<div class="campo" style="margin-top:12px"><label>Endereço (IP) novo da impressora</label><input type="text" id="enderecoCartao" autocomplete="off" placeholder="192.168.1.57" value="' + E(String(v.ip || "").split(":")[0]) + '"></div><div class="btns"><button data-ajuda="dispositivo.salvar_endereco" class="btn primario" id="salvarEndereco">Salvar endereço</button></div>' : "") +
 		(aoVivo && v && (v.troca_codigo || v.troca_endereco) && !estado.pedeCodigo && !estado.pedeEndereco && !v.codigo_recusado ? '<div class="btns" style="margin-top:10px">' + (v.troca_endereco ? '<button data-ajuda="dispositivo.trocar_endereco" class="btn peq" id="trocarEndereco">Trocar endereço</button>' : "") + (v.troca_codigo ? '<button data-ajuda="dispositivo.trocar_codigo" class="btn peq" id="trocarCodigo">Trocar código de acesso</button>' : "") + "</div>" : "") +
+		(aoVivo && v && v.ligada && !estado.pedeCodigo && !estado.pedeEndereco ? '<div class="btns" style="margin-top:6px"><button data-ajuda="dispositivo.verificar" class="btn peq" id="verificarImp">Verificar impressora</button></div>' : "") +
 		"</div></div></div>" +
 		(aoVivo && v.cores && v.cores.length ? "" : '<div class="mats"><div class="lbl">Materiais</div>' + materiais(i) + "</div>") + "</div></div>" + rodape();
 	var camAntes = app.querySelector("[data-cam]");
@@ -578,6 +579,8 @@ function unidade(app, u) {
 	};
 	var tc = app.querySelector("#trocarCodigo");
 	if (tc) tc.onclick = function () { estado.pedeCodigo = true; estado.msg = "Na impressora: Configurações › Rede (WLAN) › Código de acesso."; desenhar(); var f = app.querySelector("#codigoCartao"); if (f) f.focus(); };
+	var vi = app.querySelector("#verificarImp");
+	if (vi) vi.onclick = function () { Filuna.nativo("autoverificacao.iniciar", { dev_id: v.dev_id }).catch(function (e) { estado.msg = e.message; desenhar(); }); };
 	var te = app.querySelector("#trocarEndereco");
 	if (te) te.onclick = function () { estado.pedeEndereco = true; estado.msg = "Veja o IP na tela da impressora (Configurações › Rede)."; desenhar(); var f = app.querySelector("#enderecoCartao"); if (f) f.focus(); };
 	var se = app.querySelector("#salvarEndereco");
@@ -1303,6 +1306,8 @@ function assistente(app) {
 		var nome = a.nome || imp.nome || a.modelo.nome;
 		Filuna.nativo("dispositivos.registrar", { nome: nome, fabricante: a.marca.id, modelo: a.modelo.nome, dev_id: imp.dev_id || "" }).then(function () {
 			imp.nome = nome; a.conectada = imp; a.passo = "pronto"; desenhar();
+			// autoverificação logo depois de conectar (desenho aprovado 17/12/2026): a Filuna confere tudo sozinha
+			if (imp.dev_id) Filuna.nativo("autoverificacao.iniciar", { dev_id: imp.dev_id }).catch(function () {});
 		}).catch(function (e) { a.erro = e.message; desenhar(); });
 	}
 }

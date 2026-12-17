@@ -1462,6 +1462,47 @@ void salvar_conexao(MachineObject* o)
     }
 }
 
+json salvar_autoconfig(const std::string& dev_id, const json& extra)
+{
+    const std::string cad = cadastro_de(dev_id);
+    if (cad.empty())
+        return {{"erro", "Impressora sem cadastro no Filuna."}};
+    try {
+        Filuna::FilunaDb::ConexaoImpressora c;
+        for (const auto& x : filuna_db().conexoes())
+            if (x.dev_id == dev_id)
+                c = x;
+        json atual = json::parse(c.conexao_json.empty() ? std::string("{}") : c.conexao_json, nullptr, false);
+        if (!atual.is_object())
+            atual = json::object();
+        for (auto it = extra.begin(); it != extra.end(); ++it)
+            atual[it.key()] = it.value();
+        DeviceManager* dev = wxGetApp().getDeviceManager();
+        MachineObject* o   = dev != nullptr ? dev->get_local_machine(dev_id) : nullptr;
+        if (o == nullptr && dev != nullptr)
+            o = dev->get_my_machine(dev_id);
+        c.impressora_id = cad;
+        c.dev_id        = dev_id;
+        if (o != nullptr) {
+            c.nome_rede    = o->get_dev_name();
+            c.ip           = o->get_dev_ip();
+            c.agente       = o->printer_agent_id;
+            c.printer_type = o->printer_type;
+            const std::string cod = o->get_access_code();
+            if (!cod.empty() && cod != "lan")
+                c.codigo = cod;
+        }
+        c.conexao_json = atual.dump();
+        filuna_db().gravar_conexao(c);
+        filuna_sync_avisar();
+        if (atual.contains("camera_url") && atual["camera_url"].is_string() && Filuna::camera_url(dev_id).empty())
+            Filuna::set_camera_url(dev_id, atual["camera_url"].get<std::string>());
+        return {{"ok", true}};
+    } catch (const std::exception& e) {
+        return {{"erro", e.what()}};
+    }
+}
+
 int restaurar_conexoes()
 {
     DeviceManager* dev = wxGetApp().getDeviceManager();
@@ -1485,6 +1526,10 @@ int restaurar_conexoes()
         m.printer_type     = c.printer_type;
         m.printer_agent_id = c.agente;
         m.access_code      = c.codigo.empty() ? std::string("lan") : c.codigo;
+        // câmera que a autoverificação achou (porta alternativa): volta junto
+        const json cfgc = json::parse(c.conexao_json.empty() ? std::string("{}") : c.conexao_json, nullptr, false);
+        if (cfgc.is_object() && cfgc.contains("camera_url") && cfgc["camera_url"].is_string() && Filuna::camera_url(c.dev_id).empty())
+            Filuna::set_camera_url(c.dev_id, cfgc["camera_url"].get<std::string>());
         if (dev->insert_local_device(m, "lan", "free", "", m.access_code) != nullptr) {
             if (AppConfig* cfg = wxGetApp().app_config; cfg != nullptr)
                 cfg->set(chave_vinculo(c.dev_id), c.impressora_id);

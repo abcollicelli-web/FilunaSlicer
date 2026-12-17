@@ -151,6 +151,22 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "titulo": "Botão do passo",
   "texto": "Faz o que está escrito no botão nesta etapa do assistente."
  },
+ "autoverificacao.continuar": {
+  "titulo": "Continuar o teste",
+  "texto": "Volta para a verificação sem parar nada."
+ },
+ "autoverificacao.fechar": {
+  "titulo": "Fechar",
+  "texto": "Fecha esta janela. O resultado já ficou guardado na sua conta."
+ },
+ "autoverificacao.parar": {
+  "titulo": "Parar o teste",
+  "texto": "Interrompe a verificação e desliga o bico e a mesa. Não é recomendado: o teste ajuda o Filuna a funcionar certinho com a sua impressora."
+ },
+ "autoverificacao.parar_mesmo": {
+  "titulo": "Parar mesmo",
+  "texto": "Para a verificação agora e desliga o bico e a mesa."
+ },
  "cad.comecar": {
   "titulo": "Começar",
   "texto": "Abre a sua IA aqui ao lado já com o pedido; ela modela a peça no Filuna CAD."
@@ -670,6 +686,10 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "dispositivo.ver_fabricantes": {
   "titulo": "Ver os fabricantes",
   "texto": "Volta para a lista de fabricantes para escolher a marca da impressora."
+ },
+ "dispositivo.verificar": {
+  "titulo": "Verificar impressora",
+  "texto": "A Filuna confere tudo sozinha: conexão, sensores, câmera, envio de arquivo e aquecimento rápido do bico e da mesa. Não imprime nem move os eixos."
  },
  "espaco.aba_secao": {
   "titulo": "Aba do grupo",
