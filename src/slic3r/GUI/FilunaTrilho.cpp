@@ -212,7 +212,7 @@ private:
         if (AppConfig* cfg = wxGetApp().app_config) {
             const Filuna::Pais* p    = Filuna::pais(cfg->get("filuna_pais"));
             const std::string   pais = p != nullptr ? p->codigo : std::string();
-            const std::string   moe  = cfg->get("filuna_moeda").empty() ? (p != nullptr ? p->moeda : std::string()) : cfg->get("filuna_moeda");
+            const std::string   moe  = p != nullptr ? p->moeda : std::string(); // o país trava a moeda
             const wxString      sim  = moe.empty() ? wxString() : wxString::FromUTF8(Filuna::simbolo_moeda(moe, pais));
             if (pais != m_pais || sim != m_moeda) {
                 m_pais  = pais;

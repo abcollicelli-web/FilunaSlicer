@@ -337,6 +337,9 @@ std::string moeda_da_conta()
     AppConfig* c = wxGetApp().app_config;
     if (c == nullptr)
         return "BRL";
+    // 17/12/2026 (regra do Anderson): o país escolhido trava a moeda; só o idioma é livre.
+    if (const Pais* p = pais(c->get("filuna_pais")))
+        return p->moeda;
     std::string m = boost::algorithm::to_upper_copy(c->get("filuna_moeda"));
     if (m.empty())
         m = boost::algorithm::to_upper_copy(c->get("filuna_conta_moeda"));
@@ -411,7 +414,8 @@ void regiao_da_conta(const std::string& regiao_bruta, const std::string& moeda)
         c->set("filuna_conta_regiao", regiao);
     // Mesma chave que as telas gravam (ponte.js lembrarMoeda); "filuna_conta_moeda" fica só como nome antigo de leitura.
     const std::string m = boost::algorithm::to_upper_copy(moeda);
-    if (moeda_valida(m))
+    // com país escolhido, a moeda é a dele e a da conta não troca (o país trava a moeda)
+    if (moeda_valida(m) && pais(c->get("filuna_pais")) == nullptr)
         c->set("filuna_moeda", m);
     if (!idioma_automatico() || regiao.empty())
         return;

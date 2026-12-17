@@ -93,7 +93,8 @@ var Filuna = (function () {
 				return nativo("config.ler", { chave: "filuna_moeda" }).then(function (r) { if (r && moedaValida(r.valor)) moeda = String(r.valor).toUpperCase(); });
 			}).catch(function () {})
 			// País escolhido (só muda o formato do dinheiro nas moedas novas e no Equador; real e dólar como sempre).
-			.then(function () { return nativo("config.ler", { chave: "filuna_pais" }).then(function (r) { if (r && acharPais(r.valor)) pais = acharPais(r.valor).codigo; }, function () {}); })
+			// O país escolhido trava a moeda (regra de 17/12/2026): só o idioma é livre.
+			.then(function () { return nativo("config.ler", { chave: "filuna_pais" }).then(function (r) { if (r && acharPais(r.valor)) { pais = acharPais(r.valor).codigo; moeda = acharPais(r.valor).moeda; } }, function () {}); })
 			.then(function () { return nativo("config.ler", { chave: "filuna_token" }); }).then(function (r) {
 			token = r.valor || "";
 			return token;
@@ -163,6 +164,7 @@ var Filuna = (function () {
 	function lembrarMoeda(d) {
 		var m = d && (d.moeda || (d.conta && d.conta.moeda));
 		m = String(m || "").toUpperCase();
+		if (acharPais(pais)) m = acharPais(pais).moeda; // país escolhido trava a moeda
 		if (!moedaValida(m) || m == moeda) return;
 		moeda = m;
 		guardarLocal("conta.moeda", m);

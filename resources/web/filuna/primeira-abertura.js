@@ -1,7 +1,7 @@
 /* Primeira abertura (expansão §3.9): "Em que país você está?" e "Em que idioma quer usar o Filuna?".
  * - Aparece uma vez, só numa instalação nova (FilunaPrimeiraAbertura.cpp decide). Quem já usava nunca vê.
  * - O país define a moeda (tabela de ponte.js, a mesma do C++ em FilunaPaises.cpp). O idioma é livre: o sugerido
- *   acompanha o país até o cliente tocar num idioma.
+ *   é o atual do programa e não muda ao tocar num país (17/12/2026).
  * - O preço de 1 kg de PLA é só um exemplo de formato (não é cotação nem preço de loja).
  * - Esta tela tem os próprios textos em pt, es e en (a tela muda de idioma junto com a escolha), por isso o corpo
  *   tem a classe "sem-traducao" e o tradutor das telas não mexe nela.
@@ -135,6 +135,8 @@
 	function comecar(d) {
 		d = d || {};
 		estado.idioma = idiomaValido(d.idioma);
+		// Idioma livre (regra de 17/12/2026): tocar num país não troca o idioma; só o cliente troca. O país trava a moeda.
+		estado.idiomaEscolhido = true;
 		estado.pais = achar(d.pais_sugerido) ? d.pais_sugerido : sugerirPais(d.regiao_windows, estado.idioma);
 		desenhar();
 	}
