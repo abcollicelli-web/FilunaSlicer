@@ -17,7 +17,9 @@
 #include <boost/nowide/fstream.hpp>
 #include <nlohmann/json.hpp>
 
+#include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 
 namespace Slic3r { namespace GUI { namespace FilunaAutoajuda {
@@ -28,43 +30,56 @@ struct Partes
 {
     std::string titulo, oque, efeito;
 };
-std::map<std::string, Partes>& partes_m()
+
+// Textos de um idioma: o cartão pronto (título, o que faz, efeito) e as partes separadas (cartão com imagem).
+struct Banco
 {
-    static std::map<std::string, Partes> m;
-    return m;
+    std::map<std::string, wxString> textos;
+    std::map<std::string, Partes>   partes;
+};
+
+// Arquivo do idioma do programa: pt_BR.json, en_US.json ou es_ES.json (mesmas chaves). Sem o arquivo do idioma, o
+// português. Cada idioma é lido uma vez; o idioma pode mudar com o programa aberto (a janela é refeita).
+const Banco& banco()
+{
+    static std::map<std::string, Banco> por_idioma;
+    static std::mutex                   trava;
+    const std::string                   id = Filuna::idioma();
+    std::lock_guard<std::mutex>         lk(trava);
+    const auto                          achou = por_idioma.find(id);
+    if (achou != por_idioma.end())
+        return achou->second;
+    Banco& b = por_idioma[id];
+    try {
+        const boost::filesystem::path pasta = boost::filesystem::path(resources_dir()) / "filuna" / "autoajuda";
+        const char*                   nome  = id == "en" ? "en_US.json" : id == "es" ? "es_ES.json" : "pt_BR.json";
+        boost::system::error_code     ec;
+        boost::filesystem::path       p = pasta / nome;
+        if (!boost::filesystem::exists(p, ec))
+            p = pasta / "pt_BR.json";
+        boost::nowide::ifstream in(p.string());
+        const nlohmann::json    j = nlohmann::json::parse(in, nullptr, false);
+        if (!j.is_object())
+            return b;
+        for (auto it = j.begin(); it != j.end(); ++it) {
+            if (!it.value().is_object())
+                continue;
+            const std::string titulo = it.value().value("titulo", std::string()), oque = it.value().value("oque", std::string()),
+                              efeito = it.value().value("efeito", std::string());
+            if (titulo.empty() || oque.empty())
+                continue;
+            std::string t = titulo + "\n\n" + oque;
+            if (!efeito.empty())
+                t += "\n\n" + efeito;
+            b.textos[it.key()] = wxString::FromUTF8(t);
+            b.partes[it.key()] = {titulo, oque, efeito};
+        }
+    } catch (const std::exception&) {}
+    return b;
 }
 
-const std::map<std::string, wxString>& cartoes()
-{
-    static std::map<std::string, wxString> m;
-    static std::once_flag                  uma_vez;
-    std::call_once(uma_vez, [] {
-        try {
-            // Programa em inglês: en_US.json (mesmas chaves); sem ele, o português.
-            const boost::filesystem::path pasta = boost::filesystem::path(resources_dir()) / "filuna" / "autoajuda";
-            const boost::filesystem::path p     = Filuna::ingles() && boost::filesystem::exists(pasta / "en_US.json") ? pasta / "en_US.json" :
-                                                                                                                       pasta / "pt_BR.json";
-            boost::nowide::ifstream       in(p.string());
-            const nlohmann::json          j = nlohmann::json::parse(in, nullptr, false);
-            if (!j.is_object())
-                return;
-            for (auto it = j.begin(); it != j.end(); ++it) {
-                if (!it.value().is_object())
-                    continue;
-                const std::string titulo = it.value().value("titulo", std::string()), oque = it.value().value("oque", std::string()),
-                                  efeito = it.value().value("efeito", std::string());
-                if (titulo.empty() || oque.empty())
-                    continue;
-                std::string t = titulo + "\n\n" + oque;
-                if (!efeito.empty())
-                    t += "\n\n" + efeito;
-                m[it.key()]         = wxString::FromUTF8(t);
-                partes_m()[it.key()] = {titulo, oque, efeito};
-            }
-        } catch (const std::exception&) {}
-    });
-    return m;
-}
+const std::map<std::string, wxString>& cartoes() { return banco().textos; }
+const std::map<std::string, Partes>&   partes_m() { return banco().partes; }
 
 // ---- cartão com imagem ----
 std::string sem_indice(const std::string& k) { return k.substr(0, k.find('#')); }
@@ -197,7 +212,6 @@ void ligar_cartao(wxWindow* campo, const std::string& opt_key)
     if (campo == nullptr || !ligada())
         return;
     const std::string chave = sem_indice(opt_key);
-    cartoes(); // carrega os textos
     boost::system::error_code ec;
     if (!partes_m().count(chave) || !boost::filesystem::exists(imagem_de(chave), ec))
         return;
@@ -241,6 +255,67 @@ std::string cartao_ferramenta(const std::string& chave)
     const auto& m  = cartoes();
     const auto  it = m.find(k);
     return it == m.end() ? std::string() : std::string(it->second.ToUTF8().data());
+}
+
+wxString cartao_interface(const std::string& chave)
+{
+    if (!ligada() || chave.empty())
+        return wxString();
+    const auto& m  = cartoes();
+    const auto  it = m.find(chave);
+    return it == m.end() ? wxString() : it->second;
+}
+
+void ligar_dica(wxWindow* w, std::function<std::string()> chave)
+{
+    if (w == nullptr || !chave)
+        return;
+    // A dica que o programa tinha (pode ser vazia) e o cartão que pusemos no lugar dela.
+    auto original = std::make_shared<wxString>();
+    auto posta    = std::make_shared<wxString>();
+    w->Bind(wxEVT_ENTER_WINDOW, [w, chave, original, posta](wxMouseEvent& e) {
+        e.Skip();
+        const wxString c = cartao_interface(chave()); // desligada ou sem texto: vazio, nada muda
+        if (c.empty())
+            return;
+        const wxString atual = w->GetToolTipText();
+        if (posta->empty() || atual != *posta)
+            *original = atual;
+        // A dica de sempre continua embaixo do cartão quando diz outra coisa (o nome do perfil escolhido, o atalho).
+        const wxString nova = !original->empty() && c.Lower().Find(original->Lower()) == wxNOT_FOUND ? c + "\n\n" + *original : c;
+        *posta = nova;
+        if (atual != nova) {
+            // No Windows a dica nova só aparece se a anterior for tirada antes (mesmo cuidado do PresetComboBox).
+            w->UnsetToolTip();
+            w->SetToolTip(nova);
+        }
+    });
+    w->Bind(wxEVT_LEAVE_WINDOW, [w, original, posta](wxMouseEvent& e) {
+        e.Skip();
+        if (posta->empty())
+            return;
+        // Só devolve a dica original se a nossa ainda está lá (o programa pode ter trocado a dica nesse meio tempo).
+        if (w->GetToolTipText() == *posta) {
+            w->UnsetToolTip();
+            if (!original->empty())
+                w->SetToolTip(*original);
+        }
+        posta->clear();
+    });
+}
+
+void ligar_dica(wxWindow* w, const std::string& chave)
+{
+    ligar_dica(w, std::function<std::string()>([chave] { return chave; }));
+}
+
+void ligar_dica_arvore(wxWindow* w, const std::string& chave)
+{
+    if (w == nullptr || chave.empty())
+        return;
+    ligar_dica(w, chave);
+    for (wxWindow* f : w->GetChildren())
+        ligar_dica_arvore(f, chave);
 }
 
 }}} // namespace Slic3r::GUI::FilunaAutoajuda
