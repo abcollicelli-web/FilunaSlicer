@@ -1258,10 +1258,10 @@ json verificar_conexoes(const json& agora)
     if (cfg != nullptr)
         locais = cfg->get_local_machines();
     for (const auto& [id, m] : locais)
-        if (!m.access_code.empty())
+        if (!m.access_code.empty() && m.access_code != "lan")
             codigo_local[m.dev_id] = m.access_code;
     for (auto it = agora.begin(); it != agora.end(); ++it)
-        if (const std::string c = it->value("codigo", std::string()); !c.empty())
+        if (const std::string c = it->value("codigo", std::string()); !c.empty() && c != "lan")
             codigo_local[it.key()] = c;
     try {
         for (const auto& c : filuna_db().conexoes())
@@ -1285,23 +1285,22 @@ json verificar_conexoes(const json& agora)
         const std::string ip = so_ip(a.host);
         const bool responde = !Filuna::portas_abertas({ip}, porta_do_agente(a.agente), std::chrono::milliseconds(1500)).empty();
         std::string estado = responde ? "ok" : "procurar";
-        // Bambu: endereço certo, mas a impressora recusou o código (trocado no Bambu Studio ou ao reiniciar)
-        if (responde && (a.agente == "filuna_bambu_lan" || a.agente == "bbl") && Filuna::MqttClient::codigo_recusado(ip))
-            estado = "codigo";
-        // endereço que responde, mas é outra impressora (o roteador deu o IP dela para outra)
-        if (responde && estado == "ok") {
+        // 1. endereço que responde, mas é outra impressora (o roteador deu o IP dela para outra)
+        if (responde) {
             const std::string id = identidade(a.agente, ip);
             if (!id.empty() && a.dev_id.rfind("ip-", 0) != 0 && id != a.dev_id)
                 estado = "procurar";
         }
-        // acesso: sem código guardado, ou código que a impressora recusa agora. Conexão viva já prova o código.
+        // 2. acesso, nas marcas que pedem código: sem código guardado ("lan" é só a marca de impressora sem código) =
+        // código perdido; código que a impressora recusou agora (na conexão do programa ou no login curto) = pede o
+        // novo. Conexão viva já prova o código.
         bool sem_codigo = false;
         const bool conectada = agora.contains(a.dev_id) && agora[a.dev_id].value("conectada", false);
         if (estado == "ok" && pede_codigo(a.agente) && !conectada) {
             if (a.codigo.empty() || a.codigo == "lan") {
                 estado     = "codigo";
                 sem_codigo = true;
-            } else if (!codigo_aceito(ip, a.dev_id, a.codigo))
+            } else if (Filuna::MqttClient::codigo_recusado(ip) || !codigo_aceito(ip, a.dev_id, a.codigo))
                 estado = "codigo";
         }
         procurar = procurar || estado == "procurar";
