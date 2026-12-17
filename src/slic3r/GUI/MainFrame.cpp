@@ -3636,9 +3636,11 @@ wxMenu* MainFrame::generate_help_menu()
     helpMenu->AppendSeparator();
 
     const wxString novidades = wxString::FromUTF8(FilunaNovidades::rotulo_menu());
-    append_menu_item(helpMenu, wxID_ANY, novidades, novidades, [](wxCommandEvent&) { FilunaNovidades::mostrar(); });
+    FilunaAutoajuda::marcar_item(append_menu_item(helpMenu, wxID_ANY, novidades, novidades, [](wxCommandEvent&) { FilunaNovidades::mostrar(); }),
+                                 "barra:novidades");
     const wxString mensagens = wxString::FromUTF8(FilunaMensagens::rotulo_menu());
-    append_menu_item(helpMenu, wxID_ANY, mensagens, mensagens, [](wxCommandEvent&) { FilunaMensagens::abrir_caixa(); });
+    FilunaAutoajuda::marcar_item(append_menu_item(helpMenu, wxID_ANY, mensagens, mensagens, [](wxCommandEvent&) { FilunaMensagens::abrir_caixa(); }),
+                                 "barra:mensagens");
 
     append_menu_item(helpMenu, wxID_ANY, _L("Show Tip of the Day"), _L("Show Tip of the Day"), [](wxCommandEvent&) {
         wxGetApp().plater()->get_dailytips()->open();
@@ -3661,8 +3663,8 @@ wxMenu* MainFrame::generate_help_menu()
     // About
 #ifndef __APPLE__
     wxString about_title = wxString::Format(_L("&About %s"), SLIC3R_APP_FULL_NAME);
-    append_menu_item(helpMenu, wxID_ANY, about_title, about_title,
-            [](wxCommandEvent&) { Slic3r::GUI::about(); });
+    FilunaAutoajuda::marcar_item(append_menu_item(helpMenu, wxID_ANY, about_title, about_title,
+            [](wxCommandEvent&) { Slic3r::GUI::about(); }), "barra:sobre");
 #endif
 
     return helpMenu;
@@ -4326,17 +4328,23 @@ void MainFrame::init_menubar_as_editor()
         m_topbar->AddDropDownSubMenu(viewMenu, _L("View"));
     // Filuna (barra azul-noite): as telas que saíram da barra e a Autoajuda continuam aqui, no menu do logo
     m_topbar->GetTopMenu()->AppendSeparator();
-    for (const auto& tela : {std::pair<const char*, const char*>{"Dispositivo", TAB_ID_FILUNA_DEVICE},
-                             {"Projeto", TAB_ID_PROJECT}, {"Calibração", TAB_ID_FILUNA_CALIB}, {"Meu espaço", TAB_ID_FILUNA_SPACE}}) {
-        const std::string aba = tela.second;
-        append_menu_item(m_topbar->GetTopMenu(), wxID_ANY, Filuna::trw(tela.first), "",
-                         [aba](wxCommandEvent&) { FilunaPanel::open_tab(aba); }, "", nullptr, []() { return true; }, this);
+    // (o terceiro texto é a chave do cartão da Autoajuda de cada item)
+    struct FilunaTela { const char* nome; const char* aba; const char* cartao; };
+    for (const FilunaTela& tela : {FilunaTela{"Dispositivo", TAB_ID_FILUNA_DEVICE, "barra:tela_dispositivo"},
+                                   FilunaTela{"Projeto", TAB_ID_PROJECT, "barra:tela_projeto"},
+                                   FilunaTela{"Calibração", TAB_ID_FILUNA_CALIB, "barra:tela_calibracao"},
+                                   FilunaTela{"Meu espaço", TAB_ID_FILUNA_SPACE, "barra:tela_meu_espaco"}}) {
+        const std::string aba = tela.aba;
+        FilunaAutoajuda::marcar_item(append_menu_item(m_topbar->GetTopMenu(), wxID_ANY, Filuna::trw(tela.nome), "",
+                                                      [aba](wxCommandEvent&) { FilunaPanel::open_tab(aba); }, "", nullptr,
+                                                      []() { return true; }, this),
+                                     tela.cartao);
     }
-    append_menu_item(m_topbar->GetTopMenu(), wxID_ANY, Filuna::trw("Autoajuda"), "",
+    FilunaAutoajuda::marcar_item(append_menu_item(m_topbar->GetTopMenu(), wxID_ANY, Filuna::trw("Autoajuda"), "",
                      [this](wxCommandEvent&) {
                          if (m_filuna_autoajuda)
                              CallAfter([this] { m_filuna_autoajuda(); });
-                     }, "", nullptr, []() { return true; }, this);
+                     }, "", nullptr, []() { return true; }, this), "barra:autoajuda");
     m_topbar->GetTopMenu()->AppendSeparator();
     //BBS add Preference
 
@@ -4454,6 +4462,12 @@ void MainFrame::init_menubar_as_editor()
     append_menu_item(m_topbar->GetCalibMenu(), wxID_ANY, _L("Calibration Guide"), _L("Calibration Guide"), [](wxCommandEvent &)
                      { wxLaunchDefaultBrowser("https://www.orcaslicer.com/wiki/calibration_guide", wxBROWSER_NEW_WINDOW); }, "", nullptr, [this]()
                      {return m_plater->is_view3D_shown();; }, this);
+
+    // Filuna — Autoajuda: o item sob o mouse nos menus da barra de cima mostra o cartão ao lado do menu (os submenus
+    // Arquivo, Editar, Ver e Ajuda avisam o menu do logo). Desligada, nada muda.
+    FilunaAutoajuda::ligar_menu(fileMenu);
+    FilunaAutoajuda::ligar_menu(m_topbar->GetTopMenu());
+    FilunaAutoajuda::ligar_menu(m_topbar->GetCalibMenu());
 
 #else
     // On Mac, the Apple menu ignores non-standard custom items, so add Preset Bundle to the File menu

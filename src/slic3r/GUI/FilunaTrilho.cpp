@@ -144,18 +144,17 @@ private:
     void sobre(int i)
     {
         SetCursor(wxCursor(i != -1 ? wxCURSOR_HAND : wxCURSOR_ARROW));
-        // Filuna — Autoajuda: com ela ligada, cada item do menu mostra o cartão "menu:<item>" ao passar o mouse.
-        // Desligada (ou sem texto), fica como sempre foi: sem dica nos itens.
-        const wxString cartao = i >= 0 && i < int(itens().size()) ? FilunaAutoajuda::cartao_interface(std::string("menu:") + itens()[i].icone) :
-                                                                     wxString();
         if (i == BOTAO)
             SetToolTip(Filuna::trw(m_aberto ? "Esconder o menu" : "Mostrar o menu"));
-        else if (!cartao.empty()) {
-            if (GetToolTipText() != cartao)
-                SetToolTip(cartao);
-        } else if (GetToolTip() != nullptr)
+        else if (GetToolTip() != nullptr)
             UnsetToolTip();
         if (i != m_sobre) {
+            // Filuna — Autoajuda: com ela ligada, cada item do menu mostra o cartão "menu:<item>" ao parar o mouse, no
+            // mesmo desenho do cartão de parâmetro. Desligada (ou sem texto), fica como sempre foi: sem dica nos itens.
+            if (i >= 0 && i < int(itens().size()))
+                FilunaAutoajuda::mostrar_cartao(this, std::string("menu:") + itens()[i].icone);
+            else
+                FilunaAutoajuda::esconder_cartao();
             m_sobre = i;
             Refresh();
         }
@@ -164,6 +163,7 @@ private:
     {
         if (i < 0)
             return;
+        FilunaAutoajuda::esconder_cartao();
         const Item        item = itens()[i];
         const std::string aba = item.aba, secao = item.secao;
         m_escolhido = i;

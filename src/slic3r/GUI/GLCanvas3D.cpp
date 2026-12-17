@@ -100,6 +100,7 @@
 #include "MainFrame.hpp"
 #include "WipeTowerDialog.hpp"
 #include "GUI_App.hpp"
+#include "FilunaAutoajuda.hpp"
 #include "Shortcuts.hpp"
 #include "GUI_ObjectList.hpp"
 #include "GUI_Colors.hpp"
@@ -1385,13 +1386,20 @@ void GLCanvas3D::Tooltip::render(const Vec2d& mouse_position, GLCanvas3D& canvas
     const Vec2f position = validate_position(mouse_position, canvas, size);
 
     ImGuiWrapper& imgui = *wxGetApp().imgui();
+    // Filuna — Autoajuda: dica que é cartão (ferramenta, gizmo) no mesmo desenho do cartão de parâmetro
+    const bool filuna_cartao = FilunaAutoajuda::imgui_e_cartao(m_text);
+    if (filuna_cartao)
+        FilunaAutoajuda::imgui_cores_do_cartao(true);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
     imgui.set_next_window_pos(position.x(), position.y(), ImGuiCond_Always, 0.0f, 0.0f);
 
     imgui.begin(wxString("canvas_tooltip"), ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMouseInputs | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoFocusOnAppearing);
     ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
-    ImGui::TextUnformatted(m_text.c_str());
+    if (filuna_cartao)
+        FilunaAutoajuda::imgui_texto_do_cartao(m_text);
+    else
+        ImGui::TextUnformatted(m_text.c_str());
 
     // force re-render while the windows gets to its final size (it may take several frames) or while hidden
 #if ENABLE_ENHANCED_IMGUI_SLIDER_FLOAT
@@ -1406,6 +1414,8 @@ void GLCanvas3D::Tooltip::render(const Vec2d& mouse_position, GLCanvas3D& canvas
 
     imgui.end();
     ImGui::PopStyleVar(2);
+    if (filuna_cartao)
+        FilunaAutoajuda::imgui_cores_do_cartao(false);
 }
 
 //BBS: add height limit logic
