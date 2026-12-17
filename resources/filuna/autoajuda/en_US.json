@@ -1271,8 +1271,8 @@
  },
  "bed_exclude_volume_mode": {
   "titulo": "Collision volume behavior",
-  "oque": "Sets whether all nozzles share the same toolhead collision areas or each has its own.",
-  "efeito": "The options other than Shared are for printers with more than one nozzle. Only change it if you know how your printer's toolhead is built."
+  "oque": "Sets how the toolhead collision areas apply to each nozzle: the same for all, shifted by each nozzle's offset, or separate per extruder.",
+  "efeito": "Only shows on printers with more than one nozzle. The areas are used on the bed and in automatic part arrangement; only change it if you know how your printer's toolhead is built."
  },
  "bed_exclude_volumes": {
   "titulo": "Toolhead collision volumes",
@@ -1481,8 +1481,8 @@
  },
  "cooling_filter_enabled": {
   "titulo": "Use cooling filter",
-  "oque": "Tells the program the printer is using its cooling filter.",
-  "efeito": "Only shows on printers that have this accessory. Turn it on only if the filter is installed."
+  "oque": "Tells the slicer the cooling filter is installed in the printer.",
+  "efeito": "Only shows on printers that have this accessory. The value goes into the start G-code; turn it on only if the filter is installed."
  },
  "cooling_tube_length": {
   "titulo": "Cooling tube length",
@@ -1502,7 +1502,7 @@
  "default_filament_colour": {
   "titulo": "Default color",
   "oque": "The color that represents this filament in the program.",
-  "efeito": "Shows in the filament list and on screen. Change it to match your spool."
+  "efeito": "Shows in the filament list and on screen, and on Snapmaker printers it helps pick the profile whose color is closest to the loaded filament. Change it to match your spool."
  },
  "default_junction_deviation": {
   "titulo": "Junction Deviation",
@@ -1551,8 +1551,8 @@
  },
  "enable_filament_ramming": {
   "titulo": "Enable filament ramming",
-  "oque": "Before unloading at a filament change, quickly pushes plastic out on the prime tower to shape the tip.",
-  "efeito": "Helps the filament come out and go back in without snagging. Applies to multi-filament printers with a single nozzle."
+  "oque": "At a filament change, before unloading, quickly pushes plastic out on the prime tower and runs the tip cooling moves.",
+  "efeito": "When off, the change skips this tip preparation. Applies to single-nozzle printers with automatic filament changes (MMU style), using a Type 2 prime tower, on non-Bambu Lab printers."
  },
  "enable_mixed_color_sublayer": {
   "titulo": "Mixed color sublayer",
@@ -1577,7 +1577,7 @@
  "enable_wrapping_detection": {
   "titulo": "Enable clumping detection",
   "oque": "Turns on the printer's check for plastic building up around the nozzle.",
-  "efeito": "Keeps an area of the bed free for the check; parts close to it trigger a warning. Does not work when printing one part at a time."
+  "efeito": "Keeps an area of the bed free and uses the prime tower on the first layers; parts close to that area trigger a warning. Does not work when printing one part at a time."
  },
  "eng_plate_temp": {
   "titulo": "Bed temperature (Engineering Plate)",
@@ -1617,7 +1617,7 @@
  "extruder_printable_area": {
   "titulo": "Extruder printable area",
   "oque": "The part of the bed this extruder can reach.",
-  "efeito": "Empty, the extruder reaches the whole bed. It comes from the printer profile; only change it if you know the measurements."
+  "efeito": "Empty, the extruder reaches the whole bed. It comes from the printer profile, can't be changed here and only shows on printers with two extruders."
  },
  "extruder_printable_height": {
   "titulo": "Extruder printable height",
@@ -1637,7 +1637,7 @@
  "fan_direction": {
   "titulo": "Fan direction",
   "oque": "Which side the printer's auxiliary fan blows from.",
-  "efeito": "It is used by automatic part orientation. Leave it as set in the printer profile."
+  "efeito": "Automatic orientation uses this side to turn the most overhanging part of the model toward the airflow. It can only be changed with the auxiliary fan enabled in the profile; leave it as set."
  },
  "fan_kickstart": {
   "titulo": "Fan kick-start time",
@@ -1761,8 +1761,8 @@
  },
  "filament_tower_interface_pre_extrusion_dist": {
   "titulo": "Interface layer pre-extrusion distance",
-  "oque": "Distance used for pre-extrusion on the prime tower, on the layers where two different materials meet.",
-  "efeito": "A fine-tuning setting for the prime tower in multi-material prints. Only change it if you know what you're doing."
+  "oque": "Length of the stretch of the prime tower where the nozzle lays down extra plastic before purging, on the layers where two different materials meet.",
+  "efeito": "In mm. Only used with Enable tower interface features on, together with the Interface layer pre-extrusion length."
  },
  "filament_tower_interface_pre_extrusion_length": {
   "titulo": "Interface layer pre-extrusion length",
@@ -1781,8 +1781,8 @@
  },
  "filament_tower_ironing_area": {
   "titulo": "Tower ironing area",
-  "oque": "Area that gets ironed on the prime tower, on the layers where two different materials meet.",
-  "efeito": "In mm². A larger value smooths a bigger area of that part of the tower."
+  "oque": "Size of the area where the nozzle, without extruding, moves in a spiral over the start of the purge on the prime tower.",
+  "efeito": "In mm². A larger value makes a bigger spiral to wipe the nozzle; 0 turns it off. Needs Skip points turned on."
  },
  "filament_unloading_speed": {
   "titulo": "Unloading speed",
@@ -1901,8 +1901,8 @@
  },
  "high_current_on_filament_swap": {
   "titulo": "High extruder current on filament swap",
-  "oque": "Raises the extruder motor's current during the filament change.",
-  "efeito": "Can help push filament quickly and load a filament with a badly shaped tip. Only works on firmware that accepts the command; it isn't sent on Klipper."
+  "oque": "Sends the printer a command to raise the extruder motor current during the filament change, and another to set it back afterwards.",
+  "efeito": "Only for single-nozzle printers with automatic filament changes (MMU style) and a Type 2 tower. It isn't sent on Klipper; on other firmware the effect depends on the printer."
  },
  "high_precision_gcode": {
   "titulo": "High precision G-code (experimental)",
@@ -1996,8 +1996,8 @@
  },
  "infill_lock_depth": {
   "titulo": "Infill lock depth",
-  "oque": "In the Locked Zag pattern, how much the inner part and the outer skin of the infill overlap.",
-  "efeito": "More overlap holds the two parts together more. Only shows with the Locked Zag pattern."
+  "oque": "In the Locked Zag pattern, how far the inner infill reaches into the outer skin.",
+  "efeito": "Higher makes the two parts overlap more. It must be smaller than the Skin infill depth; if not, the program sets it to half of that."
  },
  "infill_overhang_angle": {
   "titulo": "Infill overhang angle",
@@ -2012,7 +2012,7 @@
  "initial_layer_jerk": {
   "titulo": "First layer jerk",
   "oque": "Instant speed change at the corners of the first layer.",
-  "efeito": "Lower makes the first layer smoother and helps it stick to the bed; higher prints faster."
+  "efeito": "Lower makes the nozzle change direction more gently on the first layer; higher makes it faster. Only used when Default jerk is above 0."
  },
  "initial_layer_min_bead_width": {
   "titulo": "First layer minimum wall width",
@@ -2022,7 +2022,7 @@
  "initial_layer_travel_acceleration": {
   "titulo": "First layer travel acceleration",
   "oque": "How fast the nozzle speeds up when moving without printing on the first layer.",
-  "efeito": "As a %, it's based on the travel acceleration. Lower makes moves calmer and avoids knocking the first layer loose."
+  "efeito": "As a %, it's based on Travel acceleration. Lower makes these moves gentler and a bit slower; only used when Default acceleration is above 0."
  },
  "initial_layer_travel_jerk": {
   "titulo": "First layer travel jerk",
@@ -2062,17 +2062,17 @@
  "input_shaping_damp_y": {
   "titulo": "YAxis damping",
   "oque": "How much input shaping damps vibration on the Y axis.",
-  "efeito": "Zero uses the firmware value. Only applies with Emit input shaping on; change it only if you calibrated the printer."
+  "efeito": "Zero uses the firmware value; on RepRap, the X axis value is used. Only applies with Emit input shaping on; change it only if you calibrated the printer."
  },
  "input_shaping_freq_y": {
   "titulo": "YAxis frequency",
   "oque": "The frequency at which the Y axis vibrates, used by input shaping.",
-  "efeito": "Zero uses the firmware value. Only applies with Emit input shaping on; use the value from calibration."
+  "efeito": "Zero uses the firmware value; on RepRap, the X axis value is used. Only applies with Emit input shaping on; use the value from calibration."
  },
  "input_shaping_emit": {
   "titulo": "Emit input shaping",
   "oque": "Writes your input shaping settings into the G-code, replacing the firmware ones.",
-  "efeito": "When off, the printer's own settings are used. Turn on only if you calibrated the values; a mistake can leave ripples on the part."
+  "efeito": "When off, the printer's own settings are used. Works with Klipper, RepRapFirmware and Marlin 2 only; turn it on only if you calibrated the values."
  },
  "input_shaping_type": {
   "titulo": "Input shaper type",
@@ -2127,7 +2127,7 @@
  "internal_bridge_speed": {
   "titulo": "Internal bridge speed",
   "oque": "Speed of the bridges inside the part.",
-  "efeito": "As a %, it's based on the bridge speed; the default is 150%. Lower helps if the internal bridge sags."
+  "efeito": "As a %, it's based on Bridge speed. The default is 150%, so faster than outer bridges."
  },
  "internal_solid_filament_id": {
   "titulo": "Internal solid infill filament",
@@ -2147,7 +2147,7 @@
  "ironing_angle": {
   "titulo": "Ironing angle offset",
   "oque": "Turns the ironing lines relative to the top surface lines.",
-  "efeito": "Change it if the ironing leaves marks in the same direction as the top."
+  "efeito": "At 0, ironing follows the same direction as the top lines. With Fixed ironing angle on, the value becomes the exact line direction."
  },
  "ironing_angle_fixed": {
   "titulo": "Fixed ironing angle",
@@ -2157,12 +2157,12 @@
  "ironing_inset": {
   "titulo": "Ironing inset",
   "oque": "Distance the ironing keeps from the edges of the top.",
-  "efeito": "Zero uses half the nozzle size. Higher keeps the nozzle off the edge so it doesn't mark it."
+  "efeito": "Zero uses half the nozzle diameter. Higher leaves a wider strip unironed near the edge; if the filament has its own value, that one is used."
  },
  "is_imex": {
   "titulo": "IDEX/IQEX Printer",
-  "oque": "Tells the program the printer has independent heads that print at the same time.",
-  "efeito": "Turn on only if your printer is that type (IDEX, IQEX). On a regular printer, the G-code may come out wrong."
+  "oque": "Turns on parallel printing for printers with independent heads (IDEX, IQEX and similar).",
+  "efeito": "Unlocks the zone and head settings and the copy and mirror modes. Turn it on only if your printer is that type."
  },
  "lateral_lattice_angle_1": {
   "titulo": "Lateral lattice angle 1",
@@ -2186,13 +2186,13 @@
  },
  "lightning_overhang_angle": {
   "titulo": "Lightning overhang angle",
-  "oque": "How much the Lightning infill branches can lean to support the top.",
-  "efeito": "Higher lets branches spread more; lower makes the support grow straighter. Only shows with the Lightning pattern."
+  "oque": "In Lightning infill, how far the top can lean out from the walls without needing a branch underneath.",
+  "efeito": "Higher lets the walls hold more of the top and makes fewer branches near them; lower adds more support. Only shows with the Lightning pattern."
  },
  "lightning_prune_angle": {
   "titulo": "Prune angle",
   "oque": "How much the Lightning infill trims short or unsupported branches.",
-  "efeito": "Higher trims more branches and uses less plastic. Only shows with the Lightning pattern."
+  "efeito": "Higher trims branch tips more from one layer to the one below. Only shows with the Lightning pattern."
  },
  "lightning_straightening_angle": {
   "titulo": "Straightening angle",
@@ -2201,13 +2201,13 @@
  },
  "long_retractions_when_cut": {
   "titulo": "Long retraction when cut (beta)",
-  "oque": "Pulls the filament further back before cutting it during a filament change.",
-  "efeito": "Greatly reduces purge, but may clog the nozzle or cause other print problems. Experimental feature."
+  "oque": "Turns on a longer filament pull-back before the cut at filament changes, on printers with a filament cutter.",
+  "efeito": "The slicer then uses the Retraction distance when cut and lowers the calculated minimum purge. Experimental feature; it can raise the risk of nozzle clogs."
  },
  "long_retractions_when_ec": {
   "titulo": "Long retraction when extruder change",
-  "oque": "Pulls the filament further back when the printer switches extruders.",
-  "efeito": "Only shows on Bambu Lab printers with more than one extruder. Change it only if you know how it affects your printer."
+  "oque": "Turns on a longer filament pull-back when the printer switches from one extruder to another.",
+  "efeito": "Filament setting that only shows on Bambu Lab printers with more than one extruder. The value goes into the printer's G-code, which does the move; change it only if you know how it affects your printer."
  },
  "machine_end_gcode": {
   "titulo": "End G-code",
@@ -2237,7 +2237,7 @@
  "machine_max_acceleration_travel": {
   "titulo": "Maximum acceleration for travel",
   "oque": "The acceleration limit when the nozzle moves without printing.",
-  "efeito": "Only applies to Marlin 2 firmware. At zero, the time estimate uses the printing limit. Use your printer's value."
+  "efeito": "Only applies to Marlin 2 and RepRapFirmware. Travel acceleration won't go above this value; at 0 there is no such limit."
  },
  "machine_max_acceleration_x": {
   "titulo": "Maximum acceleration X",
@@ -2402,7 +2402,7 @@
  "nozzle_volume": {
   "titulo": "Nozzle volume",
   "oque": "The space inside the nozzle between the filament cutter and the tip.",
-  "efeito": "Used in filament change calculations, such as the minimum purge and filament used. Only change it if you know your printer's value."
+  "efeito": "Used to calculate the minimum purge at filament changes. Only change it if you know your printer's value."
  },
  "other_layers_sequence_choice": {
   "titulo": "Other layers filament sequence",
@@ -2512,12 +2512,12 @@
  "prime_tower_infill_gap": {
   "titulo": "Infill gap",
   "oque": "Spacing between the purge lines inside the prime tower, as a % of the line width.",
-  "efeito": "More spacing makes the tower larger with looser lines; less spacing keeps the tower more compact."
+  "efeito": "More spacing makes the tower larger with looser lines; 100% makes the lines touch. Applies to the Type 1 tower; Type 2 uses Wipe tower purge lines spacing."
  },
  "prime_tower_skip_points": {
   "titulo": "Skip points",
   "oque": "The prime tower wall leaves an opening where the nozzle enters to purge.",
-  "efeito": "When on, the nozzle enters the tower without crossing over its wall. Usually left on."
+  "efeito": "When on, the nozzle goes in through the opening and the blob from the start of the purge isn't left on the wall. On by default; on the Type 2 tower it doesn't apply to the cone wall."
  },
  "print_host": {
   "titulo": "Hostname, IP or URL",
@@ -2651,13 +2651,13 @@
  },
  "retraction_distances_when_cut": {
   "titulo": "Retraction distance when cut",
-  "oque": "How far the filament pulls back before it is cut during a filament change.",
-  "efeito": "Experimental feature for printers with a filament cutter. Comes from the profile; do not change it without a reason."
+  "oque": "How far the filament pulls back before it's cut at a filament change, in mm.",
+  "efeito": "Only used with Long retraction when cut on; on Bambu Lab printers it must be between 10 and 18 mm. Experimental feature; it comes from the profile, don't change it without a reason."
  },
  "retraction_distances_when_ec": {
   "titulo": "Retraction distance when extruder change",
-  "oque": "How far the filament pulls back when the printer switches from one extruder to another.",
-  "efeito": "Applies to printers with two extruders and long retraction turned on. Comes from the profile; do not change it without a reason."
+  "oque": "How far the filament pulls back when the printer switches from one extruder to another, in mm (up to 10).",
+  "efeito": "Filament setting that only shows on Bambu Lab printers with more than one extruder and Long retraction when extruder change on. It comes from the profile; don't change it without a reason."
  },
  "retraction_minimum_travel": {
   "titulo": "Travel distance threshold",
@@ -2887,7 +2887,7 @@
  "standby_temperature_delta": {
   "titulo": "Temperature variation",
   "oque": "How many degrees the idle nozzle's temperature changes on multi-nozzle printers.",
-  "efeito": "A negative value cools the idle nozzle and reduces oozing. Ignored when the filament has its own idle temperature."
+  "efeito": "Only applies with Enable ooze prevention on. A negative value keeps the idle nozzle cooler; ignored when the filament has its own Idle temperature."
  },
  "supertack_plate_temp": {
   "titulo": "Bed temperature (Cool Plate SuperTack)",
@@ -2917,12 +2917,12 @@
  "support_air_filtration": {
   "titulo": "Support air filtration",
   "oque": "Tells the program the printer has an exhaust fan or air filter.",
-  "efeito": "When on, the program can run the exhaust fan during and after the print, based on the filament. Only turn it on if your printer has this accessory."
+  "efeito": "When on, the slicer can turn on the exhaust fan during and after the print, based on each filament's Activate air filtration. Only turn it on if your printer has this accessory."
  },
  "support_angle": {
   "titulo": "Pattern angle",
   "oque": "Rotates the support line pattern on the horizontal plane.",
-  "efeito": "It only changes the direction of the support lines. It can help the support come off more easily on some parts."
+  "efeito": "It only changes the direction of the support lines, not where support is placed."
  },
  "support_bottom_interface_spacing": {
   "titulo": "Bottom interface spacing",
@@ -3017,7 +3017,7 @@
  "tool_change_on_wipe_tower": {
   "titulo": "Tool change on wipe tower",
   "oque": "Moves the toolhead to the wipe tower before switching tools.",
-  "efeito": "For printers with several toolheads. When on, the switch happens over the tower instead of above the part."
+  "efeito": "For multi-toolhead printers with a Type 2 tower. When on, the tool change command is sent with the head over the tower instead of above the part."
  },
  "toolchange_cyclic_first_layer": {
   "titulo": "Apply cyclic order to first layer",
@@ -3152,7 +3152,7 @@
  "wall_direction": {
   "titulo": "Wall loop direction",
   "oque": "Which way the wall loops are printed, looking down at the part.",
-  "efeito": "Holes are printed the opposite way. Automatic follows the manufacturer's original slicer behavior. Disabled in spiral vase mode."
+  "efeito": "In counterclockwise or clockwise, holes go the opposite way; Automatic copies Flashforge's original slicer, all counterclockwise and reversing only on some overhangs. Disabled in spiral vase mode."
  },
  "wall_maximum_deviation": {
   "titulo": "Maximum wall deviation",
@@ -3177,7 +3177,7 @@
  "wall_transition_length": {
   "titulo": "Wall transition length",
   "oque": "Space used to split or join walls as the part gets thinner.",
-  "efeito": "It is a percentage of the nozzle diameter. Only change it if you see flaws where the number of walls changes."
+  "efeito": "Only shows with the Arachne wall generator. It's a percentage of the nozzle diameter; the default is 100%."
  },
  "wipe": {
   "titulo": "Wipe while retracting",
@@ -3271,8 +3271,8 @@
  },
  "wrapping_detection_gcode": {
   "titulo": "Clumping detection G-code",
-  "oque": "Commands sent to the printer for filament clumping detection.",
-  "efeito": "Only used when clumping detection is on. Only change it if you know what you're doing; a mistake here can stall the printer."
+  "oque": "Commands the slicer puts into the G-code during the print so the printer can run clumping detection.",
+  "efeito": "Only added with Enable clumping detection on, and only shows on printers that support it. It comes from the profile; only change it if you know what you're doing."
  },
  "z_hop_types": {
   "titulo": "Z-hop type",
@@ -3281,18 +3281,18 @@
  },
  "zaa_dont_alternate_fill_direction": {
   "titulo": "Don't alternate fill direction",
-  "oque": "Keeps fill lines in the same direction from layer to layer when Z contouring is on.",
-  "efeito": "Only applies with Z contouring on. Advanced feature; if unsure, leave it off."
+  "oque": "Keeps fill lines in the same direction from layer to layer.",
+  "efeito": "Only applies with Z anti-aliasing on. Advanced feature; if unsure, leave it off."
  },
  "zaa_min_z": {
   "titulo": "Minimum Z height",
-  "oque": "Minimum layer height used by Z contouring, which also sets the height where the part is sliced.",
-  "efeito": "Only applies with Z contouring on. Advanced feature; if unsure, keep the default."
+  "oque": "With Z anti-aliasing on, sets how high above the bottom of each layer the part is sliced.",
+  "efeito": "It also limits how far the nozzle moves up or down on sloped surfaces. Advanced feature; if unsure, keep the default (0.05 mm)."
  },
  "zaa_minimize_perimeter_height": {
   "titulo": "Minimize wall height angle",
   "oque": "Lowers top-surface walls to match the model's edge height, on slopes steeper than this angle.",
-  "efeito": "At 0 it is off. Only applies with Z contouring on; the program itself mentions 35° as a reasonable value."
+  "efeito": "At 0 it's off; the default is 35°. Only applies with Z anti-aliasing on."
  },
  "aba:home": {
   "titulo": "Home",

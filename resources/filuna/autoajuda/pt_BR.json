@@ -1271,9 +1271,8 @@
 },
 "bed_exclude_volume_mode": {
 "titulo": "Modo das áreas de colisão",
-"oque": "Define se todos os bicos usam as mesmas áreas de colisão do cabeçote ou se cada um tem as suas.",
-"efeito": "As opções além de Compartilhado são para impressoras com mais de um bico. Só mude se souber como o cabeçote da sua impressora é montado.",
-"revisar": "Recurso novo para impressoras com vários bicos; conferir o efeito de cada opção"
+"oque": "Define como as áreas de colisão do cabeçote valem para cada bico: iguais para todos, deslocadas pela posição de cada bico ou separadas por extrusora.",
+"efeito": "Só aparece em impressoras com mais de um bico. As áreas são usadas na mesa e na arrumação automática das peças; só mude se souber como o cabeçote da sua impressora é montado."
 },
 "bed_exclude_volumes": {
 "titulo": "Áreas de colisão do cabeçote",
@@ -1308,14 +1307,12 @@
 "belt_frame_tilt_angle": {
 "titulo": "Ângulo da estrutura da máquina",
 "oque": "Ângulo usado para converter o G-code para a estrutura inclinada da impressora de esteira.",
-"efeito": "Só vale com Desacoplar inclinação da máquina ligado. Ajuste de especialista; deixe como está se não souber o ângulo real.",
-"revisar": "Só impressoras de esteira; ajuste de especialista"
+"efeito": "Só vale com Desacoplar inclinação da máquina ligado. Ajuste de especialista; deixe como está se não souber o ângulo real."
 },
 "belt_frame_tilt_decouple": {
 "titulo": "Desacoplar inclinação da máquina",
 "oque": "Permite usar um ângulo para o G-code diferente do ângulo usado no fatiamento, na impressora de esteira.",
-"efeito": "Ligue só se a estrutura da sua impressora tem inclinação diferente da esteira. Desligado, um único ângulo controla tudo.",
-"revisar": "Só impressoras de esteira; ajuste de especialista"
+"efeito": "Ligue só se a estrutura da sua impressora tem inclinação diferente da esteira. Desligado, um único ângulo controla tudo."
 },
 "belt_printer": {
 "titulo": "Impressão em esteira",
@@ -1335,8 +1332,7 @@
 "belt_slice_rotation": {
 "titulo": "Eixo de inclinação da esteira",
 "oque": "Em torno de qual eixo a peça é girada antes de fatiar na impressora de esteira.",
-"efeito": "X é o caso comum, com a esteira andando em Y. Só mude se a sua impressora de esteira for montada de outro jeito.",
-"revisar": "Só impressoras de esteira"
+"efeito": "X é o caso comum, com a esteira andando em Y. Só mude se a sua impressora de esteira for montada de outro jeito."
 },
 "belt_slice_rotation_angle": {
 "titulo": "Ângulo da esteira",
@@ -1421,14 +1417,12 @@
 "build_plate_tilt_x": {
 "titulo": "Inclinação da mesa em X",
 "oque": "Informa que a mesa da impressora fica inclinada no eixo X, em graus.",
-"efeito": "Muda para que lado o fatiador considera a gravidade e, com isso, onde ficam os balanços. Em 0, a mesa não é inclinada.",
-"revisar": "Só para impressoras com mesa inclinada; conferir efeito exato nos suportes"
+"efeito": "Muda para que lado o fatiador considera a gravidade e, com isso, onde ficam os balanços. Em 0, a mesa não é inclinada."
 },
 "build_plate_tilt_y": {
 "titulo": "Inclinação da mesa em Y",
 "oque": "Informa que a mesa da impressora fica inclinada no eixo Y, em graus.",
-"efeito": "Muda para que lado o fatiador considera a gravidade e, com isso, onde ficam os balanços. Em 0, a mesa não é inclinada.",
-"revisar": "Só para impressoras com mesa inclinada; conferir efeito exato nos suportes"
+"efeito": "Muda para que lado o fatiador considera a gravidade e, com isso, onde ficam os balanços. Em 0, a mesa não é inclinada."
 },
 "center_of_surface_pattern": {
 "titulo": "Centro do padrão da superfície",
@@ -1487,9 +1481,9 @@
 },
 "cooling_filter_enabled": {
 "titulo": "Usar filtro de resfriamento",
-"oque": "Informa que a impressora está usando o filtro de resfriamento.",
-"efeito": "Só aparece em impressoras que têm esse acessório. Ligue apenas se o filtro estiver instalado.",
-"revisar": "Não achei uso no fatiamento, só na tela; efeito real depende da impressora"
+"oque": "Informa que o filtro de resfriamento está instalado na impressora.",
+"efeito": "Só aparece em impressoras que têm esse acessório. O valor vai para o G-code de início; ligue apenas se o filtro estiver instalado.",
+"revisar": "O fatiamento não usa o valor; ele só entra no G-code de início dos perfis Bambu H2 (comando M145.2). O que a impressora faz com ele depende do firmware."
 },
 "cooling_tube_length": {
 "titulo": "Comprimento do tubo de resfriamento",
@@ -1509,8 +1503,7 @@
 "default_filament_colour": {
 "titulo": "Cor padrão",
 "oque": "Cor que representa este filamento no programa.",
-"efeito": "Aparece na lista de filamentos e na tela. Mude para combinar com a cor da sua bobina.",
-"revisar": "Também é lido pelo agente Snapmaker; confirmar se muda algo além da tela"
+"efeito": "Aparece na lista de filamentos e na tela, e nas impressoras Snapmaker ajuda a escolher o perfil com a cor mais parecida com a do filamento carregado. Mude para combinar com a sua bobina."
 },
 "default_junction_deviation": {
 "titulo": "Desvio de junção",
@@ -1559,9 +1552,8 @@
 },
 "enable_filament_ramming": {
 "titulo": "Moldar a ponta (ramming)",
-"oque": "Antes de tirar o filamento numa troca, empurra plástico rápido na torre de purga para formar a ponta.",
-"efeito": "Ajuda o filamento a sair e voltar sem enroscar. Vale para impressoras de vários filamentos com um bico só.",
-"revisar": "Tooltip só repete o nome; texto baseado no código da torre de purga (WipeTower2)"
+"oque": "Na troca de filamento, antes de tirar o filamento, empurra plástico rápido na torre de purga e faz os movimentos de resfriamento da ponta.",
+"efeito": "Desligado, a troca pula esse preparo da ponta. Vale para impressoras de um bico com troca automática de filamentos (tipo MMU), com torre de purga Tipo 2 e fora da Bambu Lab."
 },
 "enable_mixed_color_sublayer": {
 "titulo": "Subcamada de cor mista",
@@ -1586,8 +1578,7 @@
 "enable_wrapping_detection": {
 "titulo": "Detecção de aglomeração",
 "oque": "Liga a checagem da impressora que procura plástico acumulado em volta do bico.",
-"efeito": "Reserva uma área da mesa para a checagem; peças perto dela geram aviso. Não funciona imprimindo uma peça de cada vez.",
-"revisar": "Tooltip só repete o nome; recurso de certas impressoras Bambu, efeito exato depende da impressora"
+"efeito": "Reserva uma área da mesa e usa a torre de purga nas primeiras camadas; peças perto dessa área geram aviso. Não funciona imprimindo uma peça de cada vez."
 },
 "eng_plate_temp": {
 "titulo": "Temperatura da mesa (Engineering Plate)",
@@ -1627,8 +1618,7 @@
 "extruder_printable_area": {
 "titulo": "Área de impressão do extrusor",
 "oque": "Parte da mesa que este extrusor consegue alcançar.",
-"efeito": "Vazio, o extrusor alcança a mesa toda. Vem do perfil da impressora; só mude se souber as medidas.",
-"revisar": "Sem tooltip no código; texto baseado no uso em GCodeWriter/Print"
+"efeito": "Vazio, o extrusor alcança a mesa toda. Vem do perfil da impressora, não dá para mudar aqui e só aparece em impressoras com duas extrusoras."
 },
 "extruder_printable_height": {
 "titulo": "Altura de impressão do extrusor",
@@ -1648,8 +1638,7 @@
 "fan_direction": {
 "titulo": "Direção do ventilador",
 "oque": "De que lado vem o vento do ventilador auxiliar da impressora.",
-"efeito": "É usado pelo giro automático da peça. Deixe como veio no perfil da impressora.",
-"revisar": "Tooltip curto; uso visto em OrientJob, efeito exato na orientação não confirmado"
+"efeito": "A orientação automática usa esse lado para virar para o vento a parte da peça com mais balanço. Só dá para mudar com o ventilador auxiliar ligado no perfil; deixe como veio."
 },
 "fan_kickstart": {
 "titulo": "Arranque do ventilador",
@@ -1674,8 +1663,7 @@
 "filament_adhesiveness_category": {
 "titulo": "Categoria de aderência",
 "oque": "Número do grupo deste filamento, usado para separar materiais na torre de purga.",
-"efeito": "Filamentos de categorias diferentes são purgados em blocos separados da torre. Vem do perfil; só mude se souber o que está fazendo.",
-"revisar": "Tooltip só diz Filament category; efeito tirado do código da torre (WipeTower)"
+"efeito": "Filamentos de categorias diferentes são purgados em blocos separados da torre. Vem do perfil; só mude se souber o que está fazendo."
 },
 "filament_change_extrusion_role_gcode": {
 "titulo": "G-code de troca de tipo de linha (filamento)",
@@ -1745,8 +1733,7 @@
 "filament_plugin_config_overrides": {
 "titulo": "Capacidades",
 "oque": "Botão que abre a configuração dos plugins (capacidades) usados por este perfil de filamento.",
-"efeito": "Vale só para este perfil e passa por cima da configuração geral de capacidades. Não se digita nada aqui; mexa pela janela do botão e só se souber o que o plugin faz.",
-"revisar": "depende dos plugins instalados; efeito prático varia"
+"efeito": "Vale só para este perfil e passa por cima da configuração geral de capacidades. Não se digita nada aqui; mexa pela janela do botão e só se souber o que o plugin faz."
 },
 "filament_shrinkage_compensation_z": {
 "titulo": "Encolhimento (Z)",
@@ -1756,14 +1743,12 @@
 "filament_stamping_distance": {
 "titulo": "Distância de carimbo",
 "oque": "Em impressoras de um bico com troca automática de filamento, faz o filamento voltar em direção ao bico entre os movimentos de resfriamento.",
-"efeito": "Define o tamanho desse avanço antes de o filamento recuar de novo. Em 0, o carimbo fica desligado.",
-"revisar": "só impressoras de um bico com troca automática (tipo MMU)"
+"efeito": "Define o tamanho desse avanço antes de o filamento recuar de novo. Em 0, o carimbo fica desligado."
 },
 "filament_stamping_loading_speed": {
 "titulo": "Velocidade do carimbo",
 "oque": "Velocidade com que o filamento avança em direção ao bico durante o carimbo.",
-"efeito": "Só tem efeito se a distância de carimbo for maior que 0, em impressoras de um bico com troca automática de filamento.",
-"revisar": "só impressoras de um bico com troca automática (tipo MMU)"
+"efeito": "Só tem efeito se a distância de carimbo for maior que 0, em impressoras de um bico com troca automática de filamento."
 },
 "filament_start_gcode": {
 "titulo": "G-code inicial do filamento",
@@ -1777,15 +1762,13 @@
 },
 "filament_tower_interface_pre_extrusion_dist": {
 "titulo": "Distância de pré-extrusão da interface",
-"oque": "Distância usada na pré-extrusão da Torre de purga, nas camadas onde dois materiais diferentes se encontram.",
-"efeito": "Ajuste fino da Torre de purga em impressões com mais de um material. Só mude se souber o que está fazendo.",
-"revisar": "efeito exato da distância não ficou claro no código"
+"oque": "Comprimento do trecho da torre de purga onde o bico solta plástico extra antes de purgar, nas camadas onde dois materiais diferentes se encontram.",
+"efeito": "Em mm. Só vale com os Recursos de interface na torre ligados e junto com o Comprimento de pré-extrusão da interface."
 },
 "filament_tower_interface_pre_extrusion_length": {
 "titulo": "Comprimento de pré-extrusão da interface",
 "oque": "Quanto filamento é empurrado antes de imprimir na Torre de purga, nas camadas onde dois materiais diferentes se encontram.",
-"efeito": "Mais comprimento solta mais plástico antes de começar essa parte da torre. Só vale com os recursos de interface da torre ligados.",
-"revisar": "uso confirmado só pela leitura do código; sem teste"
+"efeito": "Mais comprimento solta mais plástico antes de começar essa parte da torre. Só vale com os recursos de interface da torre ligados."
 },
 "filament_tower_interface_print_temp": {
 "titulo": "Temperatura da interface na torre",
@@ -1799,9 +1782,8 @@
 },
 "filament_tower_ironing_area": {
 "titulo": "Área de passar a ferro da torre",
-"oque": "Área passada a ferro na Torre de purga, nas camadas onde dois materiais diferentes se encontram.",
-"efeito": "Em mm². Um valor maior alisa uma área maior dessa parte da torre.",
-"revisar": "condição exata em que o alisamento roda não ficou clara no código"
+"oque": "Tamanho da área em que o bico, sem soltar plástico, faz uma espiral sobre o começo da purga na torre de purga.",
+"efeito": "Em mm². Maior faz uma espiral maior para limpar o bico; 0 desliga. Precisa de Pular pontos ligado."
 },
 "filament_unloading_speed": {
 "titulo": "Velocidade de descarregar",
@@ -1901,20 +1883,17 @@
 "gcode_remap_x": {
 "titulo": "Remapear eixo X do G-code",
 "oque": "Diz qual eixo do fatiamento vira o eixo X da máquina no G-code, e em que sentido.",
-"efeito": "Feito para impressoras de esteira e aplicado depois do fatiamento. Um valor errado faz a impressora mover o eixo errado; só mude se souber o que está fazendo.",
-"revisar": "modo desenvolvedor; só impressoras de esteira"
+"efeito": "Feito para impressoras de esteira e aplicado depois do fatiamento. Um valor errado faz a impressora mover o eixo errado; só mude se souber o que está fazendo."
 },
 "gcode_remap_y": {
 "titulo": "Remapear eixo Y do G-code",
 "oque": "Diz qual eixo do fatiamento vira o eixo Y da máquina no G-code, e em que sentido.",
-"efeito": "Feito para impressoras de esteira e aplicado depois do fatiamento. Um valor errado faz a impressora mover o eixo errado; só mude se souber o que está fazendo.",
-"revisar": "modo desenvolvedor; só impressoras de esteira"
+"efeito": "Feito para impressoras de esteira e aplicado depois do fatiamento. Um valor errado faz a impressora mover o eixo errado; só mude se souber o que está fazendo."
 },
 "gcode_remap_z": {
 "titulo": "Remapear eixo Z do G-code",
 "oque": "Diz qual eixo do fatiamento vira o eixo Z da máquina no G-code, e em que sentido.",
-"efeito": "Feito para impressoras de esteira e aplicado depois do fatiamento. Um valor errado faz a impressora mover o eixo errado; só mude se souber o que está fazendo.",
-"revisar": "modo desenvolvedor; só impressoras de esteira"
+"efeito": "Feito para impressoras de esteira e aplicado depois do fatiamento. Um valor errado faz a impressora mover o eixo errado; só mude se souber o que está fazendo."
 },
 "gcode_skip_config_block": {
 "titulo": "Omitir bloco de configuração",
@@ -1923,9 +1902,9 @@
 },
 "high_current_on_filament_swap": {
 "titulo": "Corrente alta na troca de filamento",
-"oque": "Aumenta a força do motor da extrusora durante a Troca de filamento.",
-"efeito": "Pode ajudar a empurrar o filamento rápido e a carregar um filamento com a ponta deformada. Só funciona em firmwares que aceitam esse comando; no Klipper não é enviado.",
-"revisar": "depende do firmware (M906/M907); efeito varia por impressora"
+"oque": "Manda à impressora um comando para aumentar a corrente do motor da extrusora durante a troca de filamento, e outro para voltar ao normal depois.",
+"efeito": "Só vale para impressoras de um bico com troca automática (tipo MMU) e torre Tipo 2. No Klipper o comando não é enviado; nos outros firmwares, o efeito depende da impressora.",
+"revisar": "O código só envia M907 E750 (M906 E750 em RepRap) antes da troca e 550 depois; não dá para confirmar a unidade desse valor nem o efeito real em cada placa e firmware."
 },
 "high_precision_gcode": {
 "titulo": "G-code de alta precisão",
@@ -1960,44 +1939,37 @@
 "imex_carriage_margin": {
 "titulo": "Margem de segurança",
 "oque": "Faixa de aviso desenhada perto da borda de cada zona da Mesa, em impressoras com cabeças independentes (IDEX/IQEX).",
-"efeito": "É só um lembrete na tela: peças dentro dela continuam sendo fatiadas. Use para deixar mais folga perto da borda da zona.",
-"revisar": "só impressoras IDEX/IQEX"
+"efeito": "É só um lembrete na tela: peças dentro dela continuam sendo fatiadas. Use para deixar mais folga perto da borda da zona."
 },
 "imex_firmware_managed_zones": {
 "titulo": "Zonas controladas pelo firmware",
 "oque": "Faz o G-code sair centrado na origem da Mesa e deixa a impressora posicionar as cópias ou espelhos.",
-"efeito": "Ligue só se o firmware da sua impressora posiciona as zonas sozinho no modo cópia ou espelho (por exemplo, RepRapFirmware). Não muda nada no modo Principal.",
-"revisar": "só impressoras IDEX/IQEX; depende do firmware"
+"efeito": "Ligue só se o firmware da sua impressora posiciona as zonas sozinho no modo cópia ou espelho (por exemplo, RepRapFirmware). Não muda nada no modo Principal."
 },
 "imex_gantry_count": {
 "titulo": "Número de pórticos",
 "oque": "Quantos pórticos (eixos Y) independentes a impressora tem.",
-"efeito": "1 para IDEX ou IQEX de um trilho; 2 para máquinas com dois pórticos, que dividem a Mesa em fileiras. Precisa ser igual à sua máquina.",
-"revisar": "só impressoras IDEX/IQEX"
+"efeito": "1 para IDEX ou IQEX de um trilho; 2 para máquinas com dois pórticos, que dividem a Mesa em fileiras. Precisa ser igual à sua máquina."
 },
 "imex_nozzle_clearance_x": {
 "titulo": "Folga do bico X",
 "oque": "Distância do Bico até a borda do carro, no lado onde as cabeças podem bater, no eixo X.",
-"efeito": "Define a largura da faixa entre zonas que fica proibida para as cabeças não se chocarem. Use a medida real da sua impressora.",
-"revisar": "só impressoras IDEX/IQEX"
+"efeito": "Define a largura da faixa entre zonas que fica proibida para as cabeças não se chocarem. Use a medida real da sua impressora."
 },
 "imex_nozzle_clearance_y": {
 "titulo": "Folga do bico Y",
 "oque": "Distância do Bico até a borda do carro, no lado onde as cabeças podem bater, no eixo Y.",
-"efeito": "Define a largura da faixa entre zonas que fica proibida para as cabeças não se chocarem. Use a medida real da sua impressora.",
-"revisar": "só impressoras IDEX/IQEX"
+"efeito": "Define a largura da faixa entre zonas que fica proibida para as cabeças não se chocarem. Use a medida real da sua impressora."
 },
 "imex_tool_layout": {
 "titulo": "Posição da ferramenta 0",
 "oque": "Em que canto da Mesa fica a cabeça T0.",
-"efeito": "Diz ao programa como os números das cabeças correspondem às zonas da Mesa. Em IDEX só importa esquerda ou direita; em IQEX os quatro cantos contam.",
-"revisar": "só impressoras IDEX/IQEX"
+"efeito": "Diz ao programa como os números das cabeças correspondem às zonas da Mesa. Em IDEX só importa esquerda ou direita; em IQEX os quatro cantos contam."
 },
 "imex_tools_per_gantry": {
 "titulo": "Cabeças por pórtico",
 "oque": "Quantas cabeças independentes há em cada pórtico, ao longo do X.",
-"efeito": "2 no estilo IDEX. Precisa ser igual à sua máquina, senão as zonas da Mesa ficam erradas.",
-"revisar": "só impressoras IDEX/IQEX"
+"efeito": "2 no estilo IDEX. Precisa ser igual à sua máquina, senão as zonas da Mesa ficam erradas."
 },
 "imex_viz_theme": {
 "titulo": "Tema de visualização",
@@ -2026,9 +1998,8 @@
 },
 "infill_lock_depth": {
 "titulo": "Profundidade de travamento",
-"oque": "No padrão Zague travado, quanto o miolo e a casca do preenchimento se sobrepõem.",
-"efeito": "Mais sobreposição deixa as duas partes mais presas uma na outra. Só aparece com o padrão Zague travado.",
-"revisar": "efeito de mais sobreposição deduzido do código (Locked Zag); confirmar"
+"oque": "No padrão Zague travado, quanto o miolo do preenchimento avança por dentro da casca.",
+"efeito": "Maior faz as duas partes se sobreporem mais. Precisa ser menor que a Profundidade da casca; se passar, o programa troca para a metade dela."
 },
 "infill_overhang_angle": {
 "titulo": "Ângulo do preenchimento inclinado",
@@ -2043,8 +2014,7 @@
 "initial_layer_jerk": {
 "titulo": "Jerk da 1ª camada",
 "oque": "Mudança de velocidade instantânea nas curvas da primeira camada.",
-"efeito": "Menor deixa a primeira camada mais suave e ajuda ela a grudar na mesa; maior imprime mais rápido.",
-"revisar": "ajuda na aderência não está no tooltip; confirmar"
+"efeito": "Menor faz o bico mudar de direção com mais calma na primeira camada; maior deixa ela mais rápida. Só é usado com o Solavanco (jerk) maior que 0."
 },
 "initial_layer_min_bead_width": {
 "titulo": "Parede mínima na 1ª camada",
@@ -2054,8 +2024,7 @@
 "initial_layer_travel_acceleration": {
 "titulo": "Aceleração do deslocamento na 1ª camada",
 "oque": "Quanto rápido o bico ganha velocidade quando anda sem imprimir na primeira camada.",
-"efeito": "Em %, vale sobre a aceleração do deslocamento. Menor deixa os movimentos mais calmos e evita arrancar a primeira camada.",
-"revisar": "efeito de evitar arrancar a camada não está no tooltip"
+"efeito": "Em %, é calculada sobre a Aceleração do deslocamento. Menor deixa esses movimentos mais suaves e um pouco mais lentos; só é usada com a Aceleração maior que 0."
 },
 "initial_layer_travel_jerk": {
 "titulo": "Jerk do deslocamento na 1ª camada",
@@ -2085,38 +2054,32 @@
 "input_shaping_damp_x": {
 "titulo": "Amortecimento do eixo X",
 "oque": "Quanto o input shaping amortece a vibração do eixo X.",
-"efeito": "Zero usa o valor do firmware. Só vale com Emitir input shaping ligado; mexa só se tiver calibrado a impressora. Em RepRap, vale o mesmo para X e Y.",
-"revisar": "depende do firmware (Klipper, Marlin, RepRap)"
+"efeito": "Zero usa o valor do firmware. Só vale com Emitir input shaping ligado; mexa só se tiver calibrado a impressora. Em RepRap, vale o mesmo para X e Y."
 },
 "input_shaping_freq_x": {
 "titulo": "Frequência do eixo X",
 "oque": "A frequência em que o eixo X vibra, usada pelo input shaping.",
-"efeito": "Zero usa o valor do firmware. Só vale com Emitir input shaping ligado; use o valor medido na calibração. Em RepRap, vale o mesmo para X e Y.",
-"revisar": "depende do firmware (Klipper, Marlin, RepRap)"
+"efeito": "Zero usa o valor do firmware. Só vale com Emitir input shaping ligado; use o valor medido na calibração. Em RepRap, vale o mesmo para X e Y."
 },
 "input_shaping_damp_y": {
 "titulo": "Amortecimento do eixo Y",
 "oque": "Quanto o input shaping amortece a vibração do eixo Y.",
-"efeito": "Zero usa o valor do firmware. Só vale com Emitir input shaping ligado; mexa só se tiver calibrado a impressora.",
-"revisar": "depende do firmware (Klipper, Marlin, RepRap)"
+"efeito": "Zero usa o valor do firmware; em RepRap, vale o do eixo X. Só vale com Emitir input shaping ligado; mexa só se tiver calibrado a impressora."
 },
 "input_shaping_freq_y": {
 "titulo": "Frequência do eixo Y",
 "oque": "A frequência em que o eixo Y vibra, usada pelo input shaping.",
-"efeito": "Zero usa o valor do firmware. Só vale com Emitir input shaping ligado; use o valor medido na calibração.",
-"revisar": "depende do firmware (Klipper, Marlin, RepRap)"
+"efeito": "Zero usa o valor do firmware; em RepRap, vale o do eixo X. Só vale com Emitir input shaping ligado; use o valor medido na calibração."
 },
 "input_shaping_emit": {
 "titulo": "Emitir input shaping",
 "oque": "Coloca no G-code os ajustes de input shaping, no lugar dos do firmware.",
-"efeito": "Desligado, valem os ajustes da própria impressora. Ligue só se tiver calibrado os valores; um erro pode deixar marcas de vibração na peça.",
-"revisar": "não vale para Marlin antigo (legacy); confirmar firmwares"
+"efeito": "Desligado, valem os ajustes da própria impressora. Funciona só com Klipper, RepRapFirmware e Marlin 2; ligue só se tiver calibrado os valores."
 },
 "input_shaping_type": {
 "titulo": "Tipo de input shaping",
 "oque": "O método que a impressora usa para cortar vibrações.",
-"efeito": "Padrão usa o do firmware; Desligar tira o input shaping. Só vale com Emitir input shaping ligado; troque só se tiver calibrado.",
-"revisar": "cada firmware aceita tipos diferentes"
+"efeito": "Padrão usa o do firmware; Desligar tira o input shaping. Só vale com Emitir input shaping ligado; troque só se tiver calibrado."
 },
 "interface_shells": {
 "titulo": "Paredes entre materiais",
@@ -2166,8 +2129,7 @@
 "internal_bridge_speed": {
 "titulo": "Velocidade da ponte interna",
 "oque": "Velocidade das pontes por dentro da peça.",
-"efeito": "Em %, vale sobre a velocidade das pontes; o padrão é 150%. Menor ajuda se a ponte interna estiver caindo.",
-"revisar": "menor ajuda se cair não está no tooltip"
+"efeito": "Em %, é calculada sobre a Velocidade das pontes. O padrão é 150%, ou seja, mais rápido que as pontes de fora."
 },
 "internal_solid_filament_id": {
 "titulo": "Filamento do sólido interno",
@@ -2187,8 +2149,7 @@
 "ironing_angle": {
 "titulo": "Ângulo de passar a ferro",
 "oque": "Gira as linhas de passar a ferro em relação às linhas do topo.",
-"efeito": "Mude se o alisamento estiver marcando na mesma direção do topo.",
-"revisar": "quando mexer é sugestão; confirmar"
+"efeito": "Em 0, o alisamento segue a mesma direção das linhas do topo. Com Ângulo fixo de passar a ferro ligado, o valor passa a ser a direção exata das linhas."
 },
 "ironing_angle_fixed": {
 "titulo": "Ângulo fixo de passar a ferro",
@@ -2198,14 +2159,12 @@
 "ironing_inset": {
 "titulo": "Margem de passar a ferro",
 "oque": "Distância que o alisamento deixa das bordas do topo.",
-"efeito": "Zero usa meio bico. Maior evita que o bico passe na beirada e marque a borda.",
-"revisar": "efeito de marcar a borda não está no tooltip"
+"efeito": "Zero usa metade do diâmetro do bico. Maior deixa uma faixa maior sem alisar perto da borda; se o filamento tiver valor próprio, vale o do filamento."
 },
 "is_imex": {
 "titulo": "Impressora IDEX/IQEX",
-"oque": "Diz que a impressora tem cabeças independentes que imprimem ao mesmo tempo.",
-"efeito": "Ligue só se a sua impressora for desse tipo (IDEX, IQEX). Ligado numa impressora comum, o G-code pode sair errado.",
-"revisar": "só para impressoras IDEX/IQEX; efeito em impressora comum não confirmado"
+"oque": "Liga a impressão em paralelo para impressoras com cabeças independentes (IDEX, IQEX e parecidas).",
+"efeito": "Libera os ajustes de zonas e de cabeças e os modos de cópia e espelho. Ligue só se a sua impressora for desse tipo."
 },
 "lateral_lattice_angle_1": {
 "titulo": "Ângulo 1 da treliça lateral",
@@ -2225,38 +2184,34 @@
 "leading_brim_length": {
 "titulo": "Aba dianteira",
 "oque": "Em impressoras de esteira, estende a Aba à frente da peça.",
-"efeito": "Dá à peça algo já grudado para se segurar quando chega na esteira. Deixe a distância entre aba e peça em zero. Zero desliga.",
-"revisar": "só para impressoras de esteira (belt)"
+"efeito": "Dá à peça algo já grudado para se segurar quando chega na esteira. Deixe a distância entre aba e peça em zero. Zero desliga."
 },
 "lightning_overhang_angle": {
 "titulo": "Ângulo do preenchimento relâmpago",
-"oque": "Quanto os galhos do preenchimento Relâmpago podem se inclinar para apoiar o topo.",
-"efeito": "Maior deixa os galhos mais abertos; menor faz o apoio crescer mais reto. Só aparece com o padrão Relâmpago.",
-"revisar": "efeito deduzido do código (tangente do ângulo); confirmar"
+"oque": "No preenchimento Relâmpago, até que inclinação o topo pode avançar a partir das paredes sem precisar de galho embaixo.",
+"efeito": "Maior deixa as paredes segurarem mais do topo e cria menos galhos perto delas; menor cria mais apoio. Só aparece com o padrão Relâmpago."
 },
 "lightning_prune_angle": {
 "titulo": "Ângulo de poda",
 "oque": "Quanto o preenchimento Relâmpago corta galhos curtos ou sem apoio.",
-"efeito": "Maior corta mais galhos e gasta menos plástico. Só aparece com o padrão Relâmpago.",
-"revisar": "gasta menos plástico deduzido do código; confirmar"
+"efeito": "Maior encurta mais as pontas dos galhos de uma camada para a de baixo. Só aparece com o padrão Relâmpago."
 },
 "lightning_straightening_angle": {
 "titulo": "Ângulo de alinhamento",
 "oque": "Quanto o preenchimento Relâmpago endireita os galhos para simplificar.",
-"efeito": "Maior deixa os galhos mais retos e simples. Só aparece com o padrão Relâmpago.",
-"revisar": "efeito deduzido do código; lote traz opções que não batem com o parâmetro (é número)"
+"efeito": "Maior deixa os galhos mais retos e simples. Só aparece com o padrão Relâmpago."
 },
 "long_retractions_when_cut": {
 "titulo": "Retração longa ao cortar (beta)",
-"oque": "Puxa o filamento mais para trás antes de cortar na troca de filamento.",
-"efeito": "Reduz bastante a Purga, mas pode entupir o Bico ou causar outros problemas. Recurso experimental.",
-"revisar": "só em impressoras com corte de filamento; recurso beta"
+"oque": "Liga o recuo mais longo do filamento antes do corte na troca de filamento, em impressoras com cortador.",
+"efeito": "O programa passa a usar a Retração antes do corte e diminui a purga mínima calculada. Recurso experimental; pode aumentar o risco de entupir o bico.",
+"revisar": "Quem faz o recuo é a impressora: o programa só passa o valor para o G-code de troca (perfis Bambu) e reduz a purga mínima calculada. O efeito real na troca não dá para confirmar no código."
 },
 "long_retractions_when_ec": {
-"titulo": "Retração longa na troca de bico",
-"oque": "Puxa o filamento mais para trás quando a impressora troca de bico.",
-"efeito": "Só aparece em impressoras Bambu Lab com dois bicos. Mexa só se souber o efeito na sua impressora.",
-"revisar": "sem tooltip no código; só Bambu multi-extrusora, efeito exato não confirmado"
+"titulo": "Retração longa na troca de extrusora",
+"oque": "Liga um recuo mais longo do filamento quando a impressora troca de uma extrusora para outra.",
+"efeito": "Ajuste do filamento que só aparece em impressoras Bambu Lab com mais de uma extrusora. O valor vai para o G-code da impressora, que faz o movimento; mexa só se souber o efeito na sua impressora.",
+"revisar": "Sem tooltip; o código só passa o valor para o G-code (variável long_retraction_when_ec, usada pelo comando M620.11 nos perfis Bambu H2). O recuo real e o efeito na peça dependem do firmware."
 },
 "machine_end_gcode": {
 "titulo": "G-code final",
@@ -2285,9 +2240,8 @@
 },
 "machine_max_acceleration_travel": {
 "titulo": "Aceleração máxima no deslocamento",
-"oque": "O limite de aceleração quando o bico anda sem imprimir.",
-"efeito": "Só vale para firmware Marlin 2. Em zero, a estimativa de tempo usa o limite de impressão. Use o valor da sua impressora.",
-"revisar": "só Marlin 2"
+"oque": "O limite de aceleração para os movimentos em que o bico anda sem imprimir.",
+"efeito": "Só vale para firmware Marlin 2 e RepRapFirmware. A aceleração de deslocamento não passa desse valor; em 0, fica sem esse limite."
 },
 "machine_max_acceleration_x": {
 "titulo": "Aceleração máxima em X",
@@ -2377,8 +2331,7 @@
 "make_overhang_printable_hole_size": {
 "titulo": "Beirais imprimíveis - área do furo",
 "oque": "Tamanho máximo de um furo na base da peça que é mantido.",
-"efeito": "Furos maiores que essa área são preenchidos com material em cone. Com 0, todos os furos da base são preenchidos.",
-"revisar": "Conferir: pelo código, furo menor que a área fica aberto e maior é preenchido"
+"efeito": "Furos maiores que essa área são preenchidos com material em cone. Com 0, todos os furos da base são preenchidos."
 },
 "manual_filament_change": {
 "titulo": "Troca manual de filamento",
@@ -2453,14 +2406,12 @@
 "nozzle_volume": {
 "titulo": "Volume do bico",
 "oque": "Espaço dentro do bico entre o cortador de filamento e a ponta.",
-"efeito": "Usado nas contas da troca de filamento, como a purga mínima e o filamento gasto. Só mude se souber o valor da sua impressora.",
-"revisar": "Só para impressoras com cortador de filamento; efeito exato nas contas de purga não confirmado"
+"efeito": "Usado no cálculo da purga mínima na troca de filamento. Só mude se souber o valor da sua impressora."
 },
 "other_layers_sequence_choice": {
 "titulo": "Ordem dos filamentos nas outras camadas",
 "oque": "Ordem em que os filamentos são usados nas camadas depois da primeira.",
-"efeito": "Automático deixa o programa escolher. Personalizar deixa você definir a ordem para esta mesa.",
-"revisar": "Sem tooltip no código; texto deduzido do rótulo e da tela da mesa"
+"efeito": "Automático deixa o programa escolher. Personalizar deixa você definir a ordem para esta mesa."
 },
 "outer_wall_filament_id": {
 "titulo": "Filamento da parede externa",
@@ -2515,14 +2466,12 @@
 "parallel_printheads_count": {
 "titulo": "Cabeçotes em paralelo",
 "oque": "Quantos cabeçotes imprimem ao mesmo tempo, em máquinas como a OrangeStorm Giga.",
-"efeito": "Muda a parte da mesa que fica bloqueada conforme a quantidade de cabeçotes.",
-"revisar": "Só para máquinas com cabeçotes paralelos; no código só achei o efeito na área bloqueada da mesa"
+"efeito": "Muda a parte da mesa que fica bloqueada conforme a quantidade de cabeçotes."
 },
 "parking_pos_retraction": {
 "titulo": "Posição de estacionamento do filamento",
 "oque": "Distância entre a ponta do bico e o ponto onde o filamento fica guardado depois de descarregado.",
-"efeito": "Usado em impressoras de um bico com troca automática de vários filamentos. Deve ser igual ao valor do firmware da impressora.",
-"revisar": "Só para impressoras multimaterial de um bico (tipo MMU)"
+"efeito": "Usado em impressoras de um bico com troca automática de vários filamentos. Deve ser igual ao valor do firmware da impressora."
 },
 "part_cooling_fan_min_pwm": {
 "titulo": "Força mínima do ventilador da peça",
@@ -2566,15 +2515,13 @@
 },
 "prime_tower_infill_gap": {
 "titulo": "Espaço entre linhas da torre",
-"oque": "Distância entre as linhas de purga dentro da Torre de purga, em % da largura da linha.",
-"efeito": "Mais espaço deixa a torre maior e com linhas mais soltas; menos espaço deixa a torre mais compacta.",
-"revisar": "Tooltip original só diz Infill gap; efeito deduzido do código (WipeTower.cpp multiplica a profundidade da torre)."
+"oque": "Distância entre as linhas de purga dentro da torre de purga, em % da largura da linha.",
+"efeito": "Mais espaço deixa a torre maior e com linhas mais soltas; 100% deixa as linhas encostadas. Vale para a torre Tipo 1; a Tipo 2 usa o Espaço entre linhas de purga."
 },
 "prime_tower_skip_points": {
 "titulo": "Pular pontos",
-"oque": "A parede da Torre de purga deixa uma abertura no ponto onde o bico entra para purgar.",
-"efeito": "Ligado, o bico entra na torre sem passar por cima da parede dela. Normalmente fica ligado.",
-"revisar": "Efeito deduzido do código (abertura na parede e deslocamento que evita a parede); confirmar."
+"oque": "A parede da torre de purga deixa uma abertura no ponto onde o bico entra para purgar.",
+"efeito": "Ligado, o bico entra pela abertura e a bolinha do começo da purga não fica grudada na parede. Vem ligado por padrão; na torre Tipo 2 não vale para a parede em cone."
 },
 "print_host": {
 "titulo": "Endereço da impressora",
@@ -2708,15 +2655,15 @@
 },
 "retraction_distances_when_cut": {
 "titulo": "Retração antes do corte",
-"oque": "Quanto o filamento recua antes de ser cortado na Troca de filamento.",
-"efeito": "Recurso experimental para impressoras com cortador de filamento. Vem do perfil; não mude sem motivo.",
-"revisar": "Só vale para impressoras com cortador (Bambu); efeito exato na impressão não confirmado."
+"oque": "Quanto o filamento recua antes de ser cortado na troca de filamento, em mm.",
+"efeito": "Só vale com Retração longa ao cortar ligada; em impressoras Bambu Lab precisa ficar entre 10 e 18 mm. Recurso experimental; vem do perfil, não mude sem motivo.",
+"revisar": "O programa só passa a distância para o G-code de troca e para o cálculo da purga mínima; quem faz o recuo é a impressora, e o efeito real na troca não dá para confirmar no código."
 },
 "retraction_distances_when_ec": {
 "titulo": "Retração na troca de extrusora",
-"oque": "Quanto o filamento recua quando a impressora troca de uma extrusora para outra.",
-"efeito": "Vale para impressoras com duas extrusoras e retração longa ligada. Vem do perfil; não mude sem motivo.",
-"revisar": "Sem tooltip no código; só aparece em impressoras Bambu com dois extrusores (Tab.cpp). Efeito na peça não confirmado."
+"oque": "Quanto o filamento recua quando a impressora troca de uma extrusora para outra, em mm (até 10).",
+"efeito": "Ajuste do filamento que só aparece em impressoras Bambu Lab com mais de uma extrusora e com a Retração longa na troca de extrusora ligada. Vem do perfil; não mude sem motivo.",
+"revisar": "Sem tooltip; o valor só vai para o G-code (variável retraction_distance_when_ec nos perfis Bambu H2). O recuo real e o efeito na peça dependem do firmware."
 },
 "retraction_minimum_travel": {
 "titulo": "Distância mínima para retrair",
@@ -2851,8 +2798,7 @@
 "slicing_pipeline_plugin": {
 "titulo": "Plugin de fatiamento",
 "oque": "Escolhe plugins em Python que leem e alteram os dados durante o fatiamento e o G-code final.",
-"efeito": "Recurso experimental, feito para pesquisa. Deixe vazio se não souber o que o plugin faz, porque ele pode mudar a impressão inteira.",
-"revisar": "Recurso experimental; confirmar se deve aparecer para o cliente."
+"efeito": "Recurso experimental, feito para pesquisa. Deixe vazio se não souber o que o plugin faz, porque ele pode mudar a impressão inteira."
 },
 "slow_down_layer_time": {
 "titulo": "Tempo mínimo da camada",
@@ -2947,8 +2893,7 @@
 "standby_temperature_delta": {
 "titulo": "Variação de temperatura em espera",
 "oque": "Quantos graus muda a temperatura do bico parado em impressoras de vários bicos.",
-"efeito": "Valor negativo esfria o bico parado e diminui o escorrimento. É ignorado quando o filamento tem temperatura em espera própria.",
-"revisar": "Só vale com Evitar escorrer ligado em impressoras de vários bicos; conferir."
+"efeito": "Só vale com Evitar escorrer ligado. Valor negativo deixa o bico parado mais frio; é ignorado quando o filamento tem Temperatura em espera própria."
 },
 "supertack_plate_temp": {
 "titulo": "Temperatura da mesa: Cool Plate SuperTack",
@@ -2978,14 +2923,13 @@
 "support_air_filtration": {
 "titulo": "Tem filtragem de ar",
 "oque": "Diz ao programa que a impressora tem exaustor ou filtro de ar.",
-"efeito": "Ligado, o programa pode acionar o exaustor durante e depois da impressão, conforme o filamento. Só ligue se a sua impressora tiver esse acessório.",
-"revisar": "Depende da impressora (comando M106 P3); conferir para as máquinas do Filuna."
+"efeito": "Ligado, o programa pode ligar o exaustor durante e depois da impressão, conforme a Filtragem de ar de cada filamento. Só ligue se a sua impressora tiver esse acessório.",
+"revisar": "O programa só manda o comando de ventilador M106 P3 (velocidade do exaustor); não dá para confirmar no código se cada impressora do Filuna usa a saída P3 como exaustor."
 },
 "support_angle": {
 "titulo": "Ângulo do padrão do suporte",
 "oque": "Gira o desenho das linhas do suporte na horizontal.",
-"efeito": "Só muda a direção das linhas do suporte. Pode ajudar o suporte a soltar mais fácil em certas peças.",
-"revisar": "Efeito na remoção é suposição; conferir ou cortar a segunda frase."
+"efeito": "Só muda a direção das linhas do suporte; não muda onde o suporte é criado."
 },
 "support_bottom_interface_spacing": {
 "titulo": "Espaço na interface de baixo",
@@ -2995,8 +2939,7 @@
 "support_chamber_temp_control": {
 "titulo": "Controla a temperatura da câmara",
 "oque": "Diz ao programa que a impressora consegue aquecer e controlar a câmara.",
-"efeito": "Ligado, libera os ajustes de temperatura da câmara nos filamentos. Só ligue se a sua impressora tiver câmara aquecida.",
-"revisar": "Depende da impressora (comando M141); conferir para as máquinas do Filuna."
+"efeito": "Ligado, libera os ajustes de temperatura da câmara nos filamentos. Só ligue se a sua impressora tiver câmara aquecida."
 },
 "support_expansion": {
 "titulo": "Expansão do suporte normal",
@@ -3081,8 +3024,7 @@
 "tool_change_on_wipe_tower": {
 "titulo": "Troca de cabeça sobre a torre de purga",
 "oque": "Leva a cabeça até a torre de purga antes de trocar de ferramenta.",
-"efeito": "Para impressoras com várias cabeças. Ligado, a troca acontece sobre a torre e não em cima da peça.",
-"revisar": "Só para máquinas de várias cabeças com torre tipo 2; conferir."
+"efeito": "Para impressoras de várias cabeças com torre Tipo 2. Ligado, o comando de troca é dado com a cabeça sobre a torre, e não em cima da peça."
 },
 "toolchange_cyclic_first_layer": {
 "titulo": "Ordem cíclica na primeira camada",
@@ -3212,14 +3154,12 @@
 "wait_for_temp_on_wipe_tower": {
 "titulo": "Esperar temperatura na torre de purga",
 "oque": "Em impressoras com várias cabeças, a cabeça nova vai até a torre de purga e espera esquentar lá, antes de purgar.",
-"efeito": "O plástico que escorre ao esquentar cai na torre e não na peça, e o caminho até a torre é feito enquanto esquenta. Só vale com torre Tipo 2 e se o firmware não esperar a temperatura sozinho.",
-"revisar": "Só vale para impressoras com várias cabeças e depende do firmware/macro de troca"
+"efeito": "O plástico que escorre ao esquentar cai na torre e não na peça, e o caminho até a torre é feito enquanto esquenta. Só vale com torre Tipo 2 e se o firmware não esperar a temperatura sozinho."
 },
 "wall_direction": {
 "titulo": "Sentido das paredes",
 "oque": "Sentido em que as voltas da parede são feitas, olhando a peça de cima.",
-"efeito": "Os furos são feitos no sentido contrário. Automático segue o jeito do fatiador original do fabricante. Fica desativado no modo vaso.",
-"revisar": "Opção Automático imita o fatiador original do fabricante (no código, Flashforge); confirmar o texto"
+"efeito": "Em anti-horário ou horário, os furos saem no sentido contrário; Automático imita o fatiador original da Flashforge, tudo anti-horário e invertendo só em alguns balanços. Fica desativado no modo vaso."
 },
 "wall_maximum_deviation": {
 "titulo": "Desvio máximo da parede",
@@ -3244,8 +3184,7 @@
 "wall_transition_length": {
 "titulo": "Comprimento da transição das paredes",
 "oque": "Espaço usado para dividir ou juntar paredes quando a peça vai ficando mais fina.",
-"efeito": "É uma porcentagem do diâmetro do bico. Só mude se notar falhas onde o número de paredes muda.",
-"revisar": "Tooltip não diz o efeito de aumentar ou diminuir"
+"efeito": "Só aparece com o gerador de paredes Arachne. É uma porcentagem do diâmetro do bico; o padrão é 100%."
 },
 "wipe": {
 "titulo": "Limpar ao retrair",
@@ -3339,9 +3278,9 @@
 },
 "wrapping_detection_gcode": {
 "titulo": "G-code da detecção de aglomeração",
-"oque": "Comandos enviados à impressora para a detecção de aglomeração de filamento.",
-"efeito": "Só é usado com a detecção de aglomeração ligada. Só mude se souber o que está fazendo; um erro aqui pode travar a impressora.",
-"revisar": "Sem tooltip; recurso de certas impressoras (detecção de aglomeração), efeito físico não confirmado"
+"oque": "Comandos que o programa coloca no G-code, durante a impressão, para a impressora fazer a detecção de aglomeração.",
+"efeito": "Só entra no arquivo com a Detecção de aglomeração ligada e só aparece em impressoras que têm esse recurso. Vem do perfil; só mude se souber o que está fazendo.",
+"revisar": "Sem tooltip; o código só insere esse texto no G-code. O que cada comando faz na impressora depende do firmware (impressoras Bambu com detecção de aglomeração)."
 },
 "z_hop_types": {
 "titulo": "Tipo de salto em Z",
@@ -3350,21 +3289,18 @@
 },
 "zaa_dont_alternate_fill_direction": {
 "titulo": "Não alternar direção do preenchimento",
-"oque": "Mantém a mesma direção das linhas de preenchimento de uma camada para outra quando o contorno em Z está ligado.",
-"efeito": "Só vale com o contorno em Z ligado. Recurso avançado; na dúvida, deixe desligado.",
-"revisar": "Recurso experimental de contorno em Z; efeito na peça não confirmado"
+"oque": "Mantém a mesma direção das linhas de preenchimento de uma camada para outra.",
+"efeito": "Só vale com o Antisserrilhado em Z ligado. Recurso avançado; na dúvida, deixe desligado."
 },
 "zaa_min_z": {
 "titulo": "Altura Z mínima",
-"oque": "Altura mínima de camada usada pelo contorno em Z, que também define em que altura a peça é fatiada.",
-"efeito": "Só vale com o contorno em Z ligado. Recurso avançado; na dúvida, deixe o valor padrão.",
-"revisar": "Recurso experimental de contorno em Z; efeito exato de aumentar/diminuir não confirmado"
+"oque": "Com o Antisserrilhado em Z ligado, define a que altura acima da base de cada camada a peça é cortada.",
+"efeito": "Também limita quanto o bico sobe ou desce nas superfícies inclinadas. Recurso avançado; na dúvida, deixe o padrão (0,05 mm)."
 },
 "zaa_minimize_perimeter_height": {
 "titulo": "Ângulo para baixar paredes do topo",
 "oque": "Baixa a altura das paredes do topo para acompanhar a beirada do modelo, nas inclinações acima deste ângulo.",
-"efeito": "Em 0 fica desligado. Só vale com o contorno em Z ligado; o próprio programa cita 35° como um valor razoável.",
-"revisar": "Recurso experimental de contorno em Z"
+"efeito": "Em 0 fica desligado; o padrão é 35°. Só vale com o Antisserrilhado em Z ligado."
 },
 "aba:home": {
 "titulo": "Início",
