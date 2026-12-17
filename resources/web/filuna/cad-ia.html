@@ -60,7 +60,7 @@ function nat(a, d) { return Filuna.nativo(a, d); }
 function on(id, f) { var b = document.getElementById(id); if (b) b.onclick = f; }
 function item(cls, ic, titulo, texto, botao, id) {
 	return '<div class="it ' + cls + '"><div class="ic">' + ic + '</div><div class="cx"><b>' + E(titulo) + "</b>" + (texto ? "<small>" + E(texto) + "</small>" : "") + "</div>" +
-		(botao ? '<button class="ac' + (botao.cinza ? " cinza" : "") + '" id="' + id + '">' + E(botao.t) + "</button>" : "") + "</div>";
+		(botao ? '<button class="ac' + (botao.cinza ? " cinza" : "") + '" id="' + id + '" data-ajuda="cad.passo">' + E(botao.t) + "</button>" : "") + "</div>";
 }
 function falha(e) { st.ocupado = ""; st.erro = (e && (e.erro || e.message)) || "Não deu certo. Tente de novo."; desenhar(); }
 function conectada(k) { var n = IAS[k].nome.toLowerCase(); return st.conectadas.some(function (c) { return String(c).toLowerCase().indexOf(n) >= 0 || (k == "chatgpt" && /openai/i.test(c)); }); }
@@ -100,10 +100,10 @@ function comecar() {
 function desenhar() {
 	var topo = document.getElementById("topo"), c = document.getElementById("corpo");
 	topo.innerHTML = '<div class="top"><div><div class="t">✦ Modelar com IA</div><div class="s">Seu Claude ou ChatGPT desenha no Filuna CAD, conversando</div></div>' +
-		'<button class="x" id="fechar" title="Fechar">×</button></div>' +
-		(st.iaAberta ? '<div class="navb"><button id="nv" title="Voltar">←</button><button id="nr" title="Recarregar">⟳</button><button id="nn" title="Abrir no navegador">↗</button>' +
+		'<button class="x" id="fechar" title="Fechar" data-ajuda="cad.fechar">×</button></div>' +
+		(st.iaAberta ? '<div class="navb"><button id="nv" title="Voltar" data-ajuda="cad.ia_voltar">←</button><button id="nr" title="Recarregar" data-ajuda="cad.ia_recarregar">⟳</button><button id="nn" title="Abrir no navegador" data-ajuda="cad.ia_navegador">↗</button>' +
 			'<span class="st">' + E(st.ocupado || (st.log[0] ? (st.log[0].ok ? "✓ " : "! ") + st.log[0].texto : "Converse com a sua IA: ela modela aqui ao lado")) + "</span>" +
-			'<button class="vt" id="painel">Painel</button></div>' + (st.ocupado ? '<div class="prog"><div></div></div>' : "") : "");
+			'<button class="vt" id="painel" data-ajuda="cad.painel">Painel</button></div>' + (st.ocupado ? '<div class="prog"><div></div></div>' : "") : "");
 	on("fechar", function () { nat("cadia.painel", { mostrar: false }); });
 	on("nv", function () { nat("cadia.comando", { comando: "voltar" }); });
 	on("nr", function () { nat("cadia.comando", { comando: "recarregar" }); });
@@ -114,19 +114,19 @@ function desenhar() {
 	if (!Filuna.temToken()) {
 		c.innerHTML = '<div class="pc"><div class="txt">Entre na sua conta Filuna: é por ela que a sua IA vê o Design e modela nele. ' +
 			"A Filuna não cobra nada: a IA trabalha pela assinatura que você já tem.</div></div>" +
-			'<div class="pf"><button class="bp" id="ent">Entrar na conta Filuna</button></div>';
+			'<div class="pf"><button class="bp" id="ent" data-ajuda="cad.entrar">Entrar na conta Filuna</button></div>';
 		on("ent", function () { Filuna.telaLogin ? Filuna.telaLogin() : nat("aba.abrir", { aba: "home" }); });
 		return;
 	}
 	var esc = st.ia, h = '<div class="pc">';
 	if (st.ocupado) h += '<div class="prog"><div></div></div><div class="txt" style="font-size:12.5px">' + E(st.ocupado) + "</div>";
 	h += '<div class="pedir"><h3>O que você quer modelar?</h3><textarea id="pedido" placeholder="Ex.: uma caixa de 80×50×30 mm com tampa de encaixe e cantos arredondados">' +
-		E(st.pedido) + '</textarea></div><div class="chips">' + EXEMPLOS.map(function (x, i) { return '<button data-ex="' + i + '">' + E(x) + "</button>"; }).join("") + "</div>";
+		E(st.pedido) + '</textarea></div><div class="chips">' + EXEMPLOS.map(function (x, i) { return '<button data-ex="' + i + '" data-ajuda="cad.exemplo">' + E(x) + "</button>"; }).join("") + "</div>";
 	h += "<h3>Sua IA</h3>";
 	Object.keys(IAS).forEach(function (k) {
 		var ia = IAS[k], lig = conectada(k);
 		h += '<div class="it' + (esc == k ? " ok" : "") + '"><div class="ic" style="background:' + ia.fundo + ";color:" + ia.cor + '">' + ia.letra + '</div><div class="cx"><b>' + ia.nome +
-			(lig ? ' <span class="ok-verde">· Filuna ligada</span>' : "") + "</b><small>" + ia.nota + '</small></div><button class="ac" data-ia="' + k + '">' + (esc == k ? "Abrir" : "Usar") + "</button></div>";
+			(lig ? ' <span class="ok-verde">· Filuna ligada</span>' : "") + "</b><small>" + ia.nota + '</small></div><button class="ac" data-ia="' + k + '" data-ajuda="cad.escolher_ia">' + (esc == k ? "Abrir" : "Usar") + "</button></div>";
 	});
 	if (esc && !conectada(esc))
 		h += "<h3>Ligar a Filuna no " + IAS[esc].nome + " (só na primeira vez)</h3>" +
@@ -142,7 +142,7 @@ function desenhar() {
 	}
 	h += item("ok", "✓", "Sem chave, sem crédito", "A IA trabalha pela sua assinatura de sempre. Tudo o que ela faz tem Desfazer (Ctrl+Z).");
 	if (st.erro) h += '<div class="erro">' + E(st.erro) + "</div>";
-	c.innerHTML = h + '</div><div class="pf"><button class="bp" id="go"' + (st.ocupado ? " disabled" : "") + ">Começar com o " + IAS[esc || "claude"].nome + "</button></div>";
+	c.innerHTML = h + '</div><div class="pf"><button class="bp" id="go" data-ajuda="cad.comecar"' + (st.ocupado ? " disabled" : "") + ">Começar com o " + IAS[esc || "claude"].nome + "</button></div>";
 
 	var ta = document.getElementById("pedido");
 	if (ta) ta.oninput = function () { st.pedido = ta.value; };

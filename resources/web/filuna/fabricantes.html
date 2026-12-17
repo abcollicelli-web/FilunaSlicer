@@ -69,7 +69,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-l
 	<div class="rolagem"><div class="lista" id="lista"></div></div>
 	<div class="rodape">
 		<p id="nota">O perfil novo fica nos seus perfis de filamento e vai junto no projeto (.3mf).</p>
-		<button class="fechar" id="fechar">Fechar</button>
+		<button class="fechar" id="fechar" data-ajuda="geral.fechar">Fechar</button>
 	</div>
 </div>
 <script src="ponte.js"></script>
@@ -109,8 +109,8 @@ function confere(i) {
 function desenhar() {
 	var marcas = [];
 	dados.itens.forEach(function (i) { if (marcas.indexOf(i.marca) < 0) marcas.push(i.marca); });
-	document.getElementById("marcas").innerHTML = ['<button class="chip' + (marca ? "" : " sel") + '" data-marca="">Todas</button>']
-		.concat(marcas.map(function (m) { return '<button class="chip' + (m == marca ? " sel" : "") + '" data-marca="' + esc(m) + '">' + esc(m) + '</button>'; })).join("");
+	document.getElementById("marcas").innerHTML = ['<button data-ajuda="fabricantes.todas" class="chip' + (marca ? "" : " sel") + '" data-marca="">Todas</button>']
+		.concat(marcas.map(function (m) { return '<button data-ajuda="fabricantes.marca" class="chip' + (m == marca ? " sel" : "") + '" data-marca="' + esc(m) + '">' + esc(m) + '</button>'; })).join("");
 	var itens = dados.itens.filter(confere);
 	var html = itens.map(function (i) {
 		var vel = i.velocidade && i.velocidade.faixa ? faixa(i.velocidade.faixa, " mm/s") : "";
@@ -120,8 +120,8 @@ function desenhar() {
 			'<span class="mat">' + esc(i.material) + '</span><span class="selo">' + SELO + 'Perfil do fabricante</span></div>' +
 			'<div class="valores">' + linhaTemp("Bico", i.bico) + linhaTemp("Mesa", i.mesa) + linhaFan(i.ventoinha) +
 			linhaInfo("Velocidade", vel) + linhaInfo("Secagem", sec) + '</div>' +
-			'<div class="acoes">' + (i.fonte ? '<a class="fonte" data-url="' + esc(i.fonte) + '">Ver a fonte do fabricante</a>' : "") +
-			'<button class="usar" data-usar="' + esc(i.id) + '"' + (usando ? " disabled" : "") + '>' + (usando == i.id ? "Aplicando…" : "Usar este perfil") + '</button></div>' +
+			'<div class="acoes">' + (i.fonte ? '<a class="fonte" data-ajuda="fabricantes.fonte" data-url="' + esc(i.fonte) + '">Ver a fonte do fabricante</a>' : "") +
+			'<button class="usar" data-ajuda="fabricantes.usar" data-usar="' + esc(i.id) + '"' + (usando ? " disabled" : "") + '>' + (usando == i.id ? "Aplicando…" : "Usar este perfil") + '</button></div>' +
 			(erros[i.id] ? '<div class="erro">' + esc(erros[i.id]) + '</div>' : "") + '</div>';
 	}).join("");
 	document.getElementById("lista").innerHTML = html || '<div class="vazio">Nenhum perfil encontrado com essa busca.</div>';

@@ -43,7 +43,7 @@ mark{background:#FFE1EF;color:#C2185B;border-radius:4px;padding:0 2px}
 <div class="wrap" id="conteudo">
   <div class="chips" id="tipos" style="margin:0 0 14px"></div>
   <h1 id="titulo">Modelos paramétricos</h1><div class="sub" id="subt">Personalize cada modelo com parâmetros: a peça é gerada aqui no seu computador e vai direto para a mesa da Preparação.</div>
-  <label class="busca" id="buscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="busca" type="text" placeholder="Buscar por nome, uso ou categoria (ex.: porta alho)" autocomplete="off"><button type="button" id="limpar" title="Limpar">✕</button></label>
+  <label class="busca" id="buscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="busca" type="text" placeholder="Buscar por nome, uso ou categoria (ex.: porta alho)" autocomplete="off"><button type="button" id="limpar" title="Limpar" data-ajuda="geral.limpar_busca">✕</button></label>
   <div class="chips" id="c"></div>
   <div id="msg"></div>
   <div class="grid" id="g"><div class="vazio">Carregando os modelos…</div></div>
@@ -71,16 +71,16 @@ function ligarBusca() {
 function buscarPor(t) { var c = document.getElementById("busca"); if (!c) return; c.value = t || ""; busca = c.value.trim(); document.getElementById("buscaCx").classList.toggle("tem", !!busca); cat = "Todos"; desenhar(); }
 var ICONE = '<svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>';
 function desenhar() {
-	document.getElementById("tipos").innerHTML = Object.keys(TIPOS).map(function (t) { return '<button class="chip' + (t == tipo ? " on" : "") + '" data-tipo="' + t + '">' + TIPOS[t][0] + "</button>"; }).join("");
+	document.getElementById("tipos").innerHTML = Object.keys(TIPOS).map(function (t) { return '<button class="chip' + (t == tipo ? " on" : "") + '" data-tipo="' + t + '" data-ajuda="parametricos.tipo">' + TIPOS[t][0] + "</button>"; }).join("");
 	document.querySelectorAll("[data-tipo]").forEach(function (b) { b.onclick = function () { escolherTipo(b.dataset.tipo); }; });
 	document.getElementById("titulo").textContent = TIPOS[tipo][1]; document.getElementById("subt").textContent = TIPOS[tipo][2];
 	var cats = ["Todos"];
 	itens.forEach(function (i) { if (i.categoria && cats.indexOf(i.categoria) < 0) cats.push(i.categoria); });
-	document.getElementById("c").innerHTML = cats.map(function (c) { return '<button class="chip' + (c == cat ? " on" : "") + '" data-c="' + E(c) + '">' + E(c) + "</button>"; }).join("");
+	document.getElementById("c").innerHTML = cats.map(function (c) { return '<button class="chip' + (c == cat ? " on" : "") + '" data-c="' + E(c) + '" data-ajuda="parametricos.categoria">' + E(c) + "</button>"; }).join("");
 	document.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { cat = b.dataset.c; desenhar(); }; });
 	var l = itens.filter(function (i) { return (cat == "Todos" || i.categoria == cat) && bate([i.nome, i.categoria, i.descricao, i.id]); });
 	document.getElementById("g").innerHTML = l.length ? l.map(function (i, k) {
-		return '<button class="m" data-k="' + itens.indexOf(i) + '"><div class="thumb">' + ICONE + (i.liberado ? (i.novo ? '<span class="sp">Novo</span>' : "") : '<span class="sp bloq">Plano</span>') +
+		return '<button class="m" data-k="' + itens.indexOf(i) + '" data-ajuda="parametricos.abrir"><div class="thumb">' + ICONE + (i.liberado ? (i.novo ? '<span class="sp">Novo</span>' : "") : '<span class="sp bloq">Plano</span>') +
 			'</div><div class="b"><div class="n">' + marcar(i.nome) + '</div><div class="s">' + E(i.categoria || (tipo == "ferramenta" ? "Ferramenta" : "Paramétrico")) +
 			" · " + E(i.versao) + "</div>" + (i.descricao ? '<div class="d">' + E(primeiraFrase(i.descricao)) + "</div>" : "") + "</div></button>";
 	}).join("") : '<div class="vazio">' + (busca ? "Nada encontrado para “" + E(busca) + "”. Tente outra palavra." : tipo == "ferramenta" ? "Nenhuma ferramenta liberada para a sua conta ainda." : "Nenhum modelo paramétrico liberado para a sua conta ainda.") + "</div>";

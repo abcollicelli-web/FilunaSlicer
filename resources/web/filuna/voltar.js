@@ -38,7 +38,7 @@
 		var attrs = ' class="fl-voltar' + (op.classe ? " " + esc(op.classe) : "") + '" data-fl-voltar="1" title="' + esc(rotulo) + '"' +
 			(op.id ? ' id="' + esc(op.id) + '"' : "") + (op.style ? ' style="' + esc(op.style) + '"' : "");
 		var dentro = SETA + "<span>" + esc(rotulo) + "</span>";
-		return op.href ? '<a href="' + esc(op.href) + '"' + attrs + ">" + dentro + "</a>" : '<button type="button"' + attrs + ">" + dentro + "</button>";
+		return op.href ? '<a data-ajuda="geral.voltar" href="' + esc(op.href) + '"' + attrs + ">" + dentro + "</a>" : '<button type="button" data-ajuda="geral.voltar"' + attrs + ">" + dentro + "</button>";
 	}
 
 	function visivel(el) { return !!(el && el.isConnected && (el.offsetWidth || el.offsetHeight || el.getClientRects().length)); }

@@ -95,8 +95,8 @@ function seletorFilamento(a) {
 
 function menu() {
 	document.getElementById("menu").innerHTML = Object.keys(TIPOS).map(function (k) {
-		return '<button class="nav' + (k == st.tipo ? " on" : "") + '" data-t="' + k + '">' + E(TIPOS[k].nome) + "</button>";
-	}).join("") + '<button class="nav' + (st.tipo == "historico" ? " on" : "") + '" data-t="historico">Histórico</button>';
+		return '<button class="nav' + (k == st.tipo ? " on" : "") + '" data-t="' + k + '" data-ajuda="calibracao.tipo">' + E(TIPOS[k].nome) + "</button>";
+	}).join("") + '<button class="nav' + (st.tipo == "historico" ? " on" : "") + '" data-t="historico" data-ajuda="calibracao.historico">Histórico</button>';
 	document.querySelectorAll("#menu [data-t]").forEach(function (b) { b.onclick = function () { escolher(b.dataset.t); }; });
 }
 
@@ -123,18 +123,18 @@ function desenhar() {
 				return '<option value="' + o + '"' + (String(st.p[x.id]) == o ? " selected" : "") + ">" + E(x.opcoes[o]) + "</option>"; }).join("") + "</select></div>";
 			return '<div class="campo"><label>' + E(x.rotulo) + '</label><input type="number" step="any" data-p="' + x.id + '" value="' + E(st.p[x.id]) + '"></div>';
 		}).join("") + '<div class="porque"><b>Por quê:</b> ' + E(T.porque) + "</div>" +
-			'<div class="linha" style="margin-top:14px"><button class="btn primario" id="gerar">Gerar o teste na mesa</button><span class="ajuda">Abre um projeto novo com o teste, na Preparação.</span></div>';
+			'<div class="linha" style="margin-top:14px"><button class="btn primario" id="gerar" data-ajuda="calibracao.gerar">Gerar o teste na mesa</button><span class="ajuda">Abre um projeto novo com o teste, na Preparação.</span></div>';
 	} else if (st.etapa == 2) {
 		h += '<div class="lbl">Teste pronto</div><p class="sub" style="margin:8px 0 14px">O teste está na Preparação. Fatie, envie para a impressora e espere terminar. Depois volte aqui para escolher o resultado.</p>' +
-			'<div class="linha"><button class="btn" data-aba="prepare">Ver na Preparação</button><button class="btn primario" id="imprimi">Já imprimi, escolher resultado</button></div>';
+			'<div class="linha"><button class="btn" data-aba="prepare" data-ajuda="calibracao.ver_preparacao">Ver na Preparação</button><button class="btn primario" id="imprimi" data-ajuda="calibracao.ja_imprimi">Já imprimi, escolher resultado</button></div>';
 	} else {
 		h += '<div class="lbl">' + E(T.pergunta) + "</div>";
 		if (T.blocos) h += '<div class="blocos">' + T.blocos(st.p).map(function (b) {
-			return '<div class="bloco' + (st.bloco === b ? " on" : "") + '" data-b="' + b + '">' + (st.tipo == "fluxo" ? (b > 0 ? "+" : "") + b : b) + "</div>"; }).join("") + "</div>";
+			return '<div class="bloco' + (st.bloco === b ? " on" : "") + '" data-b="' + b + '" data-ajuda="calibracao.bloco">' + (st.tipo == "fluxo" ? (b > 0 ? "+" : "") + b : b) + "</div>"; }).join("") + "</div>";
 		if (T.entrada) h += '<div class="campo" style="margin-top:10px"><label>Valor escolhido ' + E(T.unidade) + '</label><input type="number" step="any" id="valorDigitado" value="' + E(st.valor == null ? "" : st.valor) + '"></div>';
 		if (st.valor != null) h += '<div style="margin-top:16px"><div class="lbl">Novo valor</div><div class="resultado">' + E(T.formato(st.valor)) + "</div>" +
 			(valorAtual != null ? '<div class="ajuda">Antes: ' + E(T.formato(valorAtual)) + "</div>" : "") + "</div>";
-		h += '<div class="linha" style="margin-top:14px"><button class="btn primario" id="aplicar"' + (st.valor == null ? " disabled" : "") + '>Aplicar no filamento</button><button class="btn" id="refazer">Refazer</button></div>';
+		h += '<div class="linha" style="margin-top:14px"><button class="btn primario" id="aplicar" data-ajuda="calibracao.aplicar"' + (st.valor == null ? " disabled" : "") + '>Aplicar no filamento</button><button class="btn" id="refazer" data-ajuda="calibracao.refazer">Refazer</button></div>';
 	}
 	if (st.msg) h += '<div class="okmsg">' + E(st.msg) + "</div>";
 	if (st.erro) h += '<div class="erro">' + E(st.erro) + "</div>";

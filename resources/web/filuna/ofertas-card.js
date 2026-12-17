@@ -83,12 +83,12 @@
 		card.className = "fl-of";
 		card.setAttribute("role", "complementary");
 		card.setAttribute("aria-label", "Oferta para você");
-		card.innerHTML = "<button class=\"x\" title=\"Fechar\" aria-label=\"Fechar\">×</button><h4>Oferta para você</h4>" +
+		card.innerHTML = "<button class=\"x\" data-ajuda=\"ofertas.fechar\" title=\"Fechar\" aria-label=\"Fechar\">×</button><h4>Oferta para você</h4>" +
 			"<div class=\"t\">" + esc(o.titulo) + "</div>" +
 			"<div class=\"p\">" + esc(preco) + "</div>" +
 			"<div class=\"m\">" + esc(o.loja || "") + (o.por_que ? " · " + esc(o.por_que) : "") + "</div>" +
-			(o.cupom ? "<div class=\"cup\"><span>Cupom <b>" + esc(o.cupom) + "</b></span><button class=\"cp\">Copiar</button></div>" : "") +
-			"<button class=\"ver\">Ver oferta</button><button class=\"nao\">Não mostrar ofertas</button>";
+			(o.cupom ? "<div class=\"cup\"><span>Cupom <b>" + esc(o.cupom) + "</b></span><button class=\"cp\" data-ajuda=\"ofertas.copiar_cupom\">Copiar</button></div>" : "") +
+			"<button class=\"ver\" data-ajuda=\"ofertas.ver\">Ver oferta</button><button class=\"nao\" data-ajuda=\"ofertas.nao_mostrar\">Não mostrar ofertas</button>";
 		document.body.appendChild(card);
 		// espaço no fim da página do tamanho do card: o card nunca fica em cima do último texto
 		espaco = document.createElement("div");
@@ -96,6 +96,7 @@
 		espaco.setAttribute("aria-hidden", "true");
 		document.body.appendChild(espaco);
 		pilula = document.createElement("button");
+		pilula.setAttribute("data-ajuda", "ofertas.abrir");
 		pilula.className = "fl-of-p"; pilula.textContent = "%"; pilula.title = "Oferta para você"; pilula.setAttribute("aria-label", "Ver a oferta para você");
 		pilula.style.visibility = "hidden";
 		pilula.onclick = function () { aberto = true; ajustar(); };
