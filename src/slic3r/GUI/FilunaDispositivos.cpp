@@ -939,6 +939,7 @@ json conectar(const std::string& dev_id, const std::string& codigo)
     dev->set_local_selected_machine(dev_id);
     if (NetworkAgent* net = wxGetApp().getAgent())
         net->set_user_selected_machine(dev_id);
+    salvar_conexao(o); // endereço e código novos vão para a conta (sem cadastro ainda, o registrar() salva)
     return {{"ok", true}, {"impressora", card(o)}};
 }
 
@@ -968,6 +969,7 @@ bool ip_da_rede_local(const std::string& ip)
 }
 
 std::string cadastro_de(const std::string& dev_id);
+void        salvar_conexao(MachineObject* o);
 
 // Anycubic no Modo LAN: o número de série (cn) vem em GET http://<ip>:18910/info. Vazio se ela não respondeu.
 std::string serie_anycubic(const std::string& ip)
@@ -1249,6 +1251,66 @@ std::string cadastro_de(const std::string& dev_id)
     return id;
 }
 
+// Conexão da impressora na conta (17/12/2026): endereço, código e agente vão para a conta com o cadastro, e o Filuna
+// reinstalado (ou outro computador da mesma conta) traz a impressora de volta sem o cliente configurar de novo.
+void salvar_conexao(MachineObject* o)
+{
+    if (o == nullptr)
+        return;
+    const std::string cad = cadastro_de(o->get_dev_id());
+    if (cad.empty())
+        return;
+    Filuna::FilunaDb::ConexaoImpressora c;
+    c.impressora_id = cad;
+    c.dev_id        = o->get_dev_id();
+    c.nome_rede     = o->get_dev_name();
+    c.ip            = o->get_dev_ip();
+    c.agente        = o->printer_agent_id;
+    c.printer_type  = o->printer_type;
+    const std::string cod = o->get_access_code();
+    if (!cod.empty() && cod != "lan")
+        c.codigo = cod;
+    try {
+        filuna_db().gravar_conexao(c);
+        filuna_sync_avisar();
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(warning) << "Filuna Dispositivos: conexão não foi salva na conta: " << e.what();
+    }
+}
+
+int restaurar_conexoes()
+{
+    DeviceManager* dev = wxGetApp().getDeviceManager();
+    if (dev == nullptr)
+        return 0;
+    std::vector<Filuna::FilunaDb::ConexaoImpressora> lista;
+    try {
+        lista = filuna_db().conexoes();
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(warning) << "Filuna Dispositivos: conexões da conta não foram lidas: " << e.what();
+        return 0;
+    }
+    int n = 0;
+    for (const auto& c : lista) {
+        if (c.dev_id.empty() || c.ip.empty() || dev->get_local_machine(c.dev_id) != nullptr || dev->get_my_machine(c.dev_id) != nullptr)
+            continue;
+        BBLocalMachine m;
+        m.dev_name         = c.nome_rede.empty() ? c.printer_type : c.nome_rede;
+        m.dev_ip           = c.ip;
+        m.dev_id           = c.dev_id;
+        m.printer_type     = c.printer_type;
+        m.printer_agent_id = c.agente;
+        m.access_code      = c.codigo.empty() ? std::string("lan") : c.codigo;
+        if (dev->insert_local_device(m, "lan", "free", "", m.access_code) != nullptr) {
+            if (AppConfig* cfg = wxGetApp().app_config; cfg != nullptr)
+                cfg->set(chave_vinculo(c.dev_id), c.impressora_id);
+            ++n;
+            BOOST_LOG_TRIVIAL(info) << "Filuna Dispositivos: impressora " << m.dev_name << " voltou da conta (" << c.ip << ")";
+        }
+    }
+    return n;
+}
+
 json registrar(const std::string& nome, const std::string& modulo_id, const std::string& modelo, const std::string& dev_id)
 {
     Filuna::FilunaDb& db = filuna_db();
@@ -1264,6 +1326,10 @@ json registrar(const std::string& nome, const std::string& modulo_id, const std:
     if (AppConfig* cfg = wxGetApp().app_config; cfg != nullptr && !dev_id.empty())
         cfg->set(chave_vinculo(dev_id), id);
     filuna_sync_avisar(); // cadastro sobe para a conta (servidor → app Android) em segundos
+    if (DeviceManager* dev = wxGetApp().getDeviceManager(); dev != nullptr && !dev_id.empty()) {
+        MachineObject* o = dev->get_local_machine(dev_id);
+        salvar_conexao(o != nullptr ? o : dev->get_my_machine(dev_id));
+    }
     return {{"id", id}, {"nome", nome}};
 }
 
@@ -1845,6 +1911,8 @@ void monitor_iniciar()
         return;
     FilunaAoVivo::iniciar();
     camsite::iniciar(); // câmera ao vivo no site e no app, só quando alguém assiste
+    if (const int n = restaurar_conexoes(); n > 0) // Filuna reinstalado: as impressoras da conta voltam sozinhas
+        BOOST_LOG_TRIVIAL(info) << "Filuna Dispositivos: " << n << " impressora(s) restaurada(s) da conta";
     vigia = new wxTimer();
     vigia->Bind(wxEVT_TIMER, [](wxTimerEvent&) {
         static std::map<std::string, std::string> antes;

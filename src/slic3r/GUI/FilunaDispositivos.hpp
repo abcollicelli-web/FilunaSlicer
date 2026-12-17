@@ -67,6 +67,9 @@ json controle(const std::string& dev_id, const nlohmann::json& dados);
 // o cliente respondeu a pergunta do estoque sobre as entradas com filamento trocado
 json troca_vista(const std::string& dev_id);
 void monitor_iniciar();
+// Impressoras salvas na conta (endereço e código) que este computador ainda não tem: volta com elas (Filuna reinstalado).
+// Devolve quantas voltaram.
+int restaurar_conexoes();
 
 // Temperaturas de verdade do bico e da mesa de uma impressora conectada (a janela de envio desenha com elas).
 // false quando a impressora não está conectada ou não informa.

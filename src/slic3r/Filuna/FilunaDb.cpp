@@ -99,6 +99,16 @@ CREATE TABLE sync_fila(
 CREATE TABLE config_local(chave TEXT PRIMARY KEY, valor TEXT);
 CREATE INDEX sync_fila_pendente ON sync_fila(enviado, seq);
 )SQL",
+    // 3 — conexão da impressora salva na conta (17/12/2026): endereço, código de acesso e o que a autoverificação
+    // descobriu (portas da câmera, protocolos). Reinstalar o Filuna e entrar na conta traz a impressora de volta.
+    // id = id do cadastro em `impressora`. O código viaja só para o servidor da conta (lá fica cifrado).
+    R"SQL(
+CREATE TABLE impressora_conexao(
+    id TEXT PRIMARY KEY, criado_em TEXT NOT NULL, atualizado_em TEXT NOT NULL,
+    excluido INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 0,
+    dev_id TEXT, nome_rede TEXT, ip TEXT, agente TEXT, printer_type TEXT, codigo TEXT,
+    conexao_json TEXT NOT NULL DEFAULT '{}');
+)SQL",
 };
 
 [[noreturn]] void falhar(sqlite3* db, const std::string& onde)
@@ -356,7 +366,8 @@ int FilunaDb::aplicar_remotos(const std::vector<ItemRemoto>& itens)
 {
     // Tabelas que vêm do servidor e, entre elas, as que só recebem inserção (nunca conflitam).
     static const char* const PERMITIDAS[] = {"impressora", "filamento_tipo", "bobina", "estoque_evento", "arquivo_local", "produto",
-                                             "trabalho", "trabalho_filamento", "manutencao_regra", "manutencao_registro"};
+                                             "trabalho", "trabalho_filamento", "manutencao_regra", "manutencao_registro",
+                                             "impressora_conexao"};
     static const char* const SO_INSERE[]  = {"estoque_evento", "trabalho_filamento", "manutencao_registro"};
     auto contem = [](const auto& lista, const std::string& t) {
         return std::any_of(std::begin(lista), std::end(lista), [&t](const char* x) { return t == x; });
@@ -484,6 +495,42 @@ bool FilunaDb::excluir_impressora(const std::string& id)
     enfileirar("impressora", id, "upsert");
     t.confirmar();
     return true;
+}
+
+void FilunaDb::gravar_conexao(const ConexaoImpressora& c)
+{
+    if (c.impressora_id.empty())
+        return;
+    Transacao t(m_db);
+    const std::string ts = agora();
+    Comando(m_db, "INSERT INTO impressora_conexao(id, criado_em, atualizado_em, dev_id, nome_rede, ip, agente, printer_type, codigo, "
+                  "conexao_json) VALUES(?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) ON CONFLICT(id) DO UPDATE SET "
+                  "atualizado_em = excluded.atualizado_em, excluido = 0, dev_id = excluded.dev_id, nome_rede = excluded.nome_rede, "
+                  "ip = excluded.ip, agente = excluded.agente, printer_type = excluded.printer_type, "
+                  "codigo = COALESCE(excluded.codigo, impressora_conexao.codigo), "
+                  "conexao_json = COALESCE(?10, impressora_conexao.conexao_json) "
+                  "WHERE impressora_conexao.dev_id IS NOT excluded.dev_id OR impressora_conexao.ip IS NOT excluded.ip "
+                  "OR impressora_conexao.agente IS NOT excluded.agente OR impressora_conexao.printer_type IS NOT excluded.printer_type "
+                  "OR (excluded.codigo IS NOT NULL AND impressora_conexao.codigo IS NOT excluded.codigo) "
+                  "OR (?10 IS NOT NULL AND impressora_conexao.conexao_json IS NOT ?10) OR impressora_conexao.excluido <> 0")
+        .texto(1, c.impressora_id).texto(2, ts).texto_ou_nulo(3, c.dev_id).texto_ou_nulo(4, c.nome_rede).texto_ou_nulo(5, c.ip)
+        .texto_ou_nulo(6, c.agente).texto_ou_nulo(7, c.printer_type).texto_ou_nulo(8, c.codigo)
+        .texto(9, c.conexao_json.empty() ? std::string("{}") : c.conexao_json).texto_ou_nulo(10, c.conexao_json).executar();
+    if (sqlite3_changes(m_db) > 0)
+        enfileirar("impressora_conexao", c.impressora_id, "upsert");
+    t.confirmar();
+}
+
+std::vector<FilunaDb::ConexaoImpressora> FilunaDb::conexoes() const
+{
+    std::vector<ConexaoImpressora> out;
+    Comando c(m_db, "SELECT k.id, COALESCE(k.dev_id,''), COALESCE(k.nome_rede,''), COALESCE(k.ip,''), COALESCE(k.agente,''), "
+                    "COALESCE(k.printer_type,''), COALESCE(k.codigo,''), k.conexao_json FROM impressora_conexao k "
+                    "JOIN impressora i ON i.id = k.id WHERE k.excluido = 0 AND i.excluido = 0 ORDER BY k.criado_em");
+    while (c.passo())
+        out.push_back({c.texto_em(0), c.texto_em(1), c.texto_em(2), c.texto_em(3), c.texto_em(4), c.texto_em(5), c.texto_em(6),
+                       c.texto_em(7)});
+    return out;
 }
 
 std::string FilunaDb::impressora_por_serie(const std::string& numero_serie) const

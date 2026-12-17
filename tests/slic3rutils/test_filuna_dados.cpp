@@ -648,3 +648,50 @@ TEST_CASE("Recursos: base64 e assinatura Ed25519 do catalogo", "[FilunaDados]")
     CHECK_FALSE(R::verificar_ed25519("catalogo de teste do filuna", sig, std::string(64, 'a'))); // outra chave
     CHECK_FALSE(R::verificar_ed25519("catalogo de teste do filuna", "QUJD", pub));       // assinatura curta
 }
+
+TEST_CASE("A conexao da impressora vai para a conta e volta num Filuna reinstalado", "[FilunaDados]")
+{
+    // Computador A: cadastro + conexão (IP e código LAN). O Filuna reinstalado (B, banco vazio) recebe tudo de volta.
+    auto a = banco_em_memoria();
+    const std::string imp = a->criar_impressora("P2S da oficina", "bambu", "P2S", "22E8AJ632599999", "bambu");
+    FilunaDb::ConexaoImpressora c;
+    c.impressora_id = imp;
+    c.dev_id        = "22E8AJ632599999";
+    c.nome_rede     = "P2S da oficina";
+    c.ip            = "192.168.1.40";
+    c.agente        = "bbl";
+    c.printer_type  = "N7";
+    c.codigo        = "87654321";
+    a->gravar_conexao(c);
+    const auto pend = a->pendentes_sincronizacao();
+    a->gravar_conexao(c); // nada mudou: não volta para a fila
+    CHECK(a->pendentes_sincronizacao() == pend);
+    // IP novo sem código: o código antigo fica; o que a autoverificação descobriu também
+    c.ip           = "192.168.1.57";
+    c.codigo.clear();
+    c.conexao_json = R"({"camera":{"porta":8080}})";
+    a->gravar_conexao(c);
+    c.conexao_json.clear();
+    a->gravar_conexao(c);
+    auto lista_a = a->conexoes();
+    REQUIRE(lista_a.size() == 1);
+    CHECK(lista_a[0].ip == "192.168.1.57");
+    CHECK(lista_a[0].codigo == "87654321");
+    CHECK(lista_a[0].conexao_json == R"({"camera":{"porta":8080}})");
+
+    std::vector<FilunaDb::ItemRemoto> itens;
+    for (const auto& i : a->fila_para_enviar(500))
+        itens.push_back({i.tabela, i.id, i.payload_json});
+    auto b = banco_em_memoria();
+    CHECK(b->aplicar_remotos(itens) > 0);
+    auto lista_b = b->conexoes();
+    REQUIRE(lista_b.size() == 1);
+    CHECK(lista_b[0].impressora_id == imp);
+    CHECK(lista_b[0].dev_id == "22E8AJ632599999");
+    CHECK(lista_b[0].ip == "192.168.1.57");
+    CHECK(lista_b[0].codigo == "87654321");
+    CHECK(lista_b[0].printer_type == "N7");
+    // impressora excluída: a conexão não volta
+    b->excluir_impressora(imp);
+    CHECK(b->conexoes().empty());
+}
