@@ -917,6 +917,8 @@ static std::string falha_conexao(const MachineObject* o)
            "marca ativo." + suporte;
 }
 
+void salvar_conexao(MachineObject* o);
+
 json conectar(const std::string& dev_id, const std::string& codigo)
 {
     DeviceManager* dev = wxGetApp().getDeviceManager();
@@ -969,7 +971,6 @@ bool ip_da_rede_local(const std::string& ip)
 }
 
 std::string cadastro_de(const std::string& dev_id);
-void        salvar_conexao(MachineObject* o);
 
 // Anycubic no Modo LAN: o número de série (cn) vem em GET http://<ip>:18910/info. Vazio se ela não respondeu.
 std::string serie_anycubic(const std::string& ip)
