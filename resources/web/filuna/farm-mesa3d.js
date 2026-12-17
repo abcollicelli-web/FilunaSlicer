@@ -79,8 +79,8 @@ function montar(el, encaixe, imps, umaPorMesa) {
 	function abas() {
 		mesas = mesasDa(imps[iImp], encaixe, umaPorMesa);
 		if (iMesa >= mesas.length) iMesa = 0;
-		var h = '<div class="fw3d-abas" role="tablist" aria-label="Impressora">' + imps.map(function (i, k) { return '<button type="button" role="tab" class="fw-chip' + (k == iImp ? " on" : "") + '" data-3d-imp="' + k + '">' + esc(i.nome) + "</button>"; }).join("") + "</div>";
-		h += '<div class="fw3d-mesas" role="tablist" aria-label="Mesa">' + (mesas.length ? mesas.slice(0, 40).map(function (m, k) { return '<button type="button" role="tab" class="fw3d-mesa' + (k == iMesa ? " on" : "") + '" data-3d-mesa="' + k + '"><b>Mesa ' + (k + 1) + "</b><small>" + esc(m.nome) + " × " + m.n + "</small></button>"; }).join("") + (mesas.length > 40 ? '<span class="fw3d-mais">+' + (mesas.length - 40) + " mesas</span>" : "")
+		var h = '<div data-ajuda="farm.3d_impressora" class="fw3d-abas" role="tablist" aria-label="Impressora">' + imps.map(function (i, k) { return '<button data-ajuda="farm.3d_impressora" type="button" role="tab" class="fw-chip' + (k == iImp ? " on" : "") + '" data-3d-imp="' + k + '">' + esc(i.nome) + "</button>"; }).join("") + "</div>";
+		h += '<div data-ajuda="farm.3d_mesa" class="fw3d-mesas" role="tablist" aria-label="Mesa">' + (mesas.length ? mesas.slice(0, 40).map(function (m, k) { return '<button data-ajuda="farm.3d_mesa" type="button" role="tab" class="fw3d-mesa' + (k == iMesa ? " on" : "") + '" data-3d-mesa="' + k + '"><b>Mesa ' + (k + 1) + "</b><small>" + esc(m.nome) + " × " + m.n + "</small></button>"; }).join("") + (mesas.length > 40 ? '<span class="fw3d-mais">+' + (mesas.length - 40) + " mesas</span>" : "")
 			: '<span class="fw3d-vazio">Nenhuma peça cabe na mesa desta impressora.</span>') + "</div>";
 		h += '<div class="fw3d-palco"><div class="fw3d-vista" id="fw3d-vista"></div><p class="fw3d-dica">' + esc(imps[iImp].nome) + " · mesa " + imps[iImp].mesa_w + " × " + imps[iImp].mesa_d + " mm · arraste para girar, role para aproximar</p></div>";
 		el.innerHTML = h;
