@@ -19,7 +19,7 @@ var Filuna = (function () {
 	// computador (funciona sem internet) e no app_config ("filuna_moeda", lido pelas Configurações em C++).
 	// Sem moeda conhecida = real, como sempre.
 	var moeda = "BRL";
-	// Expansão (§3.9/§3.10): 13 países e 11 moedas; a moeda segue o país e o idioma é livre (pt, es, en). Mesma tabela
+	// Expansão (§3.9/§3.10): 23 países e 20 moedas; a moeda segue o país e o idioma é livre (pt, es, en). Mesma tabela
 	// do C++ (src/slic3r/Filuna/FilunaPaises.cpp). Real e dólar dos EUA continuam com o texto de sempre (reais()).
 	var PAISES = [
 		{ codigo: "BR", pt: "Brasil", es: "Brasil", en: "Brazil", moeda: "BRL", idioma: "pt", locale: "pt-BR" },
@@ -34,11 +34,22 @@ var Filuna = (function () {
 		{ codigo: "PY", pt: "Paraguai", es: "Paraguay", en: "Paraguay", moeda: "PYG", idioma: "es", locale: "es-PY" },
 		{ codigo: "PE", pt: "Peru", es: "Perú", en: "Peru", moeda: "PEN", idioma: "es", locale: "es-PE" },
 		{ codigo: "UY", pt: "Uruguai", es: "Uruguay", en: "Uruguay", moeda: "UYU", idioma: "es", locale: "es-UY" },
-		{ codigo: "VE", pt: "Venezuela", es: "Venezuela", en: "Venezuela", moeda: "VES", idioma: "es", locale: "es-VE" }
+		{ codigo: "VE", pt: "Venezuela", es: "Venezuela", en: "Venezuela", moeda: "VES", idioma: "es", locale: "es-VE" },
+		// 17/12/2026: Canadá, o resto da América do Sul e os países de língua portuguesa
+		{ codigo: "CA", pt: "Canadá", es: "Canadá", en: "Canada", moeda: "CAD", idioma: "en", locale: "en-CA" },
+		{ codigo: "GY", pt: "Guiana", es: "Guyana", en: "Guyana", moeda: "GYD", idioma: "en", locale: "en-GY" },
+		{ codigo: "SR", pt: "Suriname", es: "Surinam", en: "Suriname", moeda: "SRD", idioma: "en", locale: "nl-SR" },
+		{ codigo: "AO", pt: "Angola", es: "Angola", en: "Angola", moeda: "AOA", idioma: "pt", locale: "pt-AO" },
+		{ codigo: "MZ", pt: "Moçambique", es: "Mozambique", en: "Mozambique", moeda: "MZN", idioma: "pt", locale: "pt-MZ" },
+		{ codigo: "CV", pt: "Cabo Verde", es: "Cabo Verde", en: "Cape Verde", moeda: "CVE", idioma: "pt", locale: "pt-PT" },
+		{ codigo: "GW", pt: "Guiné-Bissau", es: "Guinea-Bisáu", en: "Guinea-Bissau", moeda: "XOF", idioma: "pt", locale: "pt-GW" },
+		{ codigo: "ST", pt: "São Tomé e Príncipe", es: "Santo Tomé y Príncipe", en: "São Tomé and Príncipe", moeda: "STN", idioma: "pt", locale: "pt-ST" },
+		{ codigo: "TL", pt: "Timor-Leste", es: "Timor Oriental", en: "Timor-Leste", moeda: "USD", idioma: "pt", locale: "pt-TL" },
+		{ codigo: "GQ", pt: "Guiné Equatorial", es: "Guinea Ecuatorial", en: "Equatorial Guinea", moeda: "XAF", idioma: "es", locale: "es-GQ" }
 	];
-	var MOEDAS = ["BRL", "USD", "EUR", "ARS", "BOB", "CLP", "COP", "PYG", "PEN", "UYU", "VES"];
+	var MOEDAS = ["BRL", "USD", "EUR", "ARS", "BOB", "CLP", "COP", "PYG", "PEN", "UYU", "VES", "CAD", "GYD", "SRD", "AOA", "MZN", "CVE", "XOF", "STN", "XAF"];
 	// 1 kg de PLA comum, só de exemplo (não é cotação): tela de primeira abertura e valor inicial nas moedas novas.
-	var PRECO_PLA_KG = { BRL: 120, USD: 25, EUR: 22, ARS: 28000, BOB: 190, CLP: 19000, COP: 95000, PYG: 180000, PEN: 85, UYU: 1000, VES: 15000 };
+	var PRECO_PLA_KG = { BRL: 120, USD: 25, EUR: 22, ARS: 28000, BOB: 190, CLP: 19000, COP: 95000, PYG: 180000, PEN: 85, UYU: 1000, VES: 15000, CAD: 32, GYD: 6000, SRD: 1000, AOA: 25000, MZN: 1800, CVE: 2800, XOF: 17000, STN: 650, XAF: 17000 };
 	// País escolhido na primeira abertura ou nas Configurações ("filuna_pais"); vazio = quem já usava, como antes.
 	var pais = "";
 	function moedaValida(m) { return MOEDAS.indexOf(String(m || "").toUpperCase()) >= 0; }
@@ -451,7 +462,7 @@ var Filuna = (function () {
 	function gramas(g) { g = Number(g || 0); return g >= 1000 ? decimal((g / 1000).toFixed(2)) + " kg" : Math.round(g) + " g"; }
 	function tempo(s) { s = Math.max(0, Math.round(s || 0)); var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); if (m == 60) { h++; m = 0; } return (h ? h + "h" : "") + (m < 10 && h ? "0" : "") + m + "min"; }
 	// Moedas novas (e o dólar no Equador): Intl.NumberFormat no locale do país. Real e dólar dos EUA ficam como antes.
-	function antiga(m) { return m == "BRL" || (m == "USD" && pais != "EC"); }
+	function antiga(m) { return m == "BRL" || (m == "USD" && pais != "EC" && pais != "TL"); }
 	function localeDaMoeda(m, p) {
 		var x = acharPais(p);
 		if (x && x.moeda == m) return x.locale;
@@ -469,11 +480,11 @@ var Filuna = (function () {
 	function simboloDe(m, p) {
 		m = String(m || moeda).toUpperCase();
 		if (m == "BRL") return "R$";
-		if (m == "USD" && p != "EC") return "$";
+		if (m == "USD" && p != "EC" && p != "TL") return "$";
 		var f = intl(m, p), s = f && f.formatToParts(1).filter(function (x) { return x.type == "currency"; })[0];
 		return s ? s.value : m;
 	}
-	// Valor em qualquer uma das 11 moedas, no formato do país (ou do primeiro país que usa a moeda).
+	// Valor em qualquer uma das 20 moedas, no formato do país (ou do primeiro país que usa a moeda).
 	function formatarMoeda(v, m, p) {
 		m = String(m || moeda).toUpperCase();
 		var n = Number(v || 0), f = intl(m, p);

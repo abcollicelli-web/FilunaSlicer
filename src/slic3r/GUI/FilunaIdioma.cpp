@@ -358,7 +358,7 @@ std::string simbolo_da_conta()
     const std::string m = moeda_da_conta(), p = pais_escolhido();
     if (m == "BRL")
         return "R$";
-    if (m == "USD" && p != "EC")
+    if (m == "USD" && p != "EC" && p != "TL") // Equador e Timor-Leste: dólar no formato do país
         return "$";
     return simbolo_moeda(m, p);
 }

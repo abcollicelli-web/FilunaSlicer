@@ -99,6 +99,67 @@ const Caso CASOS[] = {
     {"VE", "VES", 999.99, "Bs.S\xC2""\xA0""999,99"},
     {"VE", "VES", 1234.5, "Bs.S\xC2""\xA0""1.234,50"},
     {"VE", "VES", 1234567.891, "Bs.S\xC2""\xA0""1.234.567,89"},
+    // 17/12/2026: Canadá, resto da América do Sul e países de língua portuguesa
+    {"CA", "CAD", 0, "$0.00"},
+    {"CA", "CAD", 5, "$5.00"},
+    {"CA", "CAD", 12.5, "$12.50"},
+    {"CA", "CAD", 999.99, "$999.99"},
+    {"CA", "CAD", 1234.5, "$1,234.50"},
+    {"CA", "CAD", 1234567.891, "$1,234,567.89"},
+    {"GY", "GYD", 0, "$0.00"},
+    {"GY", "GYD", 5, "$5.00"},
+    {"GY", "GYD", 12.5, "$12.50"},
+    {"GY", "GYD", 999.99, "$999.99"},
+    {"GY", "GYD", 1234.5, "$1,234.50"},
+    {"GY", "GYD", 1234567.891, "$1,234,567.89"},
+    {"SR", "SRD", 0, "$\xC2""\xA0""0,00"},
+    {"SR", "SRD", 5, "$\xC2""\xA0""5,00"},
+    {"SR", "SRD", 12.5, "$\xC2""\xA0""12,50"},
+    {"SR", "SRD", 999.99, "$\xC2""\xA0""999,99"},
+    {"SR", "SRD", 1234.5, "$\xC2""\xA0""1.234,50"},
+    {"SR", "SRD", 1234567.891, "$\xC2""\xA0""1.234.567,89"},
+    {"AO", "AOA", 0, "0,00\xC2""\xA0""Kz"},
+    {"AO", "AOA", 5, "5,00\xC2""\xA0""Kz"},
+    {"AO", "AOA", 12.5, "12,50\xC2""\xA0""Kz"},
+    {"AO", "AOA", 999.99, "999,99\xC2""\xA0""Kz"},
+    {"AO", "AOA", 1234.5, "1\xC2""\xA0""234,50\xC2""\xA0""Kz"},
+    {"AO", "AOA", 1234567.891, "1\xC2""\xA0""234\xC2""\xA0""567,89\xC2""\xA0""Kz"},
+    {"MZ", "MZN", 0, "0,00\xC2""\xA0""MTn"},
+    {"MZ", "MZN", 5, "5,00\xC2""\xA0""MTn"},
+    {"MZ", "MZN", 12.5, "12,50\xC2""\xA0""MTn"},
+    {"MZ", "MZN", 999.99, "999,99\xC2""\xA0""MTn"},
+    {"MZ", "MZN", 1234.5, "1234,50\xC2""\xA0""MTn"},
+    {"MZ", "MZN", 1234567.891, "1\xC2""\xA0""234\xC2""\xA0""567,89\xC2""\xA0""MTn"},
+    {"CV", "CVE", 0, "0,00\xC2""\xA0""CVE"},
+    {"CV", "CVE", 5, "5,00\xC2""\xA0""CVE"},
+    {"CV", "CVE", 12.5, "12,50\xC2""\xA0""CVE"},
+    {"CV", "CVE", 999.99, "999,99\xC2""\xA0""CVE"},
+    {"CV", "CVE", 1234.5, "1234,50\xC2""\xA0""CVE"},
+    {"CV", "CVE", 1234567.891, "1\xC2""\xA0""234\xC2""\xA0""567,89\xC2""\xA0""CVE"},
+    {"GW", "XOF", 0, "0\xC2""\xA0""F\xE2""\x80""\xAF""CFA"},
+    {"GW", "XOF", 5, "5\xC2""\xA0""F\xE2""\x80""\xAF""CFA"},
+    {"GW", "XOF", 12.5, "13\xC2""\xA0""F\xE2""\x80""\xAF""CFA"},
+    {"GW", "XOF", 999.99, "1000\xC2""\xA0""F\xE2""\x80""\xAF""CFA"},
+    {"GW", "XOF", 1234.5, "1235\xC2""\xA0""F\xE2""\x80""\xAF""CFA"},
+    {"GW", "XOF", 1234567.891, "1\xC2""\xA0""234\xC2""\xA0""568\xC2""\xA0""F\xE2""\x80""\xAF""CFA"},
+    {"ST", "STN", 0, "0,00\xC2""\xA0""Db"},
+    {"ST", "STN", 5, "5,00\xC2""\xA0""Db"},
+    {"ST", "STN", 12.5, "12,50\xC2""\xA0""Db"},
+    {"ST", "STN", 999.99, "999,99\xC2""\xA0""Db"},
+    {"ST", "STN", 1234.5, "1234,50\xC2""\xA0""Db"},
+    {"ST", "STN", 1234567.891, "1\xC2""\xA0""234\xC2""\xA0""567,89\xC2""\xA0""Db"},
+    {"TL", "USD", 0, "0,00\xC2""\xA0""US$"},
+    {"TL", "USD", 5, "5,00\xC2""\xA0""US$"},
+    {"TL", "USD", 12.5, "12,50\xC2""\xA0""US$"},
+    {"TL", "USD", 999.99, "999,99\xC2""\xA0""US$"},
+    {"TL", "USD", 1234.5, "1234,50\xC2""\xA0""US$"},
+    {"TL", "USD", 1234567.891, "1\xC2""\xA0""234\xC2""\xA0""567,89\xC2""\xA0""US$"},
+    {"GQ", "XAF", 0, "FCFA\xC2""\xA0""0"},
+    {"GQ", "XAF", 5, "FCFA\xC2""\xA0""5"},
+    {"GQ", "XAF", 12.5, "FCFA\xC2""\xA0""13"},
+    {"GQ", "XAF", 999.99, "FCFA\xC2""\xA0""1000"},
+    {"GQ", "XAF", 1234.5, "FCFA\xC2""\xA0""1235"},
+    {"GQ", "XAF", 1234567.891, "FCFA\xC2""\xA0""1.234.568"},
 };
 
 } // namespace
@@ -111,10 +172,10 @@ TEST_CASE("Filuna: dinheiro de cada país igual ao Intl das telas", "[Filuna][Pa
     }
 }
 
-TEST_CASE("Filuna: 13 países, 11 moedas, moeda segue o país", "[Filuna][Paises]")
+TEST_CASE("Filuna: 23 países, 20 moedas, moeda segue o país", "[Filuna][Paises]")
 {
-    REQUIRE(paises().size() == 13);
-    REQUIRE(moedas().size() == 11);
+    REQUIRE(paises().size() == 23);
+    REQUIRE(moedas().size() == 20);
     std::set<std::string> usadas;
     for (const Pais& p : paises()) {
         CHECK(moeda_valida(p.moeda));
@@ -123,7 +184,7 @@ TEST_CASE("Filuna: 13 países, 11 moedas, moeda segue o país", "[Filuna][Paises
         CHECK(preco_exemplo_pla_kg(p.moeda) > 0.);
         usadas.insert(p.moeda);
     }
-    CHECK(usadas.size() == 11);
+    CHECK(usadas.size() == 20);
     CHECK(pais("br") != nullptr);
     CHECK(pais("MX") == nullptr);
     CHECK_FALSE(moeda_valida("MXN"));

@@ -37,14 +37,25 @@ const std::vector<FormatoMoeda>& formatos()
         {"es-PE", "PEN", "S/", ",", ".", 2, true, NBSP, 4},
         {"es-UY", "UYU", "$", ".", ",", 2, true, NBSP, 4},
         {"es-VE", "VES", "Bs.S", ".", ",", 2, true, NBSP, 4},
+        // 17/12/2026: Canadá, países de língua portuguesa e o resto da América do Sul (Node 22, ICU 78)
+        {"en-CA", "CAD", "$", ",", ".", 2, true, "", 4},
+        {"pt-AO", "AOA", "Kz", NBSP, ",", 2, false, NBSP, 4},
+        {"pt-MZ", "MZN", "MTn", NBSP, ",", 2, false, NBSP, 5},
+        {"pt-PT", "CVE", "CVE", NBSP, ",", 2, false, NBSP, 5}, // Cabo Verde: pt-CV no Intl põe o cifrão no lugar da vírgula
+        {"pt-GW", "XOF", "F\xE2\x80\xAF" "CFA", NBSP, ",", 0, false, NBSP, 5},
+        {"pt-ST", "STN", "Db", NBSP, ",", 2, false, NBSP, 5},
+        {"pt-TL", "USD", "US$", NBSP, ",", 2, false, NBSP, 5},
+        {"es-GQ", "XAF", "FCFA", ".", ",", 0, true, NBSP, 5},
+        {"en-GY", "GYD", "$", ",", ".", 2, true, "", 4},
+        {"nl-SR", "SRD", "$", ".", ",", 2, true, NBSP, 4},
     };
     return f;
 }
 
-const FormatoMoeda* formato_do_locale(const std::string& locale)
+const FormatoMoeda* formato_do_locale(const std::string& locale, const std::string& moeda)
 {
     for (const FormatoMoeda& f : formatos())
-        if (f.locale == locale)
+        if (f.locale == locale && f.moeda == moeda)
             return &f;
     return nullptr;
 }
@@ -67,6 +78,17 @@ const std::vector<Pais>& paises()
         {"PE", "Peru", "Perú", "Peru", "PEN", "es", "es-PE"},
         {"UY", "Uruguai", "Uruguay", "Uruguay", "UYU", "es", "es-UY"},
         {"VE", "Venezuela", "Venezuela", "Venezuela", "VES", "es", "es-VE"},
+        // 17/12/2026 (Anderson): EUA, Canadá, países de língua portuguesa, América do Sul e Portugal e Espanha na Europa
+        {"CA", "Canadá", "Canadá", "Canada", "CAD", "en", "en-CA"},
+        {"GY", "Guiana", "Guyana", "Guyana", "GYD", "en", "en-GY"},
+        {"SR", "Suriname", "Surinam", "Suriname", "SRD", "en", "nl-SR"},
+        {"AO", "Angola", "Angola", "Angola", "AOA", "pt", "pt-AO"},
+        {"MZ", "Moçambique", "Mozambique", "Mozambique", "MZN", "pt", "pt-MZ"},
+        {"CV", "Cabo Verde", "Cabo Verde", "Cape Verde", "CVE", "pt", "pt-PT"},
+        {"GW", "Guiné-Bissau", "Guinea-Bisáu", "Guinea-Bissau", "XOF", "pt", "pt-GW"},
+        {"ST", "São Tomé e Príncipe", "Santo Tomé y Príncipe", "São Tomé and Príncipe", "STN", "pt", "pt-ST"},
+        {"TL", "Timor-Leste", "Timor Oriental", "Timor-Leste", "USD", "pt", "pt-TL"},
+        {"GQ", "Guiné Equatorial", "Guinea Ecuatorial", "Equatorial Guinea", "XAF", "es", "es-GQ"},
     };
     return p;
 }
@@ -82,7 +104,8 @@ const Pais* pais(const std::string& codigo)
 
 const std::vector<std::string>& moedas()
 {
-    static const std::vector<std::string> m{"BRL", "USD", "EUR", "ARS", "BOB", "CLP", "COP", "PYG", "PEN", "UYU", "VES"};
+    static const std::vector<std::string> m{"BRL", "USD", "EUR", "ARS", "BOB", "CLP", "COP", "PYG", "PEN", "UYU", "VES",
+                                            "CAD", "GYD", "SRD", "AOA", "MZN", "CVE", "XOF", "STN", "XAF"};
     return m;
 }
 
@@ -97,11 +120,11 @@ const FormatoMoeda& formato(const std::string& moeda, const std::string& codigo_
 {
     const std::string m = maiusculas(moeda);
     if (const Pais* p = pais(codigo_pais); p != nullptr && p->moeda == m)
-        if (const FormatoMoeda* f = formato_do_locale(p->locale))
+        if (const FormatoMoeda* f = formato_do_locale(p->locale, m))
             return *f;
     for (const Pais& p : paises())
         if (p.moeda == m)
-            if (const FormatoMoeda* f = formato_do_locale(p.locale))
+            if (const FormatoMoeda* f = formato_do_locale(p.locale, m))
                 return *f;
     return formatos().front(); // real
 }
@@ -168,7 +191,9 @@ double preco_exemplo_pla_kg(const std::string& moeda)
     const std::string m = maiusculas(moeda);
     struct Exemplo { const char* moeda; double valor; };
     static const Exemplo exemplos[] = {{"BRL", 120.}, {"USD", 25.},   {"EUR", 22.},     {"ARS", 28000.}, {"BOB", 190.}, {"CLP", 19000.},
-                                       {"COP", 95000.}, {"PYG", 180000.}, {"PEN", 85.}, {"UYU", 1000.}, {"VES", 15000.}};
+                                       {"COP", 95000.}, {"PYG", 180000.}, {"PEN", 85.}, {"UYU", 1000.}, {"VES", 15000.},
+                                       {"CAD", 32.}, {"GYD", 6000.}, {"SRD", 1000.}, {"AOA", 25000.}, {"MZN", 1800.}, {"CVE", 2800.},
+                                       {"XOF", 17000.}, {"STN", 650.}, {"XAF", 17000.}};
     for (const Exemplo& e : exemplos)
         if (m == e.moeda)
             return e.valor;

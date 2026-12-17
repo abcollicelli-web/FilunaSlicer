@@ -83,7 +83,7 @@ function emDolar() { return !!(raiz.Filuna && raiz.Filuna.moeda && raiz.Filuna.m
 // Expansão (§3.10): moeda nova (ou dólar no Equador) sai pelo formato do país da ponte; real e dólar como sempre.
 function moedaNova() {
 	var F = raiz.Filuna, m = F && F.moeda ? F.moeda() : "BRL";
-	return !!(F && F.formatarMoeda) && m != "BRL" && !(m == "USD" && (!F.pais || F.pais() != "EC"));
+	return !!(F && F.formatarMoeda) && m != "BRL" && !(m == "USD" && (!F.pais || (F.pais() != "EC" && F.pais() != "TL")));
 }
 // Sem preço da bobina nem do material: 25 em dólar, 100 em real (como antes) e o exemplo de 1 kg de PLA nas novas.
 function precoKgPadrao() {

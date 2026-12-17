@@ -478,7 +478,7 @@ wxString tempo_curto(long long s)
 // no formato do país, pela tabela de FilunaPaises ("12,50 €", "$1.235").
 wxString custo_texto(const ResumoMesa& r)
 {
-    if (r.codigo_moeda == "BRL" || (r.codigo_moeda == "USD" && r.pais != "EC"))
+    if (r.codigo_moeda == "BRL" || (r.codigo_moeda == "USD" && r.pais != "EC" && r.pais != "TL"))
         return wxString::FromUTF8(r.moeda == "$" ? r.moeda : r.moeda + " ") + wxString::Format("%.2f", r.custo);
     return wxString::FromUTF8(Filuna::formatar_dinheiro(r.custo, r.codigo_moeda, r.pais));
 }

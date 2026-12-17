@@ -397,6 +397,16 @@ void filuna_desenhar_bandeira(wxGraphicsContext* g, double x, double y, double w
         double ry = 0;
         for (const auto& f : faixas) { ret(0, ry, 1, f.first, f.second); ry += f.first; }
     };
+    // triângulo por três pontos (frações da largura e da altura) e círculo pelo centro e o diâmetro (fração da altura)
+    auto tri = [&](double x1, double y1, double x2, double y2, double x3, double y3, unsigned c) {
+        wxGraphicsPath t = g->CreatePath();
+        t.MoveToPoint(x + x1 * w, y + y1 * h); t.AddLineToPoint(x + x2 * w, y + y2 * h); t.AddLineToPoint(x + x3 * w, y + y3 * h); t.CloseSubpath();
+        g->SetBrush(wxBrush(cor(c))); g->FillPath(t);
+    };
+    auto bola = [&](double cx, double cy, double d, unsigned c) {
+        g->SetPen(*wxTRANSPARENT_PEN); g->SetBrush(wxBrush(cor(c)));
+        g->DrawEllipse(x + cx * w - d * h / 2, y + cy * h - d * h / 2, d * h, d * h);
+    };
     auto vert = [&](unsigned a, unsigned b, unsigned c) { ret(0, 0, 1. / 3, 1, a); ret(1. / 3, 0, 1. / 3 + 0.01, 1, b); ret(2. / 3, 0, 1. / 3, 1, c); };
     g->PushState();
     g->Clip(x, y, w, h);
@@ -428,6 +438,16 @@ void filuna_desenhar_bandeira(wxGraphicsContext* g, double x, double y, double w
         ret(0, 0, .4, 5 / 9., 0xFFFFFF);
         g->SetBrush(wxBrush(cor(0xFCD116))); g->DrawEllipse(x + w * .2 - h * .15, y + h * .13, h * .3, h * .3);
     } else if (pais == "VE") horiz({{1. / 3, 0xFFCC00}, {1. / 3, 0x00247D}, {1. / 3, 0xCF142B}});
+    else if (pais == "CA") { ret(0, 0, .25, 1, 0xD52B1E); ret(.25, 0, .5, 1, 0xFFFFFF); ret(.75, 0, .25, 1, 0xD52B1E); ret(.42, .3, .16, .4, 0xD52B1E); }
+    else if (pais == "AO") { horiz({{.5, 0xCC092F}, {.5, 0x000000}}); bola(.5, .5, .32, 0xFFCB00); }
+    else if (pais == "MZ") { horiz({{.3, 0x007168}, {.05, 0xFFFFFF}, {.3, 0x000000}, {.05, 0xFFFFFF}, {.3, 0xFCE100}}); tri(0, 0, .45, .5, 0, 1, 0xD21034); }
+    else if (pais == "CV") { ret(0, 0, 1, 1, 0x003893); ret(0, .55, 1, .06, 0xFFFFFF); ret(0, .61, 1, .06, 0xCF2027); ret(0, .67, 1, .06, 0xFFFFFF); }
+    else if (pais == "GW") { horiz({{.5, 0xFCD116}, {.5, 0x009E49}}); ret(0, 0, 1. / 3, 1, 0xCE1126); bola(1. / 6, .5, .3, 0x000000); }
+    else if (pais == "ST") { horiz({{.28, 0x12AD2B}, {.44, 0xFFCE00}, {.28, 0x12AD2B}}); tri(0, 0, .33, .5, 0, 1, 0xD21034); }
+    else if (pais == "TL") { ret(0, 0, 1, 1, 0xDC241F); tri(0, 0, .5, .5, 0, 1, 0xFFC726); tri(0, 0, .33, .5, 0, 1, 0x000000); }
+    else if (pais == "GQ") { horiz({{1. / 3, 0x3E9A00}, {1. / 3, 0xFFFFFF}, {1. / 3, 0xE32118}}); tri(0, 0, .2, .5, 0, 1, 0x0073CE); }
+    else if (pais == "GY") { ret(0, 0, 1, 1, 0x009E49); tri(0, 0, 1, .5, 0, 1, 0xFCD116); tri(0, 0, .5, .5, 0, 1, 0xCE1126); }
+    else if (pais == "SR") { horiz({{.2, 0x377E3F}, {.1, 0xFFFFFF}, {.4, 0xB40A2D}, {.1, 0xFFFFFF}, {.2, 0x377E3F}}); bola(.5, .5, .25, 0xECC81D); }
     else ret(0, 0, 1, 1, 0xCCCCCC);
     g->PopState();
     g->SetPen(wxPen(wxColour(0, 0, 0, 40), 1));

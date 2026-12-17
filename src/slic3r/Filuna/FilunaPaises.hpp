@@ -40,11 +40,11 @@ struct FormatoMoeda
     int         agrupar_a_partir{4}; // dígitos mínimos para usar o separador de milhar (es-ES e pt-PT: 5)
 };
 
-// Os 13 países, na ordem da tela de primeira abertura.
+// Os 23 países, na ordem da tela de primeira abertura.
 const std::vector<Pais>& paises();
 // País pelo código (maiúsculas ou minúsculas). nullptr se não for um dos 13.
 const Pais* pais(const std::string& codigo);
-// As 11 moedas aceitas: BRL USD EUR ARS BOB CLP COP PYG PEN UYU VES.
+// As 20 moedas aceitas: BRL USD EUR ARS BOB CLP COP PYG PEN UYU VES CAD GYD SRD AOA MZN CVE XOF STN XAF.
 const std::vector<std::string>& moedas();
 bool moeda_valida(const std::string& codigo);
 

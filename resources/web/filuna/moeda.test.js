@@ -1,5 +1,5 @@
 // Confere a formatação de dinheiro das telas Filuna (ponte.js e farm-plano.js) em real e em dólar (iguais ao de sempre) e
-// nas 11 moedas da expansão (§3.10), uma por país. Rodar: node resources/web/filuna/moeda.test.js
+// nas 20 moedas da expansão (§3.10), uma por país. Rodar: node resources/web/filuna/moeda.test.js
 // Os textos esperados das moedas novas são a saída real do Intl.NumberFormat do Node 22 (ICU 78) deste ambiente: o Intl
 // usa espaço inseparável (\u00a0) entre o símbolo e o número; es-ES e pt-PT só agrupam milhar a partir de 5 dígitos.
 const fs = require("fs"), vm = require("vm"), assert = require("assert");
@@ -59,6 +59,16 @@ const NOVAS = [
 	["PE", "PEN", "S/\u00a01,234.50", "S/\u00a012.50", "S/"],
 	["UY", "UYU", "$\u00a01.234,50", "$\u00a012,50", "$"],
 	["VE", "VES", "Bs.S\u00a01.234,50", "Bs.S\u00a012,50", "Bs.S"],
+	["CA", "CAD", "$1,234.50", "$12.50", "$"],
+	["GY", "GYD", "$1,234.50", "$12.50", "$"],
+	["SR", "SRD", "$\u00a01.234,50", "$\u00a012,50", "$"],
+	["AO", "AOA", "1\u00a0234,50\u00a0Kz", "12,50\u00a0Kz", "Kz"],
+	["MZ", "MZN", "1234,50\u00a0MTn", "12,50\u00a0MTn", "MTn"],
+	["CV", "CVE", "1234,50\u00a0CVE", "12,50\u00a0CVE", "CVE"],
+	["GW", "XOF", "1235\u00a0F\u202fCFA", "13\u00a0F\u202fCFA", "F\u202fCFA"],
+	["ST", "STN", "1234,50\u00a0Db", "12,50\u00a0Db", "Db"],
+	["TL", "USD", "1234,50\u00a0US$", "12,50\u00a0US$", "US$"],
+	["GQ", "XAF", "FCFA\u00a01235", "FCFA\u00a013", "FCFA"],
 ];
 
 // Cada país num contexto novo: o programa diz o país (filuna_pais) e a moeda (filuna_moeda), sem cópia local.
@@ -90,8 +100,8 @@ async function moedasNovas() {
 		assert.strictEqual(F.simbolo(), simb, pais);
 		assert.strictEqual(F.formatarMoeda(1234.5, moeda, pais), grande, pais);
 		// campo de texto e leitura de volta no formato do país
-		const semCentavos = moeda == "CLP" || moeda == "COP" || moeda == "PYG";
-		const ponto = pais == "PE";
+		const semCentavos = ["CLP", "COP", "PYG", "XOF", "XAF"].indexOf(moeda) >= 0;
+		const ponto = ["PE", "CA", "GY"].indexOf(pais) >= 0;
 		assert.strictEqual(F.valorCampo(12.5), semCentavos ? "13" : ponto ? "12.50" : "12,50", pais);
 		assert.strictEqual(F.lerValor(F.valorCampo(1234.5)), semCentavos ? 1235 : 1234.5, pais);
 		assert.strictEqual(F.lerValor(semCentavos ? "1.500" : ponto ? "1,234.56" : "1.234,56"), semCentavos ? 1500 : 1234.56, pais);
@@ -109,7 +119,7 @@ async function moedasNovas() {
 	// país escolhido + região e fuso do Windows vão no login como campos novos
 	const comLocal = await umPais("ES", "EUR", true);
 	assert.deepStrictEqual(Object.assign({}, comLocal.Filuna.dadosDoLocal()), { pais: "ES", regiao_windows: "es-es", fuso_windows: "Romance Standard Time" });
-	assert.strictEqual(comLocal.Filuna.paises().length, 13);
-	assert.strictEqual(comLocal.Filuna.moedas().length, 11);
+	assert.strictEqual(comLocal.Filuna.paises().length, 23);
+	assert.strictEqual(comLocal.Filuna.moedas().length, 20);
 	console.log("ok: " + n + " países com moeda nova (formato do Intl do Node " + process.versions.node + ", ICU " + process.versions.icu + ")");
 }
