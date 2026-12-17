@@ -3293,5 +3293,290 @@
   "titulo": "Minimize wall height angle",
   "oque": "Lowers top-surface walls to match the model's edge height, on slopes steeper than this angle.",
   "efeito": "At 0 it is off. Only applies with Z contouring on; the program itself mentions 35° as a reasonable value."
+ },
+ "aba:home": {
+  "titulo": "Home",
+  "oque": "Filuna's start screen, with your recent projects, news and shortcuts.",
+  "efeito": "Start here to open a job or find a feature."
+ },
+ "aba:design": {
+  "titulo": "Design",
+  "oque": "Area to draw or adjust the part before preparing the print.",
+  "efeito": "What you create here can move on to Prepare."
+ },
+ "aba:prepare": {
+  "titulo": "Prepare",
+  "oque": "Where you place parts on the plate, pick printer, filament and process, and adjust settings.",
+  "efeito": "This is where you decide how the part will be printed."
+ },
+ "aba:preview": {
+  "titulo": "Preview",
+  "oque": "Shows the sliced part layer by layer, with estimated time and filament.",
+  "efeito": "Check here before printing: you can see supports, walls and every nozzle move."
+ },
+ "aba:filuna.dispositivo": {
+  "titulo": "Device",
+  "oque": "Shows your printers connected to Filuna: status, camera and the print in progress.",
+  "efeito": "From here you follow and control the printer without leaving the program."
+ },
+ "aba:filuna.farm": {
+  "titulo": "Farm",
+  "oque": "Manages several printers together and each one's job queue.",
+  "efeito": "Helps spread the prints and see everything that is running at once."
+ },
+ "aba:filuna.parametricos": {
+  "titulo": "Parametric and tools",
+  "oque": "Models you customize by changing sizes and text, plus ready-made Filuna tools.",
+  "efeito": "Make a custom part without having to draw it."
+ },
+ "aba:filuna.modelos": {
+  "titulo": "3D models",
+  "oque": "Catalog of 3D models ready to print through Filuna.",
+  "efeito": "Pick a model and send it to the plate in a few clicks."
+ },
+ "aba:filuna.makerworld": {
+  "titulo": "MakerWorld",
+  "oque": "Opens the MakerWorld site inside the program to find community models.",
+  "efeito": "A model you download can go straight to Prepare."
+ },
+ "aba:monitor": {
+  "titulo": "Printer panel",
+  "oque": "Control of the printer connected over the network: temperature, fans, camera and print.",
+  "efeito": "Use it to follow and adjust the printer while it works."
+ },
+ "aba:monitor_web": {
+  "titulo": "Printer page",
+  "oque": "Shows the printer's own control page, when it has one.",
+  "efeito": "The controls are the printer's; Filuna only opens the page."
+ },
+ "aba:multi_device": {
+  "titulo": "Multi-device",
+  "oque": "Shows and controls several printers at the same time.",
+  "efeito": "Handy for sending the same job to more than one printer."
+ },
+ "aba:project": {
+  "titulo": "Projects",
+  "oque": "Your customers' quotes, e-mails and tasks in one place.",
+  "efeito": "Helps you not miss an order or a delivery date."
+ },
+ "aba:filuna.calibracao": {
+  "titulo": "Calibration",
+  "oque": "Filuna's guided tests to tune the printer and filament.",
+  "efeito": "Printing the tests helps parts come out with the right size and finish."
+ },
+ "aba:calibration": {
+  "titulo": "Printer calibration",
+  "oque": "Calibrations run by the network-connected printer itself.",
+  "efeito": "Only shows for printers that run these tests by themselves."
+ },
+ "aba:filuna.espaco": {
+  "titulo": "My space",
+  "oque": "Your Filuna account: plan, filament stock, orders and details.",
+  "efeito": "This is where you keep track of what is yours in Filuna."
+ },
+ "aba:filuna.loja": {
+  "titulo": "My store",
+  "oque": "Your Filuna store, to sell the parts you print.",
+  "efeito": "Add products and follow sales without leaving the program."
+ },
+ "aba:filuna.servidor": {
+  "titulo": "Server",
+  "oque": "Filuna's server terminal, only for the owner's account.",
+  "efeito": "Customers do not see this screen."
+ },
+ "aba:filuna.admin": {
+  "titulo": "Admin",
+  "oque": "Filuna's administration screen, only in the administrator's install.",
+  "efeito": "Customers do not see this screen."
+ },
+ "botao:fatiar_placa": {
+  "titulo": "Slice plate",
+  "oque": "Turns the parts on the current plate into layers and the path the nozzle will follow.",
+  "efeito": "After slicing you see the time and filament and can print."
+ },
+ "botao:fatiar_tudo": {
+  "titulo": "Slice all",
+  "oque": "Slices every plate in the project at once.",
+  "efeito": "Handy when the job has several plates to print one after another."
+ },
+ "botao:opcoes_fatiar": {
+  "titulo": "Slicing options",
+  "oque": "Chooses whether the button slices only the current plate or all plates.",
+  "efeito": "The choice stays on the button until you change it again."
+ },
+ "botao:imprimir_placa": {
+  "titulo": "Print plate",
+  "oque": "Sends the current, already sliced plate to the printer to print.",
+  "efeito": "Check printer and filament first; printing starts on the machine."
+ },
+ "botao:imprimir_tudo": {
+  "titulo": "Print all",
+  "oque": "Sends every sliced plate to the printer.",
+  "efeito": "The plates are printed one after another."
+ },
+ "botao:exportar_placa_fatiada": {
+  "titulo": "Export plate sliced file",
+  "oque": "Saves the current sliced plate to a file, settings included.",
+  "efeito": "Useful to print later or take it to another machine."
+ },
+ "botao:exportar_tudo_fatiado": {
+  "titulo": "Export all sliced file",
+  "oque": "Saves every sliced plate into a single file.",
+  "efeito": "Good for keeping the whole job ready to print."
+ },
+ "botao:exportar_gcode": {
+  "titulo": "Export G-code",
+  "oque": "Saves the command file (G-code) the printer reads.",
+  "efeito": "Use it to carry the print on a card or USB stick."
+ },
+ "botao:imprimir_na_impressora": {
+  "titulo": "Print",
+  "oque": "Sends the G-code to the printer set up in the profile's connection.",
+  "efeito": "The printer must be on and on the network."
+ },
+ "botao:enviar": {
+  "titulo": "Send",
+  "oque": "Sends the sliced plate to the printer's storage without starting the print.",
+  "efeito": "You start printing later, on the printer itself."
+ },
+ "botao:enviar_tudo": {
+  "titulo": "Send all",
+  "oque": "Sends every sliced plate to the printer's storage without printing.",
+  "efeito": "Each plate is ready to be started on the printer."
+ },
+ "botao:enviar_varias": {
+  "titulo": "Send to multi-device",
+  "oque": "Sends the sliced job to more than one printer.",
+  "efeito": "You choose the printers on the next screen."
+ },
+ "botao:opcoes_imprimir": {
+  "titulo": "Print options",
+  "oque": "Chooses what the button does: print, send or export.",
+  "efeito": "The choice stays on the button until you change it again."
+ },
+ "botao:novo": {
+  "titulo": "New",
+  "oque": "Starts a new job with an empty plate.",
+  "efeito": "If something is unsaved, the program asks first."
+ },
+ "botao:salvar": {
+  "titulo": "Save",
+  "oque": "Saves the project with its parts, plates and settings.",
+  "efeito": "A new project goes to Documents › Filuna › Projects."
+ },
+ "botao:estado_conta": {
+  "titulo": "Filuna connected",
+  "oque": "Shows whether the program is linked to your Filuna account.",
+  "efeito": "Click to open My space."
+ },
+ "botao:buscar": {
+  "titulo": "Search",
+  "oque": "Looks for models, parametric models, tools and screens by name.",
+  "efeito": "Pick a result to open it right away."
+ },
+ "botao:notificacoes": {
+  "titulo": "Notifications",
+  "oque": "Your Filuna messages and the program's news.",
+  "efeito": "The number on the bell shows how many messages you have not read."
+ },
+ "botao:falar_com_filuna": {
+  "titulo": "Talk to Filuna",
+  "oque": "Opens the chat with the Filuna assistant.",
+  "efeito": "Ask about the program, the printer or your part."
+ },
+ "botao:suporte_remoto": {
+  "titulo": "Remote support",
+  "oque": "Opens remote support on the Home screen.",
+  "efeito": "There you can ask the Filuna team for help."
+ },
+ "botao:tema": {
+  "titulo": "Light or dark theme",
+  "oque": "Switches the program's colors between light and dark.",
+  "efeito": "It only changes the look, nothing in your job."
+ },
+ "botao:ajustes": {
+  "titulo": "Settings",
+  "oque": "Opens the program's Preferences.",
+  "efeito": "Language, units, look and other choices are there."
+ },
+ "botao:conta": {
+  "titulo": "Account",
+  "oque": "Sign in to your Filuna account or open My space.",
+  "efeito": "With the account, the program uses your plan, stock and printers."
+ },
+ "botao:escolher_impressora": {
+  "titulo": "Printer",
+  "oque": "Picks the printer profile: model, bed size and nozzle.",
+  "efeito": "Changing the printer changes the limits and the filaments shown."
+ },
+ "botao:escolher_filamento": {
+  "titulo": "Filament",
+  "oque": "Picks the filament profile: material, temperatures and flow speed.",
+  "efeito": "Use the profile of the filament actually loaded in the printer."
+ },
+ "botao:escolher_processo": {
+  "titulo": "Process",
+  "oque": "Picks the print profile: layer height, walls, infill and speeds.",
+  "efeito": "It changes the part's quality, strength and time."
+ },
+ "menu:inicio": {
+  "titulo": "Home",
+  "oque": "Start screen with recent projects, news and shortcuts.",
+  "efeito": "A good starting point for any job."
+ },
+ "menu:design": {
+  "titulo": "Design",
+  "oque": "Draw or adjust the part before printing.",
+  "efeito": "Then just prepare and slice."
+ },
+ "menu:projeto": {
+  "titulo": "Projects",
+  "oque": "Your customers' quotes, e-mails and tasks in one place.",
+  "efeito": "Helps you not miss an order or a delivery date."
+ },
+ "menu:dispositivo": {
+  "titulo": "Device",
+  "oque": "Your printers: status, camera and the print in progress.",
+  "efeito": "Follow and control the printer from here."
+ },
+ "menu:farm": {
+  "titulo": "Farm",
+  "oque": "Several printers together, with each one's job queue.",
+  "efeito": "Spread the prints and see everything at once."
+ },
+ "menu:estoque": {
+  "titulo": "Stock",
+  "oque": "Your stored filaments, with color, material and how much is left.",
+  "efeito": "Helps you know if the spool is enough for the next part."
+ },
+ "menu:modelos": {
+  "titulo": "3D models",
+  "oque": "Catalog of models ready to print.",
+  "efeito": "Pick one and send it to the plate."
+ },
+ "menu:makerworld": {
+  "titulo": "MakerWorld",
+  "oque": "Opens the MakerWorld site to find community models.",
+  "efeito": "A downloaded model can go straight to Prepare."
+ },
+ "menu:parametricos": {
+  "titulo": "Parametric",
+  "oque": "Create your own custom model, quick and easy, just by changing sizes and text.",
+  "efeito": "You get a made-to-measure part without drawing."
+ },
+ "menu:ferramentas": {
+  "titulo": "Tools",
+  "oque": "Ready-made Filuna tools that generate parts and files.",
+  "efeito": "They solve common tasks in a few steps."
+ },
+ "menu:loja": {
+  "titulo": "Store",
+  "oque": "Your Filuna store to sell what you print.",
+  "efeito": "Add products and follow sales."
+ },
+ "menu:conta": {
+  "titulo": "My space",
+  "oque": "Your account: plan, orders, details and preferences.",
+  "efeito": "Everything that is yours in Filuna is here."
  }
 }

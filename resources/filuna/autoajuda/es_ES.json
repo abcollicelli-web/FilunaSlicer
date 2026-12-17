@@ -3293,5 +3293,290 @@
   "titulo": "Ángulo para bajar paredes de arriba",
   "oque": "Baja la altura de las paredes de arriba para seguir el borde del modelo, en inclinaciones mayores que este ángulo.",
   "efeito": "En 0 está desactivado. Solo vale con el contorneado en Z activado; el propio programa menciona 35° como un valor razonable."
+ },
+ "aba:home": {
+  "titulo": "Inicio",
+  "oque": "La pantalla de entrada de Filuna, con tus proyectos recientes, novedades y atajos.",
+  "efeito": "Empieza aquí para abrir un trabajo o encontrar una función."
+ },
+ "aba:design": {
+  "titulo": "Diseño",
+  "oque": "Área para dibujar o ajustar la pieza antes de preparar la impresión.",
+  "efeito": "Lo que crees aquí puede pasar a Preparar."
+ },
+ "aba:prepare": {
+  "titulo": "Preparar",
+  "oque": "Donde colocas las piezas en la cama, eliges impresora, filamento y proceso y ajustas los parámetros.",
+  "efeito": "Aquí se decide cómo se va a imprimir la pieza."
+ },
+ "aba:preview": {
+  "titulo": "Previsualizar",
+  "oque": "Muestra la pieza ya laminada, capa por capa, con tiempo y filamento estimados.",
+  "efeito": "Revisa aquí antes de imprimir: se ven soportes, paredes y cada movimiento de la boquilla."
+ },
+ "aba:filuna.dispositivo": {
+  "titulo": "Dispositivo",
+  "oque": "Muestra tus impresoras conectadas a Filuna: estado, cámara e impresión en curso.",
+  "efeito": "Desde aquí sigues y manejas la impresora sin salir del programa."
+ },
+ "aba:filuna.farm": {
+  "titulo": "Farm",
+  "oque": "Organiza varias impresoras juntas y la cola de trabajos de cada una.",
+  "efeito": "Ayuda a repartir las impresiones y ver todo lo que está en marcha a la vez."
+ },
+ "aba:filuna.parametricos": {
+  "titulo": "Paramétricos y herramientas",
+  "oque": "Modelos que personalizas cambiando medidas y textos, y herramientas listas de Filuna.",
+  "efeito": "Crea una pieza a medida sin tener que dibujarla."
+ },
+ "aba:filuna.modelos": {
+  "titulo": "Modelos 3D",
+  "oque": "Catálogo de modelos 3D listos para imprimir con Filuna.",
+  "efeito": "Elige un modelo y mándalo a la cama en pocos clics."
+ },
+ "aba:filuna.makerworld": {
+  "titulo": "MakerWorld",
+  "oque": "Abre el sitio MakerWorld dentro del programa para buscar modelos de la comunidad.",
+  "efeito": "El modelo que descargues puede ir directo a Preparar."
+ },
+ "aba:monitor": {
+  "titulo": "Panel de la impresora",
+  "oque": "Control de la impresora conectada por red: temperatura, ventiladores, cámara e impresión.",
+  "efeito": "Úsalo para seguir y ajustar la impresora mientras trabaja."
+ },
+ "aba:monitor_web": {
+  "titulo": "Página de la impresora",
+  "oque": "Muestra la página de control de la propia impresora, cuando la tiene.",
+  "efeito": "Los comandos son de la impresora; Filuna solo abre la página."
+ },
+ "aba:multi_device": {
+  "titulo": "Varios dispositivos",
+  "oque": "Muestra y maneja varias impresoras al mismo tiempo.",
+  "efeito": "Útil para mandar el mismo trabajo a más de una impresora."
+ },
+ "aba:project": {
+  "titulo": "Proyectos",
+  "oque": "Presupuestos, correos y tareas de tus clientes en un solo lugar.",
+  "efeito": "Ayuda a no perder pedidos ni plazos de entrega."
+ },
+ "aba:filuna.calibracao": {
+  "titulo": "Calibración",
+  "oque": "Pruebas guiadas de Filuna para ajustar la impresora y el filamento.",
+  "efeito": "Imprimir las pruebas ayuda a que la pieza salga con la medida y el acabado correctos."
+ },
+ "aba:calibration": {
+  "titulo": "Calibración de la impresora",
+  "oque": "Calibraciones que hace la propia impresora conectada por red.",
+  "efeito": "Solo aparece para impresoras que hacen esas pruebas solas."
+ },
+ "aba:filuna.espaco": {
+  "titulo": "Mi espacio",
+  "oque": "Tu cuenta Filuna: plan, stock de filamento, pedidos y datos.",
+  "efeito": "Aquí sigues lo que es tuyo en Filuna."
+ },
+ "aba:filuna.loja": {
+  "titulo": "Mi tienda",
+  "oque": "Tu tienda en Filuna, para vender las piezas que imprimes.",
+  "efeito": "Registra productos y sigue las ventas sin salir del programa."
+ },
+ "aba:filuna.servidor": {
+  "titulo": "Servidor",
+  "oque": "Terminal del servidor de Filuna, solo para la cuenta del dueño.",
+  "efeito": "Los clientes no ven esta pantalla."
+ },
+ "aba:filuna.admin": {
+  "titulo": "Admin",
+  "oque": "Pantalla de administración de Filuna, solo en la instalación del administrador.",
+  "efeito": "Los clientes no ven esta pantalla."
+ },
+ "botao:fatiar_placa": {
+  "titulo": "Laminar placa",
+  "oque": "Convierte las piezas de la placa actual en capas y en el recorrido de la boquilla.",
+  "efeito": "Después de laminar ves el tiempo y el filamento y puedes imprimir."
+ },
+ "botao:fatiar_tudo": {
+  "titulo": "Laminar todo",
+  "oque": "Lamina todas las placas del proyecto de una vez.",
+  "efeito": "Útil cuando el trabajo tiene varias placas para imprimir seguidas."
+ },
+ "botao:opcoes_fatiar": {
+  "titulo": "Opciones de laminado",
+  "oque": "Elige si el botón lamina solo la placa actual o todas las placas.",
+  "efeito": "La elección queda en el botón hasta que la cambies."
+ },
+ "botao:imprimir_placa": {
+  "titulo": "Imprimir placa",
+  "oque": "Manda la placa actual, ya laminada, a la impresora para imprimir.",
+  "efeito": "Revisa impresora y filamento antes; la impresión empieza en la máquina."
+ },
+ "botao:imprimir_tudo": {
+  "titulo": "Imprimir todo",
+  "oque": "Manda todas las placas laminadas a la impresora.",
+  "efeito": "Las placas se imprimen una tras otra."
+ },
+ "botao:exportar_placa_fatiada": {
+  "titulo": "Exportar placa laminada",
+  "oque": "Guarda la placa actual ya laminada en un archivo, con la configuración incluida.",
+  "efeito": "Sirve para imprimir después o llevarla a otra máquina."
+ },
+ "botao:exportar_tudo_fatiado": {
+  "titulo": "Exportar todo laminado",
+  "oque": "Guarda todas las placas laminadas en un solo archivo.",
+  "efeito": "Bueno para guardar el trabajo entero listo para imprimir."
+ },
+ "botao:exportar_gcode": {
+  "titulo": "Exportar G-code",
+  "oque": "Guarda el archivo de comandos (G-code) que lee la impresora.",
+  "efeito": "Úsalo para llevar la impresión en una tarjeta o memoria USB."
+ },
+ "botao:imprimir_na_impressora": {
+  "titulo": "Imprimir",
+  "oque": "Manda el G-code a la impresora configurada en la conexión del perfil.",
+  "efeito": "La impresora debe estar encendida y en la red."
+ },
+ "botao:enviar": {
+  "titulo": "Enviar",
+  "oque": "Manda la placa laminada a la memoria de la impresora, sin empezar a imprimir.",
+  "efeito": "Empiezas la impresión después, en la propia impresora."
+ },
+ "botao:enviar_tudo": {
+  "titulo": "Enviar todo",
+  "oque": "Manda todas las placas laminadas a la memoria de la impresora, sin imprimir.",
+  "efeito": "Cada placa queda lista para iniciarse en la impresora."
+ },
+ "botao:enviar_varias": {
+  "titulo": "Enviar a varios dispositivos",
+  "oque": "Manda el trabajo laminado a más de una impresora.",
+  "efeito": "Eliges las impresoras en la pantalla siguiente."
+ },
+ "botao:opcoes_imprimir": {
+  "titulo": "Opciones de impresión",
+  "oque": "Elige qué hace el botón: imprimir, enviar o exportar.",
+  "efeito": "La elección queda en el botón hasta que la cambies."
+ },
+ "botao:novo": {
+  "titulo": "Nuevo",
+  "oque": "Empieza un trabajo nuevo con la cama vacía.",
+  "efeito": "Si hay algo sin guardar, el programa pregunta antes."
+ },
+ "botao:salvar": {
+  "titulo": "Guardar",
+  "oque": "Guarda el proyecto con sus piezas, placas y configuración.",
+  "efeito": "Un proyecto nuevo va a Documentos › Filuna › Projetos."
+ },
+ "botao:estado_conta": {
+  "titulo": "Filuna conectado",
+  "oque": "Muestra si el programa está vinculado a tu cuenta Filuna.",
+  "efeito": "Haz clic para abrir Mi espacio."
+ },
+ "botao:buscar": {
+  "titulo": "Buscar",
+  "oque": "Busca modelos, paramétricos, herramientas y pantallas por nombre.",
+  "efeito": "Elige un resultado para abrirlo directo."
+ },
+ "botao:notificacoes": {
+  "titulo": "Notificaciones",
+  "oque": "Tus mensajes de Filuna y las novedades del programa.",
+  "efeito": "El número en la campana muestra cuántos mensajes no has leído."
+ },
+ "botao:falar_com_filuna": {
+  "titulo": "Hablar con Filuna",
+  "oque": "Abre la conversación con la asistente Filuna.",
+  "efeito": "Pregunta sobre el programa, la impresora o tu pieza."
+ },
+ "botao:suporte_remoto": {
+  "titulo": "Soporte remoto",
+  "oque": "Abre el soporte remoto en la pantalla Inicio.",
+  "efeito": "Allí pides ayuda al equipo Filuna."
+ },
+ "botao:tema": {
+  "titulo": "Tema claro u oscuro",
+  "oque": "Cambia los colores del programa entre claro y oscuro.",
+  "efeito": "Solo cambia el aspecto, nada del trabajo."
+ },
+ "botao:ajustes": {
+  "titulo": "Ajustes",
+  "oque": "Abre las Preferencias del programa.",
+  "efeito": "Ahí están idioma, unidades, aspecto y otras opciones."
+ },
+ "botao:conta": {
+  "titulo": "Cuenta",
+  "oque": "Entra en tu cuenta Filuna o abre Mi espacio.",
+  "efeito": "Con la cuenta, el programa usa tu plan, stock e impresoras."
+ },
+ "botao:escolher_impressora": {
+  "titulo": "Impresora",
+  "oque": "Elige el perfil de la impresora: modelo, tamaño de cama y boquilla.",
+  "efeito": "Cambiar la impresora cambia los límites y los filamentos que aparecen."
+ },
+ "botao:escolher_filamento": {
+  "titulo": "Filamento",
+  "oque": "Elige el perfil del filamento: material, temperaturas y velocidad de flujo.",
+  "efeito": "Usa el perfil del filamento que está de verdad en la impresora."
+ },
+ "botao:escolher_processo": {
+  "titulo": "Proceso",
+  "oque": "Elige el perfil de impresión: altura de capa, paredes, relleno y velocidades.",
+  "efeito": "Cambia la calidad, la resistencia y el tiempo de la pieza."
+ },
+ "menu:inicio": {
+  "titulo": "Inicio",
+  "oque": "Pantalla de entrada con proyectos recientes, novedades y atajos.",
+  "efeito": "Buen punto de partida para cualquier trabajo."
+ },
+ "menu:design": {
+  "titulo": "Diseño",
+  "oque": "Dibuja o ajusta la pieza antes de imprimir.",
+  "efeito": "Después solo queda preparar y laminar."
+ },
+ "menu:projeto": {
+  "titulo": "Proyectos",
+  "oque": "Presupuestos, correos y tareas de tus clientes en un solo lugar.",
+  "efeito": "Ayuda a no perder pedidos ni plazos de entrega."
+ },
+ "menu:dispositivo": {
+  "titulo": "Dispositivo",
+  "oque": "Tus impresoras: estado, cámara e impresión en curso.",
+  "efeito": "Sigue y maneja la impresora desde aquí."
+ },
+ "menu:farm": {
+  "titulo": "Farm",
+  "oque": "Varias impresoras juntas, con la cola de trabajos de cada una.",
+  "efeito": "Reparte las impresiones y mira todo a la vez."
+ },
+ "menu:estoque": {
+  "titulo": "Stock",
+  "oque": "Tus filamentos guardados, con color, material y cuánto queda.",
+  "efeito": "Ayuda a saber si la bobina alcanza para la próxima pieza."
+ },
+ "menu:modelos": {
+  "titulo": "Modelos 3D",
+  "oque": "Catálogo de modelos listos para imprimir.",
+  "efeito": "Elige uno y mándalo a la cama."
+ },
+ "menu:makerworld": {
+  "titulo": "MakerWorld",
+  "oque": "Abre el sitio MakerWorld para buscar modelos de la comunidad.",
+  "efeito": "El modelo descargado puede ir directo a Preparar."
+ },
+ "menu:parametricos": {
+  "titulo": "Paramétricos",
+  "oque": "Crea tu modelo personalizado, fácil y rápido, solo cambiando medidas y textos.",
+  "efeito": "Sale una pieza a medida sin tener que dibujar."
+ },
+ "menu:ferramentas": {
+  "titulo": "Herramientas",
+  "oque": "Herramientas listas de Filuna para generar piezas y archivos.",
+  "efeito": "Resuelven tareas comunes en pocos pasos."
+ },
+ "menu:loja": {
+  "titulo": "Tienda",
+  "oque": "Tu tienda en Filuna para vender lo que imprimes.",
+  "efeito": "Registra productos y sigue las ventas."
+ },
+ "menu:conta": {
+  "titulo": "Mi espacio",
+  "oque": "Tu cuenta: plan, pedidos, datos y preferencias.",
+  "efeito": "Todo lo tuyo en Filuna está aquí."
  }
 }

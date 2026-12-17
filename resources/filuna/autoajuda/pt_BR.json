@@ -3365,5 +3365,290 @@
 "oque": "Baixa a altura das paredes do topo para acompanhar a beirada do modelo, nas inclinações acima deste ângulo.",
 "efeito": "Em 0 fica desligado. Só vale com o contorno em Z ligado; o próprio programa cita 35° como um valor razoável.",
 "revisar": "Recurso experimental de contorno em Z"
+},
+"aba:home": {
+"titulo": "Início",
+"oque": "A tela de entrada do Filuna, com seus projetos recentes, novidades e atalhos.",
+"efeito": "Comece por aqui para abrir um trabalho ou achar uma função."
+},
+"aba:design": {
+"titulo": "Design",
+"oque": "Área para desenhar ou ajustar a peça antes de preparar a impressão.",
+"efeito": "O que você criar aqui pode seguir para a Preparação."
+},
+"aba:prepare": {
+"titulo": "Preparar",
+"oque": "Onde você coloca as peças na mesa, escolhe impressora, filamento e processo e ajusta os parâmetros.",
+"efeito": "É aqui que se decide como a peça vai ser impressa."
+},
+"aba:preview": {
+"titulo": "Visualizar",
+"oque": "Mostra a peça já fatiada, camada por camada, com tempo e filamento estimados.",
+"efeito": "Confira aqui antes de imprimir: dá para ver suporte, paredes e cada movimento do bico."
+},
+"aba:filuna.dispositivo": {
+"titulo": "Dispositivo",
+"oque": "Mostra suas impressoras ligadas ao Filuna: estado, câmera e impressão em andamento.",
+"efeito": "Por aqui você acompanha e comanda a impressora sem sair do programa."
+},
+"aba:filuna.farm": {
+"titulo": "Farm",
+"oque": "Organiza várias impressoras juntas e a fila de trabalhos de cada uma.",
+"efeito": "Ajuda a distribuir as impressões e ver tudo o que está rodando de uma vez."
+},
+"aba:filuna.parametricos": {
+"titulo": "Paramétricos e ferramentas",
+"oque": "Modelos que você personaliza mudando medidas e textos, e ferramentas prontas do Filuna.",
+"efeito": "Crie uma peça sob medida sem precisar desenhar."
+},
+"aba:filuna.modelos": {
+"titulo": "Modelos 3D",
+"oque": "Catálogo de modelos 3D prontos para imprimir pelo Filuna.",
+"efeito": "Escolha um modelo e mande para a mesa em poucos cliques."
+},
+"aba:filuna.makerworld": {
+"titulo": "MakerWorld",
+"oque": "Abre o site MakerWorld dentro do programa para achar modelos da comunidade.",
+"efeito": "O modelo que você baixar pode ir direto para a Preparação."
+},
+"aba:monitor": {
+"titulo": "Painel da impressora",
+"oque": "Controle da impressora ligada pela rede: temperatura, ventoinhas, câmera e impressão.",
+"efeito": "Use para acompanhar e ajustar a impressora enquanto ela trabalha."
+},
+"aba:monitor_web": {
+"titulo": "Página da impressora",
+"oque": "Mostra a página de controle da própria impressora, quando ela tem uma.",
+"efeito": "Os comandos são os da impressora; o Filuna só abre a página."
+},
+"aba:multi_device": {
+"titulo": "Vários dispositivos",
+"oque": "Mostra e comanda várias impressoras ao mesmo tempo.",
+"efeito": "Útil para mandar o mesmo trabalho para mais de uma impressora."
+},
+"aba:project": {
+"titulo": "Projetos",
+"oque": "Orçamentos, e-mails e tarefas dos seus clientes num lugar só.",
+"efeito": "Ajuda a não perder pedido nem prazo de entrega."
+},
+"aba:filuna.calibracao": {
+"titulo": "Calibração",
+"oque": "Testes guiados do Filuna para acertar a impressora e o filamento.",
+"efeito": "Imprimir os testes ajuda a peça sair com medida e acabamento certos."
+},
+"aba:calibration": {
+"titulo": "Calibração da impressora",
+"oque": "Calibrações feitas pela própria impressora ligada pela rede.",
+"efeito": "Só aparece para impressoras que fazem esses testes sozinhas."
+},
+"aba:filuna.espaco": {
+"titulo": "Meu espaço",
+"oque": "Sua conta Filuna: plano, estoque de filamento, pedidos e dados.",
+"efeito": "É onde você acompanha o que é seu no Filuna."
+},
+"aba:filuna.loja": {
+"titulo": "Minha loja",
+"oque": "Sua loja no Filuna, para vender as peças que você imprime.",
+"efeito": "Cadastre produtos e acompanhe as vendas sem sair do programa."
+},
+"aba:filuna.servidor": {
+"titulo": "Servidor",
+"oque": "Terminal do servidor do Filuna, só para a conta do dono.",
+"efeito": "Clientes não veem esta tela."
+},
+"aba:filuna.admin": {
+"titulo": "Admin",
+"oque": "Tela de administração do Filuna, só na instalação do administrador.",
+"efeito": "Clientes não veem esta tela."
+},
+"botao:fatiar_placa": {
+"titulo": "Fatiar placa",
+"oque": "Transforma as peças da placa atual em camadas e no caminho que o bico vai fazer.",
+"efeito": "Depois de fatiar você vê o tempo e o filamento e pode imprimir."
+},
+"botao:fatiar_tudo": {
+"titulo": "Fatiar tudo",
+"oque": "Fatia todas as placas do projeto de uma vez.",
+"efeito": "Útil quando o trabalho tem várias placas para imprimir em seguida."
+},
+"botao:opcoes_fatiar": {
+"titulo": "Opções de fatiar",
+"oque": "Escolhe se o botão fatia só a placa atual ou todas as placas.",
+"efeito": "A escolha fica no botão até você trocar de novo."
+},
+"botao:imprimir_placa": {
+"titulo": "Imprimir placa",
+"oque": "Manda a placa atual, já fatiada, para a impressora imprimir.",
+"efeito": "Confira impressora e filamento antes; a impressão começa na máquina."
+},
+"botao:imprimir_tudo": {
+"titulo": "Imprimir tudo",
+"oque": "Manda todas as placas fatiadas para a impressora.",
+"efeito": "As placas são impressas uma depois da outra."
+},
+"botao:exportar_placa_fatiada": {
+"titulo": "Exportar placa fatiada",
+"oque": "Salva a placa atual já fatiada num arquivo, com as configurações junto.",
+"efeito": "Serve para imprimir depois ou levar para outra máquina."
+},
+"botao:exportar_tudo_fatiado": {
+"titulo": "Exportar tudo fatiado",
+"oque": "Salva todas as placas fatiadas num arquivo só.",
+"efeito": "Bom para guardar o trabalho inteiro pronto para imprimir."
+},
+"botao:exportar_gcode": {
+"titulo": "Exportar G-code",
+"oque": "Salva o arquivo de comandos (G-code) que a impressora lê.",
+"efeito": "Use para levar a impressão num cartão ou pen drive."
+},
+"botao:imprimir_na_impressora": {
+"titulo": "Imprimir",
+"oque": "Manda o G-code para a impressora configurada na conexão do perfil.",
+"efeito": "A impressora precisa estar ligada e na rede."
+},
+"botao:enviar": {
+"titulo": "Enviar",
+"oque": "Manda a placa fatiada para a memória da impressora, sem começar a imprimir.",
+"efeito": "Você inicia a impressão depois, na própria impressora."
+},
+"botao:enviar_tudo": {
+"titulo": "Enviar tudo",
+"oque": "Manda todas as placas fatiadas para a memória da impressora, sem imprimir.",
+"efeito": "Cada placa fica pronta para ser iniciada na impressora."
+},
+"botao:enviar_varias": {
+"titulo": "Enviar para vários dispositivos",
+"oque": "Manda o trabalho fatiado para mais de uma impressora.",
+"efeito": "Você escolhe as impressoras na tela seguinte."
+},
+"botao:opcoes_imprimir": {
+"titulo": "Opções de imprimir",
+"oque": "Escolhe o que o botão faz: imprimir, enviar ou exportar.",
+"efeito": "A escolha fica no botão até você trocar de novo."
+},
+"botao:novo": {
+"titulo": "Novo",
+"oque": "Começa um trabalho novo com a mesa limpa.",
+"efeito": "Se houver algo sem salvar, o programa pergunta antes."
+},
+"botao:salvar": {
+"titulo": "Salvar",
+"oque": "Salva o projeto com as peças, placas e configurações.",
+"efeito": "Projeto novo vai para Documentos › Filuna › Projetos."
+},
+"botao:estado_conta": {
+"titulo": "Filuna conectado",
+"oque": "Mostra se o programa está ligado à sua conta Filuna.",
+"efeito": "Clique para abrir Meu espaço."
+},
+"botao:buscar": {
+"titulo": "Buscar",
+"oque": "Procura modelos, paramétricos, ferramentas e telas pelo nome.",
+"efeito": "Escolha um resultado para abrir direto."
+},
+"botao:notificacoes": {
+"titulo": "Notificações",
+"oque": "Suas mensagens do Filuna e as novidades do programa.",
+"efeito": "O número no sino mostra quantas mensagens você ainda não leu."
+},
+"botao:falar_com_filuna": {
+"titulo": "Falar com a Filuna",
+"oque": "Abre a conversa com a assistente Filuna.",
+"efeito": "Pergunte sobre o programa, a impressora ou a sua peça."
+},
+"botao:suporte_remoto": {
+"titulo": "Suporte remoto",
+"oque": "Abre o suporte remoto na tela Início.",
+"efeito": "Lá você pede ajuda da equipe Filuna."
+},
+"botao:tema": {
+"titulo": "Tema claro ou escuro",
+"oque": "Troca as cores do programa entre claro e escuro.",
+"efeito": "Só muda a aparência, nada do trabalho."
+},
+"botao:ajustes": {
+"titulo": "Ajustes",
+"oque": "Abre as Preferências do programa.",
+"efeito": "Ali ficam idioma, unidades, aparência e outras escolhas."
+},
+"botao:conta": {
+"titulo": "Conta",
+"oque": "Entrar na sua conta Filuna ou abrir Meu espaço.",
+"efeito": "Com a conta, o programa usa seu plano, estoque e impressoras."
+},
+"botao:escolher_impressora": {
+"titulo": "Impressora",
+"oque": "Escolhe o perfil da impressora: modelo, tamanho da mesa e bico.",
+"efeito": "Trocar a impressora muda os limites e os filamentos que aparecem."
+},
+"botao:escolher_filamento": {
+"titulo": "Filamento",
+"oque": "Escolhe o perfil do filamento: material, temperaturas e velocidade de fluxo.",
+"efeito": "Use o perfil do filamento que está de fato na impressora."
+},
+"botao:escolher_processo": {
+"titulo": "Processo",
+"oque": "Escolhe o perfil de impressão: altura da camada, paredes, preenchimento e velocidades.",
+"efeito": "Muda a qualidade, a resistência e o tempo da peça."
+},
+"menu:inicio": {
+"titulo": "Início",
+"oque": "Tela de entrada com projetos recentes, novidades e atalhos.",
+"efeito": "Bom ponto de partida para qualquer trabalho."
+},
+"menu:design": {
+"titulo": "Design",
+"oque": "Desenhe ou ajuste a peça antes de imprimir.",
+"efeito": "Depois é só preparar e fatiar."
+},
+"menu:projeto": {
+"titulo": "Projetos",
+"oque": "Orçamentos, e-mails e tarefas dos seus clientes num lugar só.",
+"efeito": "Ajuda a não perder pedido nem prazo de entrega."
+},
+"menu:dispositivo": {
+"titulo": "Dispositivo",
+"oque": "Suas impressoras: estado, câmera e impressão em andamento.",
+"efeito": "Acompanhe e comande a impressora daqui."
+},
+"menu:farm": {
+"titulo": "Farm",
+"oque": "Várias impressoras juntas, com a fila de trabalhos de cada uma.",
+"efeito": "Distribua as impressões e veja tudo de uma vez."
+},
+"menu:estoque": {
+"titulo": "Estoque",
+"oque": "Seus filamentos guardados, com cor, material e quanto sobrou.",
+"efeito": "Ajuda a saber se o rolo dá para a próxima peça."
+},
+"menu:modelos": {
+"titulo": "Modelos 3D",
+"oque": "Catálogo de modelos prontos para imprimir.",
+"efeito": "Escolha um e mande para a mesa."
+},
+"menu:makerworld": {
+"titulo": "MakerWorld",
+"oque": "Abre o site MakerWorld para achar modelos da comunidade.",
+"efeito": "O modelo baixado pode ir direto para a Preparação."
+},
+"menu:parametricos": {
+"titulo": "Paramétricos",
+"oque": "Crie seu modelo personalizado, fácil e rápido, só mudando medidas e textos.",
+"efeito": "Sai uma peça sob medida sem precisar desenhar."
+},
+"menu:ferramentas": {
+"titulo": "Ferramentas",
+"oque": "Ferramentas prontas do Filuna para gerar peças e arquivos.",
+"efeito": "Resolvem tarefas comuns em poucos passos."
+},
+"menu:loja": {
+"titulo": "Loja",
+"oque": "Sua loja no Filuna para vender o que você imprime.",
+"efeito": "Cadastre produtos e acompanhe as vendas."
+},
+"menu:conta": {
+"titulo": "Meu espaço",
+"oque": "Sua conta: plano, pedidos, dados e preferências.",
+"efeito": "Tudo o que é seu no Filuna fica aqui."
 }
 }
