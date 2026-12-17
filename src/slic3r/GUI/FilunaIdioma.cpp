@@ -7,6 +7,7 @@
 #include "MsgDialog.hpp"
 #include "libslic3r/AppConfig.hpp"
 #include "libslic3r/Utils.hpp"
+#include "slic3r/Filuna/FilunaPaises.hpp"
 #include "slic3r/Filuna/FilunaRecursos.hpp"
 #include "slic3r/Filuna/FilunaVersoes.hpp"
 
@@ -20,6 +21,7 @@
 #include <boost/algorithm/string/case_conv.hpp>
 #include <boost/filesystem/operations.hpp>
 #include <boost/filesystem/path.hpp>
+#include <boost/system/error_code.hpp>
 #include <boost/log/trivial.hpp>
 #include <boost/nowide/fstream.hpp>
 #include <nlohmann/json.hpp>
@@ -40,15 +42,24 @@ namespace {
 using json = nlohmann::json;
 namespace fs = boost::filesystem;
 
-std::atomic<bool> g_ingles{false};
+// Idioma das telas Filuna: 0 = português, 1 = inglês, 2 = espanhol.
+enum : int { PT = 0, EN = 1, ES = 2 };
+std::atomic<int>  g_idioma{PT};
 std::atomic<bool> g_ingles_lido{false};
 
-// Pasta i18n das telas: a da correção vinda do servidor (recurso "telas"), se trouxer o dicionário; senão a embutida.
-fs::path pasta_i18n()
+int codigo_do_idioma(const std::string& language)
+{
+    const std::string i = idioma_das_telas(language);
+    return i == "en" ? EN : i == "es" ? ES : PT;
+}
+
+// Pasta i18n das telas: a da correção vinda do servidor (recurso "telas"), se trouxer o dicionário pedido; senão a
+// embutida. (Correção antiga, só com en.json: o espanhol vem do embutido.)
+fs::path pasta_i18n(const char* arquivo = "en.json")
 {
     const std::string correcao = Recursos::dir_da_correcao((fs::path(data_dir()) / "filuna" / "recursos").string(), "telas",
                                                            versao_embutida("telas"));
-    if (!correcao.empty() && fs::exists(fs::path(correcao) / "i18n" / "en.json"))
+    if (!correcao.empty() && fs::exists(fs::path(correcao) / "i18n" / arquivo))
         return fs::path(correcao) / "i18n";
     return fs::path(resources_dir()) / "web" / "filuna" / "i18n";
 }
@@ -82,40 +93,50 @@ std::string normalizar(const std::string& s)
 
 struct Dicionario
 {
-    std::string                        texto; // en.json como veio
+    std::string                        texto; // en.json (ou es.json) como veio
     std::map<std::string, std::string> frases;
     std::map<std::string, std::string> padroes;
 };
 
-const Dicionario& dicionario()
+void carregar(Dicionario& d, const char* arquivo)
 {
-    static Dicionario     d;
-    static std::once_flag uma_vez;
-    std::call_once(uma_vez, [] {
-        const fs::path p = pasta_i18n() / "en.json";
-        try {
-            d.texto      = ler_arquivo(p);
-            const json j = json::parse(d.texto);
-            for (const char* secao : {"frases", "padroes"}) {
-                if (!j.contains(secao) || !j[secao].is_object())
-                    continue;
-                auto& alvo = std::string(secao) == "frases" ? d.frases : d.padroes;
-                for (auto it = j[secao].begin(); it != j[secao].end(); ++it)
-                    if (it.value().is_string() && !it.value().get<std::string>().empty())
-                        alvo[it.key()] = it.value().get<std::string>();
-            }
-        } catch (const std::exception& e) {
-            BOOST_LOG_TRIVIAL(error) << "Filuna: dicionário de inglês não abriu (" << p.string() << "): " << e.what();
-            d.texto = "{}";
+    const fs::path p = pasta_i18n(arquivo) / arquivo;
+    try {
+        d.texto      = ler_arquivo(p);
+        const json j = json::parse(d.texto);
+        for (const char* secao : {"frases", "padroes"}) {
+            if (!j.contains(secao) || !j[secao].is_object())
+                continue;
+            auto& alvo = std::string(secao) == "frases" ? d.frases : d.padroes;
+            for (auto it = j[secao].begin(); it != j[secao].end(); ++it)
+                if (it.value().is_string() && !it.value().get<std::string>().empty())
+                    alvo[it.key()] = it.value().get<std::string>();
         }
-    });
-    return d;
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(error) << "Filuna: dicionário " << arquivo << " não abriu (" << p.string() << "): " << e.what();
+        d.texto = "{}";
+    }
 }
+
+// Dicionário de um idioma (EN ou ES), lido uma vez só.
+const Dicionario& dicionario(int lingua)
+{
+    static Dicionario     en, es;
+    static std::once_flag uma_en, uma_es;
+    if (lingua == ES) {
+        std::call_once(uma_es, [] { carregar(es, "es.json"); });
+        return es;
+    }
+    std::call_once(uma_en, [] { carregar(en, "en.json"); });
+    return en;
+}
+
+int idioma_atual();
 
 // Tradução de uma linha só (sem \n) em frases (ou em padroes, se pedido); vazio se não houver.
 std::string traduzir_linha(const std::string& linha, bool padrao = false)
 {
-    const Dicionario& d     = dicionario();
+    const Dicionario& d     = dicionario(idioma_atual());
     const auto&       tab   = padrao ? d.padroes : d.frases;
     const std::string s     = normalizar(linha);
     if (s.empty())
@@ -216,23 +237,34 @@ std::string sistema_regiao()
 
 bool comeca(const std::string& s, const char* p) { return s.rfind(p, 0) == 0; }
 
-} // namespace
-
-bool ingles()
+int idioma_atual()
 {
     // app_config só é lido na linha da tela; as outras linhas usam o último valor lido.
     if (wxThread::IsMain() || !g_ingles_lido.load()) {
         if (wxTheApp != nullptr && wxGetApp().app_config != nullptr) {
-            g_ingles.store(comeca(wxGetApp().app_config->get("language"), "en"));
+            g_idioma.store(codigo_do_idioma(wxGetApp().app_config->get("language")));
             g_ingles_lido.store(true);
         }
     }
-    return g_ingles.load();
+    return g_idioma.load();
+}
+
+// Cópia local da moeda que as telas guardam (ponte.js, "conta.moeda"; FilunaPanel.cpp grava em <data_dir>/filuna/local).
+fs::path copia_local_da_moeda() { return fs::path(data_dir()) / "filuna" / "local" / "conta.moeda.json"; }
+
+} // namespace
+
+bool ingles() { return idioma_atual() == EN; }
+
+std::string idioma()
+{
+    const int i = idioma_atual();
+    return i == EN ? "en" : i == ES ? "es" : "pt";
 }
 
 std::string tr(const std::string& pt)
 {
-    if (pt.empty() || !ingles())
+    if (pt.empty() || idioma_atual() == PT)
         return pt;
     return traduzir_texto(pt, false);
 }
@@ -241,7 +273,7 @@ wxString trw(const std::string& pt) { return wxString::FromUTF8(tr(pt)); }
 
 std::string tr_valores(const std::string& modelo_pt, std::initializer_list<std::string> valores)
 {
-    const std::string modelo = ingles() ? traduzir_texto(modelo_pt, true) : modelo_pt;
+    const std::string modelo = idioma_atual() != PT ? traduzir_texto(modelo_pt, true) : modelo_pt;
     return substituir(modelo, std::vector<std::string>(valores));
 }
 
@@ -250,20 +282,26 @@ wxString trw_valores(const std::string& modelo_pt, std::initializer_list<std::st
     return wxString::FromUTF8(tr_valores(modelo_pt, valores));
 }
 
-const std::string& dicionario_json() { return dicionario().texto; }
+const std::string& dicionario_json() { return dicionario(idioma_atual() == ES ? ES : EN).texto; }
 
 std::string roteiro_telas()
 {
     // Só nas telas do próprio programa (file://); página da internet aberta na mesma janela não recebe nada.
-    if (!ingles())
-        return "if (location.protocol == 'file:') window.FILUNA_IDIOMA = 'pt';";
+    // País escolhido, região e fuso do Windows (para o login mandar ao site; campos opcionais).
+    const json        local = {{"pais", pais_escolhido()}, {"regiao_windows", regiao_windows()}, {"fuso_windows", fuso_windows()}};
+    const std::string antes = "window.FILUNA_LOCAL = " + local.dump() + ";\n";
+    const int         lingua = idioma_atual();
+    if (lingua == PT)
+        return "if (location.protocol == 'file:') {\n" + antes + "window.FILUNA_IDIOMA = 'pt';\n}";
+    const std::string nome = lingua == ES ? "es" : "en";
     static std::string tradutor;
     static std::once_flag uma_vez;
-    std::call_once(uma_vez, [] { tradutor = ler_arquivo(pasta_i18n() / "traduzir.js"); });
+    std::call_once(uma_vez, [] { tradutor = ler_arquivo(pasta_i18n("traduzir.js") / "traduzir.js"); });
     const std::string& dic = dicionario_json();
-    if (tradutor.empty() || dic.size() < 3)
-        return "if (location.protocol == 'file:') window.FILUNA_IDIOMA = 'en';"; // a ponte carrega o tradutor e pede o dicionário
-    return "if (location.protocol == 'file:') {\nwindow.FILUNA_IDIOMA = 'en';\nwindow.FILUNA_I18N = " + dic + ";\n" + tradutor + "\n}";
+    if (tradutor.empty() || dic.size() < 3) // a ponte carrega o tradutor e pede o dicionário
+        return "if (location.protocol == 'file:') {\n" + antes + "window.FILUNA_IDIOMA = '" + nome + "';\n}";
+    return "if (location.protocol == 'file:') {\n" + antes + "window.FILUNA_IDIOMA = '" + nome + "';\nwindow.FILUNA_I18N = " + dic + ";\n" +
+           tradutor + "\n}";
 }
 
 std::string idioma_primeira_abertura()
@@ -275,9 +313,23 @@ std::string idioma_primeira_abertura()
         return "pt_BR";
     if (comeca(ui, "en"))
         return "en";
+    if (comeca(ui, "es")) // expansão: Windows em espanhol abre em espanhol (a tela de primeira abertura ainda pergunta)
+        return "es_ES";
     if (comeca(regiao, "en"))
         return "en";
     return "pt_BR";
+}
+
+std::string regiao_windows() { return sistema_regiao(); }
+
+std::string fuso_windows()
+{
+#ifdef _WIN32
+    DYNAMIC_TIME_ZONE_INFORMATION tz{};
+    if (::GetDynamicTimeZoneInformation(&tz) != TIME_ZONE_ID_INVALID)
+        return std::string(wxString(tz.TimeZoneKeyName).ToUTF8().data());
+#endif
+    return std::string();
 }
 
 std::string moeda_da_conta()
@@ -285,10 +337,59 @@ std::string moeda_da_conta()
     AppConfig* c = wxGetApp().app_config;
     if (c == nullptr)
         return "BRL";
-    std::string m = c->get("filuna_moeda");
+    std::string m = boost::algorithm::to_upper_copy(c->get("filuna_moeda"));
     if (m.empty())
         m = boost::algorithm::to_upper_copy(c->get("filuna_conta_moeda"));
-    return m == "USD" ? "USD" : "BRL";
+    return moeda_valida(m) ? m : "BRL";
+}
+
+std::string pais_escolhido()
+{
+    AppConfig* c = wxTheApp != nullptr ? wxGetApp().app_config : nullptr;
+    const Pais* p = c != nullptr ? pais(c->get("filuna_pais")) : nullptr;
+    return p != nullptr ? p->codigo : std::string();
+}
+
+std::string simbolo_da_conta()
+{
+    const std::string m = moeda_da_conta(), p = pais_escolhido();
+    if (m == "BRL")
+        return "R$";
+    if (m == "USD" && p != "EC")
+        return "$";
+    return simbolo_moeda(m, p);
+}
+
+bool escolher_pais(const std::string& codigo)
+{
+    AppConfig*  c = wxGetApp().app_config;
+    const Pais* p = pais(codigo);
+    if (c == nullptr || p == nullptr)
+        return false;
+    c->set("filuna_pais", p->codigo);
+    c->set("filuna_moeda", p->moeda);
+    // As telas leem primeiro a cópia local da moeda (ponte.js); sem ela, leem "filuna_moeda" de novo.
+    boost::system::error_code ec;
+    fs::remove(copia_local_da_moeda(), ec);
+    c->save();
+    return true;
+}
+
+bool aplicar_idioma(const std::string& alvo)
+{
+    AppConfig* cfg = wxGetApp().app_config;
+    if (cfg == nullptr || alvo.empty())
+        return false;
+    const std::string antes = cfg->get("language");
+    cfg->set("language", alvo);
+    if (!wxGetApp().load_language(wxString::FromUTF8(alvo), false)) {
+        cfg->set("language", antes);
+        return false;
+    }
+    g_idioma.store(codigo_do_idioma(alvo));
+    wxGetApp().action_registry().relocalize_builtins();
+    wxGetApp().recreate_GUI(_L("Changing application language"));
+    return true;
 }
 
 bool idioma_automatico()
@@ -310,35 +411,31 @@ void regiao_da_conta(const std::string& regiao_bruta, const std::string& moeda)
         c->set("filuna_conta_regiao", regiao);
     // Mesma chave que as telas gravam (ponte.js lembrarMoeda); "filuna_conta_moeda" fica só como nome antigo de leitura.
     const std::string m = boost::algorithm::to_upper_copy(moeda);
-    if (m == "USD" || m == "BRL")
+    if (moeda_valida(m))
         c->set("filuna_moeda", m);
     if (!idioma_automatico() || regiao.empty())
         return;
     c->set("filuna_idioma_auto", ""); // a conta decide uma vez só; depois vale o que o cliente escolher
     const std::string atual = c->get("language");
-    const std::string alvo  = regiao == "us" ? "en" : regiao == "br" ? "pt_BR" : std::string();
-    if (alvo.empty() || comeca(atual, alvo == "en" ? "en" : "pt"))
+    std::string       alvo  = regiao == "us" ? "en" : regiao == "br" ? "pt_BR" : std::string();
+    // Expansão: conta de um dos outros países da lista sugere o idioma dele (Portugal: português; os outros: espanhol).
+    if (const Pais* p = alvo.empty() ? pais(regiao) : nullptr)
+        alvo = idioma_do_programa(p->idioma);
+    if (alvo.empty() || idioma_das_telas(atual) == idioma_das_telas(alvo))
         return;
     wxGetApp().CallAfter([alvo] {
-        const bool para_ingles = alvo == "en";
-        MessageDialog dlg(wxGetApp().mainframe,
-                          wxString::FromUTF8(para_ingles ? "Your Filuna account is in the United States. Switch Filuna Slicer to English?\n\n"
-                                                           "(Sua conta Filuna é dos Estados Unidos. Mudar o Filuna Slicer para inglês?)" :
-                                                           "Sua conta Filuna é do Brasil. Mudar o Filuna Slicer para português?\n\n"
-                                                           "(Your Filuna account is in Brazil. Switch Filuna Slicer to Portuguese?)"),
-                          wxString::FromUTF8(para_ingles ? "Language / Idioma" : "Idioma / Language"), wxYES_NO | wxICON_QUESTION);
+        const std::string lingua = idioma_das_telas(alvo);
+        const char* texto = lingua == "en" ? "Your Filuna account is in the United States. Switch Filuna Slicer to English?\n\n"
+                                             "(Sua conta Filuna é dos Estados Unidos. Mudar o Filuna Slicer para inglês?)" :
+                            lingua == "es" ? "Tu cuenta Filuna es de un país de habla hispana. ¿Cambiar Filuna Slicer a español?\n\n"
+                                             "(Sua conta Filuna é de um país de língua espanhola. Mudar o Filuna Slicer para espanhol?)" :
+                                             "Sua conta Filuna é do Brasil. Mudar o Filuna Slicer para português?\n\n"
+                                             "(Your Filuna account is in Brazil. Switch Filuna Slicer to Portuguese?)";
+        const char* titulo = lingua == "en" ? "Language / Idioma" : lingua == "es" ? "Idioma / Language" : "Idioma / Language";
+        MessageDialog dlg(wxGetApp().mainframe, wxString::FromUTF8(texto), wxString::FromUTF8(titulo), wxYES_NO | wxICON_QUESTION);
         if (dlg.ShowModal() != wxID_YES)
             return;
-        AppConfig* cfg = wxGetApp().app_config;
-        const std::string antes = cfg->get("language");
-        cfg->set("language", alvo);
-        if (!wxGetApp().load_language(wxString::FromUTF8(alvo), false)) {
-            cfg->set("language", antes);
-            return;
-        }
-        g_ingles.store(para_ingles);
-        wxGetApp().action_registry().relocalize_builtins();
-        wxGetApp().recreate_GUI(_L("Changing application language"));
+        aplicar_idioma(alvo);
     });
 }
 

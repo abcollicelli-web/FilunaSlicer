@@ -1,0 +1,156 @@
+// Países, moedas e idiomas da expansão (FilunaPaises): o dinheiro formatado em C++ tem de sair igual ao das telas
+// (Intl.NumberFormat no Node 22 / ICU 78, de onde vieram os textos esperados abaixo).
+#include <catch2/catch_test_macros.hpp>
+
+#include "slic3r/Filuna/FilunaPaises.hpp"
+
+#include <set>
+#include <string>
+
+using namespace Slic3r::Filuna;
+
+namespace {
+
+struct Caso
+{
+    const char* pais;
+    const char* moeda;
+    double      valor;
+    const char* esperado;
+};
+
+// Gerado com: new Intl.NumberFormat(locale, {style: "currency", currency}).format(valor)
+const Caso CASOS[] = {
+    {"BR", "BRL", 0, "R$\xC2""\xA0""0,00"},
+    {"BR", "BRL", 5, "R$\xC2""\xA0""5,00"},
+    {"BR", "BRL", 12.5, "R$\xC2""\xA0""12,50"},
+    {"BR", "BRL", 999.99, "R$\xC2""\xA0""999,99"},
+    {"BR", "BRL", 1234.5, "R$\xC2""\xA0""1.234,50"},
+    {"BR", "BRL", 1234567.891, "R$\xC2""\xA0""1.234.567,89"},
+    {"US", "USD", 0, "$0.00"},
+    {"US", "USD", 5, "$5.00"},
+    {"US", "USD", 12.5, "$12.50"},
+    {"US", "USD", 999.99, "$999.99"},
+    {"US", "USD", 1234.5, "$1,234.50"},
+    {"US", "USD", 1234567.891, "$1,234,567.89"},
+    {"PT", "EUR", 0, "0,00\xC2""\xA0""\xE2""\x82""\xAC"},
+    {"PT", "EUR", 5, "5,00\xC2""\xA0""\xE2""\x82""\xAC"},
+    {"PT", "EUR", 12.5, "12,50\xC2""\xA0""\xE2""\x82""\xAC"},
+    {"PT", "EUR", 999.99, "999,99\xC2""\xA0""\xE2""\x82""\xAC"},
+    {"PT", "EUR", 1234.5, "1234,50\xC2""\xA0""\xE2""\x82""\xAC"},
+    {"PT", "EUR", 1234567.891, "1\xC2""\xA0""234\xC2""\xA0""567,89\xC2""\xA0""\xE2""\x82""\xAC"},
+    {"ES", "EUR", 0, "0,00\xC2""\xA0""\xE2""\x82""\xAC"},
+    {"ES", "EUR", 5, "5,00\xC2""\xA0""\xE2""\x82""\xAC"},
+    {"ES", "EUR", 12.5, "12,50\xC2""\xA0""\xE2""\x82""\xAC"},
+    {"ES", "EUR", 999.99, "999,99\xC2""\xA0""\xE2""\x82""\xAC"},
+    {"ES", "EUR", 1234.5, "1234,50\xC2""\xA0""\xE2""\x82""\xAC"},
+    {"ES", "EUR", 1234567.891, "1.234.567,89\xC2""\xA0""\xE2""\x82""\xAC"},
+    {"AR", "ARS", 0, "$\xC2""\xA0""0,00"},
+    {"AR", "ARS", 5, "$\xC2""\xA0""5,00"},
+    {"AR", "ARS", 12.5, "$\xC2""\xA0""12,50"},
+    {"AR", "ARS", 999.99, "$\xC2""\xA0""999,99"},
+    {"AR", "ARS", 1234.5, "$\xC2""\xA0""1.234,50"},
+    {"AR", "ARS", 1234567.891, "$\xC2""\xA0""1.234.567,89"},
+    {"BO", "BOB", 0, "Bs\xC2""\xA0""0,00"},
+    {"BO", "BOB", 5, "Bs\xC2""\xA0""5,00"},
+    {"BO", "BOB", 12.5, "Bs\xC2""\xA0""12,50"},
+    {"BO", "BOB", 999.99, "Bs\xC2""\xA0""999,99"},
+    {"BO", "BOB", 1234.5, "Bs\xC2""\xA0""1.234,50"},
+    {"BO", "BOB", 1234567.891, "Bs\xC2""\xA0""1.234.567,89"},
+    {"CL", "CLP", 0, "$0"},
+    {"CL", "CLP", 5, "$5"},
+    {"CL", "CLP", 12.5, "$13"},
+    {"CL", "CLP", 999.99, "$1.000"},
+    {"CL", "CLP", 1234.5, "$1.235"},
+    {"CL", "CLP", 1234567.891, "$1.234.568"},
+    {"CO", "COP", 0, "$\xC2""\xA0""0"},
+    {"CO", "COP", 5, "$\xC2""\xA0""5"},
+    {"CO", "COP", 12.5, "$\xC2""\xA0""13"},
+    {"CO", "COP", 999.99, "$\xC2""\xA0""1.000"},
+    {"CO", "COP", 1234.5, "$\xC2""\xA0""1.235"},
+    {"CO", "COP", 1234567.891, "$\xC2""\xA0""1.234.568"},
+    {"EC", "USD", 0, "$0,00"},
+    {"EC", "USD", 5, "$5,00"},
+    {"EC", "USD", 12.5, "$12,50"},
+    {"EC", "USD", 999.99, "$999,99"},
+    {"EC", "USD", 1234.5, "$1.234,50"},
+    {"EC", "USD", 1234567.891, "$1.234.567,89"},
+    {"PY", "PYG", 0, "Gs.\xC2""\xA0""0"},
+    {"PY", "PYG", 5, "Gs.\xC2""\xA0""5"},
+    {"PY", "PYG", 12.5, "Gs.\xC2""\xA0""13"},
+    {"PY", "PYG", 999.99, "Gs.\xC2""\xA0""1.000"},
+    {"PY", "PYG", 1234.5, "Gs.\xC2""\xA0""1.235"},
+    {"PY", "PYG", 1234567.891, "Gs.\xC2""\xA0""1.234.568"},
+    {"PE", "PEN", 0, "S/\xC2""\xA0""0.00"},
+    {"PE", "PEN", 5, "S/\xC2""\xA0""5.00"},
+    {"PE", "PEN", 12.5, "S/\xC2""\xA0""12.50"},
+    {"PE", "PEN", 999.99, "S/\xC2""\xA0""999.99"},
+    {"PE", "PEN", 1234.5, "S/\xC2""\xA0""1,234.50"},
+    {"PE", "PEN", 1234567.891, "S/\xC2""\xA0""1,234,567.89"},
+    {"UY", "UYU", 0, "$\xC2""\xA0""0,00"},
+    {"UY", "UYU", 5, "$\xC2""\xA0""5,00"},
+    {"UY", "UYU", 12.5, "$\xC2""\xA0""12,50"},
+    {"UY", "UYU", 999.99, "$\xC2""\xA0""999,99"},
+    {"UY", "UYU", 1234.5, "$\xC2""\xA0""1.234,50"},
+    {"UY", "UYU", 1234567.891, "$\xC2""\xA0""1.234.567,89"},
+    {"VE", "VES", 0, "Bs.S\xC2""\xA0""0,00"},
+    {"VE", "VES", 5, "Bs.S\xC2""\xA0""5,00"},
+    {"VE", "VES", 12.5, "Bs.S\xC2""\xA0""12,50"},
+    {"VE", "VES", 999.99, "Bs.S\xC2""\xA0""999,99"},
+    {"VE", "VES", 1234.5, "Bs.S\xC2""\xA0""1.234,50"},
+    {"VE", "VES", 1234567.891, "Bs.S\xC2""\xA0""1.234.567,89"},
+};
+
+} // namespace
+
+TEST_CASE("Filuna: dinheiro de cada país igual ao Intl das telas", "[Filuna][Paises]")
+{
+    for (const Caso& c : CASOS) {
+        INFO(c.pais << " " << c.moeda << " " << c.valor);
+        CHECK(formatar_dinheiro(c.valor, c.moeda, c.pais) == c.esperado);
+    }
+}
+
+TEST_CASE("Filuna: 13 países, 11 moedas, moeda segue o país", "[Filuna][Paises]")
+{
+    REQUIRE(paises().size() == 13);
+    REQUIRE(moedas().size() == 11);
+    std::set<std::string> usadas;
+    for (const Pais& p : paises()) {
+        CHECK(moeda_valida(p.moeda));
+        CHECK((p.idioma == "pt" || p.idioma == "es" || p.idioma == "en"));
+        CHECK(formato(p.moeda, p.codigo).locale == p.locale);
+        CHECK(preco_exemplo_pla_kg(p.moeda) > 0.);
+        usadas.insert(p.moeda);
+    }
+    CHECK(usadas.size() == 11);
+    CHECK(pais("br") != nullptr);
+    CHECK(pais("MX") == nullptr);
+    CHECK_FALSE(moeda_valida("MXN"));
+    CHECK(moeda_valida("eur"));
+}
+
+TEST_CASE("Filuna: moeda sem país usa o primeiro país dela; desconhecida = real", "[Filuna][Paises]")
+{
+    CHECK(formato("USD").locale == "en-US");
+    CHECK(formato("USD", "EC").locale == "es-EC");
+    CHECK(formato("USD", "BR").locale == "en-US"); // país de outra moeda não muda o formato
+    CHECK(formato("EUR").locale == "pt-PT");
+    CHECK(formato("EUR", "ES").locale == "es-ES");
+    CHECK(formato("XYZ").moeda == "BRL");
+    CHECK(simbolo_moeda("PYG") == "Gs.");
+    CHECK(formatar_dinheiro(-3., "USD") == "-$3.00");
+    CHECK(formatar_dinheiro(-0.001, "USD") == "$0.00");
+}
+
+TEST_CASE("Filuna: idioma das telas e do programa", "[Filuna][Paises]")
+{
+    CHECK(idioma_do_programa("pt") == "pt_BR");
+    CHECK(idioma_do_programa("es") == "es_ES");
+    CHECK(idioma_do_programa("en") == "en");
+    CHECK(idioma_do_programa("fr").empty());
+    CHECK(idioma_das_telas("pt_BR") == "pt");
+    CHECK(idioma_das_telas("en_US") == "en");
+    CHECK(idioma_das_telas("es_ES") == "es");
+    CHECK(idioma_das_telas("") == "pt");
+}

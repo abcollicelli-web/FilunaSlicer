@@ -22,6 +22,7 @@
 #include "FilunaManutencao.hpp"
 #include "FilunaImpressao.hpp"
 #include "FilunaNovidades.hpp"
+#include "FilunaPrimeiraAbertura.hpp"
 #include "FilunaChaves.hpp"
 #include "FilunaPerfisFabricante.hpp"
 #include "FilunaCameraIA.hpp"
@@ -132,7 +133,9 @@ boost::filesystem::path local_store_path(const std::string& key)
 // Only these app_config keys are reachable from the pages.
 bool allowed_config_key(const std::string& key)
 {
-    return key == "filuna_token" || key == "filuna_ultima_aba" || key == "filuna_moeda" || key.rfind("filuna_pref_", 0) == 0;
+    // filuna_pais: país escolhido na primeira abertura ou nas Configurações (as telas leem para o formato do dinheiro).
+    return key == "filuna_token" || key == "filuna_ultima_aba" || key == "filuna_moeda" || key == "filuna_pais" ||
+           key.rfind("filuna_pref_", 0) == 0;
 }
 
 template <class T> double first_value(const DynamicPrintConfig& cfg, const char* key)
@@ -1019,6 +1022,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *midia;
     if (auto novidades = FilunaNovidades::acao(action, d)) // cartão das novidades da versão: FilunaNovidades.cpp
         return *novidades;
+    if (auto primeira = FilunaPrimeiraAbertura::acao(action, d)) // país e idioma na instalação nova: FilunaPrimeiraAbertura.cpp
+        return *primeira;
     if (auto blender = FilunaBlender::acao(action, d)) // módulo Blender (beta), baixado só quando o cliente pede
         return *blender;
     if (auto chaves = FilunaChaves::acao(action, d)) // funções novas ligadas pelo servidor: FilunaChaves.cpp
@@ -1362,8 +1367,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return json::object();
     }
     if (action == "app.idioma") {
-        // Idioma das telas: "en" quando o programa está em inglês; "auto" = escolhido sozinho, a conta ainda pode decidir.
-        return {{"idioma", Filuna::ingles() ? "en" : "pt"}, {"programa", wxGetApp().app_config->get("language")},
+        // Idioma das telas: "en" em inglês, "es" em espanhol, senão "pt"; "auto" = escolhido sozinho, a conta ainda pode decidir.
+        return {{"idioma", Filuna::idioma()}, {"programa", wxGetApp().app_config->get("language")},
                 {"auto", Filuna::idioma_automatico()}};
     }
     if (action == "app.dicionario") {

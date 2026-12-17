@@ -37910,3 +37910,15 @@ msgstr "Linha %1%: o valor de aceleração precisa ser maior que o valor de flux
 #, boost-format
 msgid "Line %1%: invalid numeric value"
 msgstr "Linha %1%: valor numérico inválido"
+
+# AI Translated
+msgid "Automatic (from your Filuna account)"
+msgstr "Automático (pela sua conta Filuna)"
+
+# AI Translated
+msgid "Country"
+msgstr "País"
+
+# AI Translated
+msgid "Sets the currency of prices, filament and offers. The language is chosen in Language, above. The currency symbols in this window change the next time it opens."
+msgstr "Define a moeda dos preços, do filamento e das ofertas. O idioma fica em Idioma, mais acima. Os símbolos de moeda desta janela mudam na próxima vez que ela abrir."

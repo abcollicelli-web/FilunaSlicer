@@ -26,6 +26,7 @@
 #include <wx/dcmemory.h>
 #include <wx/graphics.h>
 #include "FilunaNovidades.hpp"
+#include "FilunaPrimeiraAbertura.hpp"
 #include "FilunaChaves.hpp"
 #include "FilunaMensagens.hpp"
 #include "FilunaSync.hpp"
@@ -1233,6 +1234,8 @@ void GUI_App::post_init()
 
             this->check_new_version_sf();
             FilunaManutencao::iniciar();
+            // Expansão §3.9: país e idioma, só numa instalação nova (quem já usava não vê).
+            FilunaPrimeiraAbertura::ao_abrir(!m_last_config_version);
             FilunaNovidades::ao_abrir(cw_showed || !m_last_config_version); // novidades da versão, uma vez depois de atualizar
             // Primeira tela: sem nenhuma impressora cadastrada, o Filuna abre em Dispositivo com o assistente de conexão
             CallAfter([] {

@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="pt-BR" translate="no">
+<head>
+<!-- Cópia de demonstração gerada por scripts/filuna-demo/primeira-abertura.js. Não editar: edite a tela em
+     resources/web/filuna/primeira-abertura.* e gere de novo. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bem-vindo ao Filuna</title>
+<!-- Primeira abertura (expansão §3.9): país (a moeda vem dele) e idioma, numa instalação nova. Quem já usava o Filuna
+     não vê esta tela (FilunaPrimeiraAbertura.cpp). Textos próprios em pt, es e en em primeira-abertura.js.
+     Aberta direto no navegador, entra em modo demonstração e não salva nada. -->
+<style>
+/* Primeira abertura (expansão §3.9): país e idioma em dois passos. Tokens do guia de identidade (base.css),
+ * copiados aqui para a tela abrir também sozinha no navegador (modo demonstração). */
+:root{--magenta:#FF2E8A;--magenta-deep:#C2185B;--orange:#FF6B1A;--cream:#FFF8F0;--bg:#EDEBE7;--panel:#FFFFFF;
+--line:#ECE8E2;--muted:#9A948C;--ink:#2C2A28;--ink2:#6B6660;--pill:#F1EEE9;--rose:#FDE3EC}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:'Inter','Segoe UI',system-ui,sans-serif;
+-webkit-font-smoothing:antialiased;font-size:14px}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.pagina{display:flex;flex-direction:column;min-height:100%;padding:22px}
+.cartao{flex:1;display:flex;flex-direction:column;background:var(--panel);border-radius:22px;overflow:hidden;
+box-shadow:0 1px 0 #e6e2dc,0 18px 40px rgba(60,50,40,.06);max-width:720px;width:100%;margin:0 auto}
+
+.topo{display:flex;align-items:center;gap:18px;padding:26px 28px 22px;background:var(--cream);border-bottom:1px solid var(--line)}
+.mascote{width:84px;height:84px;flex:none;border-radius:50%;box-shadow:0 8px 22px rgba(255,46,138,.18)}
+.topo h1{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.topo p{font-size:15px;color:var(--ink2);margin-top:4px}
+
+.corpo{flex:1;overflow:auto;padding:22px 28px 6px}
+.passo{margin-bottom:22px}
+.passo h2{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;letter-spacing:-.01em;margin-bottom:12px}
+.passo h2 .n{width:26px;height:26px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;
+background:var(--rose);color:var(--magenta-deep);font-size:13px;font-weight:800}
+.paises{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pais{display:flex;justify-content:space-between;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:12px;
+border:1px solid var(--line);background:#fff;font-size:14px;font-weight:500;text-align:left}
+.pais small{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.pais:hover{border-color:#d9d2c8}
+.pais[aria-pressed="true"]{border-color:var(--magenta);background:var(--rose);color:var(--magenta-deep);font-weight:700}
+.pais[aria-pressed="true"] small{color:var(--magenta-deep)}
+.moeda{margin-top:12px;font-size:14px;color:var(--ink2)}
+.moeda b{color:var(--ink)}
+.idiomas{display:flex;gap:8px;flex-wrap:wrap}
+.idioma{height:42px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:14.5px;font-weight:600}
+.idioma:hover{border-color:#d9d2c8}
+.idioma[aria-pressed="true"]{border-color:var(--magenta);background:var(--rose);color:var(--magenta-deep)}
+.exemplo{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--pill);margin-bottom:8px}
+.exemplo .bobina{width:38px;height:38px;flex:none;border-radius:50%;border:7px solid var(--orange);background:#fff;box-shadow:inset 0 0 0 5px var(--cream)}
+.exemplo b{font-size:15px}
+.exemplo span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+
+.rodape{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 28px 22px}
+.rodape p{font-size:13px;color:var(--ink2)}
+.continuar{height:46px;padding:0 30px;border-radius:13px;background:#FF2E8A;color:#fff;font-size:15px;font-weight:700;
+box-shadow:0 8px 20px rgba(255,46,138,.28);flex:none}
+.continuar:hover{background:var(--magenta-deep)}
+.continuar:disabled{opacity:.55;cursor:default}
+.aviso{margin:0 28px 14px;padding:10px 14px;border-radius:12px;font-size:13px;background:#FFF0E6;color:#9A3B00}
+.aviso[hidden]{display:none}
+@media (max-width:560px){.pagina{padding:0}.cartao{border-radius:0}.topo{padding:20px}.corpo{padding:18px 20px 4px}.rodape{flex-direction:column-reverse;align-items:stretch;padding:12px 20px 18px}}
+</style>
+</head>
+<body class="sem-traducao">
+<div class="pagina">
+	<div class="cartao">
+		<header class="topo">
+			<img class="mascote" src="data:image/png;base64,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" alt="Filuna" width="84" height="84">
+			<div>
+				<h1 id="titulo">Bem-vindo ao Filuna</h1>
+				<p id="sub">Dois passos e está pronto</p>
+			</div>
+		</header>
+		<main class="corpo">
+			<section class="passo">
+				<h2><span class="n">1</span><span id="tPais">Em que país você está?</span></h2>
+				<div class="paises" id="paises" role="group"></div>
+				<p class="moeda" id="moeda"></p>
+			</section>
+			<section class="passo">
+				<h2><span class="n">2</span><span id="tIdioma">Em que idioma quer usar o Filuna?</span></h2>
+				<div class="idiomas" id="idiomas" role="group"></div>
+			</section>
+			<div class="exemplo">
+				<div class="bobina" aria-hidden="true"></div>
+				<div><b id="exemplo"></b><span id="exemploNota"></span></div>
+			</div>
+		</main>
+		<p class="aviso" id="aviso" hidden></p>
+		<footer class="rodape">
+			<p id="depois">Dá para trocar depois em Configurações</p>
+			<button type="button" class="continuar" id="continuar">Continuar</button>
+		</footer>
+	</div>
+</div>
+<script>
+// Tema azul-noite (visual aprovado em 02/12/2026): com o programa no modo escuro (o programa avisa no navegador e
+// recarrega as telas na troca) entra a folha noite/<tela>.css, gerada das cores claras de cada tela.
+(function (s) { var d = document.documentElement; if (/fl-(noite|dia)/.test(d.className)) return; var noite = /\(dark\)/.test(navigator.userAgent); d.className += noite ? " fl-noite" : " fl-dia"; var src = s && s.src ? s.src.replace(/[^\/]*$/, "") : ""; var m = location.pathname.match(/([^\/]+)\.html$/); if (!m) return; var nome = /homepage\//.test(location.pathname) ? "inicio" : m[1]; var por = function () { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = src + (noite ? "noite/" + nome + ".css" : "dia.css"); (document.body || d).appendChild(l); }; if (document.readyState == "loading") document.addEventListener("DOMContentLoaded", por); else por(); })(document.currentScript);
+/* Ponte das telas Filuna.
+ * - Filuna.nativo(acao, dados): pede algo ao Filuna Slicer (C++). Mensagem {"filuna":1,"id","acao","dados"};
+ *   o C++ responde chamando Filuna._resposta(id, ok, dados).
+ * - Filuna.api(metodo, rota, corpo): dados da conta, com o token do dispositivo. O Filuna trabalha sem internet:
+ *   cada leitura fica guardada no computador e é usada quando não há conexão; cadastros e ajustes ficam numa fila e
+ *   são enviados quando a conexão volta. A conta vale 3 dias sem comprovar conexão (Filuna.plano()).
+ * As telas são do Filuna Slicer; o site só sincroniza os dados. */
+// Inglês (idioma do programa "en..."): i18n/traduzir.js traduz a tela pelo dicionário; em português não carrega nada.
+(function (s) { if (window.FilunaI18n || window.FILUNA_IDIOMA == "pt") return; var src = (s && s.src ? s.src.replace(/[^\/]*$/, "") : "") + "i18n/traduzir.js"; if (document.readyState == "loading") document.write('<script src="' + src + '"><\/script>'); else { var e = document.createElement("script"); e.src = src; document.head.appendChild(e); } })(document.currentScript);
+var Filuna = (function () {
+	var API = "https://filuna3d.com/api/slicer/v1";
+	// O login fica sempre no site de verdade; os dados (Filuna.api) podem ir a um site de teste (FILUNA_SITE_TESTE no programa).
+	var API_LOGIN = API;
+	var pendentes = {}, seq = 0, token = "", ouvintes = {};
+	// Moeda da conta (versão americana): vem do site em /conta e /resumo ("moeda": "USD" ou "BRL"), fica guardada no
+	// computador (funciona sem internet) e no app_config ("filuna_moeda", lido pelas Configurações em C++).
+	// Sem moeda conhecida = real, como sempre.
+	var moeda = "BRL";
+	// Expansão (§3.9/§3.10): 13 países e 11 moedas; a moeda segue o país e o idioma é livre (pt, es, en). Mesma tabela
+	// do C++ (src/slic3r/Filuna/FilunaPaises.cpp). Real e dólar dos EUA continuam com o texto de sempre (reais()).
+	var PAISES = [
+		{ codigo: "BR", pt: "Brasil", es: "Brasil", en: "Brazil", moeda: "BRL", idioma: "pt", locale: "pt-BR" },
+		{ codigo: "US", pt: "Estados Unidos", es: "Estados Unidos", en: "United States", moeda: "USD", idioma: "en", locale: "en-US" },
+		{ codigo: "PT", pt: "Portugal", es: "Portugal", en: "Portugal", moeda: "EUR", idioma: "pt", locale: "pt-PT" },
+		{ codigo: "ES", pt: "Espanha", es: "España", en: "Spain", moeda: "EUR", idioma: "es", locale: "es-ES" },
+		{ codigo: "AR", pt: "Argentina", es: "Argentina", en: "Argentina", moeda: "ARS", idioma: "es", locale: "es-AR" },
+		{ codigo: "BO", pt: "Bolívia", es: "Bolivia", en: "Bolivia", moeda: "BOB", idioma: "es", locale: "es-BO" },
+		{ codigo: "CL", pt: "Chile", es: "Chile", en: "Chile", moeda: "CLP", idioma: "es", locale: "es-CL" },
+		{ codigo: "CO", pt: "Colômbia", es: "Colombia", en: "Colombia", moeda: "COP", idioma: "es", locale: "es-CO" },
+		{ codigo: "EC", pt: "Equador", es: "Ecuador", en: "Ecuador", moeda: "USD", idioma: "es", locale: "es-EC" },
+		{ codigo: "PY", pt: "Paraguai", es: "Paraguay", en: "Paraguay", moeda: "PYG", idioma: "es", locale: "es-PY" },
+		{ codigo: "PE", pt: "Peru", es: "Perú", en: "Peru", moeda: "PEN", idioma: "es", locale: "es-PE" },
+		{ codigo: "UY", pt: "Uruguai", es: "Uruguay", en: "Uruguay", moeda: "UYU", idioma: "es", locale: "es-UY" },
+		{ codigo: "VE", pt: "Venezuela", es: "Venezuela", en: "Venezuela", moeda: "VES", idioma: "es", locale: "es-VE" }
+	];
+	var MOEDAS = ["BRL", "USD", "EUR", "ARS", "BOB", "CLP", "COP", "PYG", "PEN", "UYU", "VES"];
+	// 1 kg de PLA comum, só de exemplo (não é cotação): tela de primeira abertura e valor inicial nas moedas novas.
+	var PRECO_PLA_KG = { BRL: 120, USD: 25, EUR: 22, ARS: 28000, BOB: 190, CLP: 19000, COP: 95000, PYG: 180000, PEN: 85, UYU: 1000, VES: 15000 };
+	// País escolhido na primeira abertura ou nas Configurações ("filuna_pais"); vazio = quem já usava, como antes.
+	var pais = "";
+	function moedaValida(m) { return MOEDAS.indexOf(String(m || "").toUpperCase()) >= 0; }
+	function acharPais(c) { c = String(c || "").toUpperCase(); for (var i = 0; i < PAISES.length; i++) if (PAISES[i].codigo == c) return PAISES[i]; return null; }
+	(function () { var l = window.FILUNA_LOCAL; if (l && acharPais(l.pais)) pais = acharPais(l.pais).codigo; })();
+
+	function nativo(acao, dados) {
+		return new Promise(function (ok, falha) {
+			var id = "p" + (++seq);
+			pendentes[id] = { ok: ok, falha: falha };
+			try {
+				window.wx.postMessage(JSON.stringify({ filuna: 1, id: id, acao: acao, dados: dados || {} }));
+			} catch (e) {
+				delete pendentes[id];
+				falha(new Error("Fora do Filuna Slicer"));
+				return;
+			}
+			setTimeout(function () {
+				if (pendentes[id]) { delete pendentes[id]; falha(new Error("O Filuna não respondeu.")); }
+			}, 30000);
+		});
+	}
+
+	function _resposta(id, ok, dados) {
+		var p = pendentes[id];
+		if (!p) return;
+		delete pendentes[id];
+		if (ok) p.ok(dados || {}); else p.falha(new Error((dados && dados.erro) || "Não deu certo."));
+	}
+
+	function ouvir(nome, f) { (ouvintes[nome] = ouvintes[nome] || []).push(f); }
+	function _evento(nome, dados) { (ouvintes[nome] || []).forEach(function (f) { try { f(dados || {}); } catch (e) {} }); }
+
+	function guardarToken(t) {
+		token = t || "";
+		try { if (t) localStorage.setItem("filuna_token", t); else localStorage.removeItem("filuna_token"); } catch (e) {}
+		return nativo("config.gravar", { chave: "filuna_token", valor: token }).catch(function () {});
+	}
+
+	function iniciar() {
+		// Mesma coluna da esquerda da Preparação em todas as telas.
+		nativo("app.metricas").then(function (m) {
+			if (m.lateral) document.documentElement.style.setProperty("--lateral", m.lateral + "px");
+		}).catch(function () {});
+		// Onde ficam os dados da conta: o site de sempre, ou o de teste que o programa indicar.
+		var base = nativo("site.base").then(function (r) { if (r && r.base) API = r.base + "/api/slicer/v1"; }, function () {});
+		base.then(function () { return pendentesLocais(); }).then(function (f) { conexao.pendentes = f.length; if (f.length) enviarFila(); });
+		// O Filuna Slicer guarda a conta; o armazenamento da página só vale fora do programa. A moeda guardada vem antes.
+		return base.then(function () { return lerLocal("conta.moeda"); }).then(function (m) {
+				if (moedaValida(m)) { moeda = String(m).toUpperCase(); return; }
+				// Sem cópia na tela: vale a que o programa guardou (também vinda da região da conta ou do país escolhido).
+				return nativo("config.ler", { chave: "filuna_moeda" }).then(function (r) { if (r && moedaValida(r.valor)) moeda = String(r.valor).toUpperCase(); });
+			}).catch(function () {})
+			// País escolhido (só muda o formato do dinheiro nas moedas novas e no Equador; real e dólar como sempre).
+			.then(function () { return nativo("config.ler", { chave: "filuna_pais" }).then(function (r) { if (r && acharPais(r.valor)) pais = acharPais(r.valor).codigo; }, function () {}); })
+			.then(function () { return nativo("config.ler", { chave: "filuna_token" }); }).then(function (r) {
+			token = r.valor || "";
+			return token;
+		}, function () {
+			try { token = localStorage.getItem("filuna_token") || ""; } catch (e) {}
+			return token;
+		}).then(function (t) {
+			// Funções novas ligadas pelo servidor (FilunaChaves.cpp). Programa antigo ou sem resposta: tudo desligado.
+			return nativo("chaves.ler").then(function (r) { chaves = (r && r.chaves) || {}; }, function () {}).then(function () { return t; });
+		});
+	}
+	var chaves = {};
+	function chave(nome) { return chaves[nome] === true; }
+	ouvir("chaves", function (c) { chaves = c || {}; });
+
+	// ---- Dados no computador (funciona sem internet) ----
+	var TOLERANCIA_MS = 3 * 24 * 3600 * 1000;           // a conta vale 3 dias sem comprovar conexão
+	var NA_FILA = ["/app/estoque/nova", "/app/estoque/ajustar", "/preferencias"]; // só o que é seguro mandar depois
+	var conexao = { online: true, pendentes: 0 };
+
+	function lerLocal(chave) {
+		return nativo("armazem.ler", { chave: chave }).then(function (r) { return r.valor; }, function () {
+			try { return JSON.parse(localStorage.getItem("fl." + chave)); } catch (e) { return null; }
+		});
+	}
+	function guardarLocal(chave, valor) {
+		return nativo("armazem.gravar", { chave: chave, valor: valor }).catch(function () {
+			try { localStorage.setItem("fl." + chave, JSON.stringify(valor)); } catch (e) {}
+		});
+	}
+	function chaveCache(rota) { return "api." + rota.replace(/[^A-Za-z0-9]/g, "_").slice(0, 100); }
+
+	function rede(metodo, rota, corpo) {
+		return fetch(API + rota, {
+			method: metodo,
+			headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+			body: corpo ? JSON.stringify(corpo) : undefined
+		}).then(function (r) {
+			return r.json().catch(function () { return {}; }).then(function (d) {
+				if (!r.ok) throw { status: r.status, erro: d.erro || ("Erro " + r.status) };
+				return d;
+			});
+		}, function () { throw { status: 0, erro: "Sem conexão." }; });
+	}
+
+	// Arquivo no corpo (envio do projeto para a Farm) e imagens que precisam da conta (foto da peça).
+	function enviarArquivo(rota, dados) {
+		if (!token) return Promise.reject({ status: 401, erro: "Entre na sua conta Filuna." });
+		return fetch(API + rota, { method: "POST", headers: { "Authorization": "Bearer " + token, "Content-Type": "application/octet-stream" }, body: dados })
+			.then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw { status: r.status, erro: d.erro || ("Erro " + r.status) }; return d; }); },
+				function () { throw { status: 0, erro: "Sem conexão." }; });
+	}
+	function imagem(rota) {
+		if (!token) return Promise.reject({ status: 401 });
+		return fetch(API + rota, { headers: { "Authorization": "Bearer " + token } }).then(function (r) { if (!r.ok) throw { status: r.status }; return r.blob(); });
+	}
+
+	function marcarConexao(online) {
+		if (conexao.online === online) return;
+		conexao.online = online;
+		mostrarConexao();
+		_evento("conexao", { online: online });
+		if (online) enviarFila();
+	}
+
+	// Guarda a moeda que o site mandou (só grava no programa quando muda).
+	function lembrarMoeda(d) {
+		var m = d && (d.moeda || (d.conta && d.conta.moeda));
+		m = String(m || "").toUpperCase();
+		if (!moedaValida(m) || m == moeda) return;
+		moeda = m;
+		guardarLocal("conta.moeda", m);
+		nativo("config.gravar", { chave: "filuna_moeda", valor: m }).catch(function () {});
+		_evento("moeda", { moeda: m });
+	}
+
+	function api(metodo, rota, corpo) {
+		if (!token) return Promise.reject({ status: 401, erro: "Entre na sua conta Filuna para ver seus dados." });
+		if (metodo == "GET") {
+			return rede(metodo, rota).then(function (d) {
+				marcarConexao(true);
+				lembrarMoeda(d);
+				guardarLocal(chaveCache(rota), d);
+				if (rota == "/resumo" || rota == "/conta") { guardarLocal("conta.verificada", Date.now()); regiaoDaConta(d); }
+				return d;
+			}, function (e) {
+				if (e.status !== 0) throw e;
+				marcarConexao(false);
+				return lerLocal(chaveCache(rota)).then(function (d) {
+					if (d == null) throw { status: 0, erro: "Sem conexão. Estes dados aparecem depois da primeira conexão do Filuna." };
+					d._offline = true;
+					return d;
+				});
+			});
+		}
+		return rede(metodo, rota, corpo).then(function (d) { marcarConexao(true); lembrarMoeda(d); return d; }, function (e) {
+			if (e.status !== 0) throw e;
+			marcarConexao(false);
+			if (NA_FILA.indexOf(rota) < 0) throw { status: 0, erro: "Sem conexão. Esta ação precisa da impressora ou da conta conectadas." };
+			return enfileirar(metodo, rota, corpo).then(function () { return { _pendente: true }; });
+		});
+	}
+
+	// Região e moeda da conta ("us"/"USD"...; a conta antiga não manda): o programa guarda e, se o idioma foi escolhido
+	// sozinho na primeira abertura, passa para inglês quando a conta é dos EUA.
+	var regiaoAvisada = "";
+	function regiaoDaConta(d) {
+		var c = d && (d.conta || d) || {}, regiao = String(c.regiao || d.regiao || ""), m = String(c.moeda || d.moeda || "");
+		if (!regiao && !m) return;
+		if (regiaoAvisada == regiao + "|" + m) return;
+		regiaoAvisada = regiao + "|" + m;
+		// A moeda vai para a mesma chave "filuna_moeda" que lembrarMoeda grava (o C++ também lê o nome antigo).
+		nativo("app.regiao", { regiao: regiao, moeda: m }).catch(function () {});
+	}
+
+	// Fila do que foi feito sem internet; enviada na ordem quando a conexão volta.
+	function enfileirar(metodo, rota, corpo) {
+		return lerLocal("fila").then(function (f) {
+			f = Array.isArray(f) ? f : [];
+			f.push({ metodo: metodo, rota: rota, corpo: corpo || {}, em: new Date().toISOString() });
+			conexao.pendentes = f.length; mostrarConexao();
+			return guardarLocal("fila", f);
+		});
+	}
+	var enviando = false;
+	function enviarFila() {
+		if (enviando || !token) return Promise.resolve();
+		enviando = true;
+		return lerLocal("fila").then(function (f) {
+			f = Array.isArray(f) ? f : [];
+			var i = 0;
+			function proximo() {
+				if (i >= f.length) return null;
+				var it = f[i];
+				return rede(it.metodo, it.rota, it.corpo).then(function () { i++; return proximo(); }, function (e) {
+					if (e.status === 0) { marcarConexao(false); return null; }   // ainda sem conexão: tenta depois
+					i++; return proximo();                                         // recusado pelo servidor: não repete
+				});
+			}
+			return Promise.resolve(proximo()).then(function () {
+				var resto = f.slice(i);
+				conexao.pendentes = resto.length; mostrarConexao(true);
+				if (i > 0) _evento("sincronizado", {});
+				return guardarLocal("fila", resto);
+			});
+		}).then(function () { enviando = false; }, function () { enviando = false; });
+	}
+	function pendentesLocais() { return lerLocal("fila").then(function (f) { return Array.isArray(f) ? f : []; }); }
+
+	// A conta (plano) vale 3 dias sem comprovar conexão; o motor Orca funciona sempre, com ou sem conta.
+	function plano() {
+		return lerLocal("conta.verificada").then(function (t) {
+			var desde = t ? Date.now() - Number(t) : Infinity;
+			return { online: conexao.online, valido: conexao.online || desde < TOLERANCIA_MS,
+				horasRestantes: conexao.online ? 72 : Math.max(0, Math.round((TOLERANCIA_MS - desde) / 3600000)) };
+		});
+	}
+
+	var avisoTimer = null;
+	function mostrarConexao(acabouDeEnviar) {
+		var el = document.getElementById("flConexao");
+		if (!el) { el = document.createElement("div"); el.id = "flConexao"; document.body.appendChild(el); }
+		clearTimeout(avisoTimer);
+		if (!conexao.online) {
+			el.className = ""; el.style.display = "flex";
+			el.textContent = conexao.pendentes ? "Sem conexão — " + conexao.pendentes + (conexao.pendentes == 1 ? " alteração será enviada depois" : " alterações serão enviadas depois") : "Sem conexão — trabalhando no computador";
+		} else if (acabouDeEnviar && !conexao.pendentes) {
+			el.className = "ok"; el.style.display = "flex"; el.textContent = "Salvo no servidor";
+			avisoTimer = setTimeout(function () { el.style.display = "none"; }, 3000);
+		} else el.style.display = "none";
+	}
+
+	// Preferências Filuna: ficam nas Configurações do programa (engrenagem), no computador; a conta recebe uma cópia.
+	var PREFS = { "interface.autoajuda": "bool", "estoque.alerta_baixo": "bool", "estoque.limite_baixo_g": "num",
+		"farm.avisar_limpar_mesa": "bool", "farm.avisar_filamento": "bool", "inicio.tendencias": "bool", "ofertas.ativas": "bool",
+		"ofertas.material": "texto", "ofertas.preco_max_kg": "num", "calculo.margem": "num", "calculo.mao_obra_hora": "num",
+		"calculo.energia_kwh": "num", "calculo.potencia_w": "num", "calculo.preco_kg": "num",
+		"calculo.manutencao_hora": "num", "calculo.desgaste_hora": "num" };
+	function prefs() {
+		var chaves = Object.keys(PREFS), valores = {};
+		return Promise.all(chaves.map(function (k) {
+			return nativo("config.ler", { chave: "filuna_pref_" + k.replace(/\./g, "_") }).then(function (r) {
+				var v = r.valor;
+				if (v === undefined || v === null || v === "") return;
+				valores[k] = PREFS[k] == "bool" ? (v == "true" || v == "1") : PREFS[k] == "num" ? Number(String(v).replace(",", ".")) : v;
+			}).catch(function () {});
+		})).then(function () {
+			if (!token) return valores;
+			// O que não foi ajustado neste computador vem da conta (última cópia guardada, se estiver sem internet).
+			return api("GET", "/preferencias").then(function (r) {
+				var s = r.valores || {};
+				Object.keys(s).forEach(function (k) { if (!(k in valores)) valores[k] = s[k]; });
+				return valores;
+			}, function () { return valores; });
+		});
+	}
+	function enviarPrefs() {
+		if (!token) return Promise.resolve();
+		var locais = {};
+		return Promise.all(Object.keys(PREFS).map(function (k) {
+			return nativo("config.ler", { chave: "filuna_pref_" + k.replace(/\./g, "_") }).then(function (r) {
+				if (r.valor === undefined || r.valor === null) return;
+				locais[k] = PREFS[k] == "bool" ? (r.valor == "true" || r.valor == "1") : PREFS[k] == "num" ? (r.valor === "" ? null : Number(String(r.valor).replace(",", "."))) : r.valor;
+			}).catch(function () {});
+		})).then(function () { return Object.keys(locais).length ? api("POST", "/preferencias", { valores: locais }).catch(function () {}) : null; });
+	}
+
+	// País escolhido no Filuna, região e fuso do Windows: vão no login como campos novos e opcionais (o site que não os
+	// conhece ignora). Só entram os que existem; o resto do corpo fica igual ao de antes.
+	function dadosDoLocal(corpo) {
+		var l = window.FILUNA_LOCAL || {}, fuso = l.fuso_windows || "";
+		if (!fuso) try { fuso = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+		if (pais) corpo.pais = pais;
+		if (l.regiao_windows) corpo.regiao_windows = String(l.regiao_windows);
+		if (fuso) corpo.fuso_windows = String(fuso);
+		return corpo;
+	}
+
+	function entrar(email, senha) {
+		return fetch(API_LOGIN + "/entrar", {
+			method: "POST", headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(dadosDoLocal({ email: email, senha: senha, dispositivo: "Filuna Slicer" }))
+		}).then(function (r) {
+			return r.json().then(function (d) { if (!r.ok) throw { erro: d.erro || "E-mail ou senha incorretos." }; return guardarToken(d.token); });
+		});
+	}
+
+	// Entrar com o código de ligação (conta que entra pelo Google ou sem digitar senha): o código é gerado no site, em
+	// filuna3d.com/farm/slicer, vale 10 minutos e liga este Filuna Slicer à conta (farm.py: api_parear).
+	function entrarComCodigo(codigo) {
+		return fetch(API_LOGIN + "/parear", {
+			method: "POST", headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(dadosDoLocal({ codigo: String(codigo || "").trim(), dispositivo: "Filuna Slicer" }))
+		}).then(function (r) {
+			return r.json().then(function (d) { if (!r.ok) throw { erro: d.erro || "Código inválido ou vencido." }; return guardarToken(d.token); });
+		});
+	}
+
+	function sair() { var t = api("POST", "/sair", {}).catch(function () {}); return t.then(function () { return guardarToken(""); }); }
+
+	// utilidades de tela
+	function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+	// Desenho da bobina com a cor do filamento (hex "#RRGGBB" ou "rgb(r,g,b)"): abas perfuradas e o
+	// filamento com luz e sombra calculadas da cor, para qualquer cor (inclusive branco e preto).
+	var nBobina = 0;
+	function corRgb(c) {
+		c = String(c || "").trim();
+		var m = /^#?([0-9a-f]{6})$/i.exec(c);
+		if (m) return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)];
+		m = /^#?([0-9a-f]{3})$/i.exec(c);
+		if (m) return [0, 1, 2].map(function (i) { return parseInt(m[1][i] + m[1][i], 16); });
+		m = /rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/i.exec(c);
+		if (m) return [+m[1], +m[2], +m[3]].map(function (v) { return Math.max(0, Math.min(255, v)); });
+		return [194, 24, 91];
+	}
+	function misturar(rgb, alvo, t) { return "rgb(" + rgb.map(function (v, i) { return Math.round(v + (alvo[i] - v) * t); }).join(",") + ")"; }
+	function bobinaSVG(cor, px, nivel) {
+		// Vista 3/4 pela frente-direita: aba de trás (só a borda aparece à esquerda), o filamento enrolado
+		// entre as abas e a aba da frente grande, perfurada, com três janelas que mostram o filamento.
+		// nivel (opcional, 0 a 1): quanto filamento resta, desenhado em passos de 10% (0 = carretel vazio; sem nivel = cheia).
+		// As janelas ficam no grupo .bobina-giro, que gira no plano da aba quando um elemento acima tem a classe "girando".
+		var id = "fb" + (++nBobina), c = corRgb(cor), lum = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+		var claro = lum > 0.85 ? "#FFFFFF" : misturar(c, [255, 255, 255], 0.5);
+		var meio = "rgb(" + c.join(",") + ")";
+		var escuro = misturar(c, [0, 0, 0], lum > 0.85 ? 0.24 : 0.5), fundo = misturar(c, [0, 0, 0], lum > 0.85 ? 0.36 : 0.65);
+		var fio = misturar(c, [0, 0, 0], lum > 0.85 ? 0.2 : 0.35);
+		var A = { cx: 96, cy: 70, rx: 46, ry: 64 };   // aba da frente
+		var B = { cx: 50, cy: 70, rx: 46, ry: 64 };   // aba de trás (mesmo tamanho, deslocada)
+		// de 10 em 10%; o que ainda tem filamento nunca aparece vazio (45 g de 1 kg mostra 10%)
+		var passo = nivel == null || isNaN(nivel) ? 1 : +nivel > 0 ? Math.max(0.1, Math.round(Math.min(1, +nivel) * 10) / 10) : 0;
+		var CUBO = 0.3;                              // raio do cubo do carretel em relação à aba
+		var R = passo > 0 ? 0.42 + 0.42 * passo : 0; // raio do filamento enrolado: 0,84 da aba com a bobina cheia
+		var achata = A.rx / A.ry;                    // a aba é um círculo de raio A.ry visto de lado
+		function noCirculo(f, graus) { var t = graus * Math.PI / 180; return [A.ry * f * Math.sin(t), -A.ry * f * Math.cos(t)]; }
+		function janela(centro) {
+			var p = [], g;
+			for (g = centro - 30; g <= centro + 30; g += 5) p.push(noCirculo(0.82, g));
+			for (g = centro + 20; g >= centro - 20; g -= 5) p.push(noCirculo(0.4, g));
+			return "M" + p.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join(" L") + " Z";
+		}
+		function cilindro(r, tinta) {
+			return '<path d="M' + B.cx + " " + (A.cy - A.ry * r).toFixed(1) + " H" + A.cx + " V" + (A.cy + A.ry * r).toFixed(1) + " H" + B.cx + ' Z" fill="' + tinta + '"/>';
+		}
+		function ponta(r, tinta) {
+			return '<ellipse cx="' + B.cx + '" cy="' + A.cy + '" rx="' + (B.rx * r).toFixed(1) + '" ry="' + (A.ry * r).toFixed(1) + '" ' + tinta + "/>";
+		}
+		var filamento = "";
+		if (R) {
+			var voltas = "", n = Math.round(22 * R / 0.84);
+			for (var k = 1; k < n; k++) {
+				var y = (A.cy - A.ry * R + k * (2 * A.ry * R) / n).toFixed(1);
+				voltas += '<line x1="' + (B.cx - 6) + '" x2="' + A.cx + '" y1="' + y + '" y2="' + y + '" stroke="' + fio + '" stroke-opacity=".18" stroke-width=".7"/>';
+			}
+			filamento = cilindro(R, "url(#" + id + "f)") + voltas + ponta(R, 'fill="url(#' + id + 'f)"') + ponta(R, 'fill="none" stroke="' + fio + '" stroke-opacity=".25"');
+		}
+		// Imprimindo: o fio sai do alto do filamento enrolado e corre para a impressora (só aparece com "girando").
+		function fioSaindo() {
+			if (!R) return "";
+			// sai do alto do rolo, no trecho entre a aba de trás e a da frente que aparece, sobe por trás da aba da frente
+			// e segue para a direita, acima da bobina (o SVG deixa desenhar fora da caixa)
+			var x0 = B.cx + 10, y0 = A.cy - A.ry * R + 2;
+			var d = "M" + x0 + " " + y0.toFixed(1) + " C" + (x0 - 2) + " " + (y0 - 24).toFixed(1) + " " + (x0 + 30) + " -16 " + (x0 + 70) + " -14 S 160 -4 178 -16";
+			return '<g class="bobina-fio"><path d="' + d + '" fill="none" stroke="' + escuro + '" stroke-width="5" stroke-linecap="round"/>' +
+				'<path d="' + d + '" fill="none" stroke="' + meio + '" stroke-width="3.2" stroke-linecap="round"/>' +
+				'<path class="bobina-fio-mov" d="' + d + '" fill="none" stroke="' + claro + '" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="4 10" stroke-opacity=".9"/></g>';
+		}
+		var janelas = [0, 120, 240].map(function (g) {
+			var d = janela(g);
+			if (passo == 1) return '<path d="' + d + '" fill="url(#' + id + 'j)" stroke="#2B3050" stroke-width="3" stroke-linejoin="round"/>';
+			return '<path d="' + d + '" fill="#232741" stroke="none"/>' +
+				(R ? '<path d="' + d + '" fill="url(#' + id + 'j)" stroke="none" clip-path="url(#' + id + 'r)"/>' : "") +
+				'<path d="' + d + '" fill="none" stroke="#2B3050" stroke-width="3" stroke-linejoin="round"/>';
+		}).join("");
+		return '<svg class="bobina-svg" viewBox="0 0 150 140" width="' + (px || 64) + '" height="' + (px || 64) + '" aria-hidden="true">' +
+			'<defs>' +
+			'<linearGradient id="' + id + 'f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + escuro + '"/><stop offset=".18" stop-color="' + meio + '"/>' +
+			'<stop offset=".32" stop-color="' + claro + '"/><stop offset=".5" stop-color="' + meio + '"/><stop offset="1" stop-color="' + fundo + '"/></linearGradient>' +
+			'<linearGradient id="' + id + 'j" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + claro + '"/><stop offset=".45" stop-color="' + meio + '"/><stop offset="1" stop-color="' + escuro + '"/></linearGradient>' +
+			'<linearGradient id="' + id + 'a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A6390"/><stop offset=".55" stop-color="#3E4568"/><stop offset="1" stop-color="#2B3050"/></linearGradient>' +
+			'<pattern id="' + id + 'p" width="5.2" height="9" patternUnits="userSpaceOnUse"><circle cx="1.3" cy="2.2" r="1.05" fill="#1E2136"/><circle cx="3.9" cy="6.7" r="1.05" fill="#1E2136"/></pattern>' +
+			'<clipPath id="' + id + 'c"><ellipse cx="' + A.cx + '" cy="' + A.cy + '" rx="' + (A.rx * 0.9) + '" ry="' + (A.ry * 0.9) + '"/></clipPath>' +
+			(R && passo < 1 ? '<clipPath id="' + id + 'r"><circle r="' + (A.ry * R).toFixed(1) + '"/></clipPath>' : "") +
+			'</defs>' +
+			// aba de trás: só a borda visível à esquerda
+			'<ellipse cx="' + B.cx + '" cy="' + B.cy + '" rx="' + B.rx + '" ry="' + B.ry + '" fill="#2B3050"/>' +
+			'<ellipse cx="' + (B.cx + 2.5) + '" cy="' + B.cy + '" rx="' + (B.rx - 2) + '" ry="' + (B.ry - 2) + '" fill="#363C60"/>' +
+			// cubo do carretel (aparece quando falta filamento) e o filamento: cilindros entre as abas
+			(passo < 1 ? cilindro(CUBO, "#4B5380") + ponta(CUBO, 'fill="#3E4568"') : "") + filamento + fioSaindo() +
+			// espessura e face da aba da frente
+			'<ellipse cx="' + (A.cx - 3) + '" cy="' + A.cy + '" rx="' + A.rx + '" ry="' + A.ry + '" fill="#252946"/>' +
+			'<ellipse cx="' + A.cx + '" cy="' + A.cy + '" rx="' + A.rx + '" ry="' + A.ry + '" fill="url(#' + id + 'a)"/>' +
+			'<ellipse cx="' + A.cx + '" cy="' + A.cy + '" rx="' + (A.rx * 0.95) + '" ry="' + (A.ry * 0.95) + '" fill="none" stroke="#7079A6" stroke-opacity=".55" stroke-width="1"/>' +
+			'<g clip-path="url(#' + id + 'c)"><rect x="' + (A.cx - A.rx) + '" y="' + (A.cy - A.ry) + '" width="' + (2 * A.rx) + '" height="' + (2 * A.ry) + '" fill="url(#' + id + 'p)" opacity=".85"/></g>' +
+			// janelas mostrando o filamento, no plano da aba (círculo achatado) para poderem girar
+			'<g transform="translate(' + A.cx + " " + A.cy + ") scale(" + achata.toFixed(4) + ' 1)"><g class="bobina-giro">' + janelas + "</g></g>" +
+			// miolo
+			'<ellipse cx="' + A.cx + '" cy="' + A.cy + '" rx="' + (A.rx * 0.3) + '" ry="' + (A.ry * 0.3) + '" fill="#4B5380"/>' +
+			'<ellipse cx="' + A.cx + '" cy="' + A.cy + '" rx="' + (A.rx * 0.24) + '" ry="' + (A.ry * 0.24) + '" fill="none" stroke="#6C76A3" stroke-width="1"/>' +
+			'<ellipse cx="' + A.cx + '" cy="' + A.cy + '" rx="' + (A.rx * 0.18) + '" ry="' + (A.ry * 0.18) + '" fill="none" stroke="#6C76A3" stroke-opacity=".7" stroke-width=".8"/>' +
+			'<ellipse cx="' + (A.cx + 1) + '" cy="' + A.cy + '" rx="' + (A.rx * 0.12) + '" ry="' + (A.ry * 0.12) + '" fill="#171A2C"/>' +
+			'</svg>';
+	}
+	// Idioma do programa para datas e números: "en-US" em inglês, "pt-BR" no resto (o resultado em português não muda).
+	// Em espanhol: o locale do país escolhido quando ele fala espanhol, senão "es-ES".
+	function ingles() { return !!(window.FilunaI18n && FilunaI18n.idioma() == "en"); }
+	function espanhol() { return !!(window.FilunaI18n && FilunaI18n.idioma() == "es"); }
+	function local() {
+		if (espanhol()) { var p = acharPais(pais); return p && p.idioma == "es" ? p.locale : "es-ES"; }
+		return ingles() ? "en-US" : "pt-BR";
+	}
+	function decimal(t) { return ingles() ? t : t.replace(".", ","); }
+	function gramas(g) { g = Number(g || 0); return g >= 1000 ? decimal((g / 1000).toFixed(2)) + " kg" : Math.round(g) + " g"; }
+	function tempo(s) { s = Math.max(0, Math.round(s || 0)); var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); if (m == 60) { h++; m = 0; } return (h ? h + "h" : "") + (m < 10 && h ? "0" : "") + m + "min"; }
+	// Moedas novas (e o dólar no Equador): Intl.NumberFormat no locale do país. Real e dólar dos EUA ficam como antes.
+	function antiga(m) { return m == "BRL" || (m == "USD" && pais != "EC"); }
+	function localeDaMoeda(m, p) {
+		var x = acharPais(p);
+		if (x && x.moeda == m) return x.locale;
+		for (var i = 0; i < PAISES.length; i++) if (PAISES[i].moeda == m) return PAISES[i].locale;
+		return "pt-BR";
+	}
+	function intl(m, p) {
+		try { return new Intl.NumberFormat(localeDaMoeda(m, p), { style: "currency", currency: m }); } catch (e) { return null; }
+	}
+	function casasDe(m, p) { var f = intl(m, p); return f ? f.resolvedOptions().maximumFractionDigits : 2; }
+	function decimalDe(m, p) {
+		var f = intl(m, p), d = f && f.formatToParts(1.5).filter(function (x) { return x.type == "decimal"; })[0];
+		return d ? d.value : ",";
+	}
+	function simboloDe(m, p) {
+		m = String(m || moeda).toUpperCase();
+		if (m == "BRL") return "R$";
+		if (m == "USD" && p != "EC") return "$";
+		var f = intl(m, p), s = f && f.formatToParts(1).filter(function (x) { return x.type == "currency"; })[0];
+		return s ? s.value : m;
+	}
+	// Valor em qualquer uma das 11 moedas, no formato do país (ou do primeiro país que usa a moeda).
+	function formatarMoeda(v, m, p) {
+		m = String(m || moeda).toUpperCase();
+		var n = Number(v || 0), f = intl(m, p);
+		return f ? f.format(n) : m + " " + n.toFixed(2);
+	}
+	// Dinheiro na moeda da conta: real "R$ 12,50" (como sempre), dólar "$1,234.56" ou as moedas novas pelo Intl.
+	function reais(v) {
+		if (!antiga(moeda)) return formatarMoeda(v, moeda, pais);
+		if (moeda == "USD") {
+			var n = Number(v || 0);
+			return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+		}
+		return "R$ " + Number(v || 0).toFixed(2).replace(".", ",");
+	}
+	function simbolo() { return antiga(moeda) ? (moeda == "USD" ? "$" : "R$") : simboloDe(moeda, pais); }
+	// Valor que volta para um campo de texto: "12,50" no Brasil, "12.50" nos EUA; nas moedas novas, as casas e a vírgula
+	// ou o ponto do país ("1500" no Chile, "12,50" na Espanha, "12.50" no Peru).
+	function valorCampo(v) {
+		if (!antiga(moeda)) { var c = casasDe(moeda, pais), x = Number(v || 0).toFixed(c); return c ? x.replace(".", decimalDe(moeda, pais)) : x; }
+		var t = Number(v || 0).toFixed(2); return moeda == "USD" ? t : t.replace(".", ",");
+	}
+	// Valor digitado -> número (null se vazio ou inválido). Real: vírgula é decimal; dólar: "1,234.56", "$12.50".
+	function lerValor(texto) {
+		var t = String(texto == null ? "" : texto);
+		if (!antiga(moeda)) return lerValorNovo(t);
+		if (moeda == "USD") {
+			t = t.replace(/[^0-9,.\-]/g, "");
+			t = /^-?\d+,\d{1,2}$/.test(t) ? t.replace(",", ".") : t.replace(/,/g, "");
+		} else t = t.replace(/[^0-9,\.]/g, "").replace(",", ".");
+		if (t === "") return null;
+		var n = parseFloat(t);
+		return isFinite(n) ? n : null;
+	}
+	// Moedas novas: o separador decimal do país; o outro sinal é de milhar ("1.234,56" na Espanha, "1,234.56" no Peru).
+	// Moeda sem centavos (CLP, COP, PYG): "1.500" é mil e quinhentos. Quem digita "12.5" num país de vírgula também vale.
+	function lerValorNovo(t) {
+		t = t.replace(/[^0-9,.\-]/g, "");
+		if (t === "" || t == "-") return null;
+		var c = casasDe(moeda, pais), d = decimalDe(moeda, pais), outro = d == "," ? "." : ",";
+		if (!c) t = t.replace(/[.,]/g, "");
+		else if (t.indexOf(d) >= 0) t = t.split(outro).join("").replace(d, ".");
+		else if (new RegExp("^-?\\d+\\" + outro + "\\d{1,2}$").test(t)) t = t.replace(outro, ".");
+		else t = t.split(outro).join("");
+		var n = parseFloat(t);
+		return isFinite(n) ? n : null;
+	}
+	function num(v, casas) { return decimal(Number(v || 0).toFixed(casas == null ? 2 : casas)); }
+	// Seção "modelo:<slug>" (aba.abrir de outra tela, ex.: cartão da tela inicial): abre a página do modelo.
+	function abrirModeloPedido(secao) {
+		if (!secao || secao.indexOf("modelo:") != 0) return false;
+		location.href = "modelo-3d.html?slug=" + encodeURIComponent(secao.slice(7));
+		return true;
+	}
+	function abrirLink(url) { return nativo("url.abrir", { url: url }).catch(function () { window.open(url, "_blank"); }); }
+
+	function telaLogin(el, aoEntrar, texto) {
+		el.innerHTML = '<div class="login card"><div class="lbl">Conta Filuna</div><div class="h1" style="font-size:22px;margin:6px 0 4px">Entrar</div>' +
+			'<div class="sub" style="margin-bottom:14px">' + esc(texto || "Os mesmos dados do filuna3d.com, aqui no Filuna.") + '</div>' +
+			'<div class="campo"><label>E-mail</label><input type="email" id="flEmail"></div>' +
+			'<div class="campo"><label>Senha</label><input type="password" id="flSenha"></div>' +
+			'<div id="flErro"></div><button class="btn primario" id="flEntrar" style="width:100%">Entrar</button>' +
+			'<div class="ajuda" style="margin-top:10px">Sem conta? <a id="flCriar">Crie em filuna3d.com</a></div>' +
+			'<div class="ajuda" style="margin-top:6px">Entra com o Google? <a id="flCodigo">Entrar com código de ligação</a></div></div>';
+		el.querySelector("#flCriar").onclick = function () { abrirLink("https://filuna3d.com/entrar"); };
+		el.querySelector("#flCodigo").onclick = function () {
+			el.querySelector(".login").innerHTML = '<div class="lbl">Conta Filuna</div><div class="h1" style="font-size:22px;margin:6px 0 4px">Entrar com código</div>' +
+				'<div class="sub" style="margin-bottom:14px">Abra <a id="flSite">filuna3d.com/farm/slicer</a>, toque em "Gerar código" e digite aqui. Vale por 10 minutos.</div>' +
+				'<div class="campo"><label>Código de ligação</label><input type="text" id="flCod" maxlength="9" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em"></div>' +
+				'<div id="flErro"></div><button class="btn primario" id="flLigar" style="width:100%">Entrar</button>' +
+				'<div class="ajuda" style="margin-top:10px"><a id="flVoltar">Voltar para e-mail e senha</a></div>';
+			el.querySelector("#flSite").onclick = function () { abrirLink("https://filuna3d.com/farm/slicer"); };
+			el.querySelector("#flVoltar").onclick = function () { telaLogin(el, aoEntrar, texto); };
+			el.querySelector("#flLigar").onclick = function () {
+				var b = this; b.disabled = true;
+				entrarComCodigo(el.querySelector("#flCod").value).then(aoEntrar, function (e) {
+					b.disabled = false; el.querySelector("#flErro").innerHTML = '<div class="erro">' + esc(e.erro || e.message) + "</div>";
+				});
+			};
+		};
+		el.querySelector("#flEntrar").onclick = function () {
+			var b = this; b.disabled = true;
+			entrar(el.querySelector("#flEmail").value, el.querySelector("#flSenha").value).then(aoEntrar, function (e) {
+				b.disabled = false; el.querySelector("#flErro").innerHTML = '<div class="erro">' + esc(e.erro || e.message) + "</div>";
+			});
+		};
+	}
+
+	// Uma conta só para o programa inteiro: entrar ou sair em qualquer tela (Início incluído) recarrega as outras.
+	ouvir("conta", function (d) {
+		var t = (d && d.token) || "";
+		if (t === token) return;
+		token = t;
+		try { if (t) localStorage.setItem("filuna_token", t); else localStorage.removeItem("filuna_token"); } catch (e) {}
+		location.reload();
+	});
+	// Ao voltar para a tela, confere se a conta mudou enquanto ela estava escondida.
+	ouvir("mostrar", function () {
+		nativo("config.ler", { chave: "filuna_token" }).then(function (r) {
+			if ((r.valor || "") !== token) _evento("conta", { token: r.valor || "" });
+		}).catch(function () {});
+	});
+
+	// Telas de programa: sem menu de navegador nem arrastar imagens/textos.
+	document.addEventListener("contextmenu", function (e) { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); });
+	document.addEventListener("dragstart", function (e) { if (e.target.tagName == "IMG" || e.target.tagName == "A") e.preventDefault(); });
+	window.addEventListener("online", function () { enviarFila(); });
+	// Diagnóstico: erro de script em qualquer tela Filuna vai para o servidor (o dono vê em /admin/diagnostico).
+	window.addEventListener("error", function (ev) {
+		nativo("diagnostico.enviar", { etapa: location.pathname.split("/").pop(), mensagem: String(ev.message || "erro de script"),
+			contexto: { arquivo: String(ev.filename || "").split("/").pop(), linha: ev.lineno || 0 } }).catch(function () {});
+	});
+	setInterval(function () { if (conexao.pendentes) enviarFila(); }, 60000);
+	ouvir("preferencias.locais", function () { enviarPrefs().then(function () { _evento("preferencias", {}); }); });
+
+	// ---- Suporte remoto (só com autorização do cliente, dada na tela inicial; prazo e registro ficam no servidor) ----
+	// O suporte da Filuna enfileira ações de uma LISTA FECHADA; este programa executa só as que estão aqui e devolve
+	// o resultado. Nada de comando livre, nada fora do Filuna. Sem autorização em vigor o servidor não entrega nada.
+	var SUP_ACOES = ["coletar", "diagnostico.enviar", "atualizacao.verificar", "atualizacao.aplicar", "dispositivos.fabricantes",
+		"dispositivos.modelos", "dispositivos.complemento", "dispositivos.complemento.baixar", "dispositivos.preparar",
+		"dispositivos.descobertas", "dispositivos.estado", "recarregar", "dispositivos.esquecer", "dispositivos.reconectar", "farm.destravar",
+		// assistência remota: rede do cliente, conexão, impressora, fatiador e impressão de teste
+		"rede.diagnostico", "rede.procurar", "dispositivos.conectar_ip", "dispositivos.selecionar", "dispositivos.comando",
+		"dispositivos.controle", "fatiador.estado", "fatiador.ajustar_impressora", "impressao.teste", "impressao.teste.estado",
+		// fatiador completo (categoria "fatiador", só se o cliente marcou): as mesmas ações do Assistente de impressão
+		"fatiador.pecas", "fatiador.processo", "fatiador.ajustar", "fatiador.perfis", "fatiador.perfil", "fatiador.mesa", "fatiador.orientar",
+		"fatiador.arrumar", "fatiador.fatiar", "fatiador.fatiamento", "fatiador.avisos", "fatiador.imprimir",
+		// Raio X do equipamento: leitura completa, catálogo, testes (os que aquecem/movem esperam o cliente confirmar
+		// presença NESTA tela; "diagnostico.presenca" nunca vem de fora), andamento e parar
+		"diagnostico.ler", "diagnostico.testes", "diagnostico.testar", "diagnostico.teste.estado", "diagnostico.parar"];
+	// ação do suporte → ação do programa (as do fatiador completo); as outras têm o mesmo nome
+	var SUP_NATIVO = { "fatiador.pecas": "peca.analise", "fatiador.processo": "processo.ler", "fatiador.perfis": "perfil.lista",
+		"fatiador.perfil": "perfil.trocar", "fatiador.orientar": "peca.orientar", "fatiador.arrumar": "peca.arrumar", "fatiador.fatiar": "fatiar",
+		"fatiador.avisos": "fatiamento.avisos", "fatiador.imprimir": "imprimir" };
+	// mesma regra do servidor (modulos.py suporte_categoria): o programa confere de novo antes de executar
+	function supCategoria(acao) {
+		if (acao == "diagnostico.testar") return "impressora"; // teste físico: só com a categoria Impressora
+		if (acao == "fatiador.estado" || acao == "coletar" || /^diagnostico\./.test(acao) || acao == "rede.diagnostico" ||
+			["dispositivos.estado", "dispositivos.fabricantes", "dispositivos.modelos", "dispositivos.descobertas"].indexOf(acao) >= 0) return "diagnostico";
+		if (acao == "fatiador.ajustar_impressora") return "reparo";
+		if (/^fatiador\./.test(acao)) return "fatiador";
+		if (/^impressao\./.test(acao) || acao == "dispositivos.comando" || acao == "dispositivos.controle") return "impressora";
+		return "reparo";
+	}
+	// campos que o suporte pode mandar em cada ação (só texto, número e sim/não; nada de objeto ou lista)
+	var SUP_CAMPOS = ["fabricante", "modelo", "dev_id", "ip", "codigo", "serie", "nome", "material", "posicao", "cmd", "tipo", "ligar", "valor",
+		"eixo", "eixos", "distancia", "temperatura", "unidade", "slot", "chave", "valor_ajuste", "acao_mesa", "peca", "fator", "maior_lado_mm",
+		"graus", "quantidade", "teste"];
+	function supDados(d) {
+		var r = {};
+		SUP_CAMPOS.forEach(function (k) {
+			var v = d[k];
+			if (typeof v == "string" || typeof v == "number" || typeof v == "boolean") r[k] = v;
+		});
+		return r;
+	}
+	function supSeguro(acao, dados) { return nativo(acao, dados).catch(function (e) { return { erro: (e && e.message) || "falhou" }; }); }
+	function supExecutar(c, categorias) {
+		if (SUP_ACOES.indexOf(c.acao) < 0) return Promise.resolve({ erro: "ação fora da lista permitida" });
+		// servidor antigo, sem categorias: vale o que valia antes (sem o fatiador completo)
+		var cats = categorias || ["diagnostico", "reparo", "impressora"];
+		if (cats.indexOf(supCategoria(c.acao)) < 0) return Promise.resolve({ erro: "categoria não autorizada pelo cliente" });
+		var d = c.dados || {};
+		if (c.acao == "fatiador.ajustar") {
+			if (!d.chave) return Promise.resolve({ erro: "informe o ajuste (chave)" });
+			var v = {}; v[String(d.chave)] = String(d.valor_ajuste == null ? "" : d.valor_ajuste);
+			return supSeguro("processo.ajustar", { valores: v });
+		}
+		if (c.acao == "fatiador.mesa") {
+			var m = supDados(d); m.acao = m.acao_mesa; delete m.acao_mesa;
+			return supSeguro("mesa.comando", m);
+		}
+		if (c.acao == "fatiador.fatiamento")
+			return Promise.all([supSeguro("fatiamento.estado"), supSeguro("fatiamento.resumo")]).then(function (r) { return { estado: r[0], resumo: r[1] }; });
+		if (SUP_NATIVO[c.acao]) return supSeguro(SUP_NATIVO[c.acao], supDados(d));
+		if (c.acao == "recarregar") { setTimeout(function () { location.reload(); }, 1500); return Promise.resolve({ recarregando: true }); }
+		if (c.acao == "diagnostico.enviar") return supSeguro("diagnostico.enviar", { etapa: "suporte-remoto", mensagem: "Registro pedido pelo suporte", contexto: {} });
+		if (c.acao == "coletar")
+			return Promise.all([supSeguro("atualizacao.estado"), supSeguro("dispositivos.fabricantes"), supSeguro("dispositivos.estado"),
+				supSeguro("dispositivos.descobertas"), supSeguro("preferencias.ler")]).then(function (r) {
+				return { programa: r[0], marcas: r[1], impressoras: r[2], rede_local: r[3], preferencias: r[4],
+					tela: location.pathname.split("/").pop(), sistema: navigator.userAgent, hora: new Date().toISOString() };
+			});
+		if (c.acao == "diagnostico.ler" || c.acao == "diagnostico.testar") {
+			var dd = supDados(d); dd.origem = "suporte";
+			return supSeguro(c.acao, dd);
+		}
+		return supSeguro(c.acao, supDados(d));
+	}
+	function supCiclo() {
+		if (!token) { setTimeout(supCiclo, 120000); return; }
+		rede("GET", "/suporte/fila").then(function (r) {
+			var fila = (r && r.acoes) || [], espera = r && r.ativa ? 30000 : 300000;
+			var cadeia = Promise.resolve();
+			fila.forEach(function (c) {
+				cadeia = cadeia.then(function () { return supExecutar(c, r.categorias); }).then(function (res) {
+					return rede("POST", "/suporte/resultado", { id: c.id, ok: !(res && res.erro), resultado: res }).catch(function () {});
+				});
+			});
+			cadeia.then(function () { setTimeout(supCiclo, fila.length ? 5000 : espera); });
+		}, function () { setTimeout(supCiclo, 300000); });
+	}
+	// um só agente por programa: o rodapé está sempre carregado
+	if (/rodape\.html$/.test(location.pathname)) setTimeout(supCiclo, 20000);
+	ouvir("suporte.agora", function () { supCiclo(); });
+
+	// ---- Peças geradas pelo assistente (Claude ou ChatGPT ligados à conta Filuna) ----
+	// O cliente pede ao assistente, o site gera a peça (ex.: Chaveiro com logo) e guarda. Este programa pergunta se
+	// há algo esperando e abre na Preparação pelo mesmo caminho dos modelos do catálogo: baixa com a chave do
+	// aparelho e abre travado para salvar e exportar. O site entrega cada peça uma vez só.
+	var iaAbrindo = "";
+	function iaEstado(id, estado) { return rede("POST", "/modelos3d/envios/" + id, { estado: estado }).catch(function () {}); }
+	function iaCiclo() {
+		if (!token) { setTimeout(iaCiclo, 60000); return; }
+		rede("GET", "/ia/envios").then(function (r) {
+			var fila = (r && r.envios) || [], cadeia = Promise.resolve();
+			fila.forEach(function (e) {
+				cadeia = cadeia.then(function () {
+					iaAbrindo = e.id;
+					return nativo("modelo3d.abrir", { id: e.id, titulo: e.titulo || "Peça do assistente" }).catch(function () { iaAbrindo = ""; return iaEstado(e.id, "falhou"); });
+				});
+			});
+			cadeia.then(function () { setTimeout(iaCiclo, 10000); });
+		}, function (e) { setTimeout(iaCiclo, e && e.status == 404 ? 600000 : 60000); });   // 404: o site está com os assistentes desligados
+	}
+	ouvir("modelo3d.aberto", function () { iaAbrindo = ""; });
+	ouvir("modelo3d.erro", function (d) {
+		if (!iaAbrindo) return;
+		iaEstado(iaAbrindo, d && d.erro == "abertura cancelada" ? "cancelado" : "falhou");
+		iaAbrindo = "";
+	});
+	if (/rodape\.html$/.test(location.pathname)) setTimeout(iaCiclo, 12000);
+	// Idioma escolhido sozinho na primeira abertura: a região da conta decide (uma consulta só, pelo rodapé).
+	if (/rodape\.html$/.test(location.pathname))
+		setTimeout(function () {
+			if (!token) return;
+			nativo("app.idioma").then(function (r) { if (r && r.auto) api("GET", "/conta").catch(function () {}); }).catch(function () {});
+		}, 8000);
+
+	return { nativo: nativo, api: api, enviarArquivo: enviarArquivo, imagem: imagem, iniciar: iniciar, plano: plano, prefs: prefs, enviarPrefs: enviarPrefs, lerLocal: lerLocal, guardarLocal: guardarLocal,
+		pendentesLocais: pendentesLocais, conexao: function () { return conexao; }, entrar: entrar, entrarComCodigo: entrarComCodigo, sair: sair, ouvir: ouvir, _resposta: _resposta, _evento: _evento,
+		temToken: function () { return !!token; }, esc: esc, chave: chave,
+		idioma: function () { return window.FilunaI18n ? FilunaI18n.idioma() : "pt"; }, local: local, t: function (s) { return window.FilunaI18n ? FilunaI18n.t(s) : s; }, bobinaSVG: bobinaSVG, corRgb: corRgb, gramas: gramas, tempo: tempo, reais: reais, num: num,
+		dinheiro: reais, simbolo: simbolo, valorCampo: valorCampo, lerValor: lerValor, moeda: function () { return moeda; }, abrirLink: abrirLink, abrirModeloPedido: abrirModeloPedido, telaLogin: telaLogin,
+		// expansão: países, moedas e formato por país (primeira abertura, ofertas, Farm)
+		paises: function () { return PAISES.map(function (p) { var c = {}; for (var k in p) c[k] = p[k]; return c; }); },
+		pais: function () { return pais; }, moedas: function () { return MOEDAS.slice(); }, moedaValida: moedaValida,
+		formatarMoeda: formatarMoeda, simboloDe: simboloDe, precoExemploKg: function (m) { return PRECO_PLA_KG[String(m || moeda).toUpperCase()] || 0; },
+		dadosDoLocal: function () { return dadosDoLocal({}); } };
+})();
+
+</script>
+<script>
+/* Primeira abertura (expansão §3.9): "Em que país você está?" e "Em que idioma quer usar o Filuna?".
+ * - Aparece uma vez, só numa instalação nova (FilunaPrimeiraAbertura.cpp decide). Quem já usava nunca vê.
+ * - O país define a moeda (tabela de ponte.js, a mesma do C++ em FilunaPaises.cpp). O idioma é livre: o sugerido
+ *   acompanha o país até o cliente tocar num idioma.
+ * - O preço de 1 kg de PLA é só um exemplo de formato (não é cotação nem preço de loja).
+ * - Esta tela tem os próprios textos em pt, es e en (a tela muda de idioma junto com a escolha), por isso o corpo
+ *   tem a classe "sem-traducao" e o tradutor das telas não mexe nela.
+ * - Fora do Filuna (aberta direto no navegador) a ponte não responde: entra o modo demonstração, que mostra tudo e
+ *   não salva nada. */
+(function () {
+	"use strict";
+	var TEXTOS = {
+		pt: {
+			titulo: "Bem-vindo ao Filuna", sub: "Dois passos e está pronto",
+			pais: "Em que país você está?", idioma: "Em que idioma quer usar o Filuna?",
+			moeda: "Moeda: {m}. Filamento, ofertas e preços em {s}",
+			exemplo: "1 kg de PLA, por exemplo: {v}", exemploNota: "Só um exemplo para mostrar o formato. Não é preço de loja.",
+			depois: "Dá para trocar depois em Configurações", continuar: "Continuar", salvando: "Salvando…",
+			erro: "Não deu para salvar agora. Tente de novo.",
+			demo: "Modo demonstração: a tela está aberta fora do Filuna e nada é salvo.",
+			demoFeito: "Modo demonstração: o Filuna guardaria o país {p} (moeda {m}) e o idioma {i}."
+		},
+		es: {
+			titulo: "Bienvenido a Filuna", sub: "Dos pasos y listo",
+			pais: "¿En qué país estás?", idioma: "¿En qué idioma quieres usar Filuna?",
+			moeda: "Moneda: {m}. Filamento, ofertas y precios en {s}",
+			exemplo: "1 kg de PLA, por ejemplo: {v}", exemploNota: "Solo un ejemplo para mostrar el formato. No es un precio de tienda.",
+			depois: "Puedes cambiarlo después en Configuración", continuar: "Continuar", salvando: "Guardando…",
+			erro: "No se pudo guardar ahora. Inténtalo otra vez.",
+			demo: "Modo demostración: la pantalla está abierta fuera de Filuna y no se guarda nada.",
+			demoFeito: "Modo demostración: Filuna guardaría el país {p} (moneda {m}) y el idioma {i}."
+		},
+		en: {
+			titulo: "Welcome to Filuna", sub: "Two steps and you're ready",
+			pais: "Which country are you in?", idioma: "Which language do you want to use Filuna in?",
+			moeda: "Currency: {m}. Filament, deals and prices in {s}",
+			exemplo: "1 kg of PLA, for example: {v}", exemploNota: "Just an example to show the format. Not a store price.",
+			depois: "You can change this later in Settings", continuar: "Continue", salvando: "Saving…",
+			erro: "Couldn't save right now. Please try again.",
+			demo: "Demo mode: this screen is open outside Filuna and nothing is saved.",
+			demoFeito: "Demo mode: Filuna would save the country {p} (currency {m}) and the language {i}."
+		}
+	};
+	// Nome de cada idioma na própria língua (assim quem não lê português acha o seu).
+	var IDIOMAS = [["pt", "Português"], ["es", "Español"], ["en", "English"]];
+
+	var F = window.Filuna;
+	var PAISES = F && F.paises ? F.paises() : [];
+	var estado = { pais: "BR", idioma: "pt", idiomaEscolhido: false, demo: false, salvando: false };
+
+	function $(id) { return document.getElementById(id); }
+	function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+	function achar(c) { c = String(c || "").toUpperCase(); for (var i = 0; i < PAISES.length; i++) if (PAISES[i].codigo == c) return PAISES[i]; return null; }
+	function T() { return TEXTOS[estado.idioma] || TEXTOS.pt; }
+	function preencher(modelo, valores) { return modelo.replace(/\{(\w)\}/g, function (_, k) { return valores[k] == null ? "" : valores[k]; }); }
+
+	// País sugerido pela região do Windows ("es-ar" -> AR) ou, sem ela, pelo idioma do navegador. Sem pista: Brasil.
+	function sugerirPais(regiao, idioma) {
+		var r = String(regiao || "").toLowerCase().replace("_", "-"), partes = r.split("-"), cod = (partes[1] || "").toUpperCase();
+		if (achar(cod)) return cod;
+		var l = String(idioma || "").slice(0, 2).toLowerCase();
+		return l == "en" ? "US" : l == "es" ? "ES" : "BR";
+	}
+	function idiomaValido(l) { l = String(l || "").slice(0, 2).toLowerCase(); return TEXTOS[l] ? l : "pt"; }
+
+	function desenhar() {
+		var t = T(), p = achar(estado.pais) || PAISES[0];
+		document.documentElement.lang = estado.idioma == "pt" ? "pt-BR" : estado.idioma;
+		document.title = t.titulo;
+		$("titulo").textContent = t.titulo;
+		$("sub").textContent = t.sub;
+		$("tPais").textContent = t.pais;
+		$("tIdioma").textContent = t.idioma;
+		$("depois").textContent = t.depois;
+		$("continuar").textContent = estado.salvando ? t.salvando : t.continuar;
+		$("continuar").disabled = estado.salvando;
+		$("paises").innerHTML = PAISES.map(function (x) {
+			return '<button type="button" class="pais" data-pais="' + esc(x.codigo) + '" aria-pressed="' + (x.codigo == estado.pais) + '">' +
+				"<span>" + esc(x[estado.idioma] || x.pt) + "</span><small>" + esc(x.moeda) + "</small></button>";
+		}).join("");
+		$("idiomas").innerHTML = IDIOMAS.map(function (x) {
+			return '<button type="button" class="idioma" data-idioma="' + x[0] + '" lang="' + x[0] + '" aria-pressed="' + (x[0] == estado.idioma) + '">' + x[1] + "</button>";
+		}).join("");
+		if (p && F) {
+			$("moeda").innerHTML = esc(preencher(t.moeda, { m: "\u0001", s: F.simboloDe(p.moeda, p.codigo) })).replace("\u0001", "<b>" + esc(p.moeda) + "</b>");
+			$("exemplo").textContent = preencher(t.exemplo, { v: F.formatarMoeda(F.precoExemploKg(p.moeda), p.moeda, p.codigo) });
+			$("exemploNota").textContent = t.exemploNota;
+		}
+		var aviso = $("aviso");
+		aviso.hidden = !estado.demo && !estado.erro;
+		aviso.textContent = estado.erro ? t.erro : estado.demoFeito ? preencher(t.demoFeito, { p: p ? p[estado.idioma] : "", m: p ? p.moeda : "", i: nomeIdioma(estado.idioma) }) : t.demo;
+	}
+	function nomeIdioma(l) { for (var i = 0; i < IDIOMAS.length; i++) if (IDIOMAS[i][0] == l) return IDIOMAS[i][1]; return l; }
+
+	function escolherPais(c) {
+		var p = achar(c);
+		if (!p) return;
+		estado.pais = p.codigo;
+		if (!estado.idiomaEscolhido) estado.idioma = p.idioma;   // o sugerido acompanha o país até o cliente escolher
+		estado.erro = false;
+		desenhar();
+	}
+	function escolherIdioma(l) {
+		estado.idioma = idiomaValido(l);
+		estado.idiomaEscolhido = true;
+		estado.erro = false;
+		desenhar();
+	}
+
+	function continuar() {
+		if (estado.salvando) return;
+		if (estado.demo) { estado.demoFeito = true; desenhar(); return; }
+		estado.salvando = true;
+		estado.erro = false;
+		desenhar();
+		F.nativo("primeira.salvar", { pais: estado.pais, idioma: estado.idioma }).then(function () {
+			// O programa fecha a janela (e troca o idioma, se mudou).
+		}, function () {
+			estado.salvando = false;
+			estado.erro = true;
+			desenhar();
+		});
+	}
+
+	document.addEventListener("click", function (e) {
+		var b = e.target.closest ? e.target.closest("button") : null;
+		if (!b) return;
+		if (b.dataset.pais) escolherPais(b.dataset.pais);
+		else if (b.dataset.idioma) escolherIdioma(b.dataset.idioma);
+		else if (b.id == "continuar") continuar();
+	});
+	document.addEventListener("keydown", function (e) { if (e.key == "Enter" && document.activeElement == document.body) continuar(); });
+
+	// Começa com o idioma atual do programa e o país da região do Windows; sem a ponte, pelo navegador (demonstração).
+	function comecar(d) {
+		d = d || {};
+		estado.idioma = idiomaValido(d.idioma);
+		estado.pais = achar(d.pais_sugerido) ? d.pais_sugerido : sugerirPais(d.regiao_windows, estado.idioma);
+		desenhar();
+	}
+	if (!F || !F.nativo || !PAISES.length) {
+		// Sem ponte.js nem a tabela de países não há o que mostrar.
+		document.body.textContent = "Esta tela precisa do ponte.js do Filuna.";
+		return;
+	}
+	desenhar();
+	F.nativo("primeira.dados").then(comecar, function () {
+		var nav = navigator.language || "pt-BR";
+		estado.demo = true;
+		comecar({ idioma: nav, regiao_windows: nav });
+	});
+})();
+
+</script>
+</body>
+</html>

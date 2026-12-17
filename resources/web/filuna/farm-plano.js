@@ -80,7 +80,18 @@ function duracao(seg) {
 function gramas(g) { return String(pyRound(g)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " g"; }
 // moeda da conta vinda da ponte (Filuna.moeda); sem ponte ou sem moeda = real, igual ao site
 function emDolar() { return !!(raiz.Filuna && raiz.Filuna.moeda && raiz.Filuna.moeda() == "USD"); }
+// Expansão (§3.10): moeda nova (ou dólar no Equador) sai pelo formato do país da ponte; real e dólar como sempre.
+function moedaNova() {
+	var F = raiz.Filuna, m = F && F.moeda ? F.moeda() : "BRL";
+	return !!(F && F.formatarMoeda) && m != "BRL" && !(m == "USD" && (!F.pais || F.pais() != "EC"));
+}
+// Sem preço da bobina nem do material: 25 em dólar, 100 em real (como antes) e o exemplo de 1 kg de PLA nas novas.
+function precoKgPadrao() {
+	if (moedaNova()) { var x = raiz.Filuna.precoExemploKg ? raiz.Filuna.precoExemploKg() : 0; if (x > 0) return x; }
+	return emDolar() ? 25.0 : 100.0;
+}
 function reais(v) {
+	if (moedaNova()) return raiz.Filuna.formatarMoeda(v, raiz.Filuna.moeda(), raiz.Filuna.pais());
 	var t = v.toFixed(2).split(".");
 	if (emDolar()) return "$" + t[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + t[1];
 	var i = t[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -151,7 +162,7 @@ function planejar(pecas, r, impressoras, bobinas, fatias, params, precos_kg, den
 	var bob = {}; bobinas.forEach(function (b) { bob[b.id] = b; });
 	var preco_kg = function (b_id, mat) {
 		if (mat === undefined) mat = material;
-		return (b_id in bob && bob[b_id].preco_kg) ? bob[b_id].preco_kg : ((precos_kg || {})[mat] !== undefined ? precos_kg[mat] : (emDolar() ? 25.0 : 100.0));
+		return (b_id in bob && bob[b_id].preco_kg) ? bob[b_id].preco_kg : ((precos_kg || {})[mat] !== undefined ? precos_kg[mat] : precoKgPadrao());
 	};
 	var dens = densidades || {}, base = r._base || material, fator = {};
 	var mats = {}; for (var hx in (r.materiais || {})) mats[r.materiais[hx]] = 1; mats[material] = 1;

@@ -21,6 +21,8 @@ set(SLIC3R_GUI_SOURCES
     Filuna/FilunaVersoes.hpp
     Filuna/FilunaRecursos.cpp
     Filuna/FilunaRecursos.hpp
+    Filuna/FilunaPaises.cpp
+    Filuna/FilunaPaises.hpp
     GUI/Widgets/AnimaController.hpp
     GUI/Widgets/AnimaController.cpp
     Config/Snapshot.cpp
@@ -525,6 +527,8 @@ set(SLIC3R_GUI_SOURCES
     GUI/FilunaMidia.cpp
     GUI/FilunaTerminal.cpp
     GUI/FilunaNovidades.cpp
+    GUI/FilunaPrimeiraAbertura.cpp
+    GUI/FilunaPrimeiraAbertura.hpp
     GUI/FilunaBarra.cpp
     GUI/FilunaBarra.hpp
     GUI/FilunaDesenho.cpp
