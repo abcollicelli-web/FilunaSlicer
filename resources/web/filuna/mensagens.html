@@ -53,10 +53,10 @@ button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
 </style>
 </head>
 <body>
-<button id="sino" hidden title="Mensagens da Filuna">🔔<span class="num" id="num"></span></button>
+<button id="sino" data-ajuda="mensagens.sino" hidden title="Mensagens da Filuna">🔔<span class="num" id="num"></span></button>
 <div id="cartao" hidden></div>
 <div id="caixa" hidden>
-	<div class="cab"><div><h2 id="cxTitulo">Suas mensagens</h2><div class="sub" id="cxSub">Tudo o que a Filuna mandou pra você fica guardadinho aqui.</div></div><button class="fechar" id="cxFechar" title="Fechar">✕</button></div>
+	<div class="cab"><div><h2 id="cxTitulo">Suas mensagens</h2><div class="sub" id="cxSub">Tudo o que a Filuna mandou pra você fica guardadinho aqui.</div></div><button class="fechar" id="cxFechar" data-ajuda="geral.fechar" title="Fechar">✕</button></div>
 	<div class="lista" id="lista"></div>
 </div>
 <script src="ponte.js"></script>
@@ -100,10 +100,10 @@ function desenharCartao() {
 	var el = document.getElementById("cartao");
 	if (!m) { modo("fechar"); return; }
 	el.innerHTML = '<div class="faixa"></div><div class="topo"><div class="lua">🌙</div><div><div class="ola">' + esc(saudacao()) + '</div><div class="quando">Filuna · ' + esc(quando(m.em)) + "</div></div>" +
-		'<button class="fechar" id="cFechar" title="Fechar">✕</button></div>' +
+		'<button class="fechar" id="cFechar" data-ajuda="mensagens.fechar_recado" title="Fechar">✕</button></div>' +
 		'<div class="corpo"><span class="etq">' + esc(m.icone || "") + " " + esc(tx().etq[m.tipo] || tx().etq.aviso) + "</span><b>" + esc(m.titulo) + "</b>" + esc(m.texto) + "</div>" +
-		'<div class="acoes">' + (m.botao && m.link ? '<button class="bt pri" id="cAcao">' + esc(m.botao) + "</button>" + '<button class="bt" id="cDepois">' + esc(tx().depois) + "</button>"
-			: '<button class="bt pri" id="cOk">' + esc(tx().entendi) + "</button>") + "</div>";
+		'<div class="acoes">' + (m.botao && m.link ? '<button class="bt pri" id="cAcao" data-ajuda="mensagens.acao">' + esc(m.botao) + "</button>" + '<button class="bt" id="cDepois" data-ajuda="geral.depois">' + esc(tx().depois) + "</button>"
+			: '<button class="bt pri" id="cOk" data-ajuda="mensagens.entendi">' + esc(tx().entendi) + "</button>") + "</div>";
 	var on = function (id, fn) { var b = document.getElementById(id); if (b) b.onclick = fn; };
 	on("cFechar", function () { modo("sino"); });
 	on("cDepois", function () { modo("sino"); });
@@ -117,7 +117,7 @@ function desenharCaixa() {
 	var l = dados.mensagens || [];
 	var el = document.getElementById("lista");
 	el.innerHTML = l.length ? l.map(function (m, k) {
-		return '<div class="item' + (m.lida ? "" : " novo") + (m.link ? " link" : "") + '" data-k="' + k + '"><div class="ic">' + esc(m.icone || "💌") + "</div><div>" +
+		return '<div data-ajuda="mensagens.item" class="item' + (m.lida ? "" : " novo") + (m.link ? " link" : "") + '" data-k="' + k + '"><div class="ic">' + esc(m.icone || "💌") + "</div><div>" +
 			'<div class="t">' + esc(m.titulo) + '</div><div class="d">' + esc(m.texto) + '</div><div class="h">' + esc(quando(m.em)) +
 			(m.botao && m.link ? "<a>" + esc(m.botao) + " ›</a>" : "") + "</div></div>" + (m.lida ? "" : '<div class="ponto"></div>') + "</div>";
 	}).join("") : '<div class="vazio">' + esc(tx().vazio).replace(/\n/g, "<br>") + "</div>";

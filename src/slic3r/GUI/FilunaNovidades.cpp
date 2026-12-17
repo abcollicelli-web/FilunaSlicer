@@ -1,5 +1,6 @@
 #include "FilunaNovidades.hpp"
 
+#include "FilunaIdioma.hpp"
 #include "FilunaManutencao.hpp"
 #include "FilunaPanel.hpp"
 #include "GUI_App.hpp"
@@ -271,7 +272,7 @@ void mostrar()
         0);
 }
 
-std::string rotulo_menu() { return idioma() == "en" ? "What's new" : "O que há de novo"; }
+std::string rotulo_menu() { return Filuna::tr("O que há de novo"); } // pelo dicionário das telas: pt, en e es
 
 std::optional<json> acao(const std::string& nome, const json& dados)
 {

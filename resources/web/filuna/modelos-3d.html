@@ -35,7 +35,7 @@ mark{background:#FFE1EF;color:#C2185B;border-radius:4px;padding:0 2px}
 <body>
 <div class="wrap">
   <h1>Modelos 3D</h1><div class="sub">Modelos do catálogo Filuna, com tempo, filamento e preço de venda medidos. Abra um modelo para ver em 3D e imprimir.</div>
-  <label class="busca" id="buscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="busca" type="text" placeholder="Buscar modelo por nome ou categoria" autocomplete="off"><button type="button" id="limpar" title="Limpar">✕</button></label>
+  <label class="busca" id="buscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="busca" type="text" placeholder="Buscar modelo por nome ou categoria" autocomplete="off"><button type="button" id="limpar" title="Limpar" data-ajuda="geral.limpar_busca">✕</button></label>
   <div class="chips" id="c"></div>
   <div class="grid" id="g"><div class="vazio">Carregando os modelos…</div></div>
 </div>
@@ -59,11 +59,11 @@ function tempo(s) { s = +s || 0; var h = Math.floor(s / 3600), m = Math.floor((s
 function desenhar() {
 	var cats = ["Todos"];
 	itens.forEach(function (i) { if (i.categoria && cats.indexOf(i.categoria) < 0) cats.push(i.categoria); });
-	document.getElementById("c").innerHTML = cats.map(function (c) { return '<button class="chip' + (c == cat ? " on" : "") + '" data-c="' + E(c) + '">' + E(c) + "</button>"; }).join("");
+	document.getElementById("c").innerHTML = cats.map(function (c) { return '<button class="chip' + (c == cat ? " on" : "") + '" data-c="' + E(c) + '" data-ajuda="modelos.categoria">' + E(c) + "</button>"; }).join("");
 	document.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { cat = b.dataset.c; desenhar(); }; });
 	var l = itens.filter(function (i) { return (cat == "Todos" || i.categoria == cat) && bate([i.titulo, i.categoria, i.slug]); });
 	document.getElementById("g").innerHTML = l.length ? l.map(function (m) {
-		return '<button class="m" data-slug="' + E(m.slug) + '"><div class="thumb"><img src="' + E(m.capa) + '" alt="" loading="lazy"></div><div class="b"><div><div class="n">' + marcar(m.titulo) + '</div><div class="s">' + E(m.categoria || "Modelo") +
+		return '<button class="m" data-slug="' + E(m.slug) + '" data-ajuda="modelos.abrir"><div class="thumb"><img src="' + E(m.capa) + '" alt="" loading="lazy"></div><div class="b"><div><div class="n">' + marcar(m.titulo) + '</div><div class="s">' + E(m.categoria || "Modelo") +
 			(m.tempo_s ? " · " + tempo(m.tempo_s) : "") + (m.gramas ? " · " + m.gramas + " g" : "") + '</div></div><span class="pontos">' + (m.cores || []).slice(0, 5).map(function (c) { return '<i style="--c:' + E(c.hex) + '"></i>'; }).join("") + "</span></div></button>";
 	}).join("") : '<div class="vazio">' + (busca ? "Nada encontrado para “" + E(busca) + "”. Tente outra palavra." : "Nenhum modelo nesta categoria.") + '</div>';
 	document.querySelectorAll("[data-slug]").forEach(function (b) { b.onclick = function () { location.href = "modelo-3d.html?slug=" + encodeURIComponent(b.dataset.slug); }; });

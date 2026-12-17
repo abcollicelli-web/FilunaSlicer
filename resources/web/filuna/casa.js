@@ -188,28 +188,28 @@ var FilunaCasa = (function () {
 			'<div class="fh-busca' + (st.procurando ? " girando" : "") + '"><span class="fh-radar"></span><div><b>' +
 			(st.procurando ? "Procurando na sua rede…" : lista.length + (lista.length == 1 ? " aparelho" : " aparelhos")) + "</b><small>" +
 			(st.procurando ? "TVs, tomadas, luzes, roteador e central" : st.quando ? "Busca deste computador · " + new Date(st.quando).toLocaleTimeString(Filuna.local(), { hour: "2-digit", minute: "2-digit" }) : "Ainda não procurou") +
-			'</small></div><button class="btn" id="fh-procurar"' + (st.procurando ? " disabled" : "") + ">Procurar de novo</button></div></div>";
+			'</small></div><button class="btn" id="fh-procurar" data-ajuda="inicio.casa_procurar"' + (st.procurando ? " disabled" : "") + ">Procurar de novo</button></div></div>";
 		if (!Filuna.temToken()) h += '<div class="fh-aviso-top">Entre na sua conta Filuna para a configuração valer também no site e no app. Sem conta, ela fica só neste computador.</div>';
 		if (st.erro) h += '<div class="fh-aviso-top">' + E(st.erro) + "</div>";
 		h += '<div class="fh-linha-resumo"><ul class="fh-resumo">' + Object.keys(ESTADOS).filter(function (k) { return cont[k]; }).map(function (k) { return '<li data-estado="' + k + '"><b>' + cont[k] + "</b> " + ESTADOS[k].toLowerCase() + "</li>"; }).join("") + "</ul>" +
-			(prontos ? '<button class="btn" id="fh-geral">Mandar aviso de teste para os ' + prontos + " prontos</button>" : "") + "</div>";
+			(prontos ? '<button class="btn" id="fh-geral" data-ajuda="inicio.casa_teste_geral">Mandar aviso de teste para os ' + prontos + " prontos</button>" : "") + "</div>";
 		GRUPOS.forEach(function (g) {
 			var itens = lista.filter(function (a) { return grupo(a) == g[0]; });
 			if (!itens.length) return;
 			h += '<section class="fh-grupo"><h2>' + svg(g[0]) + E(g[1]) + " <span>" + itens.length + '</span></h2><div class="fh-grade">' + itens.map(function (a) {
-				return '<button class="fh-ap" data-id="' + E(a.id) + '" data-estado="' + E(a.estado) + '"><span class="fh-ico">' + svg(g[0]) + '</span><span class="fh-ap-txt"><b>' + E(a.nome) +
+				return '<button class="fh-ap" data-ajuda="inicio.casa_aparelho" data-id="' + E(a.id) + '" data-estado="' + E(a.estado) + '"><span class="fh-ico">' + svg(g[0]) + '</span><span class="fh-ap-txt"><b>' + E(a.nome) +
 					"</b><small>" + E(rotulo(a)) + '</small><span class="fh-estado">' + E(ESTADOS[a.estado] || a.estado) + "</span></span></button>";
 			}).join("") + "</div></section>";
 		});
 		if (lista.length <= 1 && !st.procurando) h += '<div class="fh-vazio">Nenhum aparelho respondeu. Confira se o computador está na mesma rede da casa (não na rede de visitantes) e toque em Procurar de novo.</div>';
-		h += '<div class="fh-mais"><button class="btn primario" id="fh-servico">+ Adicionar serviço (celular, Telegram, WhatsApp…)</button><button class="btn" id="fh-wled">+ Luz WLED pelo endereço</button>' +
-			'<button class="btn" id="fh-tasmota">+ Tomada Tasmota pelo endereço</button><button class="btn" id="fh-alexa">+ Alexa</button><button class="btn" id="fh-ha">+ Home Assistant pelo endereço</button></div>';
+		h += '<div class="fh-mais"><button class="btn primario" id="fh-servico" data-ajuda="inicio.casa_add_servico">+ Adicionar serviço (celular, Telegram, WhatsApp…)</button><button class="btn" id="fh-wled" data-ajuda="inicio.casa_add_wled">+ Luz WLED pelo endereço</button>' +
+			'<button class="btn" id="fh-tasmota" data-ajuda="inicio.casa_add_tasmota">+ Tomada Tasmota pelo endereço</button><button class="btn" id="fh-alexa" data-ajuda="inicio.casa_add_alexa">+ Alexa</button><button class="btn" id="fh-ha" data-ajuda="inicio.casa_add_ha">+ Home Assistant pelo endereço</button></div>';
 		h += '<section class="fh-grupo"><h2>' + svg("avisos") + 'Últimos avisos <span>' + st.hist.length + "</span></h2>" + (st.hist.length ? '<ul class="fh-hist">' + st.hist.slice(0, 12).map(function (x) {
 			return '<li><i style="background:' + E(x.cor || "#999") + '"></i><div><b>' + E(x.titulo || x.evento) + "</b> · " + E(x.aparelho || "") + (x.teste ? " · teste" : "") + "<small>" + E(x.texto || "") + "</small></div>" +
 				'<span class="' + (x.ok ? "ok" : "erro") + '" title="' + E(x.msg || "") + '">' + (x.ok ? "entregue" : "não entregue") + "</span><time>" + E(quando(x.quando)) + "</time></li>";
 		}).join("") + "</ul>" : '<p class="fh-nota">Quando uma impressora terminar, der erro ou chegar uma venda, os avisos entregues aparecem aqui.</p>') + "</section>";
 		h += '<section class="fh-api"><h2>API e plugins</h2><p>O seu sistema também pode mandar avisos para a casa: um POST em <code>https://filuna3d.com/api/casa/v1/avisos</code> com a sua chave chega em todos os aparelhos prontos, do mesmo jeito que um aviso de impressão. A chave é criada na sua conta, em filuna3d.com/casa. No caminho contrário, o plugin Webhook manda cada aviso do Filuna para o endereço que você escolher.</p>' +
-			'<button class="btn" id="fh-api">Criar chave da API no site</button></section>';
+			'<button class="btn" id="fh-api" data-ajuda="inicio.casa_api">Criar chave da API no site</button></section>';
 		h += '<div class="nota">A Alexa não aparece na busca: ela fala com o Filuna pela conta da Amazon, não pela rede da casa.</div></div>';
 		alvo.innerHTML = h;
 		if (aoLigar) aoLigar(alvo);
@@ -242,9 +242,9 @@ var FilunaCasa = (function () {
 
 	function escolherServico() {
 		var f = fundo();
-		f.innerHTML = '<div class="fh-j"><div class="fh-j-cab"><span class="fh-ico">' + svg("avisos") + '</span><div><h3>Adicionar serviço</h3><p>Avisos fora da rede da casa: no celular, em mensagens e no seu sistema</p></div><button class="fh-fechar" id="fh-x" aria-label="Fechar">×</button></div>' +
+		f.innerHTML = '<div class="fh-j"><div class="fh-j-cab"><span class="fh-ico">' + svg("avisos") + '</span><div><h3>Adicionar serviço</h3><p>Avisos fora da rede da casa: no celular, em mensagens e no seu sistema</p></div><button class="fh-fechar" id="fh-x" data-ajuda="geral.fechar" aria-label="Fechar">×</button></div>' +
 			'<div class="fh-j-corpo"><div class="fh-catalogo">' + (window.FilunaCasaPlugins || []).map(function (p) {
-				return '<button class="fh-plug" data-p="' + E(p.id) + '"><b>' + E(p.nome) + "</b><small>" + E(p.resumo) + '</small><span class="fh-estado">' + E(p.categoria) + "</span></button>";
+				return '<button class="fh-plug" data-ajuda="inicio.casa_servico" data-p="' + E(p.id) + '"><b>' + E(p.nome) + "</b><small>" + E(p.resumo) + '</small><span class="fh-estado">' + E(p.categoria) + "</span></button>";
 			}).join("") + "</div></div></div>";
 		f.querySelector("#fh-x").onclick = function () { f.remove(); };
 		f.querySelectorAll("[data-p]").forEach(function (b) {
@@ -322,12 +322,12 @@ var FilunaCasa = (function () {
 		var j = st.janela, a = j.a, ps = passos(a), nome = ps[j.passo];
 		var ultimo = j.passo == ps.length - 1;
 		var html = '<div class="fh-j' + (nome == "Personalizar" ? " largo" : "") + '"><div class="fh-j-cab"><span class="fh-ico">' + svg(grupo(a)) + '</span><div><h3>' + E(a.nome) + "</h3><p>" + E(rotulo(a, true)) +
-			'</p></div><button class="fh-fechar" id="fh-x" aria-label="Fechar">×</button></div>' +
-			(ps.length > 1 ? '<ol class="fh-passos">' + ps.map(function (p, i) { return '<li class="' + (i == j.passo ? "on" : i < j.passo ? "feito" : "") + '" data-ir="' + i + '"><b>' + (i + 1) + "</b>" + E(p) + "</li>"; }).join("") + "</ol>" : "") +
+			'</p></div><button class="fh-fechar" id="fh-x" data-ajuda="geral.fechar" aria-label="Fechar">×</button></div>' +
+			(ps.length > 1 ? '<ol class="fh-passos">' + ps.map(function (p, i) { return '<li data-ajuda="inicio.casa_passo" class="' + (i == j.passo ? "on" : i < j.passo ? "feito" : "") + '" data-ir="' + i + '"><b>' + (i + 1) + "</b>" + E(p) + "</li>"; }).join("") + "</ol>" : "") +
 			'<div class="fh-j-corpo">' + conteudo(a, nome, j.cfg) + '</div><div class="fh-j-rod">' +
-			(a.chave.indexOf("plugin:") == 0 || a.chave.indexOf("wled:") == 0 || a.chave.indexOf("tasmota:") == 0 ? '<button class="btn" id="fh-remover">Remover</button>' : "") +
-			'<button class="btn" id="fh-voltar"' + (j.passo ? "" : ' style="visibility:hidden"') + '>Voltar</button>' +
-			'<button class="btn primario" id="fh-avancar">' + (ps.length == 1 ? "Entendi" : ultimo ? "Concluir" : "Continuar") + "</button></div></div>";
+			(a.chave.indexOf("plugin:") == 0 || a.chave.indexOf("wled:") == 0 || a.chave.indexOf("tasmota:") == 0 ? '<button class="btn" id="fh-remover" data-ajuda="inicio.casa_remover">Remover</button>' : "") +
+			'<button class="btn" id="fh-voltar" data-ajuda="geral.voltar"' + (j.passo ? "" : ' style="visibility:hidden"') + '>Voltar</button>' +
+			'<button class="btn primario" id="fh-avancar" data-ajuda="inicio.casa_avancar">' + (ps.length == 1 ? "Entendi" : ultimo ? "Concluir" : "Continuar") + "</button></div></div>";
 		var f = fundo();
 		f.innerHTML = html;
 		f.querySelector("#fh-x").onclick = fechar;
@@ -357,7 +357,7 @@ var FilunaCasa = (function () {
 	function chave(nome, rot, marcado, dica) {
 		return '<label class="fh-chave"><span><b>' + E(rot) + "</b>" + (dica ? "<small>" + E(dica) + "</small>" : "") + '</span><input type="checkbox" data-cfg="' + nome + '"' + (marcado ? " checked" : "") + "></label>";
 	}
-	function botao(acao, rot) { return '<button class="btn primario" data-acao="' + acao + '">' + E(rot) + '</button><p class="fh-res" id="fh-res"></p>'; }
+	function botao(acao, rot) { return '<button class="btn primario" data-ajuda="inicio.casa_acao" data-acao="' + acao + '">' + E(rot) + '</button><p class="fh-res" id="fh-res"></p>'; }
 	function breve(txt) { return '<div class="fh-breve">' + E(txt) + "</div>"; }
 	function opcoesImpressoras(cfg) {
 		return st.aparelhos.filter(function (x) { return x.tipo == "impressora"; }).map(function (p) { return '<option value="' + E(p.chave) + '"' + (cfg.impressora == p.chave ? " selected" : "") + ">" + E(p.nome) + "</option>"; }).join("");
@@ -415,7 +415,7 @@ var FilunaCasa = (function () {
 		}
 		if (nome == "O que é") {
 			return '<p class="fh-p">A Smart Life não diz pela rede se é tomada ou luz. O que é este aparelho?</p><div class="fh-papel">' +
-				'<button class="btn' + (cfg.papel != "luz" ? " primario" : "") + '" data-papel="tomada">Tomada</button><button class="btn' + (cfg.papel == "luz" ? " primario" : "") + '" data-papel="luz">Lâmpada ou luz</button></div>';
+				'<button class="btn' + (cfg.papel != "luz" ? " primario" : "") + '" data-papel="tomada" data-ajuda="inicio.casa_papel_tomada">Tomada</button><button class="btn' + (cfg.papel == "luz" ? " primario" : "") + '" data-papel="luz" data-ajuda="inicio.casa_papel_luz">Lâmpada ou luz</button></div>';
 		}
 		if (nome == "Conectar" && p == "tapo")
 			return '<p class="fh-p">Tapo de firmware novo só aceita comando com a conta do app Tapo. Digite o e-mail e a senha da sua conta Tapo: ficam guardados só neste computador e valem para todos os seus Tapo.</p>' +
@@ -426,7 +426,7 @@ var FilunaCasa = (function () {
 		if (nome == "Conectar" && a.tipo == "smart_life")
 			return '<p class="fh-p">Aparelhos Smart Life (Positivo, Tuya e outros) são comandados pela conta do app Smart Life. A Filuna liga a sua conta em 1 minuto:</p>' +
 				'<ol class="fh-lista"><li>Chame a Filuna no WhatsApp pelo botão abaixo: mandamos um QR.</li><li>No app Smart Life, toque em <b>Eu</b> e no leitor de QR no topo, e escaneie.</li><li>Volte aqui e toque em Procurar de novo: os seus aparelhos aparecem prontos para configurar.</li></ol>' +
-				'<button class="btn primario" id="fh-whats">Chamar a Filuna no WhatsApp</button>';
+				'<button class="btn primario" id="fh-whats" data-ajuda="inicio.casa_whatsapp">Chamar a Filuna no WhatsApp</button>';
 		if (nome == "Conectar" && m == "tomada" && COMANDO_DIRETO[p])
 			return '<p class="fh-p">Esta tomada aceita comando direto na rede da casa. Não precisa de conta.</p>' + botao("tomada.estado", "Conectar pela rede");
 		if (nome == "Conectar" && (grupo(a) == "tomada" || grupo(a) == "luz"))
@@ -476,7 +476,7 @@ var FilunaCasa = (function () {
 		if (m == "tomada") return '<p class="fh-p">Teste a tomada: ela desliga e liga de novo em 3 segundos. Faça com a impressora parada.</p>' + botao("tomada.testar", "Desligar e ligar");
 		var onde = { este_pc: "na tela deste computador", tv_lg: "na tela da TV", luz: "na luz (ela pisca na cor do aviso)", home_assistant: "no Home Assistant (Ferramentas › Eventos MQTT, tópico filuna/evento)", plugin: "no " + a.nome, tv_android: "na tela da TV", alexa: "no seu Echo (a luz amarela acende)" }[m] || "no aparelho";
 		var h = '<p class="fh-p">O Filuna manda um aviso de teste ' + E(onde) + '. Confira se chegou.</p>' + botao("teste", "Mandar aviso de teste");
-		if (j.testeOk) h += '<div class="fh-confirma"><b>Apareceu?</b><button class="btn primario" data-ok="1">Sim, apareceu</button><button class="btn" data-ok="0">Não apareceu</button></div>';
+		if (j.testeOk) h += '<div class="fh-confirma"><b>Apareceu?</b><button class="btn primario" data-ok="1" data-ajuda="inicio.casa_teste_sim">Sim, apareceu</button><button class="btn" data-ok="0" data-ajuda="inicio.casa_teste_nao">Não apareceu</button></div>';
 		if (j.feito.teste) h += '<p class="fh-res ok">Conexão validada. Agora personalize os avisos.</p>';
 		if (j.semAviso) h += '<div class="fh-alerta">' + E(dicaSemAviso(a, m)) + "</div>";
 		return h;
@@ -515,7 +515,7 @@ var FilunaCasa = (function () {
 		var h = '<div class="fh-pers"><div class="fh-pers-col">';
 		if (m == "este_pc") {
 			h += '<h4 class="fh-sub">Estilo do popup</h4><div class="fh-estilos">' + ESTILOS.map(function (s) {
-				return '<label class="fh-estilo' + (est.modelo == s[0] ? " on" : "") + '"><input type="radio" name="fh-modelo" value="' + s[0] + '" data-cfg="estilo.modelo"' + (est.modelo == s[0] ? " checked" : "") + "><span class=\"fh-mini " + s[0] + '"></span><b>' + E(s[1]) + "</b><small>" + E(s[2]) + "</small></label>";
+				return '<label data-ajuda="inicio.casa_estilo" class="fh-estilo' + (est.modelo == s[0] ? " on" : "") + '"><input type="radio" name="fh-modelo" value="' + s[0] + '" data-cfg="estilo.modelo"' + (est.modelo == s[0] ? " checked" : "") + "><span class=\"fh-mini " + s[0] + '"></span><b>' + E(s[1]) + "</b><small>" + E(s[2]) + "</small></label>";
 			}).join("") + "</div>";
 			h += '<div class="fh-linha"><label class="fh-campo">Tema do cartão<select data-cfg="estilo.tema"><option value="claro"' + (est.tema != "escuro" ? " selected" : "") + '>Claro</option><option value="escuro"' + (est.tema == "escuro" ? " selected" : "") + ">Escuro</option></select></label>" +
 				'<label class="fh-campo">Fica na tela<select data-cfg="estilo.duracao_s">' + [[5, "5 segundos"], [10, "10 segundos"], [20, "20 segundos"], [60, "1 minuto"], [0, "até eu fechar"]].map(function (o) { return '<option value="' + o[0] + '"' + (+est.duracao_s == o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label></div>" +
@@ -525,11 +525,11 @@ var FilunaCasa = (function () {
 		h += '<h4 class="fh-sub">' + (comTexto ? "Texto e cor de cada aviso" : "Cor de cada aviso") + "</h4>";
 		h += evs.map(function (e) {
 			return '<div class="fh-ev" data-ev="' + e[0] + '"><div class="fh-ev-cab">' + (comCor ? '<input type="color" data-cfg="estilo.cores.' + e[0] + '" value="' + E((est.cores || {})[e[0]] || e[2]) + '">' : "") + "<b>" + E(e[1]) + "</b>" +
-				(comTexto && (cfg.textos || {})[e[0]] ? '<button class="fh-link" data-restaura="' + e[0] + '">padrão</button>' : "") + "</div>" +
+				(comTexto && (cfg.textos || {})[e[0]] ? '<button class="fh-link" data-ajuda="inicio.casa_texto_padrao" data-restaura="' + e[0] + '">padrão</button>' : "") + "</div>" +
 				(comTexto ? '<input class="fh-tx" data-cfg="textos.' + e[0] + '" value="' + E(texto(e[0], cfg)) + '">' : "") + "</div>";
 		}).join("");
 		if (comTexto) h += '<p class="fh-nota">Use no texto: <code>{impressora}</code> <code>{peca}</code> <code>{erro}</code> <code>{texto}</code> <code>{progresso}</code>. Em venda e API, {texto} é a mensagem que chegou.</p>';
-		h += '</div><div class="fh-pers-col"><h4 class="fh-sub">Prévia</h4><div class="fh-abas">' + evs.map(function (e) { return '<button class="' + (j.evPrevia == e[0] ? "on" : "") + '" data-pv="' + e[0] + '">' + E(e[1].split(" ")[0]) + "</button>"; }).join("") + "</div>" +
+		h += '</div><div class="fh-pers-col"><h4 class="fh-sub">Prévia</h4><div class="fh-abas">' + evs.map(function (e) { return '<button data-ajuda="inicio.casa_previa" class="' + (j.evPrevia == e[0] ? "on" : "") + '" data-pv="' + e[0] + '">' + E(e[1].split(" ")[0]) + "</button>"; }).join("") + "</div>" +
 			'<div id="fh-previa">' + previaHtml(a, m, cfg) + "</div>" + (m != "luz_conta" ? botao("teste.evento", "Mostrar este aviso " + (m == "este_pc" ? "na tela agora" : "no aparelho")) : "") + "</div></div>";
 		return h;
 	}

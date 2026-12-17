@@ -24,7 +24,7 @@
 	}
 
 	function opcoes(id, lista, atual) {
-		return '<div class="mm-op" id="' + id + '">' + lista.map(function (o) { return '<button data-v="' + o[0] + '" class="' + (o[0] == atual ? "on" : "") + '">' + E(o[1]) + "</button>"; }).join("") + "</div>";
+		return '<div class="mm-op" id="' + id + '">' + lista.map(function (o) { return '<button data-v="' + o[0] + '" data-ajuda="espaco.marca.opcao" class="' + (o[0] == atual ? "on" : "") + '">' + E(o[1]) + "</button>"; }).join("") + "</div>";
 	}
 
 	window.midiaMarca = function () {
@@ -34,22 +34,22 @@
 			var rede = function (k, nome) {
 				var x = redes[k] || {};
 				return '<div class="mm-rede"><b>' + nome + "</b>" + (x.conta ? " · " + E(x.conta) : "") + '<span style="margin-left:auto" class="' + (x.conectado ? "ok-verde" : "s") + '">' +
-					(x.conectado ? "conectado" : '<a href="#" data-conectar="1">Conectar</a>') + "</span></div>";
+					(x.conectado ? "conectado" : '<a href="#" data-conectar="1" data-ajuda="espaco.marca.conectar_rede">Conectar</a>') + "</span></div>";
 			};
 			document.getElementById("mm").outerHTML = '<div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:26px">' +
 				'<div><div class="campo"><label>Logo</label><div style="display:flex;gap:12px;align-items:center">' + (logo ? '<img class="mm-logo" id="mmLogoImg" src="' + logo + '">' : '<span class="mm-logo" id="mmLogoImg"></span>') +
-				'<button class="btn" id="mmLogo">' + (logo ? "Trocar" : "Escolher logo") + "</button></div></div>" +
+				'<button class="btn" id="mmLogo" data-ajuda="espaco.marca.logo">' + (logo ? "Trocar" : "Escolher logo") + "</button></div></div>" +
 				'<div class="campo"><label>Nome da empresa</label><input type="text" id="mmNome" value="' + E(m.nome) + '"></div>' +
 				'<div class="campo"><label>Cores da marca</label><div class="mm-cores" id="mmCores">' + cores.map(function (c) { return '<input type="color" value="' + E(c) + '">'; }).join("") +
-				'<button class="btn" id="mmMaisCor">+</button></div></div>' +
+				'<button class="btn" id="mmMaisCor" data-ajuda="espaco.marca.mais_cor">+</button></div></div>' +
 				'<div class="campo"><label>Estilo das fotos</label>' + opcoes("mmEstilo", ESTILOS, m.estilo) + "</div>" +
 				'<div class="campo"><label>Tom da legenda</label>' + opcoes("mmTom", TONS, m.tom) + "</div></div>" +
 				'<div><div class="campo"><label>Redes conectadas</label>' + rede("instagram", "Instagram") + rede("facebook", "Facebook") + "</div>" +
 				'<div class="campo"><label>IA que cria as fotos</label><div class="mm-rede"><b>ChatGPT</b> · sua assinatura<span style="margin-left:auto" class="s">o Claude escreve legendas, mas não cria fotos</span></div></div>' +
 				'<div class="campo"><label>Texto fixo no fim da legenda</label><input type="text" id="mmFixo" value="' + E(m.texto_fixo) + '" placeholder="Encomende pelo link da bio"></div>' +
 				'<div class="campo"><label>Hashtags fixas</label><input type="text" id="mmHash" value="' + E(m.hashtags) + '" placeholder="#suaempresa #impressao3d"></div>' +
-				'<div class="campo"><label><input type="checkbox" id="mmAuto"' + (r[1].post ? " checked" : "") + "> Post nas redes a cada impressão (a caixinha já vem ligada na tela de envio)</label></div>" +
-				'<button class="btn primario" id="mmSalvar">Salvar</button> <span id="mmOk" class="ok-verde"></span></div></div>';
+				'<div class="campo"><label><input type="checkbox" id="mmAuto" data-ajuda="espaco.marca.post_automatico"' + (r[1].post ? " checked" : "") + "> Post nas redes a cada impressão (a caixinha já vem ligada na tela de envio)</label></div>" +
+				'<button class="btn primario" id="mmSalvar" data-ajuda="geral.salvar">Salvar</button> <span id="mmOk" class="ok-verde"></span></div></div>';
 			var novoLogo = null;
 			var sel = function (id) { var b = document.querySelector("#" + id + " button.on"); return b ? b.dataset.v : ""; };
 			["mmEstilo", "mmTom"].forEach(function (id) {
@@ -83,7 +83,7 @@
 
 	window.midiaPosts = function () {
 		el().innerHTML = CSS + titulo("Post nas redes sociais", "Posts", "As fotos que a sua IA criou e onde foram publicadas.") +
-			'<div style="margin:12px 0"><button class="btn primario" id="mmNovo">Criar post da peça na mesa</button></div><div id="mp" class="carregando">Carregando…</div>';
+			'<div style="margin:12px 0"><button class="btn primario" id="mmNovo" data-ajuda="espaco.posts.criar_post">Criar post da peça na mesa</button></div><div id="mp" class="carregando">Carregando…</div>';
 		document.getElementById("mmNovo").onclick = function () { Filuna.nativo("midia.abrir").catch(falha); };
 		Filuna.api("GET", "/midia/posts").then(function (r) {
 			var estado = { publicado: "Publicado", pronto: "Esperando você", erro: "Não publicou" };

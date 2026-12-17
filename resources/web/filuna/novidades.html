@@ -74,8 +74,8 @@ padding:6px 12px;border-radius:10px;background:var(--magenta-bg);transition:back
 		<main id="conteudo"></main>
 	</div>
 	<footer class="rodape">
-		<button class="botao leve" id="depois" hidden></button>
-		<button class="botao forte" id="entendi"></button>
+		<button class="botao leve" id="depois" data-ajuda="geral.depois" hidden></button>
+		<button class="botao forte" id="entendi" data-ajuda="novidades.entendi"></button>
 	</footer>
 </div>
 <script src="ponte.js"></script>
@@ -115,7 +115,7 @@ function desenharItem(item, n) {
 	if (!t.titulo) return "";
 	return '<article class="item" style="animation-delay:' + (n * 60) + 'ms"><div class="icone">' + svg(item.icone) + '</div><div class="texto"><h2>' + esc(t.titulo) +
 		"</h2>" + (t.texto ? "<p>" + esc(t.texto) + "</p>" : "") +
-		(abrir ? '<button class="experimentar" data-aba="' + esc(abrir.aba) + '" data-secao="' + esc(abrir.secao || "") + '">' + esc(t.botao || T.experimentar) +
+		(abrir ? '<button class="experimentar" data-ajuda="novidades.experimentar" data-aba="' + esc(abrir.aba) + '" data-secao="' + esc(abrir.secao || "") + '">' + esc(t.botao || T.experimentar) +
 			'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' : "") +
 		(item.blender ? '<div class="blender" id="blender">…</div>' : "") + "</div></article>";
 }
@@ -153,16 +153,16 @@ function desenharBlender() {
 	var el = document.getElementById("blender");
 	if (!el || !blender) return;
 	var p = blender.progresso || {}, h = "";
-	if (blender.instalado) h = esc(T.bPronto) + '<div class="acoes"><button class="botao leve" id="bRem">' + esc(T.bRemover) + "</button></div>";
+	if (blender.instalado) h = esc(T.bPronto) + '<div class="acoes"><button class="botao leve" id="bRem" data-ajuda="novidades.blender_remover">' + esc(T.bRemover) + "</button></div>";
 	else if (blender.baixando || p.etapa == "baixando" || p.etapa == "abrindo" || p.etapa == "conferindo") {
 		var pct = p.total > 0 ? Math.round(100 * p.feito / p.total) : 0;
 		h = esc(p.etapa == "abrindo" ? T.bAbrindo : p.etapa == "conferindo" ? T.bConferindo : T.bBaixando + mb(p.feito) + " / " + mb(p.total || blender.tamanho_bytes)) +
-			'<div class="barra"><i style="width:' + pct + '%"></i></div><div class="acoes"><button class="botao leve" id="bCan">' + esc(T.bCancelar) + "</button></div>";
+			'<div class="barra"><i style="width:' + pct + '%"></i></div><div class="acoes"><button class="botao leve" id="bCan" data-ajuda="novidades.blender_cancelar">' + esc(T.bCancelar) + "</button></div>";
 	} else {
 		h = esc(T.bTamanho + mb(blender.tamanho_bytes) + ". " + T.bOrigem) +
 			(blender.avisos || []).map(function (a) { return '<div class="aviso">' + esc(a) + "</div>"; }).join("") +
 			(p.etapa == "erro" ? '<div class="aviso">' + esc(p.erro) + "</div>" : "") +
-			'<div class="acoes"><button class="botao forte" id="bIns">' + esc(T.bInstalar) + "</button></div>";
+			'<div class="acoes"><button class="botao forte" id="bIns" data-ajuda="novidades.blender_instalar">' + esc(T.bInstalar) + "</button></div>";
 	}
 	el.innerHTML = h;
 	var b;

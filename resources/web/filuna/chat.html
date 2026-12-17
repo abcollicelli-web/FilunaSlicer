@@ -48,12 +48,12 @@ html,body{background:#fff;overflow:hidden}
   <div class="cab">
     <img src="filuna-rosto.png" alt="">
     <span class="q"><b>Filuna</b><small id="sub">assistente · responde na hora</small></span>
-    <span class="acoes"><button id="nova" title="Conversa nova">↻</button><button id="min" title="Minimizar">–</button><button id="fechar" title="Fechar">✕</button></span>
+    <span class="acoes"><button id="nova" data-ajuda="chat.nova_conversa" title="Conversa nova">↻</button><button id="min" data-ajuda="chat.minimizar" title="Minimizar">–</button><button id="fechar" data-ajuda="chat.fechar" title="Fechar">✕</button></span>
   </div>
   <div class="cont" id="cont"></div>
   <div class="msgs" id="msgs"></div>
   <div class="ent"><textarea id="txt" placeholder="Escreva para a Filuna…" rows="1"></textarea>
-    <button id="env" title="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg></button></div>
+    <button id="env" data-ajuda="geral.enviar_mensagem" title="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg></button></div>
 </div>
 <script src="ponte.js"></script>
 <script>
@@ -100,7 +100,7 @@ function indicados(t) {
 var ROTULO = { parametrico: "Paramétrico", ferramenta: "Ferramenta", modelo: "Modelo 3D" };
 function cartao(i) {
 	return '<div class="res"><span class="mini" data-foto="' + E(i.foto || "") + '">' + (i.capa ? '<img src="' + E(i.capa) + '" alt="">' : "") + '</span><span><b>' + E(i.nome) + "</b><small>" +
-		E(ROTULO[i.tipo] + (i.sobre ? " · " + i.sobre : "") + (i.liberado ? "" : " · no plano")) + '</small></span><button class="abrir" data-tipo="' + E(i.tipo) + '" data-id="' + E(i.id) + '">Abrir</button></div>';
+		E(ROTULO[i.tipo] + (i.sobre ? " · " + i.sobre : "") + (i.liberado ? "" : " · no plano")) + '</small></span><button class="abrir" data-ajuda="chat.abrir_item" data-tipo="' + E(i.tipo) + '" data-id="' + E(i.id) + '">Abrir</button></div>';
 }
 var fotos = {};
 function porFotos() {
@@ -118,7 +118,7 @@ function abrirItem(tipo, id) {
 function pintar() {
 	var el = document.getElementById("msgs"), h = "";
 	if (!S.falas.length) h = '<div class="b f">Oi' + (S.nome ? ", " + E(S.nome) : "") + '! Sou a Filuna. Posso achar um paramétrico ou modelo e abrir no fatiador, ajustar a peça da mesa, explicar uma dúvida ou mandar imprimir. É só pedir.</div>' +
-		EXEMPLOS.map(function (x, k) { return '<button class="ex" data-k="' + k + '">' + E(x) + "</button>"; }).join("");
+		EXEMPLOS.map(function (x, k) { return '<button class="ex" data-ajuda="chat.exemplo" data-k="' + k + '">' + E(x) + "</button>"; }).join("");
 	S.falas.forEach(function (m) {
 		h += '<div class="b ' + (m.de == "eu" ? "eu" : "f") + (m.erro ? " erro" : "") + '">' + texto(m.t) + (m.fonte ? "<small>" + E(m.fonte) + "</small>" : "") + "</div>";
 		(m.itens || []).forEach(function (i) { h += cartao(i); });

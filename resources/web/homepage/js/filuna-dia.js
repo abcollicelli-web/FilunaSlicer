@@ -131,7 +131,7 @@ function fdEnviar(d) {
 			(p.txt ? (p.atrasado ? "atrasado, era " : "") + p.txt : (FD_ENVIO[e.status_envio] || e.status_envio || ""));
 		return '<a class="FdLin FdEnvio' + (p.atrasado ? " atrasado" : "") + '" data-i="' + k + '" title="' + FlEsc(e.titulo) + '"><span class="FdFoto">' +
 			(e.foto ? '<img src="' + FlEsc(e.foto) + '" alt="" loading="lazy">' : FD_IC.enviar) + '</span><span class="FdTx"><b>' + FlEsc(e.titulo) + "</b><small>" + FlEsc(sub) + "</small></span>" +
-			(e.etiqueta_url ? '<button type="button" class="FdEtq" data-etq="' + k + '">Etiqueta</button>' : '<span class="FdSeta">›</span>') + "</a>";
+			(e.etiqueta_url ? '<button type="button" class="FdEtq" data-ajuda="inicio.dia_etiqueta" data-etq="' + k + '">Etiqueta</button>' : '<span class="FdSeta">›</span>') + "</a>";
 	}).join("");
 	var total = d.a_enviar_total || l.length;
 	return fdBloco("FdEnviar", "enviar", "violeta", "O que falta enviar", total ? String(total) : "", (d.vendas || {}).conectado ? { rotulo: "Pedidos", link_aba: "filuna.loja", secao: "loja:vendas" } : null,
@@ -164,7 +164,7 @@ function fdConferirVendas(d) {
 	$("#FdAviso").remove();
 	$("body").append('<div id="FdAviso" role="status"><span class="FdFoto">' + (v.foto ? '<img src="' + FlEsc(v.foto) + '" alt="">' : FD_IC.vendas) + '</span><span class="FdTx"><b>' +
 		(novas.length > 1 ? novas.length + " vendas novas no Mercado Livre" : "Venda nova no Mercado Livre") + "</b><small>" + FlEsc((v.titulo || "") + " · " + fdMoeda(v.valor, v.moeda)) +
-		'</small></span><button type="button" aria-label="Fechar">×</button></div>');
+		'</small></span><button type="button" aria-label="Fechar" data-ajuda="geral.fechar">×</button></div>');
 	var some = setTimeout(function () { $("#FdAviso").fadeOut(400, function () { $(this).remove(); }); }, 12000);
 	$("#FdAviso").on("click", function (ev) {
 		clearTimeout(some); $(this).remove();

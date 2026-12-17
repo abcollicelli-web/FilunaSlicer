@@ -7446,7 +7446,7 @@ msgid "Use Perspective View"
 msgstr "Utilizar Vista en Perspectiva"
 
 msgid "Use Orthogonal View"
-msgstr "Utilizar Vista Octogonal"
+msgstr "Utilizar Vista Ortogonal"
 
 msgid "Auto Perspective"
 msgstr "Perspectiva automática"

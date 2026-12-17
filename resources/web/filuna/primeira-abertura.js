@@ -75,11 +75,11 @@
 		$("continuar").textContent = estado.salvando ? t.salvando : t.continuar;
 		$("continuar").disabled = estado.salvando;
 		$("paises").innerHTML = PAISES.map(function (x) {
-			return '<button type="button" class="pais" data-pais="' + esc(x.codigo) + '" aria-pressed="' + (x.codigo == estado.pais) + '">' +
+			return '<button type="button" class="pais" data-ajuda="primeira_abertura.pais" data-pais="' + esc(x.codigo) + '" aria-pressed="' + (x.codigo == estado.pais) + '">' +
 				"<span>" + esc(x[estado.idioma] || x.pt) + "</span><small>" + esc(x.moeda) + "</small></button>";
 		}).join("");
 		$("idiomas").innerHTML = IDIOMAS.map(function (x) {
-			return '<button type="button" class="idioma" data-idioma="' + x[0] + '" lang="' + x[0] + '" aria-pressed="' + (x[0] == estado.idioma) + '">' + x[1] + "</button>";
+			return '<button type="button" class="idioma" data-ajuda="primeira_abertura.idioma" data-idioma="' + x[0] + '" lang="' + x[0] + '" aria-pressed="' + (x[0] == estado.idioma) + '">' + x[1] + "</button>";
 		}).join("");
 		if (p && F) {
 			$("moeda").innerHTML = esc(preencher(t.moeda, { m: "\u0001", s: F.simboloDe(p.moeda, p.codigo) })).replace("\u0001", "<b>" + esc(p.moeda) + "</b>");

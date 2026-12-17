@@ -123,6 +123,7 @@
 #include <cstdlib>
 #include <unordered_set>
 #include "slic3r/GUI/GUI_Utils.hpp"
+#include "FilunaAutoajuda.hpp"
 #include "FilunaLateral.hpp"
 
 namespace Slic3r {
@@ -295,6 +296,10 @@ void Tab::create_preset_tab()
     if (m_type < Preset::TYPE_COUNT) {
         // preset chooser
         m_presets_choice = new TabPresetComboBox(panel, m_type);
+        // Filuna — Autoajuda: com ela ligada, a caixa de escolher o perfil mostra o cartão que a explica; desligada, nada muda.
+        FilunaAutoajuda::ligar_dica_arvore(m_presets_choice, m_type == Preset::TYPE_PRINT    ? "botao:escolher_processo" :
+                                                             m_type == Preset::TYPE_FILAMENT ? "botao:escolher_filamento" :
+                                                             m_type == Preset::TYPE_PRINTER  ? "botao:escolher_impressora" : "");
         // m_presets_choice->SetFont(Label::Body_10); // BBS
         m_presets_choice->set_selection_changed_function([this](int selection) {
             if (!m_presets_choice->selection_is_changed_according_to_physical_printers())

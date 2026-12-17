@@ -100,6 +100,7 @@
 #include "MainFrame.hpp"
 #include "WipeTowerDialog.hpp"
 #include "GUI_App.hpp"
+#include "FilunaAutoajuda.hpp"
 #include "Shortcuts.hpp"
 #include "GUI_ObjectList.hpp"
 #include "GUI_Colors.hpp"
@@ -1385,13 +1386,20 @@ void GLCanvas3D::Tooltip::render(const Vec2d& mouse_position, GLCanvas3D& canvas
     const Vec2f position = validate_position(mouse_position, canvas, size);
 
     ImGuiWrapper& imgui = *wxGetApp().imgui();
+    // Filuna — Autoajuda: dica que é cartão (ferramenta, gizmo) no mesmo desenho do cartão de parâmetro
+    const bool filuna_cartao = FilunaAutoajuda::imgui_e_cartao(m_text);
+    if (filuna_cartao)
+        FilunaAutoajuda::imgui_cores_do_cartao(true);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
     imgui.set_next_window_pos(position.x(), position.y(), ImGuiCond_Always, 0.0f, 0.0f);
 
     imgui.begin(wxString("canvas_tooltip"), ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMouseInputs | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoFocusOnAppearing);
     ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
-    ImGui::TextUnformatted(m_text.c_str());
+    if (filuna_cartao)
+        FilunaAutoajuda::imgui_texto_do_cartao(m_text);
+    else
+        ImGui::TextUnformatted(m_text.c_str());
 
     // force re-render while the windows gets to its final size (it may take several frames) or while hidden
 #if ENABLE_ENHANCED_IMGUI_SLIDER_FLOAT
@@ -1406,6 +1414,8 @@ void GLCanvas3D::Tooltip::render(const Vec2d& mouse_position, GLCanvas3D& canvas
 
     imgui.end();
     ImGui::PopStyleVar(2);
+    if (filuna_cartao)
+        FilunaAutoajuda::imgui_cores_do_cartao(false);
 }
 
 //BBS: add height limit logic
@@ -6950,6 +6960,11 @@ void GLCanvas3D::_render_3d_navigator()
     const auto result = ImGuizmo::ViewManipulate(cameraView, cameraProjection, ImGuizmo::OPERATION::ROTATE, ImGuizmo::MODE::WORLD, nullptr,
                                                  camDistance, ImVec2(viewManipulateLeft, viewManipulateTop - size), ImVec2(size, size),
                                                  0x00101010);
+    // Filuna — Autoajuda: cartão do cubo de vistas (de cima, de frente, dos lados...) com o mouse parado sobre ele
+    FilunaAutoajuda::imgui_cartao("visualizar:navegador_3d",
+                                  ImGui::IsMouseHoveringRect(ImVec2(viewManipulateLeft, viewManipulateTop - size),
+                                                             ImVec2(viewManipulateLeft + size, viewManipulateTop), false) &&
+                                      !other_drag_active && !m_navigator_dragging);
 
     // Restore the real mouse-down state
     if (other_drag_active)
@@ -11275,7 +11290,9 @@ void GLCanvas3D::_render_canvas_toolbar()
             toggle_section_view();
         else if (ImGui::IsMouseClicked(ImGuiMouseButton_Middle))
             align_section_view_to_camera();
-        imgui.tooltip(_L("Section view"), ImGui::GetFontSize() * 20.0f);
+        // Filuna — Autoajuda: com ela ligada e o mouse parado, o cartão no lugar da dica de sempre
+        if (!FilunaAutoajuda::imgui_cartao("visualizar:corte", true))
+            imgui.tooltip(_L("Section view"), ImGui::GetFontSize() * 20.0f);
     }
     const ImVec2 section_panel_pos = ImGui::GetItemRectMin() - ImVec2(0.f, spacing.y);
 
@@ -11284,7 +11301,9 @@ void GLCanvas3D::_render_canvas_toolbar()
     ImTextureID m_normal_id = m_gizmos.get_icon_texture_id(m_is_dark ? GLGizmosManager::MENU_ICON_NAME::IC_CANVAS_MENU_DARK       : GLGizmosManager::MENU_ICON_NAME::IC_CANVAS_MENU);
     ImTextureID m_hover_id  = m_gizmos.get_icon_texture_id(m_is_dark ? GLGizmosManager::MENU_ICON_NAME::IC_CANVAS_MENU_DARK_HOVER : GLGizmosManager::MENU_ICON_NAME::IC_CANVAS_MENU_HOVER);
 
-    if (ImGui::ImageButton3(m_normal_id, m_hover_id, btn_size)) {
+    const bool filuna_menu_clicado = ImGui::ImageButton3(m_normal_id, m_hover_id, btn_size);
+    FilunaAutoajuda::imgui_cartao("visualizar:menu_da_cena", ImGui::IsItemHovered() && !ImGui::IsPopupOpen("CanvasToolbarMenu"));
+    if (filuna_menu_clicado) {
         if(!ImGui::IsPopupOpen("CanvasToolbarMenu")){
             ImGui::SetNextWindowPos(ImVec2(pos[0] + padding.x, pos[1] - padding.y - (zoom_btn ? (btn_size.y + spacing.y) : 0.f)), ImGuiCond_Always, ImVec2(0, 1)); // pivot bottom-left
             ImGui::OpenPopup("CanvasToolbarMenu");
@@ -11318,7 +11337,7 @@ void GLCanvas3D::_render_canvas_toolbar()
                     zoom_to_selection();
                 }
             }
-        } else if (ImGui::IsItemHovered()) {
+        } else if (ImGui::IsItemHovered() && !FilunaAutoajuda::imgui_cartao("visualizar:zoom", true)) {
             auto tooltip_str_wx = _L("Fit camera to scene or selected object.");
             std::string tooltip_str = tooltip_str_wx.ToUTF8().data();
 
@@ -11356,7 +11375,10 @@ void GLCanvas3D::_render_canvas_toolbar()
         ) {
             ImGui::Dummy({2.f * sc,0});
             ImGui::SameLine();
-            if (ImGui::BBLMenuItem(("        " + _u8L(name)).c_str(), nullptr, false, enable, ImGui::CalcTextSize(_u8L(name).c_str()).y))
+            const bool filuna_clicado = ImGui::BBLMenuItem(("        " + _u8L(name)).c_str(), nullptr, false, enable, ImGui::CalcTextSize(_u8L(name).c_str()).y);
+            // Filuna — Autoajuda: cartão "visualizar:cena:<texto original>" do item sob o mouse
+            FilunaAutoajuda::imgui_cartao_rotulo("visualizar:cena:", name, ImGui::IsItemHovered());
+            if (filuna_clicado)
                 action();
             ImGui::SameLine(12.f * sc);
             ImGui::TextColored(enable ? ImVec4(1,1,1,1) : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "%s", into_u8(condition ? ImGui::VisibleIcon : ImGui::HiddenIcon).c_str());

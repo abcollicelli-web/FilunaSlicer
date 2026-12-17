@@ -1,0 +1,300 @@
+{
+ "_leia": "Itens da interface (abas, botões, menu lateral, seletores) que têm cartão da Autoajuda. O script FILUNA/scripts/autoajuda_cobertura.py confere que cada trecho ainda está no arquivo e que cada chave tem cartão em pt, en e es.",
+ "itens": [
+  {
+   "chave": "aba:home",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_HOME"
+  },
+  {
+   "chave": "aba:design",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "TAB_ID_DESIGN, m_design_page"
+  },
+  {
+   "chave": "aba:prepare",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "TAB_ID_PREPARE, m_plater"
+  },
+  {
+   "chave": "aba:preview",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "TAB_ID_PREVIEW, m_plater"
+  },
+  {
+   "chave": "aba:filuna.dispositivo",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_FILUNA_DEVICE"
+  },
+  {
+   "chave": "aba:filuna.farm",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_FILUNA_FARM"
+  },
+  {
+   "chave": "aba:filuna.parametricos",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_FILUNA_PARAM"
+  },
+  {
+   "chave": "aba:filuna.modelos",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_FILUNA_MODELOS"
+  },
+  {
+   "chave": "aba:filuna.makerworld",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_FILUNA_MAKERWORLD"
+  },
+  {
+   "chave": "aba:monitor",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_MONITOR"
+  },
+  {
+   "chave": "aba:monitor_web",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "TAB_ID_MONITOR_WEB"
+  },
+  {
+   "chave": "aba:multi_device",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_MULTI_DEVICE"
+  },
+  {
+   "chave": "aba:project",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_PROJECT"
+  },
+  {
+   "chave": "aba:filuna.calibracao",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_FILUNA_CALIB"
+  },
+  {
+   "chave": "aba:calibration",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_CALIBRATION"
+  },
+  {
+   "chave": "aba:filuna.espaco",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_FILUNA_SPACE"
+  },
+  {
+   "chave": "aba:filuna.loja",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_FILUNA_STORE"
+  },
+  {
+   "chave": "aba:filuna.servidor",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_FILUNA_SERVIDOR"
+  },
+  {
+   "chave": "aba:filuna.admin",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "AddPage(TAB_ID_FILUNA_ADMIN"
+  },
+  {
+   "chave": "botao:fatiar_placa",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:fatiar_placa\""
+  },
+  {
+   "chave": "botao:fatiar_tudo",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:fatiar_tudo\""
+  },
+  {
+   "chave": "botao:opcoes_fatiar",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:opcoes_fatiar\""
+  },
+  {
+   "chave": "botao:imprimir_placa",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:imprimir_placa\""
+  },
+  {
+   "chave": "botao:imprimir_tudo",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:imprimir_tudo\""
+  },
+  {
+   "chave": "botao:exportar_placa_fatiada",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:exportar_placa_fatiada\""
+  },
+  {
+   "chave": "botao:exportar_tudo_fatiado",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:exportar_tudo_fatiado\""
+  },
+  {
+   "chave": "botao:exportar_gcode",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:exportar_gcode\""
+  },
+  {
+   "chave": "botao:imprimir_na_impressora",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:imprimir_na_impressora\""
+  },
+  {
+   "chave": "botao:enviar",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:enviar\""
+  },
+  {
+   "chave": "botao:enviar_tudo",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:enviar_tudo\""
+  },
+  {
+   "chave": "botao:enviar_varias",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:enviar_varias\""
+  },
+  {
+   "chave": "botao:opcoes_imprimir",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:opcoes_imprimir\""
+  },
+  {
+   "chave": "botao:novo",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:novo\""
+  },
+  {
+   "chave": "botao:salvar",
+   "arquivo": "src/slic3r/GUI/MainFrame.cpp",
+   "trecho": "\"botao:salvar\""
+  },
+  {
+   "chave": "botao:estado_conta",
+   "arquivo": "src/slic3r/GUI/FilunaBarra.cpp",
+   "trecho": "\"botao:estado_conta\""
+  },
+  {
+   "chave": "botao:buscar",
+   "arquivo": "src/slic3r/GUI/FilunaBarra.cpp",
+   "trecho": "\"botao:buscar\""
+  },
+  {
+   "chave": "botao:notificacoes",
+   "arquivo": "src/slic3r/GUI/FilunaBarra.cpp",
+   "trecho": "\"botao:notificacoes\""
+  },
+  {
+   "chave": "botao:falar_com_filuna",
+   "arquivo": "src/slic3r/GUI/FilunaBarra.cpp",
+   "trecho": "\"botao:falar_com_filuna\""
+  },
+  {
+   "chave": "botao:suporte_remoto",
+   "arquivo": "src/slic3r/GUI/FilunaBarra.cpp",
+   "trecho": "\"botao:suporte_remoto\""
+  },
+  {
+   "chave": "botao:tema",
+   "arquivo": "src/slic3r/GUI/FilunaBarra.cpp",
+   "trecho": "\"botao:tema\""
+  },
+  {
+   "chave": "botao:ajustes",
+   "arquivo": "src/slic3r/GUI/FilunaBarra.cpp",
+   "trecho": "\"botao:ajustes\""
+  },
+  {
+   "chave": "botao:conta",
+   "arquivo": "src/slic3r/GUI/FilunaBarra.cpp",
+   "trecho": "\"botao:conta\""
+  },
+  {
+   "chave": "botao:servidor",
+   "arquivo": "src/slic3r/GUI/FilunaBarra.cpp",
+   "trecho": "\"botao:servidor\""
+  },
+  {
+   "chave": "botao:admin",
+   "arquivo": "src/slic3r/GUI/FilunaBarra.cpp",
+   "trecho": "\"botao:admin\""
+  },
+  {
+   "chave": "botao:escolher_impressora",
+   "arquivo": "src/slic3r/GUI/Plater.cpp",
+   "trecho": "\"botao:escolher_impressora\""
+  },
+  {
+   "chave": "botao:escolher_filamento",
+   "arquivo": "src/slic3r/GUI/Plater.cpp",
+   "trecho": "\"botao:escolher_filamento\""
+  },
+  {
+   "chave": "botao:escolher_processo",
+   "arquivo": "src/slic3r/GUI/Tab.cpp",
+   "trecho": "\"botao:escolher_processo\""
+  },
+  {
+   "chave": "menu:inicio",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"inicio\", \"Início\""
+  },
+  {
+   "chave": "menu:design",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"design\", \"Design\""
+  },
+  {
+   "chave": "menu:projeto",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"projeto\", \"Projeto\""
+  },
+  {
+   "chave": "menu:dispositivo",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"dispositivo\", \"Dispositivo\""
+  },
+  {
+   "chave": "menu:farm",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"farm\", \"Farm\""
+  },
+  {
+   "chave": "menu:estoque",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"estoque\", \"Estoque\""
+  },
+  {
+   "chave": "menu:modelos",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"modelos\", \"Modelos 3D\""
+  },
+  {
+   "chave": "menu:makerworld",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"makerworld\", \"MakerWorld\""
+  },
+  {
+   "chave": "menu:parametricos",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"parametricos\", \"Paramétricos\""
+  },
+  {
+   "chave": "menu:ferramentas",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"ferramentas\", \"Ferramentas\""
+  },
+  {
+   "chave": "menu:loja",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"loja\", \"Loja\""
+  },
+  {
+   "chave": "menu:conta",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"conta\", \"Meu espaço\""
+  }
+ ]
+}

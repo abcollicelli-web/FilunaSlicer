@@ -14,11 +14,11 @@ function vNovo(d) {
 	if (d.erro) h += '<div class="alerta erro">' + E(d.erro) + "</div>";
 	h += '<section class="bloco"><p class="fm-passo">Etapa 1 de 6</p><h2 class="fm-h2">Escolha seu arquivo</h2><form method="post" data-local="novo">';
 	if (d.de) h += '<div class="fm-aviso violeta"><b>Imprimir de novo: pedido #' + E(d.de.numero) + " · " + E(d.de.nome) + "</b><p>Escolha o mesmo arquivo outra vez. A quantidade, os materiais e as opções do pedido #" + E(d.de.numero) + " já vêm preenchidos; é só conferir.</p></div>";
-	h += '<label class="fw-solta" data-escolher><svg width="54" height="54" viewBox="0 0 56 56" aria-hidden="true"><rect x="8" y="6" width="40" height="44" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M28 38V19M20 26l8-8 8 8" fill="none" stroke="var(--mag)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+	h += '<label data-ajuda="farm.escolher_arquivo" class="fw-solta" data-escolher><svg width="54" height="54" viewBox="0 0 56 56" aria-hidden="true"><rect x="8" y="6" width="40" height="44" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M28 38V19M20 26l8-8 8 8" fill="none" stroke="var(--mag)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
 		"<b>" + (d.arquivo ? E(d.arquivo.nome) : "Clique para escolher o arquivo") + "</b><small>" + (d.arquivo ? (d.arquivo.tamanho / 1048576).toFixed(1).replace(".", ",") + " MB" : "ZIP, 3MF ou STL, até 100 MB") + "</small></label>" +
-		'<p style="margin:-6px 0 16px"><button type="button" class="btn btn-line btn-sm" data-preparacao>Usar o projeto aberto na Preparação</button></p>' +
+		'<p style="margin:-6px 0 16px"><button data-ajuda="farm.usar_preparacao" type="button" class="btn btn-line btn-sm" data-preparacao>Usar o projeto aberto na Preparação</button></p>' +
 		'<label class="campo"><span>Nome do pedido (opcional)</span><input name="nome" maxlength="80" placeholder="Ex.: Porta-alho" value="' + E(d.nome || (d.de ? d.de.nome : "")) + '"></label>' +
-		'<button class="btn btn-mag"' + (d.arquivo && !d.analisando ? "" : " disabled") + ">" + (d.analisando ? "Abrindo o arquivo e separando as peças…" : 'Analisar <span class="seta">→</span>') + "</button>" +
+		'<button data-ajuda="farm.analisar" class="btn btn-mag"' + (d.arquivo && !d.analisando ? "" : " disabled") + ">" + (d.analisando ? "Abrindo o arquivo e separando as peças…" : 'Analisar <span class="seta">→</span>') + "</button>" +
 		'<p class="fm-nota">Tudo acontece neste computador: o Filuna lê o arquivo, mede tempo e filamento fatiando com os perfis da sua impressora e monta o plano. No fim, o projeto vai para a sua conta só para você acompanhar pelo site e pelo app.</p></form></section></div></div>';
 	return h;
 }
@@ -34,16 +34,16 @@ function vPedido(c) {
 		var n = r.conjuntos || 1;
 		h += '<section class="bloco"><p class="fm-passo">Etapa 2 de 6</p><h2 class="fm-h2">Quantos conjuntos você quer imprimir?</h2><p class="fw-sub">O arquivo tem ' + c.pecas.length + " peça" + pl_(c.pecas.length, "", "s") + " diferente" + pl_(c.pecas.length, "", "s") + " e " + c.n_cores + " cor" + pl_(c.n_cores, "", "es") +
 			'. O Filuna monta as peças na mesa de cada impressora, com folga entre elas, e divide em mais mesas quando não cabe.</p><form method="post" id="fw-qtd"><input type="hidden" name="acao" value="salvar"><input type="hidden" name="passo" value="3"><div class="fw-qtd"><label class="campo fm-curto"><span>Conjuntos</span><input type="number" name="conjuntos" min="1" max="100000" value="' + n + '" required data-fw-qtd></label><div class="fw-rapidos">' +
-			[1, 2, 5, 10, 20].map(function (k) { return '<button type="button" class="fw-chip' + (n == k ? " on" : "") + '" data-fw-n="' + k + '">' + k + "</button>"; }).join("") + "</div></div>" + pq(c.exp, "conjuntos") + '<h3 class="fm-h3">Peças iguais vão juntas na mesa?</h3><div class="fm-ops">' +
+			[1, 2, 5, 10, 20].map(function (k) { return '<button data-ajuda="farm.conjuntos_rapido" type="button" class="fw-chip' + (n == k ? " on" : "") + '" data-fw-n="' + k + '">' + k + "</button>"; }).join("") + "</div></div>" + pq(c.exp, "conjuntos") + '<h3 class="fm-h3">Peças iguais vão juntas na mesa?</h3><div class="fm-ops">' +
 			[["juntas", "Encher a mesa com peças iguais"], ["uma_por_mesa", "Uma peça por mesa"]].map(function (o) { return '<label class="fm-op"><input type="radio" name="iguais" value="' + o[0] + '"' + ((r.iguais || "juntas") == o[0] ? " checked" : "") + "><span>" + o[1] + "</span></label>"; }).join("") + "</div>" + pq(c.exp, "iguais") + "</form></section>";
 		st.mesa3d = { encaixe: c.encaixe, imps: c.imps || [], umaPorMesa: r.iguais == "uma_por_mesa" };
 		h += '<section class="bloco"><h2 class="fw-h">A montagem em 3D</h2><p class="fw-sub">Cada impressora com as peças arrumadas na mesa como a Farm vai imprimir.</p><div class="fw3d" id="fw3d"></div></section>';
 		h += '<section class="bloco"><h2 class="fw-h">Como cada peça cabe nas suas mesas</h2><div class="fw-pecas">';
 		c.encaixe.forEach(function (e) {
 			h += '<article class="fw-peca">' + foto(e.peca.id) + '<div class="fw-peca-txt"><b>' + E(e.peca.nome) + (e.peca.copias > 1 ? " × " + e.peca.copias + " por conjunto" : "") + "</b><small>" + cm(e.peca.x) + " × " + cm(e.peca.y) + " × " + cm(e.peca.z) + " cm · " + e.total + " peça" + pl_(e.total, "", "s") + ' no total</small><ul class="fw-cabem">' +
-				(e.imps.length ? e.imps.map(function (i) { return i.cabem ? "<li><span>" + E(i.nome) + "</span><b>" + i.cabem + " por mesa · " + i.mesas + " mesa" + pl_(i.mesas, "", "s") + "</b></li>" : "<li><span>" + E(i.nome) + '</span><b class="warn">não cabe (' + E(i.mesa) + ")</b></li>"; }).join("") : '<li><span>Nenhuma impressora cadastrada.</span><a href="/farm/impressoras">Cadastrar</a></li>') + "</ul></div></article>";
+				(e.imps.length ? e.imps.map(function (i) { return i.cabem ? "<li><span>" + E(i.nome) + "</span><b>" + i.cabem + " por mesa · " + i.mesas + " mesa" + pl_(i.mesas, "", "s") + "</b></li>" : "<li><span>" + E(i.nome) + '</span><b class="warn">não cabe (' + E(i.mesa) + ")</b></li>"; }).join("") : '<li><span>Nenhuma impressora cadastrada.</span><a data-ajuda="farm.ver_impressoras" href="/farm/impressoras">Cadastrar</a></li>') + "</ul></div></article>";
 		});
-		h += '</div><p class="fm-nota">Na próxima etapa o Filuna confere se o filamento de cada cor dá para essa quantidade.</p></section><div class="fw-rodape"><span></span><button class="btn btn-mag" form="fw-qtd">Continuar <span class="seta">→</span></button></div>';
+		h += '</div><p class="fm-nota">Na próxima etapa o Filuna confere se o filamento de cada cor dá para essa quantidade.</p></section><div class="fw-rodape"><span></span><button data-ajuda="geral.continuar" class="btn btn-mag" form="fw-qtd">Continuar <span class="seta">→</span></button></div>';
 	}
 	if (passo == 3) {
 		var nok = c.cores.filter(function (x) { return x.confirmado; }).length;
@@ -73,7 +73,7 @@ function vPedido(c) {
 				'</select></label><p class="fw-o-tit">3. Enquanto isso, o que eu faço?</p><div class="fw-mats"><label class="fw-op"><input type="radio" form="fw-cores" name="espera_' + E(x.chave) + '" value="aguardar"' + (x.espera ? " checked" : "") + '><span>Aguardar a troca</span></label><label class="fw-op"><input type="radio" form="fw-cores" name="espera_' + E(x.chave) + '" value="avancar"' + (x.espera ? "" : " checked") + "><span>Avançar sem esta cor</span></label></div>" +
 				'<p class="fm-nota">Aguardar: o pedido só vai para a fila depois da troca. Avançar: o resto segue, e as peças em ' + E(x.nome) + " ficam no projeto como pendentes, sem perder nada, até a cor estar numa impressora.</p></details></div></article>";
 		});
-		h += '<p class="fm-nota">Impressoras desligadas ficam fora da busca. A troca de filamento é registrada em <a href="/farm/impressoras">Impressoras</a> ou pelo Filuna Slicer, e o pedido segue sozinho.</p><div class="fw-rodape"><a class="btn btn-line" href="/farm/pedidos/' + E(ped.id) + '?passo=2">Voltar</a><button class="btn btn-mag" form="fw-cores">Montar o plano <span class="seta">→</span></button></div>';
+		h += '<p class="fm-nota">Impressoras desligadas ficam fora da busca. A troca de filamento é registrada em <a data-ajuda="farm.ver_impressoras" href="/farm/impressoras">Impressoras</a> ou pelo Filuna Slicer, e o pedido segue sozinho.</p><div class="fw-rodape"><a data-ajuda="geral.voltar" class="btn btn-line" href="/farm/pedidos/' + E(ped.id) + '?passo=2">Voltar</a><button data-ajuda="farm.montar_plano" class="btn btn-mag" form="fw-cores">Montar o plano <span class="seta">→</span></button></div>';
 	}
 	var pl = c.pl;
 	if (passo == 4) {
@@ -86,14 +86,14 @@ function vPedido(c) {
 				h += '<div class="fw-opcoes">';
 				[["separadas", "Uma cor por impressora", "Cada cor na impressora que já está com ela, ao mesmo tempo. Sem purga; as peças saem soltas para montar."], ["juntas", "Todas as cores na mesma mesa", "Numa impressora que troca de cor. Sai montado, mas gasta filamento em cada troca."]].forEach(function (m) {
 					var o = op[m[0]];
-					h += '<label class="fw-opcao"><input type="radio" name="modo_cores" value="' + m[0] + '"' + (pl.modo == m[0] ? " checked" : "") + " data-fw-auto><span>" + (m[0] == rec ? '<em class="pilula ok">Recomendado</em>' : "") + "<b>" + m[1] + "</b><small>" + m[2] + "</small>" +
+					h += '<label data-ajuda="farm.modo_cores" class="fw-opcao"><input type="radio" name="modo_cores" value="' + m[0] + '"' + (pl.modo == m[0] ? " checked" : "") + " data-fw-auto><span>" + (m[0] == rec ? '<em class="pilula ok">Recomendado</em>' : "") + "<b>" + m[1] + "</b><small>" + m[2] + "</small>" +
 						(o ? '<span class="fw-kpis"><span><small>Tempo</small><b>' + (o.prazo_s ? horas(o.prazo_s) : "a medir") + "</b></span><span><small>Custo</small><b>" + brl(o.custo) + "</b></span><span><small>Impressoras</small><b>" + o.impressoras + "</b></span></span>" +
 							(o.purga_g ? '<span class="fw-tag warn">' + g(o.purga_g) + " de purga</span>" : '<span class="fw-tag ok">Sem purga</span>') + (o.pendentes ? '<span class="fw-tag warn">' + o.pendentes + " correç" + (o.pendentes != 1 ? "ões" : "ão") + "</span>" : "")
 							: '<span class="fw-tag warn">Sem impressora que troque de cor</span>') + "</span></label>";
 				});
 				h += "</div>" + pq(c.exp, "modo_cores");
 			}
-			h += '<h3 class="fm-h3">O que pesa mais?</h3><div class="fm-ops">' + [["prazo", "Entregar mais rápido"], ["filamento", "Usar a bobina mais cheia"], ["impressoras", "Usar menos impressoras"]].map(function (o) { return '<label class="fm-op"><input type="radio" name="prioridade" value="' + o[0] + '"' + ((r.prioridade || "prazo") == o[0] ? " checked" : "") + " data-fw-auto><span>" + o[1] + "</span></label>"; }).join("") + "</div>" + pq(c.exp, "prioridade") + "</form></section>";
+			h += '<h3 class="fm-h3">O que pesa mais?</h3><div class="fm-ops">' + [["prazo", "Entregar mais rápido"], ["filamento", "Usar a bobina mais cheia"], ["impressoras", "Usar menos impressoras"]].map(function (o) { return '<label data-ajuda="farm.prioridade" class="fm-op"><input type="radio" name="prioridade" value="' + o[0] + '"' + ((r.prioridade || "prazo") == o[0] ? " checked" : "") + " data-fw-auto><span>" + o[1] + "</span></label>"; }).join("") + "</div>" + pq(c.exp, "prioridade") + "</form></section>";
 			h += '<section class="bloco"><div class="fm-tit"><h2>Linha do tempo</h2><span>' + pl.resumo.mesas + " mesa" + pl_(pl.resumo.mesas, "", "s") + " · " + (pl.resumo.prazo_s ? horas(pl.resumo.prazo_s) : "tempo a medir") + "</span></div>" + (c.linha.lanes.length ? T.linha(c.linha) : '<p class="vazio">Nenhuma mesa tem impressora ainda. Veja o que precisa ser corrigido abaixo.</p>') + "</section>";
 			if (c.msgs.length) h += '<section class="bloco"><h2 class="fw-h">Como vai ser</h2><div class="fw-msgs">' + c.msgs.map(function (t) { return '<p><span class="fw-av">F</span><span>' + E(t) + "</span></p>"; }).join("") + "</div></section>";
 			h += '<section class="bloco"><h2 class="fw-h">O que precisa ser corrigido</h2>';
@@ -101,7 +101,7 @@ function vPedido(c) {
 			if (!pl.correcoes.length) h += '<p class="vazio">Nada para corrigir: todas as cores estão em impressoras e há filamento para o pedido inteiro.</p>';
 			(pl.sugestoes || []).forEach(function (s) { h += '<div class="fm-aviso violeta"><b>Sugestão</b><p>' + E(s.texto.charAt(0).toUpperCase() + s.texto.slice(1)) + "</p>" + T.acao_correcao(s.acao, volta) + "</div>"; });
 			Object.keys(c.erros_fatia || {}).forEach(function (a) { h += '<p class="fm-nota">Sem medida para ' + E(a) + ": " + E(c.erros_fatia[a]) + "</p>"; });
-			h += '</section><div class="fw-rodape"><a class="btn btn-line" href="/farm/pedidos/' + E(ped.id) + '?passo=3">Voltar</a><a class="btn btn-mag" href="/farm/pedidos/' + E(ped.id) + '?passo=5">Continuar <span class="seta">→</span></a></div>';
+			h += '</section><div class="fw-rodape"><a data-ajuda="geral.voltar" class="btn btn-line" href="/farm/pedidos/' + E(ped.id) + '?passo=3">Voltar</a><a data-ajuda="geral.continuar" class="btn btn-mag" href="/farm/pedidos/' + E(ped.id) + '?passo=5">Continuar <span class="seta">→</span></a></div>';
 		}
 	}
 	if (passo == 5) {
@@ -114,9 +114,9 @@ function vPedido(c) {
 			var res = pl.resumo;
 			h += '<aside class="bloco fw-total"><span class="mono">Fica pronto em</span><b class="fw-grande">' + (res.prazo_s ? horas(res.prazo_s) : "a medir") + '</b><p class="fm-linha"><span>Peças</span><b>' + res.pecas + " em " + res.mesas + " mesa" + pl_(res.mesas, "", "s") + '</b></p><p class="fm-linha"><span>Filamento</span><b>' + (res.gramas ? g(res.gramas) : "a medir") + (res.purga_g ? " + " + g(res.purga_g) + " de purga" : "") +
 				'</b></p><p class="fm-linha"><span>Impressoras</span><b>' + res.impressoras + '</b></p><p class="fm-linha grande"><span>Custo</span><b>' + brl(res.custo) + '</b></p><p class="fm-linha"><span>Por conjunto</span><b>' + brl(res.custo / (r.conjuntos || 1)) + "</b></p>";
-			if (c.aguardando.length) h += '<div class="fm-aviso laranja"><b>Aguardando a troca de ' + E(c.aguardando.join(", ")) + '</b><p>Você pediu para esperar. Registre a troca em Impressoras (ou pelo Filuna Slicer) ou volte à etapa 3 e escolha "Avançar sem esta cor".</p></div><button class="btn btn-mag btn-block" disabled>Aguardando a troca de filamento</button>';
+			if (c.aguardando.length) h += '<div class="fm-aviso laranja"><b>Aguardando a troca de ' + E(c.aguardando.join(", ")) + '</b><p>Você pediu para esperar. Registre a troca em Impressoras (ou pelo Filuna Slicer) ou volte à etapa 3 e escolha "Avançar sem esta cor".</p></div><button data-ajuda="farm.aguardando_troca" class="btn btn-mag btn-block" disabled>Aguardando a troca de filamento</button>';
 			else h += (res.pendentes ? '<div class="fm-aviso laranja"><b>' + res.pendentes + " correç" + (res.pendentes != 1 ? "ões" : "ão") + " pendente" + pl_(res.pendentes, "", "s") + "</b><p>As mesas com pendência ficam esperando na fila e são liberadas sozinhas quando você corrigir.</p></div>" : "") + botao("enviar", c.local ? "Enviar para impressão · " + brl(res.custo) : "Enviar para a fila · " + brl(res.custo), {}, "btn btn-mag btn-block");
-			h += botao("cancelar", c.local ? "Cancelar este projeto" : "Cancelar pedido e apagar o arquivo", {}, "btn btn-line btn-sm btn-block") + '</aside></div><div class="fw-rodape"><a class="btn btn-line" href="/farm/pedidos/' + E(ped.id) + '?passo=4">Voltar</a><span></span></div>';
+			h += botao("cancelar", c.local ? "Cancelar este projeto" : "Cancelar pedido e apagar o arquivo", {}, "btn btn-line btn-sm btn-block") + '</aside></div><div class="fw-rodape"><a data-ajuda="geral.voltar" class="btn btn-line" href="/farm/pedidos/' + E(ped.id) + '?passo=4">Voltar</a><span></span></div>';
 		}
 	}
 	if (passo == 6) h += vAcompanhar(c);
@@ -135,23 +135,23 @@ function vAcompanhar(c) {
 	if (rg) h += '<div class="alerta ' + (rg.liberadas ? "ok" : "erro") + '">' + (rg.liberadas ? rg.liberadas + " de " + rg.total + " mesa" + pl_(rg.total, "", "s") + " entr" + (rg.liberadas != 1 ? "aram" : "ou") + " na fila da " + E(rg.impressora) + ". Com o Filuna Slicer ligado, a impressão começa sozinha quando ela estiver livre." : "As mesas continuam paradas: a " + E(rg.impressora) + " não está com essa cor e material, ou a peça não cabe na mesa dela.") + "</div>";
 	if ((c.grupos || []).length) {
 		h += '<section class="bloco" id="parados"><div class="fm-tit"><h2>Peças esperando para imprimir</h2><span>separadas por cor</span></div><div class="fd-grupos">';
-		c.grupos.forEach(function (gr) { h += '<div class="fd-grupo">' + foto(gr.foto, gr.hex) + '<div class="fd-grupo-txt"><b>' + cor(gr.hex) + " " + E(gr.material + " " + gr.nome) + " · " + gr.quantidade + " peça" + pl_(gr.quantidade, "", "s") + "</b><small>" + E(gr.pecas.join(", ")) + '</small><small class="fd-warn">' + E((c.bloqueios || {})[gr.bloqueio] || "Aguardando correção") + '</small></div><a class="btn btn-mag btn-sm" href="/farm/pedidos/' + E(ped.id) + "?passo=6&grupo=" + E(gr.chave) + '">Imprimir agora</a></div>'; });
+		c.grupos.forEach(function (gr) { h += '<div class="fd-grupo">' + foto(gr.foto, gr.hex) + '<div class="fd-grupo-txt"><b>' + cor(gr.hex) + " " + E(gr.material + " " + gr.nome) + " · " + gr.quantidade + " peça" + pl_(gr.quantidade, "", "s") + "</b><small>" + E(gr.pecas.join(", ")) + '</small><small class="fd-warn">' + E((c.bloqueios || {})[gr.bloqueio] || "Aguardando correção") + '</small></div><a data-ajuda="farm.imprimir_agora" class="btn btn-mag btn-sm" href="/farm/pedidos/' + E(ped.id) + "?passo=6&grupo=" + E(gr.chave) + '">Imprimir agora</a></div>'; });
 		h += "</div></section>";
 		c.grupos.filter(function (gr) { return gr.chave == c.grupo_aberto; }).forEach(function (gr) {
 			h += '<div class="fw-modal-fundo"><div class="fw-modal" role="dialog" aria-modal="true"><div class="fw-modal-cab">' + foto(gr.foto, gr.hex) + "<div><h2>Imprimir agora: " + E(gr.material + " " + gr.nome) + '</h2><p class="fw-sub">Consultei as impressoras agora. ' + gr.quantidade + " peça" + pl_(gr.quantidade, "", "s") + ": " + E(gr.pecas.join(", ")) + ".</p></div></div>";
 			if ((gr.candidatas || []).length) h += '<form method="post"><input type="hidden" name="acao" value="grupo_imprimir"><input type="hidden" name="cor" value="' + E(gr.hex) + '"><input type="hidden" name="material" value="' + E(gr.material) + '"><p class="fw-o-tit">Achei ' + E(gr.material + " " + gr.nome) + ' em</p><div class="fw-mats">' +
 				gr.candidatas.map(function (k, i) { return '<label class="fw-op"><input type="radio" name="impressora_id" value="' + E(k.id) + '"' + (i == 0 ? " checked" : "") + " required><span>" + E(k.nome) + " <em>" + E(((c.estados || {})[k.estado] || k.estado || "").toLowerCase()) + " · posição " + k.posicao + "</em></span></label>"; }).join("") +
-				'</div><div class="fw-modal-acoes"><button class="btn btn-mag">Imprimir</button></div><p class="fm-nota">As mesas entram na fila dessa impressora e começam sozinhas quando ela estiver livre.</p></form>';
-			else h += '<div class="fm-aviso laranja"><b>Nenhuma impressora está com ' + E(gr.material + " " + gr.nome) + ' agora.</b><p>Coloque a bobina numa impressora (o Filuna Slicer informa sozinho) e clique em "Imprimir agora" de novo, ou troque a cor abaixo.</p><div class="fm-acoes"><a class="btn btn-ink btn-sm" href="/farm/impressoras">Colocar a bobina</a></div></div>';
+				'</div><div class="fw-modal-acoes"><button data-ajuda="farm.imprimir_grupo" class="btn btn-mag">Imprimir</button></div><p class="fm-nota">As mesas entram na fila dessa impressora e começam sozinhas quando ela estiver livre.</p></form>';
+			else h += '<div class="fm-aviso laranja"><b>Nenhuma impressora está com ' + E(gr.material + " " + gr.nome) + ' agora.</b><p>Coloque a bobina numa impressora (o Filuna Slicer informa sozinho) e clique em "Imprimir agora" de novo, ou troque a cor abaixo.</p><div class="fm-acoes"><a data-ajuda="farm.ver_impressoras" class="btn btn-ink btn-sm" href="/farm/impressoras">Colocar a bobina</a></div></div>';
 			if ((gr.outras || []).length) h += '<form method="post" class="fw-modal-troca"><input type="hidden" name="acao" value="grupo_trocar"><input type="hidden" name="cor" value="' + E(gr.hex) + '"><input type="hidden" name="material" value="' + E(gr.material) + '"><p class="fw-o-tit">Ou trocar a cor dessas peças por uma que já está nas impressoras</p><div class="fw-mats">' +
 				gr.outras.map(function (o) { return '<label class="fw-op"><input type="radio" name="slot" value="' + E(o.impressora_id + ":" + o.posicao) + '" required><span>' + cor(o.hex) + E(o.material + " " + o.nome) + " <em>" + E(o.impressora) + " · posição " + o.posicao + "</em></span></label>"; }).join("") +
-				'</div><div class="fw-modal-acoes"><button class="btn btn-ink">Trocar a cor e imprimir</button></div><p class="fm-nota">O projeto é atualizado: essas peças passam a sair na cor escolhida, na impressora dessa bobina.</p></form>';
-			h += '<div class="fw-modal-acoes"><a class="btn btn-line btn-sm" href="/farm/pedidos/' + E(ped.id) + '?passo=6">Fechar</a></div></div></div>';
+				'</div><div class="fw-modal-acoes"><button data-ajuda="farm.trocar_cor" class="btn btn-ink">Trocar a cor e imprimir</button></div><p class="fm-nota">O projeto é atualizado: essas peças passam a sair na cor escolhida, na impressora dessa bobina.</p></form>';
+			h += '<div class="fw-modal-acoes"><a data-ajuda="geral.fechar" class="btn btn-line btn-sm" href="/farm/pedidos/' + E(ped.id) + '?passo=6">Fechar</a></div></div></div>';
 		});
 	}
 	h += '<div class="fm-duas"><div class="fm-principal">' + (c.linha && c.linha.lanes.length ? '<section class="bloco"><div class="fm-tit"><h2>Linha do tempo</h2><span>a partir de agora</span></div>' + T.linha(c.linha, true) + "</section>" : "") +
 		'<section class="bloco"><h2 class="fw-h">Mesas deste pedido</h2><div class="fm-rola"><table class="tab"><tr><th>Peça</th><th>Mesa</th><th>Impressora</th><th>Filamento</th><th>Tempo</th><th>Estado</th></tr>';
-	(c.trabalhos || []).forEach(function (t) { h += '<tr><td><span class="fm-peca">' + foto(t.peca_id, t.cor_hex, true) + "<span><b>" + E(t.descricao) + " ×" + t.quantidade + "</b><small>" + E(t.material + " " + (t.cor_nome || "")) + "</small></span></span></td><td>" + t.numero + " de " + t.total + "</td><td>" + (t.impressora_id ? '<a href="/farm/impressoras/' + E(t.impressora_id) + '">' + E(t.imp_nome) + "</a>" : "—") + "</td><td>" + (t.gramas ? g(t.gramas) : "a medir") + "</td><td>" + (t.tempo_s ? horas(t.tempo_s) : "a medir") + "</td><td>" + T.estado_trab(t, c.bloqueios) + "</td></tr>"; });
+	(c.trabalhos || []).forEach(function (t) { h += '<tr><td><span class="fm-peca">' + foto(t.peca_id, t.cor_hex, true) + "<span><b>" + E(t.descricao) + " ×" + t.quantidade + "</b><small>" + E(t.material + " " + (t.cor_nome || "")) + "</small></span></span></td><td>" + t.numero + " de " + t.total + "</td><td>" + (t.impressora_id ? '<a data-ajuda="farm.abrir_impressora" href="/farm/impressoras/' + E(t.impressora_id) + '">' + E(t.imp_nome) + "</a>" : "—") + "</td><td>" + (t.gramas ? g(t.gramas) : "a medir") + "</td><td>" + (t.tempo_s ? horas(t.tempo_s) : "a medir") + "</td><td>" + T.estado_trab(t, c.bloqueios) + "</td></tr>"; });
 	h += "</table></div>" + (ped.estado == "na_fila" ? '<div style="margin-top:12px">' + botao("cancelar", "Cancelar as mesas que ainda não começaram") + "</div>" : "") + '</section><div class="fm-grade">';
 	(v.imps || []).forEach(function (i) {
 		var t = i.trabalho;
@@ -163,11 +163,11 @@ function vAcompanhar(c) {
 	v.avisos.forEach(function (a) {
 		h += '<div class="fm-aviso ' + E(a.tom || "") + '"><b>' + E(a.titulo) + "</b><p>" + E(a.texto) + '</p><div class="fm-acoes">' +
 			(a.tipo == "limpar" ? botao("mesa_limpa", "Mesa limpa, continuar", { impressora_id: a.impressora_id }, "btn btn-ink btn-sm", volta) : a.tipo == "falhou" ? botao("repetir", "Repetir esta mesa", { trabalho_id: (a.trabalho || {}).id }, "btn btn-ink btn-sm", volta)
-				: a.tipo == "falta_cor" && a.pedido_id ? '<a class="btn btn-ink btn-sm" href="/farm/pedidos/' + E(a.pedido_id) + "?passo=6&grupo=" + E(((a.trabalho || {}).cor_hex || "#000000").replace("#", "").toUpperCase()) + '">Imprimir agora</a>'
-				: a.impressora_id ? '<a class="btn btn-ink btn-sm" href="/farm/impressoras/' + E(a.impressora_id) + '">Trocar bobina</a>' : "") + "</div></div>";
+				: a.tipo == "falta_cor" && a.pedido_id ? '<a data-ajuda="farm.imprimir_agora" class="btn btn-ink btn-sm" href="/farm/pedidos/' + E(a.pedido_id) + "?passo=6&grupo=" + E(((a.trabalho || {}).cor_hex || "#000000").replace("#", "").toUpperCase()) + '">Imprimir agora</a>'
+				: a.impressora_id ? '<a data-ajuda="farm.trocar_bobina" class="btn btn-ink btn-sm" href="/farm/impressoras/' + E(a.impressora_id) + '">Trocar bobina</a>' : "") + "</div></div>";
 	});
 	if (!v.avisos.length) h += '<p class="vazio">Nada precisa de você agora.</p>';
-	return h + '</section><a class="btn btn-line btn-block" href="/farm/novo">Novo pedido</a></aside></div></div>';
+	return h + '</section><a data-ajuda="farm.novo_projeto" class="btn btn-line btn-block" href="/farm/novo">Novo pedido</a></aside></div></div>';
 }
 
 // ---------------- projeto local: o mesmo contexto que o site monta (rota pedido do farm.py) ----------------
@@ -265,7 +265,7 @@ function topo() {
 	var r = st.rota, itens = [["/farm", "Painel"], ["/farm/novo", "Novo projeto"], ["/farm/impressoras", "Impressoras"], ["/farm/estoque", "Estoque"]];
 	// Voltar único das telas Filuna (voltar.js): fora do painel, volta um nível (impressora → impressoras, o resto → painel)
 	var base = r.split("?")[0], volta = base == "/farm" ? null : /^\/farm\/impressoras\/./.test(base) ? ["/farm/impressoras", "Voltar às impressoras"] : ["/farm", "Voltar ao painel"];
-	document.getElementById("topo").innerHTML = (volta ? FilunaVoltar.html(volta[1], { href: volta[0], style: "margin-right:10px" }) : "") + itens.map(function (i) { return '<a href="' + i[0] + '" class="' + (r.split("?")[0] == i[0] || (i[0] == "/farm/novo" && /local/.test(r)) ? "on" : "") + '">' + i[1] + "</a>"; }).join("") +
+	document.getElementById("topo").innerHTML = (volta ? FilunaVoltar.html(volta[1], { href: volta[0], style: "margin-right:10px" }) : "") + itens.map(function (i) { return '<a data-ajuda="farm.menu" href="' + i[0] + '" class="' + (r.split("?")[0] == i[0] || (i[0] == "/farm/novo" && /local/.test(r)) ? "on" : "") + '">' + i[1] + "</a>"; }).join("") +
 		'<span class="fl-local">● Rodando no Filuna Slicer</span>';
 }
 function desenhar() {
@@ -366,7 +366,7 @@ function extrasFF() {   // Farm fácil: salvar o horário e pular peça (dois to
 		vela.innerHTML = '<div class="fp-conf"><h3>Pular a peça ' + nomes.join(", ") + "?</h3><p>Não dá para desfazer: " + (lista.length > 1 ? "as peças ficam" : "a peça fica") + " pela metade na mesa" +
 			(outras > 0 ? " e as outras " + outras + " continuam" : "") + '.</p>' +
 			((document.getElementById("mesa") || {dataset: {}}).dataset.fila == "1" ? '<div class="fp-av">' + (lista.length > 1 ? "Elas voltam" : "Ela volta") + ' para a fila do pedido para imprimir de novo depois.</div>' : '<div class="fp-av">Esta impressão não saiu pela fila da Farm: ' + (lista.length > 1 ? "as peças puladas não voltam" : "a peça pulada não volta") + ' sozinha para imprimir de novo.</div>') +
-			'<div class="fp-bts"><button class="btn" id="fpNao">Não pular</button><button class="btn btn-mag" id="fpSim">Pular a peça ' + nomes.join(", ") + "</button></div></div>";
+			'<div class="fp-bts"><button data-ajuda="farm.nao_pular" class="btn" id="fpNao">Não pular</button><button data-ajuda="farm.confirmar_pular" class="btn btn-mag" id="fpSim">Pular a peça ' + nomes.join(", ") + "</button></div></div>";
 		document.getElementById("fpNao").onclick = function () { vela.hidden = true; };
 		document.getElementById("fpSim").onclick = function () {
 			vela.hidden = true;
@@ -508,7 +508,7 @@ function vigiaFarmMostrar() {
 	var velho = document.getElementById("ffVigia"); if (velho) velho.remove();
 	var t = document.createElement("div"); t.id = "ffVigia"; t.className = "ff-vigia";
 	t.innerHTML = '<b>Impressão enviada</b><span>' + String(d.peca || "").replace(/[&<>"']/g, "") + '</span><span>Quer ligar a vigia com a câmera?</span>' +
-		'<div><button class="ff-b" data-v="nao">Agora não</button><button class="ff-b ff-prim" data-v="sim">Ligar a vigia</button></div>';
+		'<div><button data-ajuda="geral.depois" class="ff-b" data-v="nao">Agora não</button><button data-ajuda="farm.ligar_vigia" class="ff-b ff-prim" data-v="sim">Ligar a vigia</button></div>';
 	document.body.appendChild(t);
 	t.querySelector('[data-v="nao"]').onclick = function () { t.remove(); };
 	t.querySelector('[data-v="sim"]').onclick = function () { t.remove(); Filuna.nativo("aba.abrir", { aba: "filuna.dispositivo", secao: "vigia:" + d.dev_id }).catch(function () {}); };

@@ -127,10 +127,10 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke
  </aside>
  <main class="sv-main">
   <div class="sv-abas"><div id="sv-lista-abas" style="display:flex;gap:6px"></div>
-   <button class="sv-mais" id="sv-nova" title="Nova aba (até 3)">+</button>
+   <button data-ajuda="servidor.nova_aba" class="sv-mais" id="sv-nova" title="Nova aba (até 3)">+</button>
    <div class="sv-dir">
-    <button class="sv-modo" id="sv-modo" title="Ver o terminal como ele é (para programas de tela cheia)">Terminal clássico</button>
-    <button class="sv-busca" id="sv-busca"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Comandos e histórico<span class="kbd">Ctrl K</span></button>
+    <button data-ajuda="servidor.modo" class="sv-modo" id="sv-modo" title="Ver o terminal como ele é (para programas de tela cheia)">Terminal clássico</button>
+    <button data-ajuda="servidor.comandos" class="sv-busca" id="sv-busca"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Comandos e histórico<span class="kbd">Ctrl K</span></button>
    </div></div>
   <div class="sv-area" id="sv-area">
    <div class="sv-blocos" id="sv-blocos"></div>

@@ -277,7 +277,7 @@
 "ferramenta:fewer": {
 "titulo": "Menos uma cópia",
 "oque": "Remove uma cópia da peça selecionada.",
-"efeito": ""
+"efeito": "Útil quando você pôs cópias demais na mesa."
 },
 "ferramenta:splitobjects": {
 "titulo": "Separar em objetos",
@@ -1183,5 +1183,3282 @@
 "titulo": "Enviar limites da máquina",
 "oque": "Coloca no G-code as velocidades e acelerações máximas.",
 "efeito": "A impressora respeita os limites do perfil."
+},
+"accel_to_decel_enable": {
+"titulo": "Ajuste automático de desaceleração",
+"oque": "Faz o fatiador ajustar sozinho o limite de desaceleração em impressoras com Klipper.",
+"efeito": "Ligado, esse limite vai junto com cada mudança de aceleração. Não tem efeito em outros firmwares."
+},
+"accel_to_decel_factor": {
+"titulo": "Desaceleração (% da aceleração)",
+"oque": "Qual porcentagem da aceleração vira o limite de desaceleração no Klipper.",
+"efeito": "Valor menor deixa os movimentos curtos mais suaves e um pouco mais lentos; maior aproveita mais a velocidade. Só vale para Klipper."
+},
+"activate_air_filtration": {
+"titulo": "Filtragem de ar",
+"oque": "Liga o exaustor de filtragem de ar da impressora quando este filamento é usado.",
+"efeito": "Só funciona em impressoras com filtragem de ar. A velocidade do exaustor é escolhida nos campos ao lado."
+},
+"activate_air_filtration_during_print": {
+"titulo": "Filtragem durante a impressão",
+"oque": "Liga o exaustor de filtragem enquanto a peça é impressa, na velocidade escolhida aqui.",
+"efeito": "Essa velocidade passa por cima da que estiver no G-code do filamento. Só vale com a filtragem de ar ligada."
+},
+"activate_air_filtration_on_completion": {
+"titulo": "Filtragem ao terminar",
+"oque": "Liga o exaustor de filtragem quando a impressão termina, na velocidade escolhida aqui.",
+"efeito": "Serve para continuar filtrando o ar depois da peça pronta. Só vale com a filtragem de ar ligada."
+},
+"activate_chamber_temp_control": {
+"titulo": "Controle de temperatura da câmara",
+"oque": "Faz a impressora aquecer a câmara e esperar a temperatura certa antes de começar.",
+"efeito": "No fim da impressão, manda desligar o aquecedor da câmara. Só use se a impressora tiver aquecedor de câmara e aceitar esses comandos."
+},
+"adaptive_bed_mesh_margin": {
+"titulo": "Margem do nivelamento",
+"oque": "Quanto a área medida no nivelamento da mesa se estende além da peça.",
+"efeito": "Margem maior mede uma faixa maior em volta da peça. Só vale se o G-code inicial da impressora usa o nivelamento só na área da peça."
+},
+"adaptive_infill_gradient": {
+"titulo": "Degradê do preenchimento",
+"oque": "Como o preenchimento muda da superfície até o centro da peça na densidade adaptativa.",
+"efeito": "Linear muda por igual. Quadrático fica perto do valor normal junto às paredes e afina mais rápido no centro. Exponencial muda logo abaixo da superfície e depois estabiliza."
+},
+"adaptive_infill_interior_density": {
+"titulo": "Preenchimento no centro",
+"oque": "Quanto preenchimento fica no centro da peça quando a densidade adaptativa está ligada.",
+"efeito": "Valor menor economiza filamento e tempo no miolo da peça. Perto da superfície continua valendo o preenchimento normal."
+},
+"adaptive_infill_mode": {
+"titulo": "Preenchimento adaptativo (experimental)",
+"oque": "Deixa o preenchimento Giroide ou TPMS mais cheio perto da superfície e mais vazio no centro.",
+"efeito": "Cada modo segue o formato da peça de um jeito diferente. Desligado, o preenchimento é igual na peça toda. Só aparece com Giroide, TPMS-D ou TPMS-FK."
+},
+"adaptive_pressure_advance": {
+"titulo": "Pressure Advance adaptativo (beta)",
+"oque": "Ajusta sozinho a compensação de pressão do bico conforme a velocidade e a aceleração.",
+"efeito": "Pode deixar trechos lentos e rápidos mais uniformes, mas precisa das medições de calibração preenchidas. Ligado, o valor fixo vira só reserva."
+},
+"adaptive_pressure_advance_bridges": {
+"titulo": "Pressure Advance nas pontes",
+"oque": "Valor fixo de compensação de pressão usado só nas pontes.",
+"efeito": "Um valor mais baixo ajuda a evitar falta de plástico logo depois da ponte. Em 0, usa o mesmo das paredes."
+},
+"adaptive_pressure_advance_model": {
+"titulo": "Medições do Pressure Advance adaptativo",
+"oque": "Lista de medições de calibração: valor de Pressure Advance, fluxo e aceleração, uma por linha.",
+"efeito": "É a base que o modo adaptativo usa para calcular os valores. Preencha só com resultados do teste de calibração; números errados pioram a impressão."
+},
+"adaptive_pressure_advance_overhangs": {
+"titulo": "Pressure Advance adaptativo no meio do trecho",
+"oque": "Ajusta a compensação de pressão também quando o fluxo muda no meio de um trecho, como em cantos e balanços.",
+"efeito": "Experimental: se a calibração não estiver boa, a peça pode sair irregular. Não serve para impressoras Prusa, que pausam para trocar o valor."
+},
+"align_infill_direction_to_model": {
+"titulo": "Alinhar direções à peça",
+"oque": "Faz as linhas do preenchimento, das pontes, do passar a ferro, do topo e da base girarem junto com a peça.",
+"efeito": "Ligado, as linhas mantêm a mesma posição na peça em qualquer rotação na mesa. Desligado, a direção segue a mesa."
+},
+"bbl_use_printhost": {
+"titulo": "Usar envio de terceiros",
+"oque": "Permite enviar arquivos a uma impressora Bambu Lab por outro sistema, sem usar a rede da Bambu.",
+"efeito": "Só ligue se a sua Bambu recebe arquivos por um sistema de terceiros. Ligado, o envio pela rede da Bambu deixa de ser usado."
+},
+"bed_exclude_area": {
+"titulo": "Área proibida da mesa",
+"oque": "Parte da mesa onde não se pode colocar peça nem material.",
+"efeito": "O cabeçote ainda pode passar por cima dessa área. Só mude se a sua impressora tiver uma área reservada, como a de corte do filamento."
+},
+"bed_exclude_volume_mode": {
+"titulo": "Modo das áreas de colisão",
+"oque": "Define como as áreas de colisão do cabeçote valem para cada bico: iguais para todos, deslocadas pela posição de cada bico ou separadas por extrusora.",
+"efeito": "Só aparece em impressoras com mais de um bico. As áreas são usadas na mesa e na arrumação automática das peças; só mude se souber como o cabeçote da sua impressora é montado."
+},
+"bed_exclude_volumes": {
+"titulo": "Áreas de colisão do cabeçote",
+"oque": "Espaços ocupados pelo cabeçote, usados para afastar peças, conferir o G-code e desviar nos deslocamentos.",
+"efeito": "Configuração técnica da impressora; um valor errado pode deixar peças onde o cabeçote bate. Só mude se souber o que está fazendo."
+},
+"bed_mesh_max": {
+"titulo": "Limite máximo do nivelamento",
+"oque": "Ponto mais distante da mesa que o sensor pode medir no nivelamento.",
+"efeito": "Evita que o sensor tente medir fora da mesa. Use o valor do fabricante; o padrão não põe limite."
+},
+"bed_mesh_min": {
+"titulo": "Limite mínimo do nivelamento",
+"oque": "Ponto mais próximo da origem da mesa que o sensor pode medir no nivelamento.",
+"efeito": "Evita que o sensor tente medir fora da mesa. Use o valor do fabricante; o padrão não põe limite."
+},
+"bed_mesh_probe_distance": {
+"titulo": "Distância entre pontos de medição",
+"oque": "Espaço entre cada ponto medido no nivelamento da mesa.",
+"efeito": "Distância menor mede mais pontos e demora mais; maior é mais rápida e menos detalhada."
+},
+"bed_temperature_formula": {
+"titulo": "Temperatura da mesa com vários filamentos",
+"oque": "Escolhe qual temperatura de mesa usar quando a impressão tem mais de um filamento.",
+"efeito": "Pelo primeiro filamento usa a temperatura dele; pela mais alta usa a maior entre os filamentos da impressão."
+},
+"before_layer_change_gcode": {
+"titulo": "G-code antes da troca de camada",
+"oque": "Comandos enviados à impressora em toda troca de camada, antes de o bico subir.",
+"efeito": "Só mude se souber o que está fazendo; um erro aqui pode travar a impressora."
+},
+"belt_frame_tilt_angle": {
+"titulo": "Ângulo da estrutura da máquina",
+"oque": "Ângulo usado para converter o G-code para a estrutura inclinada da impressora de esteira.",
+"efeito": "Só vale com Desacoplar inclinação da máquina ligado. Ajuste de especialista; deixe como está se não souber o ângulo real."
+},
+"belt_frame_tilt_decouple": {
+"titulo": "Desacoplar inclinação da máquina",
+"oque": "Permite usar um ângulo para o G-code diferente do ângulo usado no fatiamento, na impressora de esteira.",
+"efeito": "Ligue só se a estrutura da sua impressora tem inclinação diferente da esteira. Desligado, um único ângulo controla tudo."
+},
+"belt_printer": {
+"titulo": "Impressão em esteira",
+"oque": "Ativa o modo para impressoras com esteira inclinada no lugar da mesa.",
+"efeito": "O fatiador gira as camadas e ajusta o G-code para a esteira. Ligue só se a sua impressora for de esteira."
+},
+"belt_printer_infinite_y": {
+"titulo": "Eixo Y infinito",
+"oque": "Tira o limite de comprimento ao longo da esteira.",
+"efeito": "Ligado, dá para imprimir peças de qualquer comprimento no sentido da esteira. Só vale em impressoras de esteira."
+},
+"belt_purge_tower_width": {
+"titulo": "Largura da torre de purga da esteira",
+"oque": "Largura do bloco de purga criado na impressora de esteira quando há mais de um filamento.",
+"efeito": "A altura é calculada sozinha: mais largo deixa o bloco mais baixo, mais estreito deixa mais alto."
+},
+"belt_slice_rotation": {
+"titulo": "Eixo de inclinação da esteira",
+"oque": "Em torno de qual eixo a peça é girada antes de fatiar na impressora de esteira.",
+"efeito": "X é o caso comum, com a esteira andando em Y. Só mude se a sua impressora de esteira for montada de outro jeito."
+},
+"belt_slice_rotation_angle": {
+"titulo": "Ângulo da esteira",
+"oque": "Inclinação da superfície da esteira, em graus.",
+"efeito": "Precisa bater com a inclinação real da sua impressora; a maioria usa 45°."
+},
+"belt_support_floor_offset": {
+"titulo": "Ajuste do piso dos suportes (esteira)",
+"oque": "Sobe ou desce o piso calculado para os suportes na impressora de esteira.",
+"efeito": "Valores negativos baixam o piso e mantêm mais suportes. É um ajuste de diagnóstico; deixe em 0 se não souber o que faz."
+},
+"best_object_pos": {
+"titulo": "Melhor posição da peça",
+"oque": "Ponto da mesa para onde o arranjo automático leva as peças.",
+"efeito": "0,5 e 0,5 é o centro da mesa; valores perto de 0 ou 1 levam as peças para as bordas."
+},
+"bottom_color_penetration_layers": {
+"titulo": "Camadas da pintura na base",
+"oque": "Quantas camadas, a partir do fundo, recebem a cor pintada na base da peça.",
+"efeito": "Em 0 usa o número de camadas da base. Valor maior leva a cor também para o preenchimento acima da área pintada."
+},
+"bottom_layer_direction": {
+"titulo": "Direção das linhas da base",
+"oque": "Ângulo fixo das linhas da base cheia da peça.",
+"efeito": "Em -1 segue a direção normal do preenchimento sólido. Mude para deixar as linhas do fundo num ângulo específico."
+},
+"bottom_surface_density": {
+"titulo": "Densidade da superfície de baixo",
+"oque": "Quanto a camada de baixo da peça é fechada de plástico.",
+"efeito": "É para efeito visual ou funcional, não para corrigir excesso de plástico. Baixar pode piorar a aderência na mesa."
+},
+"bottom_surface_filament_id": {
+"titulo": "Filamento da base",
+"oque": "Qual filamento imprime a superfície de baixo da peça.",
+"efeito": "Padrão usa o mesmo filamento da peça. Escolha outro para fazer o fundo de outra cor ou material."
+},
+"bottom_surface_fill_order": {
+"titulo": "Sentido do preenchimento da base",
+"oque": "Em que sentido a base é preenchida nos padrões que partem do centro, como concêntrico e espiral.",
+"efeito": "Para dentro começa pelas curvas largas de fora e ajuda a primeira camada a grudar. Para fora começa no centro e empurra o excesso para a borda."
+},
+"bridge_acceleration": {
+"titulo": "Aceleração nas pontes",
+"oque": "Quão rápido a impressora acelera ao imprimir pontes.",
+"efeito": "Valor menor deixa os movimentos da ponte mais suaves; maior é mais rápido. Em porcentagem, é calculada sobre a aceleração da parede externa."
+},
+"bridge_angle": {
+"titulo": "Direção das pontes externas",
+"oque": "Ângulo fixo das linhas das pontes externas.",
+"efeito": "Em 0 o fatiador escolhe o melhor ângulo para cada ponte. Para ângulo zero fixo, use 180."
+},
+"bridge_density": {
+"titulo": "Densidade das pontes externas",
+"oque": "Quão juntas ficam as linhas das pontes externas.",
+"efeito": "Acima de 100% a ponte fica mais lisa, mas pode sobrar plástico. Abaixo de 100% esfria melhor e é mais rápida, mas pode ceder."
+},
+"brim_ears_detection_length": {
+"titulo": "Raio de detecção das orelhas",
+"oque": "Simplifica o contorno antes de procurar os cantos que recebem orelhas de aba.",
+"efeito": "Valor maior ignora detalhes pequenos do contorno ao achar cantos. Em 0, a simplificação fica desligada."
+},
+"brim_ears_max_angle": {
+"titulo": "Ângulo máximo das orelhas",
+"oque": "Até que ângulo de canto aparecem as orelhas de aba.",
+"efeito": "Valor maior põe orelhas em mais cantos; perto de 180, quase todo o contorno recebe aba. Em 0, nenhuma orelha é criada."
+},
+"brim_ears_outer_only": {
+"titulo": "Orelhas só por fora",
+"oque": "Cria orelhas de aba apenas no contorno de fora da peça.",
+"efeito": "Ligado, furos e partes fechadas por dentro ficam sem orelhas. Desligado, eles também podem receber."
+},
+"brim_flow_ratio": {
+"titulo": "Fluxo da aba",
+"oque": "Multiplica a quantidade de plástico usada na aba.",
+"efeito": "Acima de 1 sai mais plástico na aba; abaixo de 1, menos. O fluxo da primeira camada não altera este valor."
+},
+"brim_use_efc_outline": {
+"titulo": "Aba segue contorno compensado",
+"oque": "Alinha a aba ao contorno da primeira camada depois da compensação do pé de elefante.",
+"efeito": "Útil quando essa compensação muda muito a base. Se a impressão já sai boa, deixe desligado; ligar pode grudar a aba nas camadas de cima."
+},
+"build_plate_tilt_x": {
+"titulo": "Inclinação da mesa em X",
+"oque": "Informa que a mesa da impressora fica inclinada no eixo X, em graus.",
+"efeito": "Muda para que lado o fatiador considera a gravidade e, com isso, onde ficam os balanços. Em 0, a mesa não é inclinada."
+},
+"build_plate_tilt_y": {
+"titulo": "Inclinação da mesa em Y",
+"oque": "Informa que a mesa da impressora fica inclinada no eixo Y, em graus.",
+"efeito": "Muda para que lado o fatiador considera a gravidade e, com isso, onde ficam os balanços. Em 0, a mesa não é inclinada."
+},
+"center_of_surface_pattern": {
+"titulo": "Centro do padrão da superfície",
+"oque": "Onde fica o centro dos padrões de topo e base que partem do meio, como a espiral octograma.",
+"efeito": "Cada superfície centraliza em cada pedaço separado; cada modelo usa um centro por corpo; cada conjunto usa um centro só para tudo."
+},
+"chamber_minimal_temperature": {
+"titulo": "Temperatura mínima da câmara",
+"oque": "Temperatura da câmara em que a impressão já pode começar, enquanto ela continua aquecendo.",
+"efeito": "Só funciona se o G-code inicial da impressora usar esse valor. Não deve passar da temperatura alvo da câmara."
+},
+"chamber_temperature": {
+"titulo": "Temperatura da câmara",
+"oque": "Temperatura desejada dentro da câmara fechada da impressora.",
+"efeito": "Em ABS, ASA, PC e PA, câmara mais quente ajuda a evitar que a peça empene. Em PLA, PETG e TPU deixe em 0 para não entupir o bico."
+},
+"change_extrusion_role_gcode": {
+"titulo": "G-code de troca de tipo de linha",
+"oque": "Comandos enviados quando a impressora passa de um tipo de linha para outro, como de parede para preenchimento.",
+"efeito": "Só mude se souber o que está fazendo; um erro aqui pode travar a impressora."
+},
+"change_filament_gcode": {
+"titulo": "G-code de troca de filamento",
+"oque": "Comandos enviados na troca de filamento, incluindo os que trocam de ferramenta.",
+"efeito": "Só mude se souber o que está fazendo; um erro aqui pode travar a impressora."
+},
+"combine_brims": {
+"titulo": "Combinar abas",
+"oque": "Junta numa só as abas de peças que estão perto umas das outras.",
+"efeito": "Pode ajudar a aba a grudar melhor na mesa. Desligado, cada peça tem a sua própria aba."
+},
+"compatible_printers_condition": {
+"titulo": "Condição (impressora)",
+"oque": "Regra que decide com quais impressoras este perfil aparece.",
+"efeito": "Serve para quem cria perfis. Só mude se souber o que está fazendo; um erro aqui pode esconder o perfil da lista."
+},
+"compatible_prints_condition": {
+"titulo": "Condição (perfil de impressão)",
+"oque": "Regra que decide com quais perfis de impressão este perfil aparece.",
+"efeito": "Serve para quem cria perfis. Só mude se souber o que está fazendo; um erro aqui pode esconder o perfil da lista."
+},
+"complete_print_exhaust_fan_speed": {
+"titulo": "Exaustor ao terminar",
+"oque": "Velocidade do exaustor da impressora depois que a impressão termina.",
+"efeito": "Mais alto tira o ar de dentro da impressora mais rápido. Só vale em impressoras com filtragem de ar, quando ela está ligada para este filamento."
+},
+"cool_plate_temp": {
+"titulo": "Temperatura da mesa (Cool Plate)",
+"oque": "Temperatura da mesa Cool Plate depois da primeira camada.",
+"efeito": "Mantém a peça grudada durante a impressão. 0 quer dizer que este filamento não serve para essa mesa."
+},
+"cool_plate_temp_initial_layer": {
+"titulo": "Mesa na primeira camada (Cool Plate)",
+"oque": "Temperatura da mesa Cool Plate só na primeira camada.",
+"efeito": "É a camada que precisa grudar na mesa. 0 quer dizer que este filamento não serve para essa mesa."
+},
+"cooling_filter_enabled": {
+"titulo": "Usar filtro de resfriamento",
+"oque": "Informa que o filtro de resfriamento está instalado na impressora.",
+"efeito": "Só aparece em impressoras que têm esse acessório. O valor vai para o G-code de início; ligue apenas se o filtro estiver instalado.",
+"revisar": "O fatiamento não usa o valor; ele só entra no G-code de início dos perfis Bambu H2 (comando M145.2). O que a impressora faz com ele depende do firmware."
+},
+"cooling_tube_length": {
+"titulo": "Comprimento do tubo de resfriamento",
+"oque": "Tamanho do tubo onde a ponta do filamento esfria durante uma troca de filamento.",
+"efeito": "Limita o espaço dos movimentos de vai e vem que esfriam a ponta. Vale para impressoras de vários filamentos com um bico só; use a medida da sua impressora."
+},
+"cooling_tube_retraction": {
+"titulo": "Posição do tubo de resfriamento",
+"oque": "Distância entre a ponta do bico e o meio do tubo de resfriamento.",
+"efeito": "Diz até onde o filamento recua para esfriar numa troca. Vale para impressoras de vários filamentos com um bico só; use a medida da sua impressora."
+},
+"counterbore_hole_bridging": {
+"titulo": "Pontes em furos rebaixados",
+"oque": "Cria pontes no degrau de furos rebaixados, como os de cabeça de parafuso, para imprimir sem suporte.",
+"efeito": "Nenhum não cria ponte. Parcial faz ponte só em parte da área no ar. Camada de sacrifício faz uma camada inteira que tampa o furo e depois precisa ser removida."
+},
+"default_filament_colour": {
+"titulo": "Cor padrão",
+"oque": "Cor que representa este filamento no programa.",
+"efeito": "Aparece na lista de filamentos e na tela, e nas impressoras Snapmaker ajuda a escolher o perfil com a cor mais parecida com a do filamento carregado. Mude para combinar com a sua bobina."
+},
+"default_junction_deviation": {
+"titulo": "Desvio de junção",
+"oque": "Quanto a impressora pode manter de velocidade nas curvas e cantos, no firmware Marlin.",
+"efeito": "Valor maior faz cantos mais rápidos e pode deixar marcas de vibração; menor deixa os cantos mais suaves e lentos. 0 não envia o comando."
+},
+"deretraction_speed": {
+"titulo": "Velocidade de volta da retração",
+"oque": "Velocidade com que o filamento volta para o bico depois de uma retração.",
+"efeito": "0 usa a mesma velocidade da retração. Só mude se notar falhas no começo das linhas."
+},
+"detect_narrow_internal_solid_infill": {
+"titulo": "Detectar preenchimento sólido estreito",
+"oque": "Acha áreas sólidas estreitas dentro da peça e usa nelas um desenho em voltas.",
+"efeito": "Ligado, essas áreas imprimem mais rápido. Desligado, elas usam linhas retas."
+},
+"disable_m73": {
+"titulo": "Não enviar tempo restante",
+"oque": "Tira do arquivo o comando M73, que informa à impressora o tempo que falta.",
+"efeito": "Ligado, o visor da impressora pode deixar de mostrar o tempo restante. Use só se a sua impressora tiver problema com esse comando."
+},
+"dont_filter_internal_bridges": {
+"titulo": "Filtrar pontes internas pequenas",
+"oque": "Decide onde criar pontes por dentro da peça, embaixo das partes sólidas.",
+"efeito": "Filtrar é o padrão e serve para a maioria das peças. Filtragem limitada ou Sem filtragem ajudam em peças muito inclinadas ou curvas com bolhas no topo, mas criam mais pontes."
+},
+"during_print_exhaust_fan_speed": {
+"titulo": "Exaustor durante a impressão",
+"oque": "Velocidade do exaustor da impressora enquanto imprime.",
+"efeito": "Mais alto tira o ar de dentro da impressora mais rápido. Este valor vale no lugar do que estiver no G-code do filamento."
+},
+"elefant_foot_compensation_layers": {
+"titulo": "Camadas do pé de elefante",
+"oque": "Em quantas camadas da base a compensação do pé de elefante age.",
+"efeito": "A primeira camada encolhe mais e as seguintes cada vez menos, até esta. Com 1, só a primeira camada é corrigida."
+},
+"elefant_foot_layers_density": {
+"titulo": "Densidade nas camadas do pé de elefante",
+"oque": "Quanto do miolo sólido é preenchido nas camadas da compensação do pé de elefante.",
+"efeito": "O valor vale para a segunda camada; as seguintes vão ficando mais cheias. 100% deixa tudo sólido."
+},
+"enable_belt_purge_tower": {
+"titulo": "Torre de purga da esteira",
+"oque": "Em impressoras de esteira, cria um bloco ao lado das peças onde o bico descarta o filamento a cada troca.",
+"efeito": "Substitui a torre de purga comum, que não funciona nessas impressoras. Só aparece em impressoras de esteira."
+},
+"enable_filament_ramming": {
+"titulo": "Moldar a ponta (ramming)",
+"oque": "Na troca de filamento, antes de tirar o filamento, empurra plástico rápido na torre de purga e faz os movimentos de resfriamento da ponta.",
+"efeito": "Desligado, a troca pula esse preparo da ponta. Vale para impressoras de um bico com troca automática de filamentos (tipo MMU), com torre de purga Tipo 2 e fora da Bambu Lab."
+},
+"enable_mixed_color_sublayer": {
+"titulo": "Subcamada de cor mista",
+"oque": "Divide em camadas mais finas as camadas que usam filamento de cor mista, para misturar as cores.",
+"efeito": "Necessário para filamento misto com degradê; desligado, o degradê não é impresso. Pode deixar a impressão mais demorada."
+},
+"enable_power_loss_recovery": {
+"titulo": "Recuperação de queda de energia",
+"oque": "Escolhe se o arquivo liga, desliga ou não mexe na função que retoma a impressão depois de uma queda de luz.",
+"efeito": "Configuração da impressora deixa como está na impressora. Só vale para Bambu Lab e impressoras com Marlin 2."
+},
+"enable_tower_interface_cooldown_during_tower": {
+"titulo": "Esfriar na torre após a interface",
+"oque": "Quando a temperatura sobe na camada onde dois materiais se encontram, volta o bico à temperatura normal no começo da torre de purga.",
+"efeito": "Assim o bico vai esfriando enquanto imprime a torre. Só tem efeito com os recursos de interface da torre ligados."
+},
+"enable_tower_interface_features": {
+"titulo": "Recursos de interface na torre",
+"oque": "Liga um modo especial da torre de purga nas camadas onde materiais diferentes se encontram.",
+"efeito": "Ligado, essas camadas usam a temperatura, a pré-extrusão e a purga próprias definidas em cada filamento."
+},
+"enable_wrapping_detection": {
+"titulo": "Detecção de aglomeração",
+"oque": "Liga a checagem da impressora que procura plástico acumulado em volta do bico.",
+"efeito": "Reserva uma área da mesa e usa a torre de purga nas primeiras camadas; peças perto dessa área geram aviso. Não funciona imprimindo uma peça de cada vez."
+},
+"eng_plate_temp": {
+"titulo": "Temperatura da mesa (Engineering Plate)",
+"oque": "Temperatura da mesa Engineering Plate depois da primeira camada.",
+"efeito": "Mantém a peça grudada durante a impressão. 0 quer dizer que este filamento não serve para essa mesa."
+},
+"eng_plate_temp_initial_layer": {
+"titulo": "Mesa na primeira camada (Engineering Plate)",
+"oque": "Temperatura da mesa Engineering Plate só na primeira camada.",
+"efeito": "É a camada que precisa grudar na mesa. 0 quer dizer que este filamento não serve para essa mesa."
+},
+"exclude_object_tolerance": {
+"titulo": "Tolerância do contorno",
+"oque": "Quanto o contorno de cada peça, gravado no arquivo para poder cancelar uma peça só, pode fugir do formato real.",
+"efeito": "Valor maior deixa o arquivo mais leve e ajuda impressoras que travam lendo muitas peças. 0 guarda todos os pontos. Não muda a peça impressa."
+},
+"extra_loading_move": {
+"titulo": "Distância extra de carregamento",
+"oque": "Ajusta quanto o filamento avança ao ser carregado, comparado com quanto recuou ao ser tirado.",
+"efeito": "0 carrega a mesma distância. Positivo empurra mais; negativo empurra menos. Vale para impressoras de vários filamentos com um bico só."
+},
+"extruder_bed_exclude_volumes": {
+"titulo": "Áreas de colisão do extrusor",
+"oque": "Áreas da mesa que só este extrusor deve evitar, no modo individual.",
+"efeito": "Vazio quer dizer nenhuma área bloqueada. Serve para impressoras com mais de um extrusor; só mude se souber as medidas da sua impressora."
+},
+"extruder_clearance_dist_to_rod": {
+"titulo": "Distância até a haste",
+"oque": "Distância na horizontal entre o bico e a borda mais distante da haste do cabeçote.",
+"efeito": "Usada para evitar batidas ao imprimir uma peça de cada vez. Use a medida real da sua impressora."
+},
+"extruder_clearance_height_to_lid": {
+"titulo": "Altura até a tampa",
+"oque": "Distância entre a ponta do bico e a tampa.",
+"efeito": "Usada para evitar batidas ao imprimir uma peça de cada vez. Use a medida real da sua impressora."
+},
+"extruder_printable_area": {
+"titulo": "Área de impressão do extrusor",
+"oque": "Parte da mesa que este extrusor consegue alcançar.",
+"efeito": "Vazio, o extrusor alcança a mesa toda. Vem do perfil da impressora, não dá para mudar aqui e só aparece em impressoras com duas extrusoras."
+},
+"extruder_printable_height": {
+"titulo": "Altura de impressão do extrusor",
+"oque": "Altura máxima que este extrusor alcança, limitada pela mecânica da impressora.",
+"efeito": "Vem do perfil da impressora. Só mude se souber a medida."
+},
+"extrusion_rate_smoothing_external_perimeter_only": {
+"titulo": "Só nas partes externas",
+"oque": "Faz a suavização da vazão valer só na parede externa e nas partes em balanço.",
+"efeito": "Ajuda a reduzir marcas nas partes que aparecem sem deixar o resto da peça mais lento."
+},
+"fan_cooling_layer_time": {
+"titulo": "Tempo de camada para o ventilador",
+"oque": "O ventilador da peça liga nas camadas que levam menos tempo que este valor.",
+"efeito": "Quanto mais rápida a camada, mais forte o ventilador, entre a velocidade mínima e a máxima."
+},
+"fan_direction": {
+"titulo": "Direção do ventilador",
+"oque": "De que lado vem o vento do ventilador auxiliar da impressora.",
+"efeito": "A orientação automática usa esse lado para virar para o vento a parte da peça com mais balanço. Só dá para mudar com o ventilador auxiliar ligado no perfil; deixe como veio."
+},
+"fan_kickstart": {
+"titulo": "Arranque do ventilador",
+"oque": "Por quantos segundos o ventilador gira no máximo antes de cair para a velocidade pedida.",
+"efeito": "Ajuda ventiladores que não começam a girar com pouca força. 0 desliga."
+},
+"fan_speedup_overhangs": {
+"titulo": "Só partes em balanço",
+"oque": "Faz a antecipação do ventilador valer só para as partes em balanço.",
+"efeito": "Só tem efeito quando a antecipação do ventilador é maior que 0."
+},
+"fan_speedup_time": {
+"titulo": "Antecipação do ventilador",
+"oque": "Manda ligar o ventilador alguns segundos antes do ponto onde ele é necessário.",
+"efeito": "Dá tempo para o ventilador ganhar velocidade. 0 desliga. Não mexe nos comandos de ventilador do seu G-code personalizado."
+},
+"filament_adaptive_volumetric_speed": {
+"titulo": "Vazão adaptativa",
+"oque": "Limita a vazão pelo menor valor entre um cálculo feito pela largura da linha e altura da camada e a vazão máxima do filamento.",
+"efeito": "Desligado, vale só a vazão máxima. É experimental e só funciona em alguns perfis."
+},
+"filament_adhesiveness_category": {
+"titulo": "Categoria de aderência",
+"oque": "Número do grupo deste filamento, usado para separar materiais na torre de purga.",
+"efeito": "Filamentos de categorias diferentes são purgados em blocos separados da torre. Vem do perfil; só mude se souber o que está fazendo."
+},
+"filament_change_extrusion_role_gcode": {
+"titulo": "G-code de troca de tipo de linha (filamento)",
+"oque": "Comandos inseridos toda vez que muda o tipo de linha, como parede ou preenchimento, com este filamento.",
+"efeito": "Para usuários avançados. Só mude se souber o que está fazendo; um erro aqui pode travar a impressora."
+},
+"filament_change_length": {
+"titulo": "Comprimento de ramming na troca de bico",
+"oque": "Quanto filamento o bico antigo empurra para fora quando a impressora troca de bico.",
+"efeito": "Ajuda a diminuir o plástico que escorre do bico parado. Vale para impressoras com mais de um bico."
+},
+"filament_cooling_final_speed": {
+"titulo": "Velocidade do último movimento de resfriamento",
+"oque": "Velocidade final dos movimentos de vai e vem que esfriam a ponta do filamento numa troca.",
+"efeito": "Os movimentos começam devagar e aceleram até esta velocidade. Vale para impressoras de vários filamentos com um bico só."
+},
+"filament_cooling_initial_speed": {
+"titulo": "Velocidade do primeiro movimento de resfriamento",
+"oque": "Velocidade inicial dos movimentos de vai e vem que esfriam a ponta do filamento numa troca.",
+"efeito": "Os movimentos começam nesta velocidade e vão acelerando. Vale para impressoras de vários filamentos com um bico só."
+},
+"filament_cooling_moves": {
+"titulo": "Número de movimentos de resfriamento",
+"oque": "Quantas vezes a ponta do filamento vai e volta no tubo de resfriamento numa troca.",
+"efeito": "Mais movimentos esfriam mais a ponta e deixam a troca mais demorada. Vale para impressoras de vários filamentos com um bico só."
+},
+"filament_end_gcode": {
+"titulo": "G-code final do filamento",
+"oque": "Comandos rodados quando a impressora termina de usar este filamento.",
+"efeito": "Para usuários avançados. Só mude se souber o que está fazendo; um erro aqui pode travar a impressora."
+},
+"filament_loading_speed": {
+"titulo": "Velocidade de carregamento",
+"oque": "Velocidade usada para carregar este filamento na torre de purga, numa troca.",
+"efeito": "Só mude se tiver problemas para carregar o filamento nas trocas."
+},
+"filament_loading_speed_start": {
+"titulo": "Velocidade no início do carregamento",
+"oque": "Velocidade usada bem no começo do carregamento do filamento, numa troca.",
+"efeito": "Só mude se tiver problemas para carregar o filamento nas trocas."
+},
+"filament_minimal_purge_on_wipe_tower": {
+"titulo": "Purga mínima na torre",
+"oque": "Quantidade de plástico que sempre vai para a torre de purga depois de uma troca.",
+"efeito": "Ajuda o bico a ficar cheio e com pressão estável antes de purgar dentro do preenchimento ou de um objeto de sacrifício."
+},
+"filament_multitool_ramming": {
+"titulo": "Ramming em impressoras de várias cabeças",
+"oque": "Em impressoras com várias cabeças, empurra um pouco de filamento rápido na torre de purga logo antes da troca.",
+"efeito": "Só funciona com a torre de purga ligada e com a opção de vários filamentos num bico só desmarcada."
+},
+"filament_multitool_ramming_flow": {
+"titulo": "Vazão da moldagem da ponta (multicabeça)",
+"oque": "Velocidade, em mm³/s, com que o filamento é empurrado na Torre de purga logo antes da troca de cabeça.",
+"efeito": "Só vale em impressoras com várias cabeças, com a Torre de purga ligada e a moldagem da ponta ativada para este filamento. Junto com o volume, define quanto tempo dura esse empurrão."
+},
+"filament_multitool_ramming_volume": {
+"titulo": "Volume da moldagem da ponta (multicabeça)",
+"oque": "Quanto plástico, em mm³, é empurrado na Torre de purga logo antes da troca de cabeça.",
+"efeito": "Mais volume gasta mais filamento a cada troca; em 0 o empurrão não acontece. Só vale em impressoras com várias cabeças, com a Torre de purga ligada e a moldagem da ponta ativada."
+},
+"filament_notes": {
+"titulo": "Observações do filamento",
+"oque": "Espaço livre para suas anotações sobre este filamento.",
+"efeito": "Não muda nada na peça. Use para lembrar marca, lote, secagem ou ajustes que deram certo."
+},
+"filament_plugin_config_overrides": {
+"titulo": "Capacidades",
+"oque": "Botão que abre a configuração dos plugins (capacidades) usados por este perfil de filamento.",
+"efeito": "Vale só para este perfil e passa por cima da configuração geral de capacidades. Não se digita nada aqui; mexa pela janela do botão e só se souber o que o plugin faz."
+},
+"filament_shrinkage_compensation_z": {
+"titulo": "Encolhimento (Z)",
+"oque": "Quanto este filamento encolhe na altura ao esfriar, em porcentagem.",
+"efeito": "O programa estica a peça na altura para compensar. 100% não muda nada; se você mediu 94 mm numa peça de 100 mm, use 94%."
+},
+"filament_stamping_distance": {
+"titulo": "Distância de carimbo",
+"oque": "Em impressoras de um bico com troca automática de filamento, faz o filamento voltar em direção ao bico entre os movimentos de resfriamento.",
+"efeito": "Define o tamanho desse avanço antes de o filamento recuar de novo. Em 0, o carimbo fica desligado."
+},
+"filament_stamping_loading_speed": {
+"titulo": "Velocidade do carimbo",
+"oque": "Velocidade com que o filamento avança em direção ao bico durante o carimbo.",
+"efeito": "Só tem efeito se a distância de carimbo for maior que 0, em impressoras de um bico com troca automática de filamento."
+},
+"filament_start_gcode": {
+"titulo": "G-code inicial do filamento",
+"oque": "Comandos enviados quando a impressora começa a usar este filamento.",
+"efeito": "Serve para ajustes próprios deste material. Só mude se souber o que está fazendo; um erro aqui pode travar a impressora."
+},
+"filament_toolchange_delay": {
+"titulo": "Espera após descarregar",
+"oque": "Tempo que a impressora espera depois de tirar o filamento do bico numa Troca de filamento.",
+"efeito": "Pode deixar a troca mais confiável com filamentos flexíveis, que precisam de tempo para voltar ao tamanho. Mais tempo deixa cada troca mais lenta."
+},
+"filament_tower_interface_pre_extrusion_dist": {
+"titulo": "Distância de pré-extrusão da interface",
+"oque": "Comprimento do trecho da torre de purga onde o bico solta plástico extra antes de purgar, nas camadas onde dois materiais diferentes se encontram.",
+"efeito": "Em mm. Só vale com os Recursos de interface na torre ligados e junto com o Comprimento de pré-extrusão da interface."
+},
+"filament_tower_interface_pre_extrusion_length": {
+"titulo": "Comprimento de pré-extrusão da interface",
+"oque": "Quanto filamento é empurrado antes de imprimir na Torre de purga, nas camadas onde dois materiais diferentes se encontram.",
+"efeito": "Mais comprimento solta mais plástico antes de começar essa parte da torre. Só vale com os recursos de interface da torre ligados."
+},
+"filament_tower_interface_print_temp": {
+"titulo": "Temperatura da interface na torre",
+"oque": "Temperatura do Bico ao imprimir na Torre de purga, nas camadas onde dois materiais diferentes se encontram.",
+"efeito": "Em -1, usa a temperatura máxima recomendada do filamento. Só vale com os recursos de interface da torre ligados."
+},
+"filament_tower_interface_purge_volume": {
+"titulo": "Purga extra da interface",
+"oque": "Quanto filamento, em mm, é purgado a mais na Torre de purga, nas camadas onde dois materiais diferentes se encontram.",
+"efeito": "Mais comprimento gasta mais filamento nessa parte da torre."
+},
+"filament_tower_ironing_area": {
+"titulo": "Área de passar a ferro da torre",
+"oque": "Tamanho da área em que o bico, sem soltar plástico, faz uma espiral sobre o começo da purga na torre de purga.",
+"efeito": "Em mm². Maior faz uma espiral maior para limpar o bico; 0 desliga. Precisa de Pular pontos ligado."
+},
+"filament_unloading_speed": {
+"titulo": "Velocidade de descarregar",
+"oque": "Velocidade com que o filamento é puxado para fora do Bico na Troca de filamento, na Torre de purga.",
+"efeito": "Mais rápido deixa a troca mais curta. Não vale para o começo, logo após a moldagem da ponta, que tem ajuste próprio."
+},
+"filament_unloading_speed_start": {
+"titulo": "Velocidade do início da descarga",
+"oque": "Velocidade com que a ponta do filamento é puxada logo depois da moldagem da ponta, na Troca de filamento.",
+"efeito": "Vale só para esse primeiro puxão; o resto da descarga usa a velocidade de descarregar."
+},
+"file_start_gcode": {
+"titulo": "G-code do cabeçalho do arquivo",
+"oque": "Comandos escritos bem no topo do arquivo, antes de todo o resto.",
+"efeito": "Serve para impressoras que leem informações nas primeiras linhas, como tempo estimado e filamento usado. Só mude se souber o que está fazendo; um erro aqui pode atrapalhar a impressora."
+},
+"filename_format": {
+"titulo": "Formato do nome do arquivo",
+"oque": "Como o programa monta o nome do arquivo ao exportar.",
+"efeito": "Por padrão junta o nome do modelo, o tipo de filamento e o tempo de impressão. Mude para organizar seus arquivos; não muda a peça."
+},
+"fill_multiline": {
+"titulo": "Linhas múltiplas no preenchimento",
+"oque": "Desenha cada linha do Preenchimento como um feixe de várias linhas lado a lado.",
+"efeito": "A quantidade de plástico do Preenchimento continua a mesma, só fica agrupada em feixes. Vale apenas para alguns padrões de Preenchimento."
+},
+"first_layer_sequence_choice": {
+"titulo": "Ordem dos filamentos na primeira camada",
+"oque": "Define em que ordem os filamentos são impressos na primeira camada.",
+"efeito": "Auto deixa o programa escolher; Personalizar deixa você definir a ordem. É um ajuste de cada placa."
+},
+"flashforge_serial_number": {
+"titulo": "Número de série",
+"oque": "Número de série da sua impressora Flashforge.",
+"efeito": "Necessário para o programa falar com a impressora Flashforge pela rede local. Digite exatamente o número da sua impressora."
+},
+"fuzzy_skin_first_layer": {
+"titulo": "Textura na primeira camada",
+"oque": "Decide se a Pele texturizada também vale na primeira camada.",
+"efeito": "Ligado, a parede da primeira camada também fica áspera; desligado, ela fica lisa como de costume."
+},
+"fuzzy_skin_layers_between_ripple_offset": {
+"titulo": "Camadas por deslocamento da ondulação",
+"oque": "Quantas camadas seguidas repetem o mesmo desenho de ondulação antes de ele mudar de posição.",
+"efeito": "1 alterna a cada camada; números maiores formam faixas mais altas com o mesmo desenho. Só vale com o tipo Ondulação."
+},
+"fuzzy_skin_noise_type": {
+"titulo": "Tipo de textura",
+"oque": "Escolhe o desenho da Pele texturizada.",
+"efeito": "Clássico é áspero e aleatório; Perlin é mais uniforme; Billow é mais encaroçado; Multifractal estriado lembra mármore; Voronoi forma retalhos; Ondulação faz um padrão repetido com cara de tecido."
+},
+"fuzzy_skin_octaves": {
+"titulo": "Detalhe da textura (oitavas)",
+"oque": "Quantas camadas de ruído se somam para formar a textura.",
+"efeito": "Mais oitavas dão mais detalhe, mas o fatiamento demora mais. Só vale para Perlin, Billow e Multifractal estriado."
+},
+"fuzzy_skin_persistence": {
+"titulo": "Persistência da textura",
+"oque": "Quanto os detalhes mais finos pesam na textura.",
+"efeito": "Valores menores deixam a textura mais suave. Só vale para Perlin e Billow."
+},
+"fuzzy_skin_ripple_offset": {
+"titulo": "Deslocamento da ondulação",
+"oque": "Quanto o desenho da ondulação anda ao longo da volta a cada grupo de camadas, em porcentagem de uma onda.",
+"efeito": "0% deixa todas as camadas iguais; 50% inverte a onda; 100% volta ao desenho original. Só vale com o tipo Ondulação."
+},
+"fuzzy_skin_ripples_per_layer": {
+"titulo": "Ondulações por camada",
+"oque": "Quantas ondas completas são feitas em cada camada.",
+"efeito": "Mais ondulações deixam o desenho mais fechado. Só vale com o tipo Ondulação."
+},
+"fuzzy_skin_scale": {
+"titulo": "Tamanho do desenho da textura",
+"oque": "Tamanho base dos detalhes da textura, em mm.",
+"efeito": "Maior deixa os detalhes maiores. Não vale para Clássico nem Ondulação."
+},
+"gap_fill_flow_ratio": {
+"titulo": "Fluxo das frestas",
+"oque": "Ajusta quanto plástico vai no preenchimento das frestas.",
+"efeito": "Este valor é multiplicado pelo fluxo do filamento. Acima de 1 coloca mais plástico; abaixo de 1, menos."
+},
+"gap_fill_target": {
+"titulo": "Onde preencher frestas",
+"oque": "Escolhe em quais superfícies sólidas as frestas pequenas são preenchidas.",
+"efeito": "Sempre deixa a peça mais forte; Superfícies superior e inferior evita furinhos nas faces sem exagerar no plástico; Nunca desliga. Frestas entre paredes não seguem este ajuste."
+},
+"gcode_add_line_number": {
+"titulo": "Número de linha",
+"oque": "Põe um número (N1, N2...) no começo de cada linha do G-code.",
+"efeito": "Não muda a peça, mas deixa o arquivo maior. Só ligue se a sua impressora pedir."
+},
+"gcode_comments": {
+"titulo": "G-code detalhado",
+"oque": "Escreve uma explicação ao lado de cada linha do G-code.",
+"efeito": "Ajuda a entender o arquivo, mas ele fica maior. Imprimindo pelo cartão SD, a impressora pode ficar mais lenta."
+},
+"gcode_remap_x": {
+"titulo": "Remapear eixo X do G-code",
+"oque": "Diz qual eixo do fatiamento vira o eixo X da máquina no G-code, e em que sentido.",
+"efeito": "Feito para impressoras de esteira e aplicado depois do fatiamento. Um valor errado faz a impressora mover o eixo errado; só mude se souber o que está fazendo."
+},
+"gcode_remap_y": {
+"titulo": "Remapear eixo Y do G-code",
+"oque": "Diz qual eixo do fatiamento vira o eixo Y da máquina no G-code, e em que sentido.",
+"efeito": "Feito para impressoras de esteira e aplicado depois do fatiamento. Um valor errado faz a impressora mover o eixo errado; só mude se souber o que está fazendo."
+},
+"gcode_remap_z": {
+"titulo": "Remapear eixo Z do G-code",
+"oque": "Diz qual eixo do fatiamento vira o eixo Z da máquina no G-code, e em que sentido.",
+"efeito": "Feito para impressoras de esteira e aplicado depois do fatiamento. Um valor errado faz a impressora mover o eixo errado; só mude se souber o que está fazendo."
+},
+"gcode_skip_config_block": {
+"titulo": "Omitir bloco de configuração",
+"oque": "Não grava no G-code a lista de configurações do fatiador.",
+"efeito": "Ajuda impressoras cujo firmware trava ao ler essas linhas. Em troca, abrir o G-code de novo no programa não recupera as configurações."
+},
+"high_current_on_filament_swap": {
+"titulo": "Corrente alta na troca de filamento",
+"oque": "Manda à impressora um comando para aumentar a corrente do motor da extrusora durante a troca de filamento, e outro para voltar ao normal depois.",
+"efeito": "Só vale para impressoras de um bico com troca automática (tipo MMU) e torre Tipo 2. No Klipper o comando não é enviado; nos outros firmwares, o efeito depende da impressora.",
+"revisar": "O código só envia M907 E750 (M906 E750 em RepRap) antes da troca e 550 depois; não dá para confirmar a unidade desse valor nem o efeito real em cada placa e firmware."
+},
+"high_precision_gcode": {
+"titulo": "G-code de alta precisão",
+"oque": "Grava as posições com mais casas decimais para reduzir erros de arredondamento.",
+"efeito": "Pode ajudar com bicos pequenos e camadas muito finas, mas o efeito pode ser difícil de notar. O arquivo fica cerca de 10% maior e impressoras lentas para ler G-code podem atrasar."
+},
+"hole_to_polyhole_max_edges": {
+"titulo": "Lados máximos do furo poligonal",
+"oque": "Limita quantos lados um furo poligonal pode ter.",
+"efeito": "Mais lados deixam o furo mais perto de um círculo. Só vale com o Furo poligonal ligado."
+},
+"hole_to_polyhole_threshold": {
+"titulo": "Margem para achar furos",
+"oque": "Folga usada para reconhecer furos redondos no modelo.",
+"efeito": "Maior reconhece como furo até círculos mal desenhados no arquivo. Pode ser em mm ou em % do raio. Só vale com o Furo poligonal ligado."
+},
+"hole_to_polyhole_twisted": {
+"titulo": "Girar furo poligonal",
+"oque": "Gira o furo poligonal a cada camada.",
+"efeito": "Ligado, as quinas do polígono não ficam alinhadas em todas as camadas. Só vale com o Furo poligonal ligado."
+},
+"host_type": {
+"titulo": "Tipo de host",
+"oque": "O tipo de serviço que recebe os arquivos para a impressora, como OctoPrint/Klipper, PrusaLink ou Duet.",
+"efeito": "Precisa ser o mesmo que a sua impressora usa; se estiver errado, o envio do arquivo não funciona."
+},
+"hot_plate_temp_initial_layer": {
+"titulo": "Mesa na primeira camada (chapa de alta temperatura)",
+"oque": "Temperatura da Mesa na primeira camada quando a chapa é a lisa de alta temperatura (PEI lisa).",
+"efeito": "Vale só para a primeira camada; as outras usam a temperatura normal dessa chapa. 0 indica que este filamento não pode ser usado nessa chapa."
+},
+"imex_carriage_margin": {
+"titulo": "Margem de segurança",
+"oque": "Faixa de aviso desenhada perto da borda de cada zona da Mesa, em impressoras com cabeças independentes (IDEX/IQEX).",
+"efeito": "É só um lembrete na tela: peças dentro dela continuam sendo fatiadas. Use para deixar mais folga perto da borda da zona."
+},
+"imex_firmware_managed_zones": {
+"titulo": "Zonas controladas pelo firmware",
+"oque": "Faz o G-code sair centrado na origem da Mesa e deixa a impressora posicionar as cópias ou espelhos.",
+"efeito": "Ligue só se o firmware da sua impressora posiciona as zonas sozinho no modo cópia ou espelho (por exemplo, RepRapFirmware). Não muda nada no modo Principal."
+},
+"imex_gantry_count": {
+"titulo": "Número de pórticos",
+"oque": "Quantos pórticos (eixos Y) independentes a impressora tem.",
+"efeito": "1 para IDEX ou IQEX de um trilho; 2 para máquinas com dois pórticos, que dividem a Mesa em fileiras. Precisa ser igual à sua máquina."
+},
+"imex_nozzle_clearance_x": {
+"titulo": "Folga do bico X",
+"oque": "Distância do Bico até a borda do carro, no lado onde as cabeças podem bater, no eixo X.",
+"efeito": "Define a largura da faixa entre zonas que fica proibida para as cabeças não se chocarem. Use a medida real da sua impressora."
+},
+"imex_nozzle_clearance_y": {
+"titulo": "Folga do bico Y",
+"oque": "Distância do Bico até a borda do carro, no lado onde as cabeças podem bater, no eixo Y.",
+"efeito": "Define a largura da faixa entre zonas que fica proibida para as cabeças não se chocarem. Use a medida real da sua impressora."
+},
+"imex_tool_layout": {
+"titulo": "Posição da ferramenta 0",
+"oque": "Em que canto da Mesa fica a cabeça T0.",
+"efeito": "Diz ao programa como os números das cabeças correspondem às zonas da Mesa. Em IDEX só importa esquerda ou direita; em IQEX os quatro cantos contam."
+},
+"imex_tools_per_gantry": {
+"titulo": "Cabeças por pórtico",
+"oque": "Quantas cabeças independentes há em cada pórtico, ao longo do X.",
+"efeito": "2 no estilo IDEX. Precisa ser igual à sua máquina, senão as zonas da Mesa ficam erradas."
+},
+"imex_viz_theme": {
+"titulo": "Tema de visualização",
+"oque": "Cores usadas para mostrar as zonas da Mesa em impressoras IDEX/IQEX.",
+"efeito": "Só muda a tela, não a peça. Escolha um tema para daltonismo ou de alto contraste se ajudar a enxergar."
+},
+"independent_support_layer_height": {
+"titulo": "Altura de camada própria do suporte",
+"oque": "Deixa o Suporte usar uma altura de camada diferente da peça.",
+"efeito": "Permite ajustar a distância em Z do Suporte e economizar tempo. Não vale quando a Torre de purga está ligada."
+},
+"infill_combination_max_layer_height": {
+"titulo": "Altura máxima do preenchimento combinado",
+"oque": "Até que altura o preenchimento pode juntar várias camadas numa só passada.",
+"efeito": "Igual ao bico (0 ou 100%) imprime mais rápido; perto de 80% deixa o preenchimento mais forte. Não pode passar do tamanho do bico."
+},
+"infill_complete_top": {
+"titulo": "Fechar o topo do padrão",
+"oque": "Completa o topo do preenchimento Favo de mel 3D.",
+"efeito": "Ligado, o topo do padrão fica fechado em vez de aberto. Só aparece com Favo de mel 3D e preenchimento acima de zero."
+},
+"infill_jerk": {
+"titulo": "Jerk do preenchimento",
+"oque": "Mudança de velocidade instantânea nas curvas do preenchimento.",
+"efeito": "Menor deixa as curvas mais suaves; maior imprime o miolo mais rápido."
+},
+"infill_lock_depth": {
+"titulo": "Profundidade de travamento",
+"oque": "No padrão Zague travado, quanto o miolo do preenchimento avança por dentro da casca.",
+"efeito": "Maior faz as duas partes se sobreporem mais. Precisa ser menor que a Profundidade da casca; se passar, o programa troca para a metade dela."
+},
+"infill_overhang_angle": {
+"titulo": "Ângulo do preenchimento inclinado",
+"oque": "Inclinação das linhas do preenchimento Favo de mel lateral.",
+"efeito": "60° forma uma colmeia perfeita. Só aparece com o padrão Favo de mel lateral."
+},
+"infill_shift_step": {
+"titulo": "Passo de deslocamento do preenchimento",
+"oque": "Desloca um pouco o preenchimento a cada camada para formar um cruzado.",
+"efeito": "Maior aumenta o desvio entre camadas. Só aparece com os padrões Zague cruzado e Zague travado."
+},
+"initial_layer_jerk": {
+"titulo": "Jerk da 1ª camada",
+"oque": "Mudança de velocidade instantânea nas curvas da primeira camada.",
+"efeito": "Menor faz o bico mudar de direção com mais calma na primeira camada; maior deixa ela mais rápida. Só é usado com o Solavanco (jerk) maior que 0."
+},
+"initial_layer_min_bead_width": {
+"titulo": "Parede mínima na 1ª camada",
+"oque": "A largura mínima das paredes na primeira camada, em % do bico.",
+"efeito": "Perto de 100% (o tamanho do bico) evita paredes finas demais e ajuda a grudar na mesa. Vale com o gerador de paredes Arachne."
+},
+"initial_layer_travel_acceleration": {
+"titulo": "Aceleração do deslocamento na 1ª camada",
+"oque": "Quanto rápido o bico ganha velocidade quando anda sem imprimir na primeira camada.",
+"efeito": "Em %, é calculada sobre a Aceleração do deslocamento. Menor deixa esses movimentos mais suaves e um pouco mais lentos; só é usada com a Aceleração maior que 0."
+},
+"initial_layer_travel_jerk": {
+"titulo": "Jerk do deslocamento na 1ª camada",
+"oque": "Mudança de velocidade instantânea quando o bico anda sem imprimir na primeira camada.",
+"efeito": "Em %, vale sobre o jerk do deslocamento. Menor deixa os movimentos mais suaves; maior é mais rápido."
+},
+"inner_wall_acceleration": {
+"titulo": "Aceleração da parede interna",
+"oque": "Quanto rápido o bico chega na velocidade nas paredes de dentro.",
+"efeito": "Maior imprime mais rápido; como essas paredes não aparecem, marcas de vibração pesam menos aqui."
+},
+"inner_wall_filament_id": {
+"titulo": "Filamento das paredes internas",
+"oque": "Qual filamento imprime as paredes de dentro.",
+"efeito": "Padrão usa o filamento da peça. Escolha outro só se quiser essas paredes com um filamento diferente."
+},
+"inner_wall_flow_ratio": {
+"titulo": "Fluxo da parede interna",
+"oque": "Ajuste fino de quanto plástico sai nas paredes de dentro.",
+"efeito": "É multiplicado pelo fluxo do filamento. Mais deixa a parede mais cheia; menos evita excesso de plástico."
+},
+"inner_wall_jerk": {
+"titulo": "Jerk da parede interna",
+"oque": "Mudança de velocidade instantânea nas curvas das paredes de dentro.",
+"efeito": "Menor deixa as curvas mais suaves; maior imprime mais rápido."
+},
+"input_shaping_damp_x": {
+"titulo": "Amortecimento do eixo X",
+"oque": "Quanto o input shaping amortece a vibração do eixo X.",
+"efeito": "Zero usa o valor do firmware. Só vale com Emitir input shaping ligado; mexa só se tiver calibrado a impressora. Em RepRap, vale o mesmo para X e Y."
+},
+"input_shaping_freq_x": {
+"titulo": "Frequência do eixo X",
+"oque": "A frequência em que o eixo X vibra, usada pelo input shaping.",
+"efeito": "Zero usa o valor do firmware. Só vale com Emitir input shaping ligado; use o valor medido na calibração. Em RepRap, vale o mesmo para X e Y."
+},
+"input_shaping_damp_y": {
+"titulo": "Amortecimento do eixo Y",
+"oque": "Quanto o input shaping amortece a vibração do eixo Y.",
+"efeito": "Zero usa o valor do firmware; em RepRap, vale o do eixo X. Só vale com Emitir input shaping ligado; mexa só se tiver calibrado a impressora."
+},
+"input_shaping_freq_y": {
+"titulo": "Frequência do eixo Y",
+"oque": "A frequência em que o eixo Y vibra, usada pelo input shaping.",
+"efeito": "Zero usa o valor do firmware; em RepRap, vale o do eixo X. Só vale com Emitir input shaping ligado; use o valor medido na calibração."
+},
+"input_shaping_emit": {
+"titulo": "Emitir input shaping",
+"oque": "Coloca no G-code os ajustes de input shaping, no lugar dos do firmware.",
+"efeito": "Desligado, valem os ajustes da própria impressora. Funciona só com Klipper, RepRapFirmware e Marlin 2; ligue só se tiver calibrado os valores."
+},
+"input_shaping_type": {
+"titulo": "Tipo de input shaping",
+"oque": "O método que a impressora usa para cortar vibrações.",
+"efeito": "Padrão usa o do firmware; Desligar tira o input shaping. Só vale com Emitir input shaping ligado; troque só se tiver calibrado."
+},
+"interface_shells": {
+"titulo": "Paredes entre materiais",
+"oque": "Força paredes sólidas onde dois materiais ou partes da peça se encostam.",
+"efeito": "Útil com vários bicos e materiais translúcidos, ou suporte solúvel colocado à mão. Gasta mais plástico."
+},
+"interlocking_beam_layer_count": {
+"titulo": "Camadas do encaixe entre cores",
+"oque": "Altura de cada viga do encaixe entre cores, em camadas.",
+"efeito": "Menos camadas deixa o encaixe mais forte, mas com mais chance de falhas. Só vale com Encaixe entre cores ligado."
+},
+"interlocking_beam_width": {
+"titulo": "Largura da viga do encaixe",
+"oque": "A largura das vigas do encaixe entre cores.",
+"efeito": "Muda o tamanho dos dentes que prendem uma cor na outra. Só vale com Encaixe entre cores ligado."
+},
+"interlocking_boundary_avoidance": {
+"titulo": "Distância da borda do encaixe",
+"oque": "Quanto o encaixe entre cores fica longe da superfície de fora, em células.",
+"efeito": "Maior mantém o encaixe escondido mais para dentro da peça. Só vale com Encaixe entre cores ligado."
+},
+"interlocking_depth": {
+"titulo": "Profundidade do encaixe",
+"oque": "Até onde o encaixe entre cores entra de cada lado da divisa, em células.",
+"efeito": "Poucas células deixam as cores mal presas. Só vale com Encaixe entre cores ligado."
+},
+"interlocking_orientation": {
+"titulo": "Direção do encaixe",
+"oque": "O ângulo das vigas do encaixe entre cores.",
+"efeito": "Gira o desenho do encaixe. Só vale com Encaixe entre cores ligado."
+},
+"internal_bridge_angle": {
+"titulo": "Direção da ponte interna",
+"oque": "Força um ângulo para as pontes por dentro da peça.",
+"efeito": "Em zero, o programa escolhe o melhor ângulo para cada ponte. Mude só se uma ponte interna estiver saindo ruim."
+},
+"internal_bridge_density": {
+"titulo": "Densidade da ponte interna",
+"oque": "Quão juntas ficam as linhas da ponte interna, que segura o topo sobre o preenchimento.",
+"efeito": "Acima de 100% apoia melhor o topo, com mais plástico e tempo; abaixo de 100% esfria melhor e pode reduzir bolhas no topo, mas apoia menos."
+},
+"internal_bridge_flow": {
+"titulo": "Fluxo da ponte interna",
+"oque": "Quanto plástico sai na primeira camada sobre o preenchimento.",
+"efeito": "Acima de 1 deixa essa camada mais forte e o topo mais bonito; abaixo de 1 ajuda se ela estiver caindo. É multiplicado pelo fluxo do filamento."
+},
+"internal_bridge_speed": {
+"titulo": "Velocidade da ponte interna",
+"oque": "Velocidade das pontes por dentro da peça.",
+"efeito": "Em %, é calculada sobre a Velocidade das pontes. O padrão é 150%, ou seja, mais rápido que as pontes de fora."
+},
+"internal_solid_filament_id": {
+"titulo": "Filamento do sólido interno",
+"oque": "Qual filamento imprime o preenchimento sólido de dentro da peça.",
+"efeito": "Padrão usa o filamento da peça. Escolha outro só se quiser essa parte com um filamento diferente."
+},
+"internal_solid_infill_acceleration": {
+"titulo": "Aceleração do sólido interno",
+"oque": "Quanto rápido o bico chega na velocidade no preenchimento sólido de dentro.",
+"efeito": "Em %, vale sobre a aceleração normal. Maior imprime mais rápido; menor deixa os movimentos mais calmos."
+},
+"internal_solid_infill_flow_ratio": {
+"titulo": "Fluxo do sólido interno",
+"oque": "Ajuste fino de quanto plástico sai no preenchimento sólido de dentro.",
+"efeito": "É multiplicado pelo fluxo do filamento. Mais deixa essa parte mais cheia; menos evita excesso de plástico."
+},
+"ironing_angle": {
+"titulo": "Ângulo de passar a ferro",
+"oque": "Gira as linhas de passar a ferro em relação às linhas do topo.",
+"efeito": "Em 0, o alisamento segue a mesma direção das linhas do topo. Com Ângulo fixo de passar a ferro ligado, o valor passa a ser a direção exata das linhas."
+},
+"ironing_angle_fixed": {
+"titulo": "Ângulo fixo de passar a ferro",
+"oque": "Usa sempre o mesmo ângulo para passar a ferro, sem seguir o topo.",
+"efeito": "Ligado, o ângulo de passar a ferro vale como direção fixa na mesa; desligado, ele soma ao ângulo do topo."
+},
+"ironing_inset": {
+"titulo": "Margem de passar a ferro",
+"oque": "Distância que o alisamento deixa das bordas do topo.",
+"efeito": "Zero usa metade do diâmetro do bico. Maior deixa uma faixa maior sem alisar perto da borda; se o filamento tiver valor próprio, vale o do filamento."
+},
+"is_imex": {
+"titulo": "Impressora IDEX/IQEX",
+"oque": "Liga a impressão em paralelo para impressoras com cabeças independentes (IDEX, IQEX e parecidas).",
+"efeito": "Libera os ajustes de zonas e de cabeças e os modos de cópia e espelho. Ligue só se a sua impressora for desse tipo."
+},
+"lateral_lattice_angle_1": {
+"titulo": "Ângulo 1 da treliça lateral",
+"oque": "Inclinação do primeiro grupo de barras do preenchimento Treliça lateral.",
+"efeito": "Zero é na vertical. Só aparece com o padrão Treliça lateral."
+},
+"lateral_lattice_angle_2": {
+"titulo": "Ângulo 2 da treliça lateral",
+"oque": "Inclinação do segundo grupo de barras do preenchimento Treliça lateral.",
+"efeito": "Zero é na vertical. Só aparece com o padrão Treliça lateral."
+},
+"layer_change_gcode": {
+"titulo": "G-code de troca de camada",
+"oque": "Comandos que a impressora recebe toda vez que sobe de camada.",
+"efeito": "Só mude se souber o que está fazendo; um erro aqui pode estragar a impressão ou travar a impressora."
+},
+"leading_brim_length": {
+"titulo": "Aba dianteira",
+"oque": "Em impressoras de esteira, estende a Aba à frente da peça.",
+"efeito": "Dá à peça algo já grudado para se segurar quando chega na esteira. Deixe a distância entre aba e peça em zero. Zero desliga."
+},
+"lightning_overhang_angle": {
+"titulo": "Ângulo do preenchimento relâmpago",
+"oque": "No preenchimento Relâmpago, até que inclinação o topo pode avançar a partir das paredes sem precisar de galho embaixo.",
+"efeito": "Maior deixa as paredes segurarem mais do topo e cria menos galhos perto delas; menor cria mais apoio. Só aparece com o padrão Relâmpago."
+},
+"lightning_prune_angle": {
+"titulo": "Ângulo de poda",
+"oque": "Quanto o preenchimento Relâmpago corta galhos curtos ou sem apoio.",
+"efeito": "Maior encurta mais as pontas dos galhos de uma camada para a de baixo. Só aparece com o padrão Relâmpago."
+},
+"lightning_straightening_angle": {
+"titulo": "Ângulo de alinhamento",
+"oque": "Quanto o preenchimento Relâmpago endireita os galhos para simplificar.",
+"efeito": "Maior deixa os galhos mais retos e simples. Só aparece com o padrão Relâmpago."
+},
+"long_retractions_when_cut": {
+"titulo": "Retração longa ao cortar (beta)",
+"oque": "Liga o recuo mais longo do filamento antes do corte na troca de filamento, em impressoras com cortador.",
+"efeito": "O programa passa a usar a Retração antes do corte e diminui a purga mínima calculada. Recurso experimental; pode aumentar o risco de entupir o bico.",
+"revisar": "Quem faz o recuo é a impressora: o programa só passa o valor para o G-code de troca (perfis Bambu) e reduz a purga mínima calculada. O efeito real na troca não dá para confirmar no código."
+},
+"long_retractions_when_ec": {
+"titulo": "Retração longa na troca de extrusora",
+"oque": "Liga um recuo mais longo do filamento quando a impressora troca de uma extrusora para outra.",
+"efeito": "Ajuste do filamento que só aparece em impressoras Bambu Lab com mais de uma extrusora. O valor vai para o G-code da impressora, que faz o movimento; mexa só se souber o efeito na sua impressora.",
+"revisar": "Sem tooltip; o código só passa o valor para o G-code (variável long_retraction_when_ec, usada pelo comando M620.11 nos perfis Bambu H2). O recuo real e o efeito na peça dependem do firmware."
+},
+"machine_end_gcode": {
+"titulo": "G-code final",
+"oque": "Comandos que a impressora recebe quando a impressão termina.",
+"efeito": "Costuma desligar o aquecimento e os motores. Só mude se souber o que está fazendo; um erro aqui pode deixar a impressora quente ou travada."
+},
+"machine_load_filament_time": {
+"titulo": "Tempo de carga do filamento",
+"oque": "Quanto tempo a impressora leva para carregar um filamento novo na troca.",
+"efeito": "Só serve para a estimativa de tempo; não muda a impressão. Em máquinas com troca de ferramenta costuma ser zero."
+},
+"machine_max_acceleration_e": {
+"titulo": "Aceleração máxima em E",
+"oque": "O limite de aceleração do motor que empurra o filamento.",
+"efeito": "Serve para estimar o tempo e, com Emitir limites para o G-code ligado, vai para o G-code. Use o valor da sua impressora."
+},
+"machine_max_acceleration_extruding": {
+"titulo": "Aceleração máxima imprimindo",
+"oque": "O limite de aceleração enquanto o bico está soltando plástico.",
+"efeito": "Serve para estimar o tempo e, com Emitir limites para o G-code ligado, vai para o G-code. Use o valor da sua impressora."
+},
+"machine_max_acceleration_retracting": {
+"titulo": "Aceleração máxima na retração",
+"oque": "O limite de aceleração ao puxar o filamento de volta (Retração).",
+"efeito": "Serve para estimar o tempo e, com Emitir limites para o G-code ligado, vai para o G-code. Use o valor da sua impressora."
+},
+"machine_max_acceleration_travel": {
+"titulo": "Aceleração máxima no deslocamento",
+"oque": "O limite de aceleração para os movimentos em que o bico anda sem imprimir.",
+"efeito": "Só vale para firmware Marlin 2 e RepRapFirmware. A aceleração de deslocamento não passa desse valor; em 0, fica sem esse limite."
+},
+"machine_max_acceleration_x": {
+"titulo": "Aceleração máxima em X",
+"oque": "O limite de aceleração do eixo X.",
+"efeito": "Serve para estimar o tempo e, com Emitir limites para o G-code ligado, vai para o G-code. Use o valor da sua impressora."
+},
+"machine_max_acceleration_y": {
+"titulo": "Aceleração máxima em Y",
+"oque": "A maior aceleração que a impressora aceita no eixo Y.",
+"efeito": "Usada para estimar o tempo e, se os limites forem enviados no G-code, a impressora não passa dela. Um valor diferente do real deixa a estimativa de tempo errada."
+},
+"machine_max_acceleration_z": {
+"titulo": "Aceleração máxima em Z",
+"oque": "A maior aceleração que a impressora aceita no eixo Z (sobe e desce).",
+"efeito": "Usada para estimar o tempo e, se os limites forem enviados no G-code, a impressora não passa dela. Um valor diferente do real deixa a estimativa de tempo errada."
+},
+"machine_max_jerk_e": {
+"titulo": "Jerk máximo em E",
+"oque": "A maior mudança brusca de velocidade que a impressora aceita no eixo E (motor que empurra o filamento).",
+"efeito": "O programa respeita esse limite ao gerar a impressão e usa para estimar o tempo. Um valor diferente do real deixa a estimativa errada."
+},
+"machine_max_jerk_x": {
+"titulo": "Jerk máximo em X",
+"oque": "A maior mudança brusca de velocidade que a impressora aceita no eixo X.",
+"efeito": "O programa respeita esse limite ao gerar a impressão e usa para estimar o tempo. Um valor diferente do real deixa a estimativa errada."
+},
+"machine_max_jerk_y": {
+"titulo": "Jerk máximo em Y",
+"oque": "A maior mudança brusca de velocidade que a impressora aceita no eixo Y.",
+"efeito": "O programa respeita esse limite ao gerar a impressão e usa para estimar o tempo. Um valor diferente do real deixa a estimativa errada."
+},
+"machine_max_jerk_z": {
+"titulo": "Jerk máximo em Z",
+"oque": "A maior mudança brusca de velocidade que a impressora aceita no eixo Z (sobe e desce).",
+"efeito": "O programa respeita esse limite ao gerar a impressão e usa para estimar o tempo. Um valor diferente do real deixa a estimativa errada."
+},
+"machine_max_speed_e": {
+"titulo": "Velocidade máxima em E",
+"oque": "A maior velocidade que a impressora aceita no eixo E (motor que empurra o filamento).",
+"efeito": "Usada para estimar o tempo e, se os limites forem enviados no G-code, a impressora não passa dela. Um valor diferente do real deixa a estimativa de tempo errada."
+},
+"machine_max_speed_x": {
+"titulo": "Velocidade máxima em X",
+"oque": "A maior velocidade que a impressora aceita no eixo X.",
+"efeito": "Usada para estimar o tempo e, se os limites forem enviados no G-code, a impressora não passa dela. Um valor diferente do real deixa a estimativa de tempo errada."
+},
+"machine_max_speed_y": {
+"titulo": "Velocidade máxima em Y",
+"oque": "A maior velocidade que a impressora aceita no eixo Y.",
+"efeito": "Usada para estimar o tempo e, se os limites forem enviados no G-code, a impressora não passa dela. Um valor diferente do real deixa a estimativa de tempo errada."
+},
+"machine_max_speed_z": {
+"titulo": "Velocidade máxima em Z",
+"oque": "A maior velocidade que a impressora aceita no eixo Z (sobe e desce).",
+"efeito": "Usada para estimar o tempo e, se os limites forem enviados no G-code, a impressora não passa dela. Um valor diferente do real deixa a estimativa de tempo errada."
+},
+"machine_max_junction_deviation": {
+"titulo": "Desvio de junção máximo",
+"oque": "Quanto a impressora pode arredondar os cantos sem frear, em impressoras Marlin 2.",
+"efeito": "Só é enviado se for maior que 0. Se a sua Marlin 2 usa o jerk clássico, deixe em 0."
+},
+"machine_pause_gcode": {
+"titulo": "G-code de pausa",
+"oque": "Comandos usados quando você coloca uma pausa numa camada pela pré-visualização.",
+"efeito": "Diz à impressora como pausar. Só mude se souber o que está fazendo; um erro aqui pode travar a impressora."
+},
+"machine_start_gcode": {
+"titulo": "G-code inicial",
+"oque": "Comandos que a impressora executa antes de começar a peça.",
+"efeito": "Prepara a impressora, por exemplo levando o bico ao ponto inicial. Só mude se souber o que está fazendo; um erro aqui pode travar a impressora."
+},
+"machine_tool_change_time": {
+"titulo": "Tempo de troca de ferramenta",
+"oque": "Quanto tempo a impressora leva para trocar de cabeçote.",
+"efeito": "Só entra na estimativa de tempo; não muda a peça. Em impressoras de um bico com vários filamentos costuma ser 0."
+},
+"machine_unload_filament_time": {
+"titulo": "Tempo de descarga do filamento",
+"oque": "Quanto tempo leva para tirar o filamento antigo na troca de filamento.",
+"efeito": "Só entra na estimativa de tempo; não muda a peça. Em impressoras com troca de cabeçote costuma ser 0."
+},
+"make_overhang_printable_angle": {
+"titulo": "Beirais imprimíveis - ângulo máximo",
+"oque": "A maior inclinação de beiral que fica depois de o programa ajustar a forma.",
+"efeito": "90° não muda nada no modelo. Valores menores trocam mais beirais por apoio em cone e mudam mais a forma da peça."
+},
+"make_overhang_printable_hole_size": {
+"titulo": "Beirais imprimíveis - área do furo",
+"oque": "Tamanho máximo de um furo na base da peça que é mantido.",
+"efeito": "Furos maiores que essa área são preenchidos com material em cone. Com 0, todos os furos da base são preenchidos."
+},
+"manual_filament_change": {
+"titulo": "Troca manual de filamento",
+"oque": "Para quem troca o filamento à mão numa impressora de um bico só.",
+"efeito": "O programa não manda o comando de troca automática e deixa o G-code de troca de filamento, com pausa, fazer o trabalho. No começo da impressão esse G-code não é usado."
+},
+"max_resonance_avoidance_speed": {
+"titulo": "Prevenção de ressonância - máximo",
+"oque": "Fim da faixa de velocidade que a parede externa evita para não vibrar.",
+"efeito": "Paredes externas mais rápidas que isso não mudam. Dentro da faixa, a velocidade desce até o mínimo ou sobe até este valor, o que estiver mais perto."
+},
+"min_resonance_avoidance_speed": {
+"titulo": "Prevenção de ressonância - mínimo",
+"oque": "Começo da faixa de velocidade que a parede externa evita para não vibrar.",
+"efeito": "Dentro da faixa, a velocidade da parede externa desce até este valor ou sobe até o máximo, o que estiver mais perto. Serve para evitar ondas na parede."
+},
+"max_travel_detour_distance": {
+"titulo": "Evitar cruzar paredes - desvio máximo",
+"oque": "O maior desvio que o bico aceita fazer para não passar por cima das paredes.",
+"efeito": "Se o desvio passar desse valor, o bico vai reto. Pode ser em mm ou em % da viagem direta; 0 tira o limite."
+},
+"max_volumetric_extrusion_rate_slope_segment_length": {
+"titulo": "Comprimento do trecho de suavização",
+"oque": "Tamanho dos trechos usados para suavizar a mudança de fluxo (suavização da extrusão).",
+"efeito": "Menor deixa a transição mais suave, mas o G-code fica bem maior. 3 mm serve na maioria dos casos; se a impressora engasgar, aumente."
+},
+"min_length_factor": {
+"titulo": "Comprimento mínimo da parede",
+"oque": "Evita imprimir paredes curtas que não fecham. É medido em vezes a largura da parede.",
+"efeito": "Maior remove mais paredes curtas e economiza tempo. Topo e fundo não são afetados."
+},
+"min_skirt_length": {
+"titulo": "Comprimento mínimo da saia",
+"oque": "Quantidade mínima de filamento, em mm, que a saia precisa gastar.",
+"efeito": "Se as voltas não chegarem nisso, o programa faz mais voltas de saia. Útil quando a impressora não faz linha de limpeza no início; 0 desliga."
+},
+"min_width_top_surface": {
+"titulo": "Limite de parede única",
+"oque": "Largura mínima para uma área contar como topo na opção Uma parede só no topo.",
+"efeito": "Áreas de topo mais estreitas que isso recebem paredes normais. Se aparecerem defeitos perto de detalhes finos, como letras, use 0."
+},
+"mmu_segmented_region_interlocking_depth": {
+"titulo": "Profundidade de encaixe da região de cor",
+"oque": "Em camadas alternadas, a região de cada cor fica limitada a essa profundidade, para as cores se encaixarem.",
+"efeito": "Ajuda as partes de cores diferentes a ficarem presas entre si. 0 desliga; não vale se o encaixe por vigas estiver ligado."
+},
+"mmu_segmented_region_max_width": {
+"titulo": "Largura máxima da região de cor",
+"oque": "Até que profundidade, a partir da superfície, a cor pintada entra na peça.",
+"efeito": "Com um valor, a cor pintada fica só numa casca por fora. Com 0, a cor ocupa toda a região pintada."
+},
+"notes": {
+"titulo": "Notas da configuração",
+"oque": "Espaço para as suas anotações sobre esta configuração.",
+"efeito": "O texto vai como comentário no começo do G-code. Não muda a peça."
+},
+"nozzle_hrc": {
+"titulo": "Dureza do bico (HRC)",
+"oque": "Dureza do bico desta impressora.",
+"efeito": "Serve para avisar quando o filamento pede um bico mais duro do que o seu. 0 não faz essa conferência."
+},
+"nozzle_temperature_range_high": {
+"titulo": "Temperatura máxima recomendada",
+"oque": "Maior temperatura do bico recomendada para este filamento.",
+"efeito": "Se a temperatura do bico passar dela, o programa avisa, porque o bico pode entupir. Também serve para conferir se filamentos diferentes podem imprimir juntos."
+},
+"nozzle_temperature_range_low": {
+"titulo": "Temperatura mínima recomendada",
+"oque": "Menor temperatura do bico recomendada para este filamento.",
+"efeito": "Se a temperatura do bico ficar abaixo dela, o programa avisa, porque o bico pode entupir. Também serve para conferir se filamentos diferentes podem imprimir juntos."
+},
+"nozzle_volume": {
+"titulo": "Volume do bico",
+"oque": "Espaço dentro do bico entre o cortador de filamento e a ponta.",
+"efeito": "Usado no cálculo da purga mínima na troca de filamento. Só mude se souber o valor da sua impressora."
+},
+"other_layers_sequence_choice": {
+"titulo": "Ordem dos filamentos nas outras camadas",
+"oque": "Ordem em que os filamentos são usados nas camadas depois da primeira.",
+"efeito": "Automático deixa o programa escolher. Personalizar deixa você definir a ordem para esta mesa."
+},
+"outer_wall_filament_id": {
+"titulo": "Filamento da parede externa",
+"oque": "Qual filamento imprime a parede externa.",
+"efeito": "Padrão usa o filamento da própria peça. Escolher outro permite, por exemplo, uma cor só por fora."
+},
+"outer_wall_flow_ratio": {
+"titulo": "Fluxo da parede externa",
+"oque": "Ajusta a quantidade de plástico só na parede externa.",
+"efeito": "Multiplica o fluxo do filamento. Acima de 1 deposita mais; abaixo de 1 deposita menos. Só aparece com Definir outros fluxos ligado."
+},
+"outer_wall_jerk": {
+"titulo": "Jerk da parede externa",
+"oque": "Mudança instantânea de velocidade permitida nos cantos da parede externa.",
+"efeito": "Menor deixa os cantos da parede à vista mais suaves; maior imprime mais rápido. Não passa do limite da impressora."
+},
+"overhang_1_4_speed": {
+"titulo": "Beiral de 10% a 25%",
+"oque": "Velocidade da parede quando o beiral avança entre 10% e 25% da largura da linha.",
+"efeito": "Mais devagar ajuda o beiral a firmar. 0 usa a velocidade normal da parede. Pode ser em mm/s ou em %."
+},
+"overhang_2_4_speed": {
+"titulo": "Beiral de 25% a 50%",
+"oque": "Velocidade da parede quando o beiral avança entre 25% e 50% da largura da linha.",
+"efeito": "Mais devagar ajuda o beiral a firmar. 0 usa a velocidade normal da parede. Pode ser em mm/s ou em %."
+},
+"overhang_3_4_speed": {
+"titulo": "Beiral de 50% a 75%",
+"oque": "Velocidade da parede quando o beiral avança entre 50% e 75% da largura da linha.",
+"efeito": "Mais devagar ajuda o beiral a firmar. 0 usa a velocidade normal da parede. Pode ser em mm/s ou em %."
+},
+"overhang_4_4_speed": {
+"titulo": "Beiral de 75% a 100%",
+"oque": "Velocidade da parede quando o beiral avança entre 75% e 100% da largura da linha.",
+"efeito": "Mais devagar ajuda o beiral a firmar. 0 usa a velocidade normal da parede. Pode ser em mm/s ou em %."
+},
+"overhang_flow_ratio": {
+"titulo": "Fluxo nos beirais",
+"oque": "Ajusta a quantidade de plástico nos beirais.",
+"efeito": "Multiplica o fluxo do filamento. Acima de 1 deposita mais; abaixo de 1 deposita menos. Só aparece com Definir outros fluxos ligado."
+},
+"overhang_reverse_internal_only": {
+"titulo": "Inverter só as paredes internas",
+"oque": "Inverte o sentido só das paredes de dentro, nas camadas pares.",
+"efeito": "Espalha as tensões e pode reduzir o empenamento, mantendo bonita a parede de fora. Útil em ABS, ASA, TPU e PLA Silk."
+},
+"overhang_reverse_threshold": {
+"titulo": "Limite para inverter",
+"oque": "Quanto o beiral precisa avançar para valer a pena inverter o sentido das paredes.",
+"efeito": "0 inverte em todas as camadas pares. Pode ser em mm ou em % da largura da parede. Sem Detectar parede em balanço, o valor é ignorado."
+},
+"parallel_printheads_count": {
+"titulo": "Cabeçotes em paralelo",
+"oque": "Quantos cabeçotes imprimem ao mesmo tempo, em máquinas como a OrangeStorm Giga.",
+"efeito": "Muda a parte da mesa que fica bloqueada conforme a quantidade de cabeçotes."
+},
+"parking_pos_retraction": {
+"titulo": "Posição de estacionamento do filamento",
+"oque": "Distância entre a ponta do bico e o ponto onde o filamento fica guardado depois de descarregado.",
+"efeito": "Usado em impressoras de um bico com troca automática de vários filamentos. Deve ser igual ao valor do firmware da impressora."
+},
+"part_cooling_fan_min_pwm": {
+"titulo": "Força mínima do ventilador da peça",
+"oque": "Menor força que o ventilador da peça recebe quando está ligado.",
+"efeito": "Alguns ventiladores não giram com força baixa: acima de 0, todo pedido de ventilador ligado sobe pelo menos até esse valor. Ventilador desligado continua desligado; 0 desliga o ajuste."
+},
+"pellet_flow_coefficient": {
+"titulo": "Coeficiente de fluxo de pellets",
+"oque": "Número usado para calcular quanto plástico sai em impressoras de pellets.",
+"efeito": "Vale só com Impressora modificada para pellets. Valor errado faz sair plástico a mais ou a menos."
+},
+"pellet_modded_printer": {
+"titulo": "Impressora de pellets",
+"oque": "Informa que a impressora usa pellets em vez de filamento.",
+"efeito": "Libera o coeficiente de fluxo de pellets no lugar do diâmetro do filamento. Deixe desligado em impressoras de filamento."
+},
+"post_process": {
+"titulo": "Scripts de pós-processamento",
+"oque": "Programas que o fatiador roda no G-code depois de gerá-lo.",
+"efeito": "Coloque o caminho completo de cada script, separados por ponto e vírgula. Só use se souber o que está fazendo; um script com erro pode estragar o G-code."
+},
+"preferred_orientation": {
+"titulo": "Orientação preferida",
+"oque": "Gira os arquivos STL em torno do eixo vertical ao abrir.",
+"efeito": "O valor é o ângulo do giro; 0 deixa como está. Não muda as peças que já estão na mesa."
+},
+"preheat_steps": {
+"titulo": "Passos de pré-aquecimento",
+"oque": "Quantos comandos de pré-aquecimento são colocados antes da troca de ferramenta.",
+"efeito": "Só faz sentido na Prusa XL. Nas outras impressoras, deixe em 1."
+},
+"preheat_time": {
+"titulo": "Tempo de pré-aquecimento",
+"oque": "Quantos segundos antes da troca o próximo bico começa a aquecer.",
+"efeito": "Em impressoras com vários bicos, diminui a espera na troca. Tempo maior começa a aquecer mais cedo."
+},
+"prime_tower_enable_framework": {
+"titulo": "Nervuras internas",
+"oque": "Coloca nervuras dentro da torre de purga.",
+"efeito": "Deixam a torre mais firme, com menos chance de tombar durante a impressão."
+},
+"prime_tower_infill_gap": {
+"titulo": "Espaço entre linhas da torre",
+"oque": "Distância entre as linhas de purga dentro da torre de purga, em % da largura da linha.",
+"efeito": "Mais espaço deixa a torre maior e com linhas mais soltas; 100% deixa as linhas encostadas. Vale para a torre Tipo 1; a Tipo 2 usa o Espaço entre linhas de purga."
+},
+"prime_tower_skip_points": {
+"titulo": "Pular pontos",
+"oque": "A parede da torre de purga deixa uma abertura no ponto onde o bico entra para purgar.",
+"efeito": "Ligado, o bico entra pela abertura e a bolinha do começo da purga não fica grudada na parede. Vem ligado por padrão; na torre Tipo 2 não vale para a parede em cone."
+},
+"print_host": {
+"titulo": "Endereço da impressora",
+"oque": "Endereço de rede (nome, IP ou URL) da impressora ou do servidor dela, para enviar arquivos direto do programa.",
+"efeito": "Necessário para mandar a impressão pela rede. Endereço errado faz o envio falhar."
+},
+"print_host_webui": {
+"titulo": "Página da impressora",
+"oque": "Endereço da página de controle da impressora, quando é diferente do endereço de envio.",
+"efeito": "Deixe vazio se a página fica no mesmo endereço. Serve só para abrir a página certa."
+},
+"print_plugin_config_overrides": {
+"titulo": "Capacidades",
+"oque": "Ajustes dos complementos (plugins) usados por este perfil de processo, no lugar dos ajustes gerais.",
+"efeito": "Abre numa janela própria, pelo botão. Só mude se souber o que está fazendo."
+},
+"printer_agent": {
+"titulo": "Agente da impressora",
+"oque": "Escolhe como o programa conversa com a impressora pela rede.",
+"efeito": "Vem do perfil da impressora. Uma escolha errada pode impedir o envio e o acompanhamento da impressão."
+},
+"printer_notes": {
+"titulo": "Notas da impressora",
+"oque": "Espaço livre para suas anotações sobre esta impressora.",
+"efeito": "Não muda a impressão. Use para lembrar ajustes, peças trocadas ou cuidados."
+},
+"printer_plugin_config_overrides": {
+"titulo": "Capacidades",
+"oque": "Ajustes dos complementos (plugins) usados por este perfil de impressora, no lugar dos ajustes gerais.",
+"efeito": "Abre numa janela própria, pelo botão. Só mude se souber o que está fazendo."
+},
+"printer_structure": {
+"titulo": "Estrutura da impressora",
+"oque": "Tipo de mecânica da impressora: CoreXY, I3, Hbot ou Delta.",
+"efeito": "Vem do perfil da impressora; o programa usa isso para arrumar as peças na mesa e em alguns modos de impressão. Não mude."
+},
+"printhost_apikey": {
+"titulo": "Chave da API / Senha",
+"oque": "Chave ou senha que a impressora pede para aceitar arquivos enviados pela rede.",
+"efeito": "Sem ela o envio é recusado. Copie da página da impressora e não compartilhe com ninguém."
+},
+"printhost_authorization_type": {
+"titulo": "Tipo de autorização",
+"oque": "Como o programa se identifica na impressora: por chave da API ou por usuário e senha (HTTP digest).",
+"efeito": "Aparece só para PrusaLink. Escolha o mesmo tipo configurado na impressora, senão o envio é recusado."
+},
+"printhost_cafile": {
+"titulo": "Arquivo de certificado HTTPS",
+"oque": "Certificado próprio (crt ou pem) para conexões seguras com a impressora.",
+"efeito": "Vazio usa os certificados do computador. Só preencha se a impressora usa um certificado próprio."
+},
+"printhost_port": {
+"titulo": "Impressora",
+"oque": "Nome da impressora dentro do servidor que controla várias impressoras.",
+"efeito": "Escolha a impressora certa para o arquivo não ir para outra máquina."
+},
+"printhost_ssl_ignore_revoke": {
+"titulo": "Ignorar checagem de certificado revogado",
+"oque": "Deixa de verificar se o certificado HTTPS da impressora foi cancelado.",
+"efeito": "Só ligue se a conexão falhar com um certificado próprio. Deixa a conexão menos protegida."
+},
+"printing_by_object_gcode": {
+"titulo": "G-code entre objetos",
+"oque": "Comandos enviados à impressora entre uma peça e outra, quando imprime peça por peça.",
+"efeito": "Só vale no modo peça por peça. Só mude se souber o que está fazendo; um erro aqui pode travar a impressora."
+},
+"process_change_extrusion_role_gcode": {
+"titulo": "G-code na troca de tipo de linha (processo)",
+"oque": "Comandos enviados quando o bico passa de um tipo de linha para outro, como de Parede para Preenchimento.",
+"efeito": "Roda depois dos comandos da impressora e do filamento. Só mude se souber o que está fazendo; um erro aqui pode travar a impressora."
+},
+"raft_first_layer_density": {
+"titulo": "Densidade da 1ª camada da jangada",
+"oque": "Quanto da primeira camada da jangada ou do Suporte é preenchido com plástico.",
+"efeito": "Mais cheia gruda melhor na Mesa e gasta mais filamento; mais vazia economiza filamento."
+},
+"raft_first_layer_expansion": {
+"titulo": "Aumento da 1ª camada da jangada",
+"oque": "Quanto a primeira camada da jangada ou do Suporte se estende para os lados.",
+"efeito": "Maior aumenta a área presa na Mesa e ajuda a grudar; gasta um pouco mais de filamento."
+},
+"relative_bridge_angle": {
+"titulo": "Ângulo da Ponte relativo",
+"oque": "Faz o ângulo de Ponte que você digitou ser somado à direção que o programa calcula, em vez de substituí-la.",
+"efeito": "Ligado, você só gira um pouco a direção automática. Desligado, o ângulo digitado manda sozinho."
+},
+"resonance_avoidance": {
+"titulo": "Evitar ressonância",
+"oque": "Tira a velocidade da Parede externa de uma faixa em que a impressora vibra.",
+"efeito": "Reduz ondulações (ringing) na superfície da peça. Desligue quando for fazer teste de ringing."
+},
+"retract_after_wipe": {
+"titulo": "Retração depois da limpeza",
+"oque": "Parte da Retração, em %, feita rápido depois que o bico termina de limpar.",
+"efeito": "Somada à parte feita antes da limpeza, não passa de 100%. Ajuda a segurar o filamento depois da limpeza."
+},
+"retract_before_wipe": {
+"titulo": "Retração antes da limpeza",
+"oque": "Parte da Retração, em %, feita rápido antes de o bico limpar.",
+"efeito": "100% puxa tudo antes de limpar; menos deixa parte da Retração para durante a limpeza."
+},
+"retract_lift_above": {
+"titulo": "Subir o bico só acima de",
+"oque": "O Salto em Z só acontece acima desta altura da peça.",
+"efeito": "0 deixa o salto valer em qualquer altura. Use para não subir o bico nas camadas de baixo."
+},
+"retract_lift_below": {
+"titulo": "Subir o bico só abaixo de",
+"oque": "O Salto em Z só acontece abaixo desta altura da peça.",
+"efeito": "0 deixa o salto valer em qualquer altura. Use para parar de subir o bico a partir de certa altura."
+},
+"retract_lift_enforce": {
+"titulo": "Salto em Z nas superfícies",
+"oque": "Escolhe em quais camadas o bico sobe ao se deslocar: todas, só no topo, só no fundo ou topo e fundo.",
+"efeito": "Limitar ao topo evita riscar a face de cima e poupa tempo nas outras camadas. Também respeita os limites de altura acima e abaixo."
+},
+"retract_restart_extra": {
+"titulo": "Filamento extra ao voltar",
+"oque": "Quanto filamento a mais o bico empurra quando desfaz a Retração depois de um deslocamento.",
+"efeito": "Pode preencher falhas no começo da linha; demais deixa gotas. Raramente é preciso mexer."
+},
+"retract_restart_extra_toolchange": {
+"titulo": "Filamento extra ao voltar (troca de ferramenta)",
+"oque": "Quanto filamento a mais o bico empurra depois de uma troca de ferramenta.",
+"efeito": "Pode preencher falhas logo após a troca; demais deixa gotas."
+},
+"retract_when_changing_layer": {
+"titulo": "Retrair ao mudar de Camada",
+"oque": "Faz uma Retração sempre que a impressora passa para a próxima Camada.",
+"efeito": "Pode reduzir fiapos e marcas na troca de Camada; adiciona um pouco de tempo."
+},
+"retraction_distances_when_cut": {
+"titulo": "Retração antes do corte",
+"oque": "Quanto o filamento recua antes de ser cortado na troca de filamento, em mm.",
+"efeito": "Só vale com Retração longa ao cortar ligada; em impressoras Bambu Lab precisa ficar entre 10 e 18 mm. Recurso experimental; vem do perfil, não mude sem motivo.",
+"revisar": "O programa só passa a distância para o G-code de troca e para o cálculo da purga mínima; quem faz o recuo é a impressora, e o efeito real na troca não dá para confirmar no código."
+},
+"retraction_distances_when_ec": {
+"titulo": "Retração na troca de extrusora",
+"oque": "Quanto o filamento recua quando a impressora troca de uma extrusora para outra, em mm (até 10).",
+"efeito": "Ajuste do filamento que só aparece em impressoras Bambu Lab com mais de uma extrusora e com a Retração longa na troca de extrusora ligada. Vem do perfil; não mude sem motivo.",
+"revisar": "Sem tooltip; o valor só vai para o G-code (variável retraction_distance_when_ec nos perfis Bambu H2). O recuo real e o efeito na peça dependem do firmware."
+},
+"retraction_minimum_travel": {
+"titulo": "Distância mínima para retrair",
+"oque": "A Retração só acontece quando o bico vai se deslocar mais que esta distância.",
+"efeito": "Menor faz mais retrações e menos fiapos, mas demora mais; maior faz menos retrações e pode deixar fios."
+},
+"role_based_wipe_speed": {
+"titulo": "Limpeza na velocidade da linha",
+"oque": "A limpeza do bico usa a velocidade da linha que acabou de ser impressa.",
+"efeito": "Ligado, depois da Parede externa a limpeza vai na velocidade dela. Desligado, usa a velocidade da limpeza fixa."
+},
+"scan_first_layer": {
+"titulo": "Escanear 1ª camada",
+"oque": "A câmera da impressora confere a qualidade da primeira Camada.",
+"efeito": "Só funciona em impressoras Bambu com esse recurso. A impressora para um pouco para escanear antes da segunda Camada."
+},
+"scarf_angle_threshold": {
+"titulo": "Ângulo para a costura em rampa",
+"oque": "Define quando a costura em rampa condicional é usada, olhando os cantos de cada volta.",
+"efeito": "A rampa entra nas voltas sem cantos mais fechados que este ângulo. Valor menor usa a rampa em mais voltas."
+},
+"scarf_joint_flow_ratio": {
+"titulo": "Fluxo da costura em rampa",
+"oque": "Ajusta quanto plástico sai na rampa da costura.",
+"efeito": "Mais plástico preenche melhor a emenda; demais deixa um calombo. Menos pode deixar uma falha."
+},
+"scarf_joint_speed": {
+"titulo": "Velocidade da costura em rampa",
+"oque": "Velocidade usada ao imprimir a rampa da costura, em mm/s ou % da velocidade da Parede.",
+"efeito": "Mais devagar deixa a emenda mais limpa; o programa sugere abaixo de 100 mm/s. Nunca passa da velocidade da Parede."
+},
+"scarf_overhang_threshold": {
+"titulo": "Balanço para a costura em rampa",
+"oque": "A costura em rampa condicional só é usada se a parte da Parede no ar for menor que este valor.",
+"efeito": "Valor maior usa a rampa também em paredes mais inclinadas. O cálculo é uma estimativa."
+},
+"seam_slope_conditional": {
+"titulo": "Costura em rampa condicional",
+"oque": "Usa a costura em rampa só nas paredes lisas, sem cantos para esconder a Costura.",
+"efeito": "Peças com cantos continuam com a Costura normal no canto; peças redondas ganham a rampa."
+},
+"seam_slope_entire_loop": {
+"titulo": "Rampa na volta inteira",
+"oque": "A rampa da Costura se estende pela volta inteira da Parede.",
+"efeito": "A emenda fica espalhada pela volta toda em vez de num trecho só."
+},
+"seam_slope_inner_walls": {
+"titulo": "Rampa nas paredes internas",
+"oque": "Usa a costura em rampa também nas Paredes de dentro.",
+"efeito": "Por padrão a rampa é só na Parede externa. Ligar aplica a mesma emenda nas internas."
+},
+"seam_slope_min_length": {
+"titulo": "Comprimento da rampa",
+"oque": "Comprimento do trecho em rampa da Costura.",
+"efeito": "Rampa mais longa espalha mais a emenda. Zero desliga a rampa."
+},
+"seam_slope_start_height": {
+"titulo": "Altura inicial da rampa",
+"oque": "Altura em que a rampa da Costura começa, em mm ou % da altura da Camada.",
+"efeito": "0 começa a rampa do fundo da Camada. Valores maiores deixam a rampa mais curta na altura."
+},
+"seam_slope_steps": {
+"titulo": "Degraus da rampa",
+"oque": "Número mínimo de trechos em que a rampa da Costura é dividida.",
+"efeito": "Mais degraus deixam a subida mais suave; o arquivo fica um pouco maior."
+},
+"separated_infills": {
+"titulo": "Preenchimentos separados",
+"oque": "Centraliza o desenho do Preenchimento em cada parte, como se ela fosse fatiada sozinha.",
+"efeito": "Útil quando um conjunto junta várias peças e cada uma deve ter o Preenchimento centrado nela. Partes que se tocam contam como uma só."
+},
+"set_other_flow_ratios": {
+"titulo": "Outros fluxos",
+"oque": "Libera ajustes de fluxo separados para Parede externa, Parede interna, balanço, Preenchimento, Suporte e primeira Camada.",
+"efeito": "Ligado, você corrige o plástico de cada tipo de linha separadamente. Desligado, esses ajustes não são usados."
+},
+"single_extruder_multi_material": {
+"titulo": "Vários filamentos num bico só",
+"oque": "Diz que a impressora usa um único bico para imprimir com vários filamentos.",
+"efeito": "Vem do perfil da impressora. Ligado para máquinas com trocador de filamento num bico; desligado para máquinas com vários bicos."
+},
+"single_extruder_multi_material_priming": {
+"titulo": "Preparar todos os bicos",
+"oque": "No começo da impressão, cada bico em uso solta um pouco de plástico na borda da frente da Mesa.",
+"efeito": "Os bicos já começam carregados de filamento. Gasta um pouco de filamento. Vale para impressoras com vários bicos e Torre de purga."
+},
+"single_loop_draft_shield": {
+"titulo": "Uma volta após a 1ª camada",
+"oque": "Depois da primeira Camada, a Saia ou a cortina contra vento passa a ter só uma volta.",
+"efeito": "Economiza filamento, mas a Saia ou a cortina pode empenar ou rachar."
+},
+"skeleton_infill_density": {
+"titulo": "Densidade do miolo",
+"oque": "Quanto do miolo da peça, a parte de dentro além da casca, é ocupado por plástico.",
+"efeito": "Só vale no Preenchimento Locked Zag. Mais denso deixa o miolo mais forte e gasta mais filamento."
+},
+"skeleton_infill_line_width": {
+"titulo": "Largura da linha do miolo",
+"oque": "Largura das linhas do miolo da peça.",
+"efeito": "Só vale no Preenchimento Locked Zag. Linhas mais largas enchem mais rápido; mais finas gastam mais tempo."
+},
+"skin_infill_density": {
+"titulo": "Densidade da casca",
+"oque": "Quanto da casca interna, a faixa logo abaixo da superfície, é ocupado por plástico.",
+"efeito": "Só vale no Preenchimento Locked Zag. Mais densa deixa a parte de fora mais firme e gasta mais filamento."
+},
+"skin_infill_depth": {
+"titulo": "Profundidade da casca",
+"oque": "Espessura da casca, a faixa logo abaixo da superfície.",
+"efeito": "Só vale no Preenchimento Locked Zag. Maior aumenta a parte com a densidade da casca e diminui o miolo."
+},
+"skin_infill_line_width": {
+"titulo": "Largura da linha da casca",
+"oque": "Largura das linhas da casca, a faixa logo abaixo da superfície.",
+"efeito": "Só vale no Preenchimento Locked Zag. Linhas mais largas enchem mais rápido; mais finas gastam mais tempo."
+},
+"skirt_speed": {
+"titulo": "Velocidade da saia",
+"oque": "Velocidade com que a impressora desenha a saia em volta da peça.",
+"efeito": "Em 0, a saia sai na mesma velocidade da camada. Só muda o tempo da saia, não a peça."
+},
+"skirt_start_angle": {
+"titulo": "Ponto de início da saia",
+"oque": "Em que ponto em volta da peça a saia começa.",
+"efeito": "É um ângulo medido do centro da peça: 0 é o lado direito e o valor cresce no sentido anti-horário. Só muda onde o bico começa a saia."
+},
+"slice_closing_radius": {
+"titulo": "Fechamento de frestas",
+"oque": "Fecha pequenas frestas do modelo na hora de fatiar.",
+"efeito": "Frestas menores que o dobro desse valor são preenchidas. Valor alto pode apagar detalhes finos, por isso mantenha baixo."
+},
+"slicing_pipeline_plugin": {
+"titulo": "Plugin de fatiamento",
+"oque": "Escolhe plugins em Python que leem e alteram os dados durante o fatiamento e o G-code final.",
+"efeito": "Recurso experimental, feito para pesquisa. Deixe vazio se não souber o que o plugin faz, porque ele pode mudar a impressão inteira."
+},
+"slow_down_layer_time": {
+"titulo": "Tempo mínimo da camada",
+"oque": "Tempo mínimo que cada camada deve levar, para dar tempo de esfriar.",
+"efeito": "Se a camada terminaria mais rápido que isso, a impressora desacelera. Valor maior ajuda peças pequenas e pontas a esfriar, mas a impressão demora mais."
+},
+"slowdown_for_curled_perimeters": {
+"titulo": "Desacelerar onde a parede enrola",
+"oque": "Imprime mais devagar onde a parede pode ter subido, como saliências em cantos finos.",
+"efeito": "Diminui o enrolamento que piora camada após camada. Em impressão muito rápida, a troca de velocidade pode deixar marcas na parede."
+},
+"small_area_infill_flow_compensation": {
+"titulo": "Compensação de fluxo em áreas pequenas",
+"oque": "Diminui o plástico nas linhas curtas das camadas cheias, como em áreas pequenas do topo.",
+"efeito": "Ajuda áreas pequenas a não ficarem com sobra de plástico. Recurso beta; só age em alguns desenhos de linha, como retilíneo e monotônico."
+},
+"small_area_infill_flow_compensation_model": {
+"titulo": "Modelo de compensação de fluxo",
+"oque": "Tabela que diz quanto reduzir o plástico conforme o comprimento da linha.",
+"efeito": "Cada linha da tabela tem comprimento e fator, separados por vírgula e terminados em ponto e vírgula. Só mude se tiver calibrado a sua impressora; um erro aqui impede o fatiamento."
+},
+"small_perimeter_threshold": {
+"titulo": "Limite de contorno pequeno",
+"oque": "Define até que tamanho um contorno conta como pequeno.",
+"efeito": "Contornos menores que um círculo com esse raio usam a velocidade de contornos pequenos. Em 0, nenhum contorno conta como pequeno."
+},
+"small_support_perimeter_speed": {
+"titulo": "Contornos pequenos do suporte",
+"oque": "Velocidade das partes pequenas do suporte.",
+"efeito": "Em porcentagem, vale sobre a velocidade do suporte ou da interface. Só age nas partes menores que o limite de contorno pequeno do suporte."
+},
+"small_support_perimeter_threshold": {
+"titulo": "Limite de contorno pequeno do suporte",
+"oque": "Define até que tamanho uma parte do suporte conta como pequena.",
+"efeito": "Partes menores que um círculo com esse raio usam a velocidade de contornos pequenos do suporte. Em 0, nenhuma conta como pequena."
+},
+"solid_infill_direction": {
+"titulo": "Direção do preenchimento sólido",
+"oque": "Ângulo das linhas nas camadas cheias da peça.",
+"efeito": "Também vale para o topo e o fundo, a não ser que eles tenham direção própria. Gire para mudar o sentido das linhas que ficam à mostra."
+},
+"solid_infill_rotate_template": {
+"titulo": "Rotação do preenchimento sólido",
+"oque": "Lista de ângulos que gira as linhas das camadas cheias a cada camada.",
+"efeito": "Escreva os ângulos separados por vírgula, como 0,90; a lista se repete até o fim da peça. Nem todo desenho de preenchimento aceita rotação."
+},
+"sparse_infill_acceleration": {
+"titulo": "Aceleração do preenchimento",
+"oque": "Quanto rápido a impressora chega na velocidade ao fazer o preenchimento.",
+"efeito": "Em porcentagem, vale sobre a aceleração padrão. Maior economiza tempo; demais pode fazer a impressora tremer."
+},
+"sparse_infill_filament_id": {
+"titulo": "Filamento do preenchimento",
+"oque": "Qual filamento imprime o preenchimento de dentro da peça.",
+"efeito": "Em Padrão, usa o mesmo filamento da peça. Escolher outro faz o miolo sair nesse filamento, com mais trocas de filamento."
+},
+"sparse_infill_flow_ratio": {
+"titulo": "Fluxo do preenchimento",
+"oque": "Quanto plástico sai no preenchimento de dentro da peça.",
+"efeito": "É multiplicado pelo fluxo do filamento. Ajuste fino: suba se o preenchimento sair falhado, desça se sair com sobra."
+},
+"sparse_infill_rotate_template": {
+"titulo": "Rotação do preenchimento",
+"oque": "Lista de ângulos que gira as linhas do preenchimento a cada camada.",
+"efeito": "Escreva os ângulos separados por vírgula, como 0,30,60,90; a lista se repete. Com a lista preenchida, a direção normal do preenchimento é ignorada."
+},
+"sparse_infill_smooth_factor": {
+"titulo": "Suavizar cantos do preenchimento",
+"oque": "Arredonda os cantos das linhas do preenchimento.",
+"efeito": "0% mantém os cantos vivos; 100% faz as curvas mais largas possíveis. Só vale para alguns desenhos de preenchimento."
+},
+"spiral_finishing_flow_ratio": {
+"titulo": "Fluxo no fim do modo vaso",
+"oque": "Quanto plástico sai na última volta da espiral do modo vaso.",
+"efeito": "Normalmente o plástico vai caindo até zero no fim. Aumente se o final da espiral sair falhado."
+},
+"spiral_mode_max_xy_smoothing": {
+"titulo": "Suavização máxima XY",
+"oque": "Quanto a espiral suave pode desviar os pontos para os lados.",
+"efeito": "Em porcentagem, vale sobre o diâmetro do bico. Maior deixa a espiral mais lisa, mas pode afastar a parede do formato original."
+},
+"spiral_mode_smooth": {
+"titulo": "Espiral suave",
+"oque": "No modo vaso, também suaviza os movimentos para os lados.",
+"efeito": "Some com a marca da costura mesmo em paredes inclinadas. Só funciona com o modo vaso ligado."
+},
+"spiral_starting_flow_ratio": {
+"titulo": "Fluxo no início do modo vaso",
+"oque": "Quanto plástico sai na primeira volta da espiral, logo depois do fundo.",
+"efeito": "Normalmente o plástico começa em zero e vai subindo. Aumente se o começo da espiral sair falhado."
+},
+"standby_temperature_delta": {
+"titulo": "Variação de temperatura em espera",
+"oque": "Quantos graus muda a temperatura do bico parado em impressoras de vários bicos.",
+"efeito": "Só vale com Evitar escorrer ligado. Valor negativo deixa o bico parado mais frio; é ignorado quando o filamento tem Temperatura em espera própria."
+},
+"supertack_plate_temp": {
+"titulo": "Temperatura da mesa: Cool Plate SuperTack",
+"oque": "Temperatura da mesa nas camadas depois da primeira quando a chapa é a Cool Plate SuperTack.",
+"efeito": "Vale para este filamento. Em 0, o filamento fica marcado como não indicado para essa chapa e o programa avisa ao fatiar."
+},
+"supertack_plate_temp_initial_layer": {
+"titulo": "Mesa na primeira camada: Cool Plate SuperTack",
+"oque": "Temperatura da mesa na primeira camada quando a chapa é a Cool Plate SuperTack.",
+"efeito": "Vale para este filamento. Em 0, o filamento fica marcado como não indicado para essa chapa e o programa avisa ao fatiar."
+},
+"textured_cool_plate_temp": {
+"titulo": "Temperatura da mesa: Cool Plate texturizada",
+"oque": "Temperatura da mesa nas camadas depois da primeira quando a chapa é a Cool Plate texturizada.",
+"efeito": "Vale para este filamento. Em 0, o filamento fica marcado como não indicado para essa chapa e o programa avisa ao fatiar."
+},
+"textured_cool_plate_temp_initial_layer": {
+"titulo": "Mesa na primeira camada: Cool Plate texturizada",
+"oque": "Temperatura da mesa na primeira camada quando a chapa é a Cool Plate texturizada.",
+"efeito": "Vale para este filamento. Em 0, o filamento fica marcado como não indicado para essa chapa e o programa avisa ao fatiar."
+},
+"textured_plate_temp_initial_layer": {
+"titulo": "Mesa na primeira camada: PEI texturizada",
+"oque": "Temperatura da mesa na primeira camada quando a chapa é a PEI texturizada.",
+"efeito": "Vale para este filamento. Em 0, o filamento fica marcado como não indicado para essa chapa e o programa avisa ao fatiar."
+},
+"support_air_filtration": {
+"titulo": "Tem filtragem de ar",
+"oque": "Diz ao programa que a impressora tem exaustor ou filtro de ar.",
+"efeito": "Ligado, o programa pode ligar o exaustor durante e depois da impressão, conforme a Filtragem de ar de cada filamento. Só ligue se a sua impressora tiver esse acessório.",
+"revisar": "O programa só manda o comando de ventilador M106 P3 (velocidade do exaustor); não dá para confirmar no código se cada impressora do Filuna usa a saída P3 como exaustor."
+},
+"support_angle": {
+"titulo": "Ângulo do padrão do suporte",
+"oque": "Gira o desenho das linhas do suporte na horizontal.",
+"efeito": "Só muda a direção das linhas do suporte; não muda onde o suporte é criado."
+},
+"support_bottom_interface_spacing": {
+"titulo": "Espaço na interface de baixo",
+"oque": "Distância entre as linhas da interface onde o suporte se apoia na peça.",
+"efeito": "Em 0, essa interface fica totalmente fechada. Maior gasta menos e solta mais fácil; menor apoia melhor."
+},
+"support_chamber_temp_control": {
+"titulo": "Controla a temperatura da câmara",
+"oque": "Diz ao programa que a impressora consegue aquecer e controlar a câmara.",
+"efeito": "Ligado, libera os ajustes de temperatura da câmara nos filamentos. Só ligue se a sua impressora tiver câmara aquecida."
+},
+"support_expansion": {
+"titulo": "Expansão do suporte normal",
+"oque": "Aumenta ou diminui a área do suporte normal para os lados.",
+"efeito": "Valor positivo deixa o suporte mais largo; negativo deixa mais estreito, com menos plástico."
+},
+"support_flow_ratio": {
+"titulo": "Fluxo do suporte",
+"oque": "Quanto plástico sai no suporte.",
+"efeito": "É multiplicado pelo fluxo do filamento. Ajuste fino: suba se o suporte sair falhado, desça se sair com sobra."
+},
+"support_interface_flow_ratio": {
+"titulo": "Fluxo da interface do suporte",
+"oque": "Quanto plástico sai na camada do suporte que encosta na peça.",
+"efeito": "É multiplicado pelo fluxo do filamento. Ajuste fino para a parte de baixo da peça sair lisa e o suporte soltar bem."
+},
+"support_interface_not_for_body": {
+"titulo": "Evitar filamento da interface na base",
+"oque": "Evita usar o filamento da interface no corpo do suporte.",
+"efeito": "Assim o filamento da interface fica só onde encosta na peça. Só faz diferença quando a interface usa um filamento diferente."
+},
+"support_ironing_flow": {
+"titulo": "Fluxo do alisamento do suporte",
+"oque": "Quanto plástico sai ao passar o bico de novo no topo do suporte.",
+"efeito": "Pouco demais deixa riscos; demais deixa sobra de plástico na superfície."
+},
+"support_ironing_pattern": {
+"titulo": "Padrão do alisamento do suporte",
+"oque": "Desenho das passadas de alisar o topo do suporte.",
+"efeito": "Linhas retas ou voltas concêntricas. Muda o acabamento da parte de baixo da peça."
+},
+"support_ironing_spacing": {
+"titulo": "Espaço do alisamento do suporte",
+"oque": "Distância entre as linhas do alisamento no topo do suporte.",
+"efeito": "Menor deixa mais liso e demora mais."
+},
+"support_material_interface_fan_speed": {
+"titulo": "Ventilador na interface do suporte",
+"oque": "Velocidade do ventilador ao imprimir a camada do suporte que encosta na peça.",
+"efeito": "Mais vento diminui a aderência entre suporte e peça, e o suporte solta mais fácil. Em -1, fica desligado e vale o ventilador normal."
+},
+"support_multi_bed_types": {
+"titulo": "Vários tipos de mesa",
+"oque": "Permite escolher o tipo de chapa da mesa em impressoras que não são Bambu.",
+"efeito": "Ligado, cada chapa usa a temperatura de mesa própria de cada filamento. Ligue se você troca de chapa na sua impressora."
+},
+"support_object_first_layer_gap": {
+"titulo": "Vão do suporte na primeira camada",
+"oque": "Distância para os lados entre a peça e o suporte só na primeira camada.",
+"efeito": "Maior evita que o suporte grude na base da peça; menor deixa o suporte mais preso na mesa perto da peça."
+},
+"support_threshold_overlap": {
+"titulo": "Limite por sobreposição",
+"oque": "Decide onde criar suporte pela parte da parede que fica apoiada na camada de baixo.",
+"efeito": "Só vale com o ângulo limite em 0 e fora do suporte em árvore. Valor menor aceita inclinações mais fortes sem suporte."
+},
+"symmetric_infill_y_axis": {
+"titulo": "Preenchimento espelhado no eixo Y",
+"oque": "Espelha o desenho do preenchimento em relação ao eixo Y.",
+"efeito": "Use em uma de duas partes simétricas, como lado esquerdo e direito, para o preenchimento das duas ficar igual em espelho."
+},
+"template_custom_gcode": {
+"titulo": "G-code de modelo",
+"oque": "Comando que entra quando você adiciona um modelo personalizado numa camada pela barra de camadas.",
+"efeito": "Serve para repetir o mesmo comando em várias alturas. Só mude se souber o que está fazendo; um erro aqui pode travar a impressora."
+},
+"thick_internal_bridges": {
+"titulo": "Pontes internas grossas",
+"oque": "Faz as pontes de dentro da peça com a altura do bico inteiro.",
+"efeito": "Ligado, as pontes sobre o preenchimento ficam mais fortes e confiáveis. Desligado, podem ficar mais bonitas, mas falham mais."
+},
+"thumbnails": {
+"titulo": "Miniaturas do G-code",
+"oque": "Tamanhos das imagens de prévia gravadas no arquivo de impressão.",
+"efeito": "A tela da impressora usa essa imagem para mostrar a peça. Só mude se a sua impressora pedir outro tamanho ou formato."
+},
+"time_lapse_gcode": {
+"titulo": "G-code do timelapse",
+"oque": "Comandos que entram a cada camada para a câmera tirar a foto do timelapse.",
+"efeito": "Só mude se souber o que está fazendo; um erro aqui pode travar a impressora ou deixar marcas na peça."
+},
+"tool_change_on_wipe_tower": {
+"titulo": "Troca de cabeça sobre a torre de purga",
+"oque": "Leva a cabeça até a torre de purga antes de trocar de ferramenta.",
+"efeito": "Para impressoras de várias cabeças com torre Tipo 2. Ligado, o comando de troca é dado com a cabeça sobre a torre, e não em cima da peça."
+},
+"toolchange_cyclic_first_layer": {
+"titulo": "Ordem cíclica na primeira camada",
+"oque": "Usa a ordem fixa de troca de filamento também na primeira camada.",
+"efeito": "Desligado, a primeira camada segue a ordem que ajuda a grudar na mesa. Ligue só se precisar da mesma sequência em todas as camadas."
+},
+"toolchange_cyclic_order": {
+"titulo": "Ordem cíclica",
+"oque": "Sequência fixa de filamentos usada a cada camada na ordem cíclica.",
+"efeito": "Escreva os números dos filamentos separados por vírgula, como 3,2,1,4. Os que faltarem vão por último; vazio segue a ordem crescente."
+},
+"toolchange_ordering": {
+"titulo": "Ordem da troca de filamento",
+"oque": "Define em que ordem os filamentos são trocados em cada camada.",
+"efeito": "Padrão começa pelo último filamento usado e faz menos trocas. Cíclica usa sempre a mesma sequência: demora mais, mas dá mais tempo para cada camada esfriar."
+},
+"top_color_penetration_layers": {
+"titulo": "Camadas da pintura no topo",
+"oque": "Quantas camadas, a partir do topo, recebem a cor pintada na superfície de cima.",
+"efeito": "Em 0, usa o número de camadas do topo. Valor maior que isso também pinta o preenchimento embaixo da área pintada."
+},
+"top_layer_direction": {
+"titulo": "Direção da camada de cima",
+"oque": "Ângulo fixo das linhas do topo da peça e do passar a ferro.",
+"efeito": "Em -1 segue a direção normal das camadas sólidas. Mude para orientar as linhas do topo como preferir."
+},
+"top_surface_acceleration": {
+"titulo": "Aceleração do topo",
+"oque": "Quanto rápido a impressora ganha velocidade na última camada de cima.",
+"efeito": "Menor pode deixar o topo mais bonito; a impressão demora um pouco mais."
+},
+"top_surface_expansion": {
+"titulo": "Expansão do topo",
+"oque": "Aumenta as áreas de topo por esta distância para juntar topos separados e fechar buracos.",
+"efeito": "Útil quando algo sai do meio do topo, como um texto em relevo: o topo embaixo fica inteiro e melhor para imprimir por cima. Em 0 não expande."
+},
+"top_surface_expansion_direction": {
+"titulo": "Direção da expansão do topo",
+"oque": "Para onde a expansão do topo cresce.",
+"efeito": "Para dentro fecha os buracos deixados por detalhes no meio do topo; para fora junta topos separados por recortes; as duas faz os dois."
+},
+"top_surface_expansion_margin": {
+"titulo": "Margem da expansão até a parede",
+"oque": "Deixa um pequeno espaço entre o topo expandido e as paredes de fora da peça.",
+"efeito": "Evita que a expansão do topo deixe uma marca visível na parede externa. Só faz diferença com a expansão do topo ligada."
+},
+"top_surface_filament_id": {
+"titulo": "Filamento do topo",
+"oque": "Qual filamento imprime a superfície de cima da peça.",
+"efeito": "Em Padrão usa o mesmo filamento da peça. Escolha outro para fazer o topo de outra cor ou material."
+},
+"top_surface_fill_order": {
+"titulo": "Ordem do preenchimento do topo",
+"oque": "Se o topo é feito do centro para fora ou da beirada para dentro, nos padrões em círculo ou espiral.",
+"efeito": "Para fora empurra o excesso de plástico para a beirada, onde aparece menos. Padrão escolhe o caminho mais curto, em qualquer sentido."
+},
+"top_surface_jerk": {
+"titulo": "Solavanco do topo",
+"oque": "Mudança de velocidade instantânea nas curvas da última camada de cima.",
+"efeito": "Menor deixa as curvas do topo mais suaves; maior imprime mais rápido."
+},
+"travel_jerk": {
+"titulo": "Solavanco do deslocamento",
+"oque": "Mudança de velocidade instantânea nas curvas quando o bico anda sem imprimir.",
+"efeito": "Maior economiza tempo; alto demais pode fazer a impressora tremer."
+},
+"travel_slope": {
+"titulo": "Ângulo da subida do bico",
+"oque": "Inclinação com que o bico sobe ao se deslocar, nos saltos em Z do tipo Declive e Espiral.",
+"efeito": "Em 90° o bico sobe reto, como no salto Normal. Ângulos menores fazem uma subida mais suave e comprida."
+},
+"tree_support_angle_slow": {
+"titulo": "Ângulo preferido dos galhos",
+"oque": "Inclinação que os galhos do suporte orgânico preferem quando não precisam desviar da peça.",
+"efeito": "Menor deixa os galhos mais em pé e firmes; maior faz os galhos se juntarem mais cedo."
+},
+"tree_support_auto_brim": {
+"titulo": "Aba automática da árvore",
+"oque": "Calcula sozinho a largura da aba na base dos galhos do suporte em árvore.",
+"efeito": "Ligado, o programa decide a aba de cada galho. Desligue para usar a largura que você definir."
+},
+"tree_support_branch_angle_organic": {
+"titulo": "Ângulo dos galhos",
+"oque": "Inclinação máxima que os galhos do suporte orgânico podem ter.",
+"efeito": "Maior deixa os galhos mais deitados, alcançando mais longe; menor deixa os galhos mais em pé."
+},
+"tree_support_branch_diameter_angle": {
+"titulo": "Engrossamento dos galhos",
+"oque": "Quanto os galhos do suporte orgânico engrossam à medida que descem até a mesa.",
+"efeito": "Em 0 o galho tem a mesma grossura do começo ao fim. Um pouco de ângulo deixa o suporte mais estável."
+},
+"tree_support_branch_diameter_organic": {
+"titulo": "Grossura dos galhos",
+"oque": "Diâmetro inicial dos galhos do suporte orgânico.",
+"efeito": "Mais grosso fica mais firme e gasta mais filamento."
+},
+"tree_support_branch_distance": {
+"titulo": "Distância entre galhos",
+"oque": "Espaço entre os pontos vizinhos do suporte em árvore, nos estilos que não são o Orgânico.",
+"efeito": "Menor apoia a peça em mais pontos e gasta mais filamento; maior economiza, mas apoia menos."
+},
+"tree_support_branch_distance_organic": {
+"titulo": "Distância entre galhos",
+"oque": "Espaço entre os pontos vizinhos do suporte orgânico.",
+"efeito": "Menor apoia a peça em mais pontos e gasta mais filamento; maior economiza, mas apoia menos."
+},
+"tree_support_brim_width": {
+"titulo": "Largura da aba da árvore",
+"oque": "Distância do galho até a linha mais de fora da aba, na base do suporte em árvore.",
+"efeito": "Aba maior segura melhor o galho na mesa. Só dá para mudar com a aba automática desligada."
+},
+"tree_support_top_rate": {
+"titulo": "Densidade dos galhos",
+"oque": "Quão denso é o suporte nas pontas dos galhos, onde ele encosta na peça.",
+"efeito": "Maior apoia melhor as partes no ar, mas o suporte fica mais difícil de tirar. Se precisa de apoio denso, prefira ligar a interface do suporte."
+},
+"unsupported_wall_last": {
+"titulo": "Paredes no ar por último",
+"oque": "Imprime as voltas de parede que ficam totalmente no ar só depois que há algo para segurá-las.",
+"efeito": "Ligado, essas paredes esperam as outras paredes, ou as pontes da camada, ficarem prontas antes de serem feitas."
+},
+"use_3mf": {
+"titulo": "Usar 3MF em vez de G-code",
+"oque": "Manda o trabalho para a impressora como arquivo .gcode.3mf em vez de .gcode comum.",
+"efeito": "Ligue só se a sua impressora aceita 3MF como trabalho de impressão; se não aceitar, deixe desligado."
+},
+"wait_for_temp_on_wipe_tower": {
+"titulo": "Esperar temperatura na torre de purga",
+"oque": "Em impressoras com várias cabeças, a cabeça nova vai até a torre de purga e espera esquentar lá, antes de purgar.",
+"efeito": "O plástico que escorre ao esquentar cai na torre e não na peça, e o caminho até a torre é feito enquanto esquenta. Só vale com torre Tipo 2 e se o firmware não esperar a temperatura sozinho."
+},
+"wall_direction": {
+"titulo": "Sentido das paredes",
+"oque": "Sentido em que as voltas da parede são feitas, olhando a peça de cima.",
+"efeito": "Em anti-horário ou horário, os furos saem no sentido contrário; Automático imita o fatiador original da Flashforge, tudo anti-horário e invertendo só em alguns balanços. Fica desativado no modo vaso."
+},
+"wall_maximum_deviation": {
+"titulo": "Desvio máximo da parede",
+"oque": "Quanto o contorno da parede pode se afastar do modelo quando é simplificado.",
+"efeito": "Maior gera arquivo menor, mas a peça fica menos fiel ao modelo. Tem prioridade sobre a resolução máxima da parede."
+},
+"wall_maximum_resolution": {
+"titulo": "Resolução máxima da parede",
+"oque": "Tamanho do menor trecho de linha usado nas paredes.",
+"efeito": "Menor deixa as paredes mais fiéis ao modelo e o arquivo maior. O desvio máximo da parede limita este valor."
+},
+"wall_transition_angle": {
+"titulo": "Ângulo de transição das paredes",
+"oque": "Em pontas em forma de cunha, define quando o programa troca entre número par e ímpar de paredes.",
+"efeito": "Cunhas mais abertas que este ângulo não ganham parede no meio. Diminuir reduz essas paredes do meio, mas pode deixar falhas ou excesso de plástico."
+},
+"wall_transition_filter_deviation": {
+"titulo": "Margem do filtro de transição",
+"oque": "Evita que a parede fique alternando entre uma volta a mais e uma a menos em partes finas.",
+"efeito": "Maior faz menos trocas, com menos paradas e deslocamentos, mas a largura da linha varia mais e pode faltar ou sobrar plástico. É uma porcentagem do diâmetro do bico."
+},
+"wall_transition_length": {
+"titulo": "Comprimento da transição das paredes",
+"oque": "Espaço usado para dividir ou juntar paredes quando a peça vai ficando mais fina.",
+"efeito": "Só aparece com o gerador de paredes Arachne. É uma porcentagem do diâmetro do bico; o padrão é 100%."
+},
+"wipe": {
+"titulo": "Limpar ao retrair",
+"oque": "Ao retrair, o bico anda um pouco sobre a última linha feita para limpar o plástico que escorreu.",
+"efeito": "Diminui gotas na peça quando o bico volta a imprimir depois de um deslocamento."
+},
+"wipe_before_external_loop": {
+"titulo": "Limpar antes da parede externa",
+"oque": "Volta a empurrar o filamento um pouco por dentro da peça antes de começar a parede de fora.",
+"efeito": "Esconde um possível excesso de plástico no início da parede externa. Útil com ordem de paredes Externa/Interna ou Interna/Externa/Interna."
+},
+"wipe_distance": {
+"titulo": "Distância da limpeza",
+"oque": "Quanto o bico anda sobre a última linha ao limpar durante a retração.",
+"efeito": "Só vale com a limpeza ao retrair ligada. Se a limpeza não der conta de toda a retração, o resto é feito antes ou depois dela, conforme a opção de retração antes da limpeza."
+},
+"wipe_inward": {
+"titulo": "Limpeza para dentro",
+"oque": "Na parede externa, a limpeza do bico é feita em direção às paredes de dentro.",
+"efeito": "Diminui marcas de costura e evita esquentar de novo o plástico recém-feito, ainda mais com camadas abaixo de 0,1 mm. Onde não há parede interna ao lado, usa a limpeza normal."
+},
+"wipe_inward_distance": {
+"titulo": "Distância da limpeza para dentro",
+"oque": "Quanto o caminho da limpeza se afasta da parede externa, em mm ou em % da largura dessa parede.",
+"efeito": "Em 0 não afasta. Acima de 100% não muda mais nada; com ordem Externa/Interna ou Interna/Externa/Interna fica limitado a 50%."
+},
+"wipe_tower_bridging": {
+"titulo": "Ponte máxima na torre",
+"oque": "Maior distância entre apoios nas partes vazadas da torre de purga.",
+"efeito": "Maior faz pontes mais longas dentro da torre; menor deixa a torre mais apoiada. Só vale para a torre Tipo 2."
+},
+"wipe_tower_cone_angle": {
+"titulo": "Ângulo do cone da torre",
+"oque": "Ângulo do cone que serve de base para firmar a torre de purga.",
+"efeito": "Ângulo maior deixa a base mais larga. Só vale com torre Tipo 2 e parede em cone."
+},
+"wipe_tower_extra_flow": {
+"titulo": "Fluxo extra na purga",
+"oque": "Plástico a mais nas linhas de purga da torre.",
+"efeito": "As linhas de purga ficam mais grossas e o espaço entre elas se ajusta sozinho. Só vale com torre Tipo 2."
+},
+"wipe_tower_extra_rib_length": {
+"titulo": "Comprimento extra da nervura",
+"oque": "Aumenta ou diminui o tamanho das nervuras na parede da torre de purga.",
+"efeito": "Valores positivos aumentam as nervuras e negativos diminuem, mas nunca abaixo do tamanho exigido pela purga. Só vale com parede em nervura."
+},
+"wipe_tower_extra_spacing": {
+"titulo": "Espaço entre linhas de purga",
+"oque": "Espaço entre as linhas de purga na torre.",
+"efeito": "Maior deixa as linhas mais afastadas. Só vale com torre Tipo 2."
+},
+"wipe_tower_filament": {
+"titulo": "Filamento da torre",
+"oque": "Qual filamento imprime a parede de fora da torre de purga.",
+"efeito": "Em 0 usa o que estiver disponível, de preferência um que não seja solúvel."
+},
+"wipe_tower_fillet_wall": {
+"titulo": "Cantos arredondados na torre",
+"oque": "Arredonda os cantos da parede da torre de purga.",
+"efeito": "Desligue se preferir cantos retos. Só vale com parede em nervura."
+},
+"wipe_tower_max_purge_speed": {
+"titulo": "Velocidade máxima da torre",
+"oque": "Velocidade mais alta permitida ao purgar e ao imprimir as camadas vazadas da torre.",
+"efeito": "Mais rápido economiza tempo, mas pode deixar a torre menos firme e fazer o bico bater com mais força em gotas. Antes de subir, confira se a impressora faz pontes bem nessa velocidade."
+},
+"wipe_tower_no_sparse_layers": {
+"titulo": "Sem camadas esparsas",
+"oque": "A torre de purga só é impressa nas camadas em que há troca de filamento.",
+"efeito": "A torre fica mais baixa que a peça e o bico precisa descer até ela; arranjos em que ele bateria na peça são recusados. Recurso em teste (beta)."
+},
+"wipe_tower_rib_width": {
+"titulo": "Largura da nervura",
+"oque": "Largura das nervuras na parede da torre de purga.",
+"efeito": "Fica sempre menor que metade do lado da torre. Só vale com parede em nervura."
+},
+"wipe_tower_rotation_angle": {
+"titulo": "Rotação da torre de purga",
+"oque": "Gira a torre de purga na mesa.",
+"efeito": "Útil para encaixar a torre num espaço livre da mesa. Só vale com torre Tipo 2."
+},
+"wipe_tower_sparse_layers_combination": {
+"titulo": "Juntar camadas esparsas",
+"oque": "Junta camadas seguidas da torre em que não há troca de filamento numa camada mais grossa.",
+"efeito": "A torre continua acompanhando a altura da peça. Só faz efeito com camadas finas o bastante para caber duas ou mais na altura máxima de camada do bico."
+},
+"wipe_tower_wall_type": {
+"titulo": "Tipo de parede da torre",
+"oque": "Forma da parede de fora da torre de purga: retângulo, cone ou nervura.",
+"efeito": "Nervura, o padrão, e cone ajudam a firmar a torre; retângulo é a forma simples, com largura e altura fixas."
+},
+"wrapping_detection_gcode": {
+"titulo": "G-code da detecção de aglomeração",
+"oque": "Comandos que o programa coloca no G-code, durante a impressão, para a impressora fazer a detecção de aglomeração.",
+"efeito": "Só entra no arquivo com a Detecção de aglomeração ligada e só aparece em impressoras que têm esse recurso. Vem do perfil; só mude se souber o que está fazendo.",
+"revisar": "Sem tooltip; o código só insere esse texto no G-code. O que cada comando faz na impressora depende do firmware (impressoras Bambu com detecção de aglomeração)."
+},
+"z_hop_types": {
+"titulo": "Tipo de salto em Z",
+"oque": "Como o bico sobe ao se deslocar: Automático, Normal, Declive ou Espiral.",
+"efeito": "Normal sobe reto; Declive e Espiral sobem aos poucos durante o deslocamento. Automático escolhe entre Espiral e Declive conforme o caminho."
+},
+"zaa_dont_alternate_fill_direction": {
+"titulo": "Não alternar direção do preenchimento",
+"oque": "Mantém a mesma direção das linhas de preenchimento de uma camada para outra.",
+"efeito": "Só vale com o Antisserrilhado em Z ligado. Recurso avançado; na dúvida, deixe desligado."
+},
+"zaa_min_z": {
+"titulo": "Altura Z mínima",
+"oque": "Com o Antisserrilhado em Z ligado, define a que altura acima da base de cada camada a peça é cortada.",
+"efeito": "Também limita quanto o bico sobe ou desce nas superfícies inclinadas. Recurso avançado; na dúvida, deixe o padrão (0,05 mm)."
+},
+"zaa_minimize_perimeter_height": {
+"titulo": "Ângulo para baixar paredes do topo",
+"oque": "Baixa a altura das paredes do topo para acompanhar a beirada do modelo, nas inclinações acima deste ângulo.",
+"efeito": "Em 0 fica desligado; o padrão é 35°. Só vale com o Antisserrilhado em Z ligado."
+},
+"aba:home": {
+"titulo": "Início",
+"oque": "A tela de entrada do Filuna, com seus projetos recentes, novidades e atalhos.",
+"efeito": "Comece por aqui para abrir um trabalho ou achar uma função."
+},
+"aba:design": {
+"titulo": "Design",
+"oque": "Área para desenhar ou ajustar a peça antes de preparar a impressão.",
+"efeito": "O que você criar aqui pode seguir para a Preparação."
+},
+"aba:prepare": {
+"titulo": "Preparar",
+"oque": "Onde você coloca as peças na mesa, escolhe impressora, filamento e processo e ajusta os parâmetros.",
+"efeito": "É aqui que se decide como a peça vai ser impressa."
+},
+"aba:preview": {
+"titulo": "Visualizar",
+"oque": "Mostra a peça já fatiada, camada por camada, com tempo e filamento estimados.",
+"efeito": "Confira aqui antes de imprimir: dá para ver suporte, paredes e cada movimento do bico."
+},
+"aba:filuna.dispositivo": {
+"titulo": "Dispositivo",
+"oque": "Mostra suas impressoras ligadas ao Filuna: estado, câmera e impressão em andamento.",
+"efeito": "Por aqui você acompanha e comanda a impressora sem sair do programa."
+},
+"aba:filuna.farm": {
+"titulo": "Farm",
+"oque": "Organiza várias impressoras juntas e a fila de trabalhos de cada uma.",
+"efeito": "Ajuda a distribuir as impressões e ver tudo o que está rodando de uma vez."
+},
+"aba:filuna.parametricos": {
+"titulo": "Paramétricos e ferramentas",
+"oque": "Modelos que você personaliza mudando medidas e textos, e ferramentas prontas do Filuna.",
+"efeito": "Crie uma peça sob medida sem precisar desenhar."
+},
+"aba:filuna.modelos": {
+"titulo": "Modelos 3D",
+"oque": "Catálogo de modelos 3D prontos para imprimir pelo Filuna.",
+"efeito": "Escolha um modelo e mande para a mesa em poucos cliques."
+},
+"aba:filuna.makerworld": {
+"titulo": "MakerWorld",
+"oque": "Abre o site MakerWorld dentro do programa para achar modelos da comunidade.",
+"efeito": "O modelo que você baixar pode ir direto para a Preparação."
+},
+"aba:monitor": {
+"titulo": "Painel da impressora",
+"oque": "Controle da impressora ligada pela rede: temperatura, ventoinhas, câmera e impressão.",
+"efeito": "Use para acompanhar e ajustar a impressora enquanto ela trabalha."
+},
+"aba:monitor_web": {
+"titulo": "Página da impressora",
+"oque": "Mostra a página de controle da própria impressora, quando ela tem uma.",
+"efeito": "Os comandos são os da impressora; o Filuna só abre a página."
+},
+"aba:multi_device": {
+"titulo": "Vários dispositivos",
+"oque": "Mostra e comanda várias impressoras ao mesmo tempo.",
+"efeito": "Útil para mandar o mesmo trabalho para mais de uma impressora."
+},
+"aba:project": {
+"titulo": "Projetos",
+"oque": "Orçamentos, e-mails e tarefas dos seus clientes num lugar só.",
+"efeito": "Ajuda a não perder pedido nem prazo de entrega."
+},
+"aba:filuna.calibracao": {
+"titulo": "Calibração",
+"oque": "Testes guiados do Filuna para acertar a impressora e o filamento.",
+"efeito": "Imprimir os testes ajuda a peça sair com medida e acabamento certos."
+},
+"aba:calibration": {
+"titulo": "Calibração da impressora",
+"oque": "Calibrações feitas pela própria impressora ligada pela rede.",
+"efeito": "Só aparece para impressoras que fazem esses testes sozinhas."
+},
+"aba:filuna.espaco": {
+"titulo": "Meu espaço",
+"oque": "Sua conta Filuna: plano, estoque de filamento, pedidos e dados.",
+"efeito": "É onde você acompanha o que é seu no Filuna."
+},
+"aba:filuna.loja": {
+"titulo": "Minha loja",
+"oque": "Sua loja no Filuna, para vender as peças que você imprime.",
+"efeito": "Cadastre produtos e acompanhe as vendas sem sair do programa."
+},
+"aba:filuna.servidor": {
+"titulo": "Servidor",
+"oque": "Terminal do servidor do Filuna, só para a conta do dono.",
+"efeito": "Clientes não veem esta tela."
+},
+"aba:filuna.admin": {
+"titulo": "Admin",
+"oque": "Tela de administração do Filuna, só na instalação do administrador.",
+"efeito": "Clientes não veem esta tela."
+},
+"botao:fatiar_placa": {
+"titulo": "Fatiar placa",
+"oque": "Transforma as peças da placa atual em camadas e no caminho que o bico vai fazer.",
+"efeito": "Depois de fatiar você vê o tempo e o filamento e pode imprimir."
+},
+"botao:fatiar_tudo": {
+"titulo": "Fatiar tudo",
+"oque": "Fatia todas as placas do projeto de uma vez.",
+"efeito": "Útil quando o trabalho tem várias placas para imprimir em seguida."
+},
+"botao:opcoes_fatiar": {
+"titulo": "Opções de fatiar",
+"oque": "Escolhe se o botão fatia só a placa atual ou todas as placas.",
+"efeito": "A escolha fica no botão até você trocar de novo."
+},
+"botao:imprimir_placa": {
+"titulo": "Imprimir placa",
+"oque": "Manda a placa atual, já fatiada, para a impressora imprimir.",
+"efeito": "Confira impressora e filamento antes; a impressão começa na máquina."
+},
+"botao:imprimir_tudo": {
+"titulo": "Imprimir tudo",
+"oque": "Manda todas as placas fatiadas para a impressora.",
+"efeito": "As placas são impressas uma depois da outra."
+},
+"botao:exportar_placa_fatiada": {
+"titulo": "Exportar placa fatiada",
+"oque": "Salva a placa atual já fatiada num arquivo, com as configurações junto.",
+"efeito": "Serve para imprimir depois ou levar para outra máquina."
+},
+"botao:exportar_tudo_fatiado": {
+"titulo": "Exportar tudo fatiado",
+"oque": "Salva todas as placas fatiadas num arquivo só.",
+"efeito": "Bom para guardar o trabalho inteiro pronto para imprimir."
+},
+"botao:exportar_gcode": {
+"titulo": "Exportar G-code",
+"oque": "Salva o arquivo de comandos (G-code) que a impressora lê.",
+"efeito": "Use para levar a impressão num cartão ou pen drive."
+},
+"botao:imprimir_na_impressora": {
+"titulo": "Imprimir",
+"oque": "Manda o G-code para a impressora configurada na conexão do perfil.",
+"efeito": "A impressora precisa estar ligada e na rede."
+},
+"botao:enviar": {
+"titulo": "Enviar",
+"oque": "Manda a placa fatiada para a memória da impressora, sem começar a imprimir.",
+"efeito": "Você inicia a impressão depois, na própria impressora."
+},
+"botao:enviar_tudo": {
+"titulo": "Enviar tudo",
+"oque": "Manda todas as placas fatiadas para a memória da impressora, sem imprimir.",
+"efeito": "Cada placa fica pronta para ser iniciada na impressora."
+},
+"botao:enviar_varias": {
+"titulo": "Enviar para vários dispositivos",
+"oque": "Manda o trabalho fatiado para mais de uma impressora.",
+"efeito": "Você escolhe as impressoras na tela seguinte."
+},
+"botao:opcoes_imprimir": {
+"titulo": "Opções de imprimir",
+"oque": "Escolhe o que o botão faz: imprimir, enviar ou exportar.",
+"efeito": "A escolha fica no botão até você trocar de novo."
+},
+"botao:novo": {
+"titulo": "Novo",
+"oque": "Começa um trabalho novo com a mesa limpa.",
+"efeito": "Se houver algo sem salvar, o programa pergunta antes."
+},
+"botao:salvar": {
+"titulo": "Salvar",
+"oque": "Salva o projeto com as peças, placas e configurações.",
+"efeito": "Projeto novo vai para Documentos › Filuna › Projetos."
+},
+"botao:estado_conta": {
+"titulo": "Filuna conectado",
+"oque": "Mostra se o programa está ligado à sua conta Filuna.",
+"efeito": "Clique para abrir Meu espaço."
+},
+"botao:buscar": {
+"titulo": "Buscar",
+"oque": "Procura modelos, paramétricos, ferramentas e telas pelo nome.",
+"efeito": "Escolha um resultado para abrir direto."
+},
+"botao:notificacoes": {
+"titulo": "Notificações",
+"oque": "Suas mensagens do Filuna e as novidades do programa.",
+"efeito": "O número no sino mostra quantas mensagens você ainda não leu."
+},
+"botao:falar_com_filuna": {
+"titulo": "Falar com a Filuna",
+"oque": "Abre a conversa com a assistente Filuna.",
+"efeito": "Pergunte sobre o programa, a impressora ou a sua peça."
+},
+"botao:suporte_remoto": {
+"titulo": "Suporte remoto",
+"oque": "Abre o suporte remoto na tela Início.",
+"efeito": "Lá você pede ajuda da equipe Filuna."
+},
+"botao:tema": {
+"titulo": "Tema claro ou escuro",
+"oque": "Troca as cores do programa entre claro e escuro.",
+"efeito": "Só muda a aparência, nada do trabalho."
+},
+"botao:ajustes": {
+"titulo": "Ajustes",
+"oque": "Abre as Preferências do programa.",
+"efeito": "Ali ficam idioma, unidades, aparência e outras escolhas."
+},
+"botao:conta": {
+"titulo": "Conta",
+"oque": "Entrar na sua conta Filuna ou abrir Meu espaço.",
+"efeito": "Com a conta, o programa usa seu plano, estoque e impressoras."
+},
+"botao:escolher_impressora": {
+"titulo": "Impressora",
+"oque": "Escolhe o perfil da impressora: modelo, tamanho da mesa e bico.",
+"efeito": "Trocar a impressora muda os limites e os filamentos que aparecem."
+},
+"botao:escolher_filamento": {
+"titulo": "Filamento",
+"oque": "Escolhe o perfil do filamento: material, temperaturas e velocidade de fluxo.",
+"efeito": "Use o perfil do filamento que está de fato na impressora."
+},
+"botao:escolher_processo": {
+"titulo": "Processo",
+"oque": "Escolhe o perfil de impressão: altura da camada, paredes, preenchimento e velocidades.",
+"efeito": "Muda a qualidade, a resistência e o tempo da peça."
+},
+"menu:inicio": {
+"titulo": "Início",
+"oque": "Tela de entrada com projetos recentes, novidades e atalhos.",
+"efeito": "Bom ponto de partida para qualquer trabalho."
+},
+"menu:design": {
+"titulo": "Design",
+"oque": "Desenhe ou ajuste a peça antes de imprimir.",
+"efeito": "Depois é só preparar e fatiar."
+},
+"menu:projeto": {
+"titulo": "Projetos",
+"oque": "Orçamentos, e-mails e tarefas dos seus clientes num lugar só.",
+"efeito": "Ajuda a não perder pedido nem prazo de entrega."
+},
+"menu:dispositivo": {
+"titulo": "Dispositivo",
+"oque": "Suas impressoras: estado, câmera e impressão em andamento.",
+"efeito": "Acompanhe e comande a impressora daqui."
+},
+"menu:farm": {
+"titulo": "Farm",
+"oque": "Várias impressoras juntas, com a fila de trabalhos de cada uma.",
+"efeito": "Distribua as impressões e veja tudo de uma vez."
+},
+"menu:estoque": {
+"titulo": "Estoque",
+"oque": "Seus filamentos guardados, com cor, material e quanto sobrou.",
+"efeito": "Ajuda a saber se o rolo dá para a próxima peça."
+},
+"menu:modelos": {
+"titulo": "Modelos 3D",
+"oque": "Catálogo de modelos prontos para imprimir.",
+"efeito": "Escolha um e mande para a mesa."
+},
+"menu:makerworld": {
+"titulo": "MakerWorld",
+"oque": "Abre o site MakerWorld para achar modelos da comunidade.",
+"efeito": "O modelo baixado pode ir direto para a Preparação."
+},
+"menu:parametricos": {
+"titulo": "Paramétricos",
+"oque": "Crie seu modelo personalizado, fácil e rápido, só mudando medidas e textos.",
+"efeito": "Sai uma peça sob medida sem precisar desenhar."
+},
+"menu:ferramentas": {
+"titulo": "Ferramentas",
+"oque": "Ferramentas prontas do Filuna para gerar peças e arquivos.",
+"efeito": "Resolvem tarefas comuns em poucos passos."
+},
+"menu:loja": {
+"titulo": "Loja",
+"oque": "Sua loja no Filuna para vender o que você imprime.",
+"efeito": "Cadastre produtos e acompanhe as vendas."
+},
+"menu:conta": {
+"titulo": "Meu espaço",
+"oque": "Sua conta: plano, pedidos, dados e preferências.",
+"efeito": "Tudo o que é seu no Filuna fica aqui."
+},
+"botao:servidor": {
+"titulo": "Terminal do servidor",
+"oque": "Abre a tela Servidor, um terminal que liga este computador ao servidor do Filuna.",
+"efeito": "Cada comando vira um cartão com o resultado, e há atalhos para ver o estado e os erros do site. Só aparece para a conta do dono."
+},
+"botao:admin": {
+"titulo": "Filuna Slicer Admin",
+"oque": "Abre a tela de administração do Filuna Slicer.",
+"efeito": "Depois de confirmar a entrada no app Filuna Admin do celular, mostra quem está online, avisos, pessoas e planos, vendas, servidor e atualização. Só existe na instalação do administrador."
+},
+"pref:language": {
+"titulo": "Idioma",
+"oque": "Escolhe o idioma dos menus e das telas do programa.",
+"efeito": "O programa pergunta se quer salvar o projeto e reinicia a janela já no novo idioma."
+},
+"pref:filuna_pais": {
+"titulo": "País",
+"oque": "Escolhe o seu país, que define a moeda dos preços, do filamento e das ofertas.",
+"efeito": "Os símbolos de moeda desta janela mudam na próxima vez que ela abrir. Automático usa a moeda da sua conta Filuna; o idioma fica em Idioma."
+},
+"pref:filuna_pref_interface_autoajuda": {
+"titulo": "Autoajuda",
+"oque": "Liga ou desliga estes cartões que explicam cada ajuste e ferramenta ao parar o mouse.",
+"efeito": "Desligada, fica só a dica curta de sempre. Vale no programa e nas telas do Filuna."
+},
+"pref:filuna_pref_estoque_alerta_baixo": {
+"titulo": "Avisar quando a bobina estiver acabando",
+"oque": "Avisa quando o filamento que resta numa bobina fica abaixo do limite escolhido.",
+"efeito": "O aviso aparece no Início, na Farm e no Estoque, e também quando a fila vai deixar a bobina abaixo do limite. Desligado, nenhum desses avisos aparece."
+},
+"pref:filuna_pref_estoque_limite_baixo_g": {
+"titulo": "Limite de bobina acabando",
+"oque": "Peso restante, em gramas (g), abaixo do qual a bobina conta como acabando.",
+"efeito": "Um número maior avisa mais cedo. O padrão é 150 g."
+},
+"pref:filuna_pref_farm_avisar_limpar_mesa": {
+"titulo": "Avisar quando a impressão terminar",
+"oque": "Mostra o aviso para tirar as peças e limpar a mesa quando uma impressão da Farm termina ou falha.",
+"efeito": "Desligado, o aviso some da lista, mas a próxima mesa da fila continua esperando você confirmar que a mesa está limpa."
+},
+"pref:filuna_pref_farm_avisar_filamento": {
+"titulo": "Avisar filamento insuficiente",
+"oque": "Avisa quando uma mesa da Farm não cabe no filamento que resta na bobina da impressora.",
+"efeito": "Desligado, o aviso some da lista, mas essa mesa continua parada até ter filamento suficiente."
+},
+"pref:filuna_pref_inicio_tendencias": {
+"titulo": "Mostrar tendências de venda no Início",
+"oque": "Opção para mostrar no Início produtos em alta que dá para imprimir.",
+"efeito": "A escolha fica salva neste computador e na sua conta Filuna.",
+"revisar": "Nenhum código lê esta chave: nem o programa (Início em resources/web/homepage não tem tendências) nem o site (inicio.tendencias só aparece na lista PREFERENCIAS de farm.py). Hoje a opção não muda nada; cartão escrito sem prometer efeito."
+},
+"pref:filuna_pref_calculo_margem": {
+"titulo": "Margem de lucro",
+"oque": "Parte do preço de venda que fica de lucro, de 0 a 0,95 (0,40 quer dizer 40%).",
+"efeito": "Quanto maior, maior o preço sugerido depois de fatiar. Vazio usa a margem padrão da calculadora (40%)."
+},
+"pref:filuna_pref_calculo_mao_obra_hora": {
+"titulo": "Mão de obra por hora",
+"oque": "Quanto vale uma hora do seu trabalho, na moeda do seu país.",
+"efeito": "Entra no custo de preparar, tirar e limpar cada placa e aumenta o preço sugerido. Vazio usa o padrão do site."
+},
+"pref:filuna_pref_calculo_energia_kwh": {
+"titulo": "Energia por kWh",
+"oque": "Preço que você paga por 1 kWh de energia, na moeda do seu país.",
+"efeito": "Com a potência da impressora e o tempo de impressão, dá o custo de energia da sugestão de preço. Vazio usa o padrão do site."
+},
+"pref:filuna_pref_calculo_potencia_w": {
+"titulo": "Potência média da impressora",
+"oque": "Quanto a impressora consome em média enquanto imprime, em watts (W).",
+"efeito": "Junto com o preço do kWh, define o custo de energia da sugestão de preço. Vazio usa o padrão do site."
+},
+"pref:filuna_pref_calculo_preco_kg": {
+"titulo": "Preço do filamento por kg",
+"oque": "Quanto você paga por 1 kg de filamento, na moeda do seu país.",
+"efeito": "Vira o custo do material na sugestão de preço. Vazio usa o preço do material no site."
+},
+"pref:filuna_pref_calculo_manutencao_hora": {
+"titulo": "Manutenção por hora de impressão",
+"oque": "Gasto com bico, correias e mesa por hora de impressão, na moeda do seu país.",
+"efeito": "É multiplicado pelas horas de impressão e entra no custo da sugestão de preço. Vazio usa o padrão do site."
+},
+"pref:filuna_pref_calculo_desgaste_hora": {
+"titulo": "Desgaste da impressora por hora de impressão",
+"oque": "Parte do preço da impressora gasta a cada hora de impressão (preço da impressora dividido pelas horas de vida), na moeda do seu país.",
+"efeito": "É um custo separado da manutenção, multiplicado pelas horas de impressão. Vazio usa o padrão do site, que no Brasil é zero."
+},
+"pref:filuna_pref_ofertas_ativas": {
+"titulo": "Mostrar ofertas de filamento e peças",
+"oque": "Mostra ofertas de filamento e peças reunidas pelo Filuna.",
+"efeito": "Desligado, o cartão de oferta no canto da tela para de aparecer e Meu espaço > Ofertas fica vazio."
+},
+"pref:filuna_pref_ofertas_material": {
+"titulo": "Só deste material",
+"oque": "Filtra as ofertas para um material só, por exemplo PLA.",
+"efeito": "Vale para a lista em Meu espaço > Ofertas. Vazio mostra todos os materiais."
+},
+"pref:filuna_pref_ofertas_preco_max_kg": {
+"titulo": "Preço máximo por kg",
+"oque": "Esconde ofertas de filamento que custam mais que este valor por kg, na moeda do seu país.",
+"efeito": "Vale para a lista em Meu espaço > Ofertas. Com 0, mostra todos os preços."
+},
+"barra:Keyboard Shortcuts": {
+"titulo": "Atalhos de Teclado",
+"oque": "Abre a lista de atalhos do teclado e do mouse.",
+"efeito": "Mostra a tecla de cada ação e permite trocar a tecla dos atalhos que aceitam mudança."
+},
+"barra:Setup Wizard": {
+"titulo": "Assistente de Configuração",
+"oque": "Abre de novo o assistente do primeiro uso.",
+"efeito": "Use para escolher outra vez região, impressoras e filamentos; ao concluir, as predefinições são recarregadas."
+},
+"barra:Show Configuration Folder": {
+"titulo": "Mostrar Pasta de Configuração",
+"oque": "Abre no explorador de arquivos a pasta onde o programa guarda suas configurações.",
+"efeito": "Útil para fazer cópia de segurança dos seus perfis ou mandar arquivos ao suporte."
+},
+"barra:Migrate Filament Presets": {
+"titulo": "Migrar Predefinições de Filamento",
+"oque": "Procura seus perfis de filamento que uma atualização de perfis tirou das impressoras para as quais foram feitos.",
+"efeito": "Se achar algum, oferece trazer de volta; se não, avisa que todos já estão disponíveis."
+},
+"barra:Troubleshoot Center": {
+"titulo": "Central de Solução de Problemas",
+"oque": "Abre uma janela com informações do sistema, registros (logs) e perfis carregados.",
+"efeito": "Use para juntar os registros num arquivo ZIP ao relatar um problema, ou limpar o cache de perfis do sistema."
+},
+"barra:Open Network Test": {
+"titulo": "Abrir Teste de Rede",
+"oque": "Abre um teste de conexão com a internet.",
+"efeito": "Mostra se o computador alcança os servidores de teste; ajuda a descobrir se um problema é da rede."
+},
+"barra:Benchmark 3D Scene": {
+"titulo": "Teste de Desempenho da Cena 3D",
+"oque": "Mede a velocidade com que a cena 3D é desenhada na Preparação e na Visualização.",
+"efeito": "Antes de começar pede confirmação, troca o projeto atual por um modelo de teste e trava a janela por cerca de um minuto. Salve seu projeto antes."
+},
+"barra:novidades": {
+"titulo": "O que há de novo",
+"oque": "Mostra as novidades das últimas versões do Filuna Slicer.",
+"efeito": "Lista o que mudou até a versão instalada, para você saber o que há de novo."
+},
+"barra:mensagens": {
+"titulo": "Minhas mensagens",
+"oque": "Abre a caixa de mensagens que a Filuna mandou para você.",
+"efeito": "Mostra avisos do Filuna e da sua conta, e marca quais você já leu."
+},
+"barra:Show Tip of the Day": {
+"titulo": "Mostrar Dica do Dia",
+"oque": "Abre o quadro de dicas na cena 3D.",
+"efeito": "Mostra uma dica de uso do programa; dá para passar para as próximas."
+},
+"barra:Check for Updates": {
+"titulo": "Verificar atualizações",
+"oque": "Pergunta ao servidor da Filuna se há versão mais nova do programa.",
+"efeito": "Se houver, mostra a versão nova; se não, avisa que você já está na mais recente."
+},
+"barra:sobre": {
+"titulo": "Sobre Filuna Slicer",
+"oque": "Abre a janela com a versão e as informações do programa.",
+"efeito": "Útil para conferir qual versão está instalada, por exemplo ao falar com o suporte."
+},
+"barra:Default View": {
+"titulo": "Vista Padrão",
+"oque": "Volta a câmera para a vista padrão da placa.",
+"efeito": "Enquadra a placa inteira na tela. Atalho padrão: Ctrl+0."
+},
+"barra:Top|Camera View": {
+"titulo": "Topo",
+"oque": "Gira a câmera para olhar a placa de cima.",
+"efeito": "Ajuda a conferir posição e alinhamento das peças. Atalho padrão: Ctrl+1."
+},
+"barra:Bottom|Camera View": {
+"titulo": "Inferior",
+"oque": "Gira a câmera para olhar a placa de baixo.",
+"efeito": "Ajuda a conferir posição e alinhamento das peças. Atalho padrão: Ctrl+2."
+},
+"barra:Front|Camera View": {
+"titulo": "Frontal",
+"oque": "Gira a câmera para olhar a placa de frente.",
+"efeito": "Ajuda a conferir posição e alinhamento das peças. Atalho padrão: Ctrl+3."
+},
+"barra:Rear|Camera View": {
+"titulo": "Traseira",
+"oque": "Gira a câmera para olhar a placa por trás.",
+"efeito": "Ajuda a conferir posição e alinhamento das peças. Atalho padrão: Ctrl+4."
+},
+"barra:Left|Camera View": {
+"titulo": "Esquerda",
+"oque": "Gira a câmera para olhar a placa pelo lado esquerdo.",
+"efeito": "Ajuda a conferir posição e alinhamento das peças. Atalho padrão: Ctrl+5."
+},
+"barra:Right|Camera View": {
+"titulo": "Direita",
+"oque": "Gira a câmera para olhar a placa pelo lado direito.",
+"efeito": "Ajuda a conferir posição e alinhamento das peças. Atalho padrão: Ctrl+6."
+},
+"barra:New Project": {
+"titulo": "Novo Projeto",
+"oque": "Fecha o projeto atual e começa um vazio.",
+"efeito": "Se houver mudanças não salvas, pergunta antes. Atalho padrão: Ctrl+N."
+},
+"barra:Open Project": {
+"titulo": "Abrir Projeto",
+"oque": "Abre um arquivo de projeto (3MF) salvo antes.",
+"efeito": "Carrega peças, placas e configurações do projeto. Atalho padrão: Ctrl+O."
+},
+"barra:Recent files": {
+"titulo": "Arquivos recentes",
+"oque": "Lista os últimos projetos abertos.",
+"efeito": "Clique num deles para abrir de novo sem procurar a pasta. Fica apagado quando ainda não há projetos recentes."
+},
+"barra:Save Project": {
+"titulo": "Salvar Projeto",
+"oque": "Grava o projeto atual no arquivo 3MF.",
+"efeito": "Na primeira vez pede o nome e a pasta. Projeto com modelo da Filuna sai protegido e abre só no Filuna, neste computador. Atalho padrão: Ctrl+S."
+},
+"barra:Save Project as": {
+"titulo": "Salvar projeto como",
+"oque": "Grava o projeto num arquivo novo, com outro nome ou pasta.",
+"efeito": "O arquivo antigo fica como estava. Atalho padrão: Ctrl+Shift+S."
+},
+"barra:Publish 3MF": {
+"titulo": "Publicar 3MF",
+"oque": "Exporta um arquivo 3MF com as configurações que você escolher embutidas.",
+"efeito": "Abre uma janela para marcar quais configurações vão junto; útil para compartilhar o modelo já ajustado. Não vale para projeto com modelo da Filuna. Atalho padrão: Ctrl+Shift+E."
+},
+"barra:Import 3MF/STL/STEP/SVG/OBJ/AMF": {
+"titulo": "Importar 3MF/STL/STEP/SVG/OBJ/AMF",
+"oque": "Carrega um ou mais modelos de arquivo para a placa.",
+"efeito": "As peças entram no projeto atual, sem apagar o que já está lá. Atalho padrão: Ctrl+I."
+},
+"barra:Import ZIP Archive": {
+"titulo": "Importar Arquivo ZIP",
+"oque": "Carrega os modelos que estão dentro de um arquivo ZIP.",
+"efeito": "Evita ter que descompactar o arquivo antes de importar."
+},
+"barra:Import Configs": {
+"titulo": "Importar Configurações",
+"oque": "Carrega perfis de impressora, filamento ou processo a partir de arquivos.",
+"efeito": "Os perfis importados passam a aparecer nas listas; se já existir um com o mesmo nome, pergunta se substitui."
+},
+"barra:Import": {
+"titulo": "Importar",
+"oque": "Submenu para trazer modelos e configurações de arquivos.",
+"efeito": "Reúne importar modelos (3MF, STL, STEP e outros), arquivo ZIP e configurações."
+},
+"barra:Export all objects as one STL": {
+"titulo": "Exportar todos os objetos como um único STL",
+"oque": "Salva todas as peças do projeto juntas num só arquivo STL.",
+"efeito": "Útil para levar o conjunto para outro programa. Não vale para projeto com modelo da Filuna."
+},
+"barra:Export all objects as STLs": {
+"titulo": "Exportar todos os objetos como STLs",
+"oque": "Salva cada peça do projeto num arquivo STL separado.",
+"efeito": "Você escolhe a pasta e sai um arquivo por objeto. Não vale para projeto com modelo da Filuna."
+},
+"barra:Export all objects as one DRC": {
+"titulo": "Exportar todos os objetos como um único DRC",
+"oque": "Salva todas as peças juntas num só arquivo DRC (malha comprimida).",
+"efeito": "O arquivo fica bem menor que um STL; o outro programa precisa ler DRC. Não vale para projeto com modelo da Filuna."
+},
+"barra:Export all objects as DRCs": {
+"titulo": "Exportar todos os objetos como DRCs",
+"oque": "Salva cada peça num arquivo DRC (malha comprimida) separado.",
+"efeito": "Sai um arquivo por objeto, menor que STL. Não vale para projeto com modelo da Filuna."
+},
+"barra:Export Generic 3MF": {
+"titulo": "Exportar 3MF Genérico",
+"oque": "Salva um 3MF sem algumas extensões próprias do programa.",
+"efeito": "Use quando o arquivo vai abrir em outro programa que não entende o 3MF completo. Não vale para projeto com modelo da Filuna."
+},
+"barra:Export plate sliced file": {
+"titulo": "Exportar arquivo de placa fatiada",
+"oque": "Salva o resultado fatiado da placa atual num arquivo.",
+"efeito": "Só funciona depois de fatiar a placa; serve para imprimir depois ou levar por cartão ou pendrive. Não vale para projeto com modelo da Filuna. Atalho padrão: Ctrl+G."
+},
+"barra:Export all plate sliced file": {
+"titulo": "Exportar todos os arquivos de placa fatiados",
+"oque": "Salva o resultado fatiado de todas as placas num arquivo.",
+"efeito": "Só funciona depois de fatiar as placas. Não vale para projeto com modelo da Filuna."
+},
+"barra:Export G-code": {
+"titulo": "Exportar G-code",
+"oque": "Salva o G-code da placa atual num arquivo .gcode.",
+"efeito": "É o arquivo de comandos que a impressora executa; só funciona depois de fatiar. Não vale para projeto com modelo da Filuna."
+},
+"barra:Export toolpaths as OBJ": {
+"titulo": "Exportar trilhas de ferramentas como OBJ",
+"oque": "Salva os caminhos do bico mostrados na Visualização como um modelo OBJ.",
+"efeito": "Útil para ver ou apresentar o trajeto da impressão em outro programa 3D. Só ativo na Visualização, depois de fatiar. Não vale para projeto com modelo da Filuna."
+},
+"barra:Export Preset Bundle": {
+"titulo": "Exportar Pacote de Predefinições",
+"oque": "Abre a janela para exportar suas predefinições para arquivos.",
+"efeito": "Serve para fazer cópia de segurança ou levar seus perfis para outro computador."
+},
+"barra:Export": {
+"titulo": "Exportar",
+"oque": "Submenu para salvar modelos, arquivos fatiados e predefinições.",
+"efeito": "Reúne exportar STL, DRC, 3MF genérico, arquivo fatiado, G-code, trilhas e predefinições. Com modelo da Filuna na mesa, as exportações de modelo e de fatiado ficam barradas."
+},
+"barra:Quit": {
+"titulo": "Sair",
+"oque": "Fecha a janela do programa.",
+"efeito": "Pode perguntar se fecha de vez ou fica perto do relógio acompanhando impressões; com a Farm ligada, fica perto do relógio. Projeto não salvo pede confirmação. Atalho padrão: Ctrl+Q."
+},
+"barra:Undo": {
+"titulo": "Desfazer",
+"oque": "Desfaz a última mudança no projeto.",
+"efeito": "Volta a peça ou ajuste ao estado anterior; pode repetir várias vezes. Atalho padrão: Ctrl+Z."
+},
+"barra:Redo": {
+"titulo": "Refazer",
+"oque": "Refaz o que foi desfeito.",
+"efeito": "Use quando desfez demais. Atalho padrão: Ctrl+Y."
+},
+"barra:Cut": {
+"titulo": "Cortar",
+"oque": "Tira a seleção da placa e guarda na área de transferência.",
+"efeito": "Depois use Colar para pôr em outro lugar ou outra placa. Atalho padrão: Ctrl+X."
+},
+"barra:Copy": {
+"titulo": "Copiar",
+"oque": "Copia a seleção para a área de transferência.",
+"efeito": "A peça continua onde está; use Colar para criar a cópia. Atalho padrão: Ctrl+C."
+},
+"barra:Paste": {
+"titulo": "Colar",
+"oque": "Cola o que foi copiado ou cortado.",
+"efeito": "A peça (ou o ajuste copiado na lista de objetos) entra no projeto. Atalho padrão: Ctrl+V."
+},
+"barra:Delete Selected": {
+"titulo": "Excluir Seleção",
+"oque": "Apaga as peças selecionadas.",
+"efeito": "Só na Preparação, com algo selecionado; dá para voltar com Desfazer. Atalho padrão: Delete."
+},
+"barra:Delete All": {
+"titulo": "Excluir Tudo",
+"oque": "Apaga todas as peças do projeto.",
+"efeito": "Limpa as placas na Preparação; dá para voltar com Desfazer. Atalho padrão: Ctrl+D."
+},
+"barra:Clone Selected": {
+"titulo": "Clonar Seleção",
+"oque": "Faz várias cópias da peça selecionada.",
+"efeito": "Pergunta quantas cópias e se reorganiza a placa depois. Atalho padrão: Ctrl+K."
+},
+"barra:Duplicate Current Plate": {
+"titulo": "Duplicar Placa Atual",
+"oque": "Cria uma placa nova com cópias das peças da placa atual.",
+"efeito": "Útil para imprimir o mesmo conjunto mais de uma vez."
+},
+"barra:Select All": {
+"titulo": "Selecionar Tudo",
+"oque": "Seleciona todas as peças da placa.",
+"efeito": "Depois dá para mover, girar ou apagar todas juntas. Atalho padrão: Ctrl+A."
+},
+"barra:Deselect All": {
+"titulo": "Desselecionar Tudo",
+"oque": "Tira a seleção de todas as peças.",
+"efeito": "Nenhuma peça fica marcada. Atalho: Esc."
+},
+"barra:Use Perspective View": {
+"titulo": "Usar Vista em Perspectiva",
+"oque": "Mostra a cena 3D em perspectiva, como o olho vê.",
+"efeito": "O que está longe parece menor; é a vista mais natural."
+},
+"barra:Use Orthogonal View": {
+"titulo": "Usar Vista Ortogonal",
+"oque": "Mostra a cena 3D sem perspectiva.",
+"efeito": "As medidas não diminuem com a distância; bom para alinhar peças."
+},
+"barra:Auto Perspective": {
+"titulo": "Perspectiva Automática",
+"oque": "Liga ou desliga a troca automática entre vista ortogonal e perspectiva.",
+"efeito": "Ligada, as vistas de cima, de baixo e dos lados ficam sem perspectiva e a vista livre volta à perspectiva."
+},
+"barra:Show &G-code Window": {
+"titulo": "Mostrar Janela G-code",
+"oque": "Mostra ou esconde a janela com as linhas de G-code na Visualização.",
+"efeito": "Você vê o comando que corresponde ao ponto do trajeto. Só ativo na Visualização. Atalho padrão: C."
+},
+"barra:Show 3D Navigator": {
+"titulo": "Mostrar Navegador 3D",
+"oque": "Mostra ou esconde o cubo de navegação no canto da cena 3D.",
+"efeito": "Clicando nas faces do cubo, a câmera gira para aquele lado."
+},
+"barra:Show Gridlines": {
+"titulo": "Mostrar Linhas da Grade",
+"oque": "Mostra ou esconde as linhas da grade na placa.",
+"efeito": "A grade ajuda a ver tamanho e posição das peças."
+},
+"barra:Show IDEX/IQEX Toolhead": {
+"titulo": "Mostrar o Cabeçote IDEX/IQEX",
+"oque": "Mostra ou esconde o desenho do cabeçote em volta de cada bico ativo na Visualização.",
+"efeito": "Só aparece com impressora IDEX/IQEX (vários cabeçotes independentes), na Visualização; ajuda a ver se os cabeçotes se aproximam demais."
+},
+"barra:Reset Window Layout": {
+"titulo": "Redefinir Layout da Janela",
+"oque": "Volta os painéis da janela para a posição padrão.",
+"efeito": "Use quando moveu ou fechou painéis e quer o arranjo original de volta."
+},
+"barra:Show 3Dconnexion Settings": {
+"titulo": "Mostrar configurações 3Dconnexion",
+"oque": "Abre ou fecha os ajustes do mouse 3D (3Dconnexion).",
+"efeito": "Só ativo com um dispositivo 3Dconnexion conectado. Atalho padrão: Ctrl+M."
+},
+"barra:Show &Labels": {
+"titulo": "Mostrar Etiquetas",
+"oque": "Mostra ou esconde o nome de cada peça na cena 3D.",
+"efeito": "Ajuda a saber qual peça é qual quando há muitas na placa. Atalho padrão: Ctrl+E."
+},
+"barra:Show all collision volumes": {
+"titulo": "Mostrar todos os volumes de colisão",
+"oque": "Mostra a altura inteira de cada volume de colisão configurado na impressora.",
+"efeito": "Aparece até com a placa vazia; ajuda a ver onde as peças não podem ficar. Atalho padrão: Ctrl+Shift+K."
+},
+"barra:Show &Overhang": {
+"titulo": "Mostrar Saliência",
+"oque": "Destaca na cena 3D as partes da peça que ficam no ar (saliências).",
+"efeito": "Ajuda a decidir se precisa de suporte ou de girar a peça."
+},
+"barra:Show Selected Outline (beta)": {
+"titulo": "Mostrar Contorno Selecionado (beta)",
+"oque": "Desenha um contorno em volta da peça selecionada na cena 3D.",
+"efeito": "Facilita ver o que está selecionado. Só na Preparação; recurso em teste."
+},
+"barra:Edit|Menu": {
+"titulo": "Editar",
+"oque": "Menu com as ações de edição das peças.",
+"efeito": "Reúne desfazer, refazer, cortar, copiar, colar, excluir, clonar, duplicar placa e selecionar."
+},
+"barra:View": {
+"titulo": "Visualizar",
+"oque": "Menu com as vistas da câmera e o que aparece na cena 3D.",
+"efeito": "Reúne as vistas (topo, frente, lados), perspectiva, grade, etiquetas, saliências e outras opções de exibição."
+},
+"barra:autoajuda": {
+"titulo": "Autoajuda",
+"oque": "Abre o menu da Autoajuda.",
+"efeito": "Liga ou desliga os cartões que explicam cada controle ao parar o mouse, mostra como usar, liga a limpeza extra do bico e abre os atalhos do teclado."
+},
+"barra:Preferences": {
+"titulo": "Preferências",
+"oque": "Abre as preferências do programa.",
+"efeito": "Lá você muda idioma, aparência, comportamento e outras opções gerais. Atalho padrão: Ctrl+P."
+},
+"barra:Open Speed Dial": {
+"titulo": "Abrir o Menu Rápido",
+"oque": "Abre a busca rápida de ações do programa.",
+"efeito": "Digite o que quer fazer e escolha na lista, sem procurar nos menus. Atalho padrão: Espaço."
+},
+"barra:Preset Bundle": {
+"titulo": "Pacote de Predefinições",
+"oque": "Abre a janela dos pacotes de predefinições instalados.",
+"efeito": "Lá você vê os pacotes, liga a atualização automática, exporta, abre a pasta ou remove um pacote."
+},
+"barra:Sync Presets": {
+"titulo": "Sincronizar Predefinições",
+"oque": "Busca na nuvem as predefinições mais novas da sua conta e aplica.",
+"efeito": "Só ativo com a conta de nuvem de perfis conectada; útil quando mudou perfis em outro computador.",
+"revisar": "A ação puxa perfis da OrcaCloud (is_user_login com o provedor padrão ORCA_CLOUD_PROVIDER); não confirmei se no Filuna esse login existe ou se é a conta Filuna. Por isso escrevi 'conta de nuvem de perfis'."
+},
+"barra:Plugins": {
+"titulo": "Plugins",
+"oque": "Abre a janela de plugins (complementos) do programa.",
+"efeito": "Lá você vê, instala ou remove complementos que acrescentam funções."
+},
+"barra:Help": {
+"titulo": "Ajuda",
+"oque": "Menu de ajuda e informações do programa.",
+"efeito": "Reúne atalhos, assistente de configuração, central de problemas, teste de rede, novidades, mensagens, atualizações e Sobre."
+},
+"barra:tela_dispositivo": {
+"titulo": "Dispositivo",
+"oque": "Abre a tela Dispositivo, com as suas impressoras.",
+"efeito": "Lá você cadastra e acompanha as impressoras, a câmera e os filamentos carregados nelas."
+},
+"barra:tela_projeto": {
+"titulo": "Projeto",
+"oque": "Abre a tela Projetos.",
+"efeito": "Reúne orçamentos, e-mails e tarefas do dia num lugar só."
+},
+"barra:tela_calibracao": {
+"titulo": "Calibração",
+"oque": "Abre a tela de Calibração do filamento.",
+"efeito": "Guia testes de temperatura, fluxo, retração, pressure advance e velocidade máxima: você imprime o teste, escolhe o melhor resultado e ele é salvo no perfil."
+},
+"barra:tela_meu_espaco": {
+"titulo": "Meu espaço",
+"oque": "Abre a tela Meu espaço.",
+"efeito": "Mostra o que está acontecendo nas suas impressoras, filamentos e projetos, com estoque de bobinas, compras e perfis salvos."
+},
+"barra:File": {
+"titulo": "Arquivo",
+"oque": "Menu de arquivos e projetos, no menu do logo Filuna.",
+"efeito": "Reúne novo, abrir, recentes, salvar, publicar, importar, exportar e sair."
+},
+"visualizar:recolher_legenda": {
+"titulo": "Recolher legenda",
+"oque": "Fecha ou abre a legenda de cores da pré-visualização.",
+"efeito": "Recolhida, sobra mais espaço para ver a peça. Clique de novo para ver a legenda inteira."
+},
+"visualizar:janela_gcode": {
+"titulo": "Janela de G-code",
+"oque": "Mostra ou esconde a janela com as linhas de G-code do movimento atual.",
+"efeito": "Útil junto com a barra de movimentos: você vê o comando exato que o bico está fazendo naquele ponto."
+},
+"visualizar:esquema_de_cores": {
+"titulo": "Esquema de cores",
+"oque": "Escolhe o que as cores da peça mostram: tipo de linha, velocidade, filamento, temperatura e outros.",
+"efeito": "A legenda muda junto. Troque para achar onde a impressão fica rápida, lenta, quente ou com fluxo alto."
+},
+"visualizar:barra_movimentos": {
+"titulo": "Barra de movimentos",
+"oque": "Barra horizontal que percorre, um a um, os movimentos do bico na camada de cima mostrada.",
+"efeito": "Arraste para ver a ordem em que a camada é desenhada e onde o bico se desloca sem imprimir."
+},
+"visualizar:barra_camadas": {
+"titulo": "Barra de camadas",
+"oque": "Barra vertical com as camadas da peça. A alça de cima escolhe a última camada mostrada e a de baixo, a primeira.",
+"efeito": "Desça a alça de cima para ver o interior da peça. Com o botão direito na alça, você adiciona pausa, troca de filamento ou G-code naquela camada."
+},
+"visualizar:uma_camada": {
+"titulo": "Modo uma camada",
+"oque": "Liga ou desliga a vista de uma camada só, sem as camadas de baixo.",
+"efeito": "Bom para conferir o caminho de uma camada sem as outras atrapalhando. Clique de novo para voltar a ver todas."
+},
+"visualizar:menu:add_pause": {
+"titulo": "Adicionar Pausa",
+"oque": "Coloca uma pausa no começo desta camada, usando o G-code de pausa da impressora.",
+"efeito": "A impressora para nessa altura e espera você. Serve para colocar ímã, porca ou trocar a cor à mão. Fica desativado na impressão objeto por objeto."
+},
+"visualizar:menu:add_custom_gcode": {
+"titulo": "Adicionar G-code Personalizado",
+"oque": "Abre uma janela para você escrever comandos de G-code que entram no começo desta camada.",
+"efeito": "Para quem conhece G-code: mudar temperatura, velocidade ou ventoinha a partir de certa altura. Fica uma marca na barra de camadas."
+},
+"visualizar:menu:add_custom_template": {
+"titulo": "Adicionar Gabarito Personalizado",
+"oque": "Coloca no começo desta camada o G-code de gabarito salvo no perfil da impressora.",
+"efeito": "Só aparece quando a impressora tem esse gabarito preenchido. Insere sempre o mesmo bloco pronto, sem digitar."
+},
+"visualizar:menu:jump_to_layer": {
+"titulo": "Ir para a camada",
+"oque": "Abre uma caixa para digitar o número da camada que você quer ver.",
+"efeito": "Leva a barra direto para essa camada, sem precisar arrastar."
+},
+"visualizar:menu:change_filament": {
+"titulo": "Mudar Filamento",
+"oque": "Troca para o filamento escolhido a partir do começo desta camada.",
+"efeito": "Faz peça com faixas de cor por altura. Só aparece quando há mais de um filamento."
+},
+"visualizar:menu:delete_pause": {
+"titulo": "Excluir Pausa",
+"oque": "Tira a pausa marcada nesta camada.",
+"efeito": "A impressora deixa de parar nessa altura."
+},
+"visualizar:menu:delete_custom_template": {
+"titulo": "Excluir Gabarito Personalizado",
+"oque": "Tira o gabarito de G-code marcado nesta camada.",
+"efeito": "Esse bloco deixa de ser inserido nessa altura."
+},
+"visualizar:menu:edit_custom_gcode": {
+"titulo": "Editar G-code Personalizado",
+"oque": "Abre a janela com o G-code que você colocou nesta camada.",
+"efeito": "Para corrigir ou mudar os comandos sem apagar a marca."
+},
+"visualizar:menu:delete_custom_gcode": {
+"titulo": "Excluir G-code Personalizado",
+"oque": "Tira o G-code personalizado marcado nesta camada.",
+"efeito": "Esses comandos deixam de entrar nessa altura."
+},
+"visualizar:menu:delete_filament_change": {
+"titulo": "Excluir Troca de Filamento",
+"oque": "Tira a troca de filamento marcada nesta camada.",
+"efeito": "A impressão segue com o filamento de antes nessa altura."
+},
+"visualizar:navegador_3d": {
+"titulo": "Navegador 3D",
+"oque": "Cubo que mostra para onde a câmera está olhando.",
+"efeito": "Clique numa face para ver a peça de frente, de cima ou de lado. Arraste o cubo para girar a vista."
+},
+"visualizar:corte": {
+"titulo": "Vista de seção",
+"oque": "Corta a cena com um plano para mostrar o interior. Clique para abrir o painel do corte.",
+"efeito": "Mexa a rodinha do mouse sobre o ícone para mover o corte. Botão direito liga ou desliga; botão do meio alinha o corte com a vista."
+},
+"visualizar:menu_da_cena": {
+"titulo": "Menu da cena",
+"oque": "Abre a lista de opções de exibição da área 3D.",
+"efeito": "Liga ou desliga cubo de vistas, eixos, grade, centro de massa e outros, sem mudar a peça."
+},
+"visualizar:zoom": {
+"titulo": "Botão de zoom",
+"oque": "Ajusta a câmera à cena ou ao objeto selecionado.",
+"efeito": "Use quando a peça sumiu da tela ou ficou longe: a vista volta a enquadrar tudo."
+},
+"visualizar:tipo:summary": {
+"titulo": "Sumário",
+"oque": "Mostra o total de filamento, o custo e o tempo total, com a peça nas cores dos filamentos.",
+"efeito": "Para ver de uma vez quanto a impressão gasta e quanto demora."
+},
+"visualizar:tipo:feature_type": {
+"titulo": "Tipo de Linha",
+"oque": "Pinta cada parte da impressão por tipo: parede, preenchimento, suporte, ponte e outros.",
+"efeito": "A legenda mostra tempo, porcentagem e filamento de cada tipo. Clique num tipo para esconder ou mostrar."
+},
+"visualizar:tipo:color_print": {
+"titulo": "Filamento",
+"oque": "Pinta a peça com a cor de cada filamento usado.",
+"efeito": "Confira se cada parte sai na cor certa e quanto cada filamento gasta."
+},
+"visualizar:tipo:speed": {
+"titulo": "Velocidade",
+"oque": "Pinta cada linha pela velocidade pedida no G-code.",
+"efeito": "Mostra onde o fatiador manda ir devagar, como paredes externas e pontes, e onde vai rápido."
+},
+"visualizar:tipo:actual_speed": {
+"titulo": "Velocidade Real",
+"oque": "Pinta cada linha pela velocidade estimada de verdade, contando o tempo de acelerar e frear.",
+"efeito": "Em linhas curtas o bico não chega à velocidade pedida. Aqui você vê a velocidade que ele de fato alcança."
+},
+"visualizar:tipo:acceleration": {
+"titulo": "Aceleração",
+"oque": "Pinta cada movimento pela aceleração usada nele.",
+"efeito": "Ajuda a ver onde a aceleração foi reduzida, por exemplo nas paredes externas, e onde está alta."
+},
+"visualizar:tipo:jerk": {
+"titulo": "Jerk",
+"oque": "Pinta cada movimento pelo jerk, a mudança brusca de velocidade permitida nas curvas.",
+"efeito": "Para conferir se os valores de jerk do perfil estão chegando ao G-code onde você espera."
+},
+"visualizar:tipo:height": {
+"titulo": "Altura da Camada",
+"oque": "Pinta cada linha pela altura da camada em que foi feita.",
+"efeito": "Útil com altura de camada variável: mostra onde as camadas ficaram finas e onde ficaram grossas."
+},
+"visualizar:tipo:width": {
+"titulo": "Largura da Linha",
+"oque": "Pinta cada linha pela largura do fio depositado.",
+"efeito": "Mostra onde o fatiador usou linhas mais largas ou mais finas, como em vãos estreitos."
+},
+"visualizar:tipo:volumetric_flow_rate": {
+"titulo": "Fluxo",
+"oque": "Pinta cada linha pelo volume de plástico por segundo que o bico precisa empurrar (mm³/s).",
+"efeito": "Se o fluxo passar do que o bico e o filamento aguentam, a peça sai com falhas. Procure as cores mais altas."
+},
+"visualizar:tipo:actual_volumetric_flow_rate": {
+"titulo": "Fluxo Real",
+"oque": "Pinta cada linha pelo fluxo estimado de verdade, com a velocidade real depois de acelerar e frear.",
+"efeito": "Mostra o fluxo que o bico de fato atinge, que costuma ser menor que o pedido em linhas curtas."
+},
+"visualizar:tipo:layer_time_linear": {
+"titulo": "Tempo da Camada",
+"oque": "Pinta cada camada pelo tempo que ela leva para imprimir.",
+"efeito": "Camadas muito rápidas podem não ter tempo de esfriar e deformar, principalmente no topo de peças finas."
+},
+"visualizar:tipo:layer_time_logarithmic": {
+"titulo": "Tempo da Camada (log)",
+"oque": "Igual ao Tempo da Camada, mas com a escala de cores em logaritmo.",
+"efeito": "Melhor quando poucas camadas são muito mais demoradas: as diferenças entre as camadas rápidas continuam visíveis."
+},
+"visualizar:tipo:fan_speed": {
+"titulo": "Velocidade da Ventoinha",
+"oque": "Pinta cada linha pela força da ventoinha que esfria a peça naquele ponto.",
+"efeito": "Confira se a ventoinha liga nas camadas certas e fica mais forte em pontes e saliências."
+},
+"visualizar:tipo:temperature": {
+"titulo": "Temperatura",
+"oque": "Pinta cada linha pela temperatura do bico naquele ponto.",
+"efeito": "Mostra a troca entre a primeira camada e as demais, e mudanças de temperatura que você colocou por altura."
+},
+"visualizar:tipo:pressure_advance": {
+"titulo": "Pressure Advance",
+"oque": "Pinta cada linha pelo valor de pressure advance ativo, a compensação da pressão no bico.",
+"efeito": "Para conferir se o valor certo de cada filamento ou tipo de linha está chegando ao G-code."
+},
+"visualizar:papel:Perimeter": {
+"titulo": "Parede interna",
+"oque": "Voltas de parede por dentro da parede externa.",
+"efeito": "Elas dão força à peça. Clique para mostrar ou esconder."
+},
+"visualizar:papel:ExternalPerimeter": {
+"titulo": "Parede externa",
+"oque": "A volta de fora da peça, a que fica visível.",
+"efeito": "É ela que define o acabamento e as medidas. Clique para mostrar ou esconder."
+},
+"visualizar:papel:OverhangPerimeter": {
+"titulo": "Parede saliente",
+"oque": "Parede feita parte no ar, sem a camada de baixo apoiando por inteiro.",
+"efeito": "São os pontos que podem cair ou enrolar. Se houver muita, pense em suporte ou em virar a peça. Clique para mostrar ou esconder."
+},
+"visualizar:papel:InternalInfill": {
+"titulo": "Preenchimento esparso",
+"oque": "O enchimento vazado de dentro da peça, no padrão e densidade escolhidos.",
+"efeito": "Esconda para ver as paredes; mostre para conferir o padrão. Clique para mostrar ou esconder."
+},
+"visualizar:papel:SolidInfill": {
+"titulo": "Preenchimento sólido",
+"oque": "Camadas cheias por dentro da peça, logo abaixo do topo e acima do fundo.",
+"efeito": "Seguram a superfície de cima e fecham partes finas. Clique para mostrar ou esconder."
+},
+"visualizar:papel:TopSolidInfill": {
+"titulo": "Superfície superior",
+"oque": "As camadas cheias que formam o topo visível da peça.",
+"efeito": "Confira se o topo fica fechado, sem buracos. Clique para mostrar ou esconder."
+},
+"visualizar:papel:Ironing": {
+"titulo": "Alisamento",
+"oque": "Passada extra do bico sobre o topo, com pouquíssimo plástico, para deixar a superfície lisa.",
+"efeito": "Mostra onde o alisamento vai acontecer. Ele aumenta o tempo de impressão. Clique para mostrar ou esconder."
+},
+"visualizar:papel:BridgeInfill": {
+"titulo": "Ponte",
+"oque": "Linhas esticadas no ar entre dois apoios, sem nada embaixo.",
+"efeito": "Pontes longas podem cair. Veja onde estão e se precisam de suporte. Clique para mostrar ou esconder."
+},
+"visualizar:papel:GapFill": {
+"titulo": "Preenchimento de vão",
+"oque": "Linhas finas que fecham espaços estreitos entre as paredes.",
+"efeito": "Evitam buracos em partes finas da peça. Clique para mostrar ou esconder."
+},
+"visualizar:papel:Skirt": {
+"titulo": "Saia",
+"oque": "Linha em volta da peça, sem encostar nela, feita antes de começar.",
+"efeito": "Deixa o bico cheio de plástico e mostra se a mesa está nivelada. Clique para mostrar ou esconder."
+},
+"visualizar:papel:SupportMaterial": {
+"titulo": "Suporte",
+"oque": "Estrutura provisória que segura partes no ar e é retirada depois.",
+"efeito": "Confira se o suporte está onde precisa e não onde estraga o acabamento. Clique para mostrar ou esconder."
+},
+"visualizar:papel:SupportMaterialInterface": {
+"titulo": "Interface de suporte",
+"oque": "Camadas mais densas do suporte que encostam na peça.",
+"efeito": "Melhoram a superfície que fica sobre o suporte e facilitam a remoção. Clique para mostrar ou esconder."
+},
+"visualizar:papel:WipeTower": {
+"titulo": "Torre de purga",
+"oque": "Torre ao lado da peça usada para limpar o bico quando o filamento troca.",
+"efeito": "Aparece em impressões com mais de uma cor. Ela gasta filamento e tempo. Clique para mostrar ou esconder."
+},
+"visualizar:papel:Custom": {
+"titulo": "Personalizado",
+"oque": "Linhas que vêm do G-code de início ou de fim da impressora, como a linha de limpeza na borda da mesa.",
+"efeito": "Não fazem parte da peça; mostram o que a impressora faz antes e depois. Clique para mostrar ou esconder."
+},
+"visualizar:papel:BottomSurface": {
+"titulo": "Superfície inferior",
+"oque": "As camadas cheias que formam o fundo da peça.",
+"efeito": "Confira se o fundo fica fechado e bem apoiado. Clique para mostrar ou esconder."
+},
+"visualizar:papel:InternalBridgeInfill": {
+"titulo": "Ponte interna",
+"oque": "Ponte feita por dentro da peça, sobre o preenchimento vazado, antes das camadas de cima.",
+"efeito": "Dá base para o topo fechar bem, sem afundar nos buracos do enchimento. Clique para mostrar ou esconder."
+},
+"visualizar:papel:Brim": {
+"titulo": "Borda",
+"oque": "Abas finas grudadas na base da peça, em volta dela.",
+"efeito": "Ajudam a peça a grudar na mesa e a não descolar nas pontas. Depois é só tirar. Clique para mostrar ou esconder."
+},
+"visualizar:papel:SupportTransition": {
+"titulo": "Transição de suporte",
+"oque": "Linhas de suporte do tipo transição, que o fatiador imprime na velocidade de ponte.",
+"efeito": "Aparecem pouco. Clique para mostrar ou esconder.",
+"revisar": "No código só achei esse papel sendo lido do G-code e impresso na velocidade de ponte; nenhum gerador de suporte deste repositório parece criá-lo. Confirmar quando ele aparece."
+},
+"visualizar:papel:Mixed": {
+"titulo": "Múltiplo",
+"oque": "Trechos marcados com mais de um tipo de linha ao mesmo tempo.",
+"efeito": "Aparecem pouco. Clique para mostrar ou esconder.",
+"revisar": "Papel genérico (erMixed) de coleções com tipos misturados; não ficou claro em que impressão ele chega à legenda."
+},
+"visualizar:opcao:Travels": {
+"titulo": "Deslocamento",
+"oque": "Movimentos do bico de um ponto a outro sem soltar plástico.",
+"efeito": "Muitos deslocamentos longos podem deixar fiapos. Clique para mostrar ou esconder."
+},
+"visualizar:opcao:Wipes": {
+"titulo": "Limpeza",
+"oque": "Movimentos em que o bico passa por cima da peça para limpar a ponta enquanto recolhe o filamento.",
+"efeito": "Ajudam a evitar gotas e fiapos. Clique para mostrar ou esconder."
+},
+"visualizar:opcao:Retractions": {
+"titulo": "Retração",
+"oque": "Marca os pontos em que o filamento é puxado para trás antes de um deslocamento.",
+"efeito": "Retrações demais podem gastar o filamento; de menos, deixam fiapos. Clique para mostrar ou esconder."
+},
+"visualizar:opcao:Unretractions": {
+"titulo": "Desretração",
+"oque": "Marca os pontos em que o filamento volta a ser empurrado para recomeçar a imprimir.",
+"efeito": "Onde ficam essas marcas costuma aparecer um pontinho na peça. Clique para mostrar ou esconder."
+},
+"visualizar:opcao:Seams": {
+"titulo": "Costuras",
+"oque": "Marca onde cada volta de parede começa e termina.",
+"efeito": "Ali fica uma linha ou marquinha visível. Confira se ela ficou num canto ou atrás da peça. Clique para mostrar ou esconder."
+},
+"visualizar:opcao:ToolChanges": {
+"titulo": "Mudanças de filamento",
+"oque": "Marca os pontos em que a impressora troca de filamento.",
+"efeito": "A legenda mostra quanto tempo as trocas somam. Menos trocas deixam a impressão mais rápida. Clique para mostrar ou esconder."
+},
+"visualizar:cena:3D Navigator": {
+"titulo": "Navegador 3D",
+"oque": "Mostra ou esconde o cubo de vistas no canto da área 3D.",
+"efeito": "Com ele você vira a peça para frente, cima ou lado com um clique."
+},
+"visualizar:cena:Zoom button": {
+"titulo": "Botão de zoom",
+"oque": "Mostra ou esconde o botão que enquadra a cena ou o objeto selecionado.",
+"efeito": "Escondido, a barra da área 3D fica menor."
+},
+"visualizar:cena:Overhangs": {
+"titulo": "Saliências",
+"oque": "Destaca no modelo as partes que ficam no ar e podem precisar de suporte.",
+"efeito": "Só funciona na aba Preparar. Use antes de fatiar para decidir posição e suporte."
+},
+"visualizar:cena:Outline": {
+"titulo": "Contorno",
+"oque": "Desenha um contorno em volta do objeto selecionado.",
+"efeito": "Deixa claro qual peça está selecionada. Não funciona na aba Visualizar."
+},
+"visualizar:cena:Wireframe": {
+"titulo": "Malha",
+"oque": "Mostra os triângulos que formam a superfície do modelo.",
+"efeito": "Ajuda a ver se o modelo é muito detalhado ou tem defeitos na malha. Não funciona na aba Visualizar."
+},
+"visualizar:cena:X-Ray": {
+"titulo": "Raio-X",
+"oque": "Deixa os modelos transparentes para mostrar as partes escondidas dentro deles.",
+"efeito": "Útil para ver peças internas, ímãs ou modificadores. Não funciona na aba Visualizar."
+},
+"visualizar:cena:Realistic View": {
+"titulo": "Visualização Realista",
+"oque": "Desenha a cena com luz e sombra mais parecidas com a peça de verdade.",
+"efeito": "Fica mais bonito, mas pesa mais no computador. Na aba Visualizar só vale se a opção Ativar em Pré-Visualização estiver ligada nas preferências."
+},
+"visualizar:cena:Perspective": {
+"titulo": "Perspectiva",
+"oque": "Liga a câmera em perspectiva; desligada, a vista fica sem perspectiva (ortográfica).",
+"efeito": "Com perspectiva a cena parece natural. Sem ela, linhas paralelas continuam paralelas, bom para comparar tamanhos."
+},
+"visualizar:cena:Axes": {
+"titulo": "Eixos",
+"oque": "Mostra ou esconde as setas dos eixos X, Y e Z.",
+"efeito": "Ajuda a saber qual lado é frente, lado e altura da mesa."
+},
+"visualizar:cena:Gridlines": {
+"titulo": "Linhas da Grade",
+"oque": "Mostra ou esconde a grade desenhada sobre a mesa.",
+"efeito": "A grade ajuda a ter noção de tamanho e posição das peças."
+},
+"visualizar:cena:Focus mode": {
+"titulo": "Modo focado",
+"oque": "Esconde as outras placas e mostra só a placa atual.",
+"efeito": "Deixa a tela limpa quando o projeto tem várias placas. Só funciona na aba Preparar."
+},
+"visualizar:cena:Labels": {
+"titulo": "Etiquetas",
+"oque": "Mostra o nome de cada objeto sobre ele na cena.",
+"efeito": "Ajuda a achar cada peça quando a mesa está cheia. Só funciona na aba Preparar."
+},
+"visualizar:cena:Center of mass": {
+"titulo": "Centro de massa",
+"oque": "Mostra um marcador no ponto de equilíbrio de cada objeto e da placa.",
+"efeito": "Na aba Visualizar também mostra o equilíbrio do que já foi impresso até a camada escolhida. Bom para ver se uma peça alta pode tombar."
+},
+"visualizar:cena:Show raw G-code (belt only)": {
+"titulo": "Mostrar G-code bruto (somente esteira)",
+"oque": "Em impressora de esteira, mostra o G-code como a máquina executa, inclinado, em vez da peça de pé.",
+"efeito": "Só aparece na aba Visualizar com impressora de esteira. Serve para conferir o movimento real da máquina."
 }
 }

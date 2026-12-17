@@ -1,5 +1,6 @@
 #include "FilunaBarra.hpp"
 #include "FilunaAdmin.hpp"
+#include "FilunaAutoajuda.hpp"
 
 #include "FilunaIdioma.hpp"
 #include "FilunaMensagens.hpp"
@@ -419,6 +420,9 @@ public:
         m_conta->ao_clicar([] { ir_para(TAB_ID_FILUNA_SPACE); });
         auto* lupa = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Lupa, wxEmptyString, Filuna::trw("Buscar"));
         lupa->ao_clicar([lupa] { abrir_busca(lupa); });
+        // Filuna — Autoajuda: com ela ligada, a dica vira o cartão que explica o botão; desligada, nada muda.
+        FilunaAutoajuda::ligar_dica(m_conta, "botao:estado_conta");
+        FilunaAutoajuda::ligar_dica(lupa, "botao:buscar");
         linha->Add(m_conta, 0, wxALIGN_CENTER_VERTICAL);
         linha->Add(lupa, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(8));
         SetSizer(linha);
@@ -509,6 +513,17 @@ public:
         m_hora->SetForegroundColour(FilunaCor::texto());
         m_conta = new FilunaBotaoBarra(this, FilunaBotaoBarra::Icone::Nenhum, Filuna::trw("Entrar"), Filuna::trw("Meu espaço"));
         m_conta->ao_clicar([] { ir_para(TAB_ID_FILUNA_SPACE); });
+        // Filuna — Autoajuda: com ela ligada, a dica vira o cartão que explica o botão; desligada, nada muda.
+        FilunaAutoajuda::ligar_dica(m_sino, "botao:notificacoes");
+        FilunaAutoajuda::ligar_dica(filuna, "botao:falar_com_filuna");
+        FilunaAutoajuda::ligar_dica(remoto, "botao:suporte_remoto");
+        FilunaAutoajuda::ligar_dica(m_tema, "botao:tema");
+        FilunaAutoajuda::ligar_dica(m_ajustes, "botao:ajustes");
+        FilunaAutoajuda::ligar_dica(m_conta, "botao:conta");
+        // Botões do dono: só existem (ou só aparecem) na conta ou na instalação do dono
+        FilunaAutoajuda::ligar_dica(m_servidor, "botao:servidor");
+        if (m_admin != nullptr)
+            FilunaAutoajuda::ligar_dica(m_admin, "botao:admin");
         por(m_sino);
         por(filuna);
         por(remoto);

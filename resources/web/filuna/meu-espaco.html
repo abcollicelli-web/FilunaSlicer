@@ -223,13 +223,13 @@ var st = { secao: "visao", prefs: null, catalogo: [], opcoes: {}, conversa: [] }
 try { var h = (location.hash || "").slice(1); if (h) st.secao = h; } catch (e) {}
 
 function botoes(l) {
-	return l.map(function (s) { return '<button class="nav' + (s[0] == st.secao ? " on" : "") + '" data-s="' + s[0] + '">' + E(s[1]) + "</button>"; }).join("");
+	return l.map(function (s) { return '<button class="nav' + (s[0] == st.secao ? " on" : "") + '" data-s="' + s[0] + '" data-ajuda="espaco.menu_secao">' + E(s[1]) + "</button>"; }).join("");
 }
 function menu() {
 	var atual = grupoDe(st.secao);
 	document.getElementById("menu").innerHTML = GRUPOS.map(function (g) {
 		var abas = abasDoGrupo(g);
-		return '<button class="nav nav-g' + (g == atual ? " on" : "") + '" data-g="' + g.id + '">' + (ICONE[g.icone] || "") + "<span>" + E(g.nome) + "</span>" +
+		return '<button class="nav nav-g' + (g == atual ? " on" : "") + '" data-g="' + g.id + '" data-ajuda="espaco.menu_grupo">' + (ICONE[g.icone] || "") + "<span>" + E(g.nome) + "</span>" +
 			(g.id == "impressoras" && st.atencao ? '<em class="nav-n">' + st.atencao + "</em>" : "") + (abas.length > 1 && g == atual ? "" : "") + "</button>";
 	}).join("");
 	document.querySelectorAll("#menu [data-g]").forEach(function (b) {
@@ -237,14 +237,14 @@ function menu() {
 	});
 	var imp = st.local || {};
 	document.getElementById("topo").innerHTML =
-		'<button class="selcard" id="perfilAtual"><span class="av av-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></span><span style="min-width:0"><span class="n" style="display:block">' +
+		'<button class="selcard" id="perfilAtual" data-ajuda="espaco.perfil_atual"><span class="av av-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></span><span style="min-width:0"><span class="n" style="display:block">' +
 		E(st.perfilAtual || "Perfil de impressão") + '</span><span class="s">Perfil em uso na Preparação</span></span></button>' +
-		'<button class="selcard" id="impAtual"><span style="min-width:0;flex:1"><span class="n" style="display:block">' + E(imp.impressora || "Impressora") +
+		'<button class="selcard" id="impAtual" data-ajuda="espaco.impressora_atual"><span style="min-width:0;flex:1"><span class="n" style="display:block">' + E(imp.impressora || "Impressora") +
 		'</span><span class="s">Impressora 3D</span></span><span class="s">›</span></button>';
 	document.getElementById("perfilAtual").onclick = function () { abrirSecao("perfis"); };
 	document.getElementById("impAtual").onclick = function () { Filuna.nativo("aba.abrir", { aba: "prepare" }); };
 	document.getElementById("conta").innerHTML = Filuna.temToken()
-		? (Filuna.conexao().online ? '<div class="status"><b>Conectado</b>' : '<div class="status off"><b>Sem conexão</b>') + '<span id="nomeConta">' + E((st.conta && st.conta.nome) || "Conta Filuna") + '</span></div><button class="nav" id="sair" style="margin-top:4px;color:var(--ink2)">Sair desta conta</button>'
+		? (Filuna.conexao().online ? '<div class="status"><b>Conectado</b>' : '<div class="status off"><b>Sem conexão</b>') + '<span id="nomeConta">' + E((st.conta && st.conta.nome) || "Conta Filuna") + '</span></div><button class="nav" id="sair" data-ajuda="espaco.sair" style="margin-top:4px;color:var(--ink2)">Sair desta conta</button>'
 		: '<div class="status off"><b>Sem conta</b><span>Entre para ver seus dados</span></div>';
 	var s = document.getElementById("sair"); if (s) s.onclick = function () { Filuna.sair().then(desenhar); };
 	if (!document.getElementById("versoes")) {
@@ -276,8 +276,8 @@ function memoria() {
 			if (!l) return;
 			l.innerHTML = it.length ? it.map(function (i) {
 				return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #EAE3D8">' +
-					"<span>" + E(i.texto) + '</span><button class="btn" data-mem="' + i.id + '">Apagar</button></div>';
-			}).join("") + '<p style="margin-top:12px"><button class="btn" data-mem="tudo">Apagar tudo</button></p>'
+					"<span>" + E(i.texto) + '</span><button class="btn" data-mem="' + i.id + '" data-ajuda="espaco.memoria.apagar_item">Apagar</button></div>';
+			}).join("") + '<p style="margin-top:12px"><button class="btn" data-mem="tudo" data-ajuda="espaco.memoria.apagar_tudo">Apagar tudo</button></p>'
 				: "A Filuna ainda não guardou nada sobre você.";
 			l.querySelectorAll("[data-mem]").forEach(function (b) {
 				b.onclick = function () { Filuna.api("DELETE", "/memoria?id=" + encodeURIComponent(b.dataset.mem)).then(ler, ler); };
@@ -309,7 +309,7 @@ function desenhar() {
 	var abas = abasDoGrupo(grupoDe(st.secao));
 	if (abas.length > 1) {
 		el().insertAdjacentHTML("afterbegin", '<nav class="abas-g" aria-label="' + E(grupoDe(st.secao).nome) + '">' + abas.map(function (a) {
-			return '<button data-aba-s="' + a + '" class="' + (a == st.secao ? "on" : "") + '">' + E(nomeSecao(a)) + "</button>";
+			return '<button data-aba-s="' + a + '" data-ajuda="espaco.aba_secao" class="' + (a == st.secao ? "on" : "") + '">' + E(nomeSecao(a)) + "</button>";
 		}).join("") + "</nav>");
 		el().querySelectorAll("[data-aba-s]").forEach(function (b) { b.onclick = function () { abrirSecao(b.dataset.abaS); }; });
 	}
@@ -337,15 +337,15 @@ var CORES_ATV = ["#7B4BFF", "#C2185B", "#2F6FE4", "#FF6B1A"];
 function visao() {
 	var nome = (st.conta && st.conta.nome) || "";
 	el().innerHTML = '<div class="ini-topo"><div><div class="h1">' + (nome ? "Olá, " + E(nome.split(" ")[0]) : "Início") + '</div><div class="sub">O que está acontecendo nas suas impressoras, filamentos e projetos.</div></div>' +
-		'<div class="linha"><button class="btn primario" id="lNovo">' + ICONE.mais + "Novo projeto</button><button class=\"btn\" id=\"lImp\">" + ICONE.baixar + "Importar modelo</button></div></div>" +
-		'<div class="ini-kpis" id="iniK"><div class="kp"><span>Imprimindo agora</span><b>—</b></div><div class="kp"><span>Filamento em estoque</span><b>—</b></div><div class="kp"><span>Estoque baixo</span><b>—</b></div><div class="kp"><span>Precisa de atenção</span><b>—</b></div></div>' +
+		'<div class="linha"><button class="btn primario" id="lNovo" data-ajuda="espaco.inicio.novo_projeto">' + ICONE.mais + "Novo projeto</button><button class=\"btn\" id=\"lImp\" data-ajuda=\"espaco.projetos.importar\">" + ICONE.baixar + "Importar modelo</button></div></div>" +
+		'<div class="ini-kpis" id="iniK"><div class="kp"><span>Imprimindo agora</span><b>—</b></div><div class="kp"><span>Filamento em estoque</span><b>—</b></div><div class="kp"><span>Estoque baixo</span><b>—</b></div><div class="kp" data-ajuda="espaco.inicio.atencao"><span>Precisa de atenção</span><b>—</b></div></div>' +
 		'<div class="ini-grade"><div class="col">' +
-		'<div class="bloco"><div class="bh"><span class="lbl">' + ICONE.impressora + 'Impressoras</span><a data-s="oficina">Assistência técnica</a></div><div id="iniImp"><div class="carregando" style="margin:14px 18px">Carregando…</div></div></div>' +
-		'<div class="bloco"><div class="bh"><span class="lbl">' + ICONE.pasta + 'Continue de onde parou</span><a data-s="modelos">Todos os projetos</a></div><div class="bb"><div id="projs" class="projs"></div></div></div>' +
+		'<div class="bloco"><div class="bh"><span class="lbl">' + ICONE.impressora + 'Impressoras</span><a data-s="oficina" data-ajuda="espaco.inicio.ver_assistencia">Assistência técnica</a></div><div id="iniImp"><div class="carregando" style="margin:14px 18px">Carregando…</div></div></div>' +
+		'<div class="bloco"><div class="bh"><span class="lbl">' + ICONE.pasta + 'Continue de onde parou</span><a data-s="modelos" data-ajuda="espaco.inicio.ver_projetos">Todos os projetos</a></div><div class="bb"><div id="projs" class="projs"></div></div></div>' +
 		'</div><div class="col">' +
-		'<div class="bloco"><div class="bh"><span class="lbl">' + ICONE.bobina + 'Filamentos</span><a data-s="estoque">Estoque</a></div><div id="iniFil"><div class="carregando" style="margin:14px 18px">Carregando…</div></div>' +
-		'<button class="tracejado" id="novaBobina">+ Adicionar filamento</button></div>' +
-		'<div class="bloco"><div class="bh"><span class="lbl">' + ICONE.linhas + 'Perfis salvos</span><a data-s="perfis">Gerenciar</a></div><div id="pfs"></div></div>' +
+		'<div class="bloco"><div class="bh"><span class="lbl">' + ICONE.bobina + 'Filamentos</span><a data-s="estoque" data-ajuda="espaco.inicio.ver_estoque">Estoque</a></div><div id="iniFil"><div class="carregando" style="margin:14px 18px">Carregando…</div></div>' +
+		'<button class="tracejado" id="novaBobina" data-ajuda="espaco.estoque.nova_bobina">+ Adicionar filamento</button></div>' +
+		'<div class="bloco"><div class="bh"><span class="lbl">' + ICONE.linhas + 'Perfis salvos</span><a data-s="perfis" data-ajuda="espaco.inicio.ver_perfis">Gerenciar</a></div><div id="pfs"></div></div>' +
 		'<div class="bloco"><div class="bh"><span class="lbl">' + ICONE.pessoa + 'Conta</span></div><div class="bb" id="contaBox"></div></div>' +
 		"</div></div>";
 	el().querySelectorAll("[data-s]").forEach(function (b) { b.onclick = function () { abrirSecao(b.dataset.s); }; });
@@ -360,7 +360,7 @@ function visao() {
 	Filuna.nativo("projetos.recentes").then(function (r) {
 		var l = r.projetos || [];
 		document.getElementById("projs").innerHTML = l.length ? l.slice(0, 4).map(function (p, k) {
-			return '<div class="pj" data-k="' + k + '"><div class="th">' + (p.imagem ? '<img src="' + E(p.imagem) + '" alt="">' : ICONE.caixa.replace('class="ic"', 'style="width:56px;height:56px"')) +
+			return '<div class="pj" data-k="' + k + '" data-ajuda="espaco.projetos.abrir_recente"><div class="th">' + (p.imagem ? '<img src="' + E(p.imagem) + '" alt="">' : ICONE.caixa.replace('class="ic"', 'style="width:56px;height:56px"')) +
 				'</div><div class="n">' + E(p.nome) + '</div><div class="s">' + E(p.quando || "") + "</div></div>"; }).join("")
 			: '<div class="vazio" style="grid-column:1/-1">Nenhum projeto aberto ainda. Abra ou importe um modelo para começar.</div>';
 		el().querySelectorAll(".pj[data-k]").forEach(function (b) { b.onclick = function () { Filuna.nativo("projeto.abrir", { caminho: l[+b.dataset.k].caminho }); }; });
@@ -398,13 +398,13 @@ function visao() {
 			var b = naImp(i), x = rx[i.cadastro_id] || {}, gira = i.estado == "imprimindo";
 			var est = i.erro ? "Com erro" : { imprimindo: "Imprimindo", pausada: "Pausada", livre: "Livre", concluida: "Concluiu", desligada: "Desligada" }[i.estado] || (i.ligada ? "Ligada" : "Desligada");
 			var foto = x.capa && x.capa.foto ? "../../profiles/" + x.capa.foto.replace(/^\/static\/raiox\/capas\//, "") : "";
-			return '<div class="ini-imp" data-imp="' + k + '"><span class="ini-foto">' + (foto ? '<img alt="" src="' + E(foto) + '">' : ICONE.impressora) + "</span>" +
+			return '<div class="ini-imp" data-imp="' + k + '" data-ajuda="espaco.inicio.impressora"><span class="ini-foto">' + (foto ? '<img alt="" src="' + E(foto) + '">' : ICONE.impressora) + "</span>" +
 				(gira && b[0] ? '<span class="bob-viva girando ini-bob">' + Filuna.bobinaSVG(b[0].cor, 46, b[0].peso_inicial_g ? pctRestante(b[0]) / 100 : null) + "</span>" : "") +
 				'<div style="min-width:0;flex:1"><div class="t">' + E(i.nome) + '</div><div class="s"><span class="pt ' + (i.erro ? "erro" : i.estado || "") + '"></span>' + E(est) +
 				(gira ? " · " + (i.progresso || 0) + "%" + (i.restante_s ? " · faltam " + Filuna.tempo(i.restante_s) : "") : "") + (b[0] && gira ? " · " + E(b[0].material + " " + b[0].cor_nome) : "") + "</div>" +
 				(gira ? '<div class="bar" style="margin-top:6px"><i style="width:' + (i.progresso || 0) + '%"></i></div>' : "") + "</div>" +
 				((x.abertos || i.erro) ? '<span class="tag at">' + (x.abertos || 1) + " erro" + ((x.abertos || 1) == 1 ? "" : "s") + "</span>" : "") + "</div>";
-		}).join("") : '<div class="vazio" style="margin:14px 18px">Nenhuma impressora conectada. <a data-aba="filuna.dispositivo">Conectar uma impressora</a></div>';
+		}).join("") : '<div class="vazio" style="margin:14px 18px">Nenhuma impressora conectada. <a data-aba="filuna.dispositivo" data-ajuda="espaco.inicio.conectar_impressora">Conectar uma impressora</a></div>';
 		el().querySelectorAll("[data-imp]").forEach(function (d) { d.onclick = function () { Filuna.nativo("aba.abrir", { aba: "filuna.dispositivo", secao: "unidade:" + imps[+d.dataset.imp].nome }); }; });
 		el().querySelectorAll("#iniImp [data-aba]").forEach(function (a) { a.onclick = function () { Filuna.nativo("aba.abrir", { aba: a.dataset.aba }); }; });
 		// filamentos: os que estão imprimindo primeiro (girando), depois os que estão acabando
@@ -420,7 +420,7 @@ function visao() {
 
 	var cx = document.getElementById("contaBox");
 	if (!Filuna.temToken()) {
-		cx.innerHTML = '<div class="ajuda" style="margin-bottom:10px">Entre na sua conta Filuna para ver plano, estoque e Farm.</div><button class="btn primario peq" id="entrarAqui">Entrar</button>';
+		cx.innerHTML = '<div class="ajuda" style="margin-bottom:10px">Entre na sua conta Filuna para ver plano, estoque e Farm.</div><button class="btn primario peq" id="entrarAqui" data-ajuda="espaco.inicio.entrar">Entrar</button>';
 		document.getElementById("entrarAqui").onclick = function () { el().innerHTML = '<div id="lg"></div>'; Filuna.telaLogin(el().querySelector("#lg"), function () { location.reload(); }); };
 		return;
 	}
@@ -428,7 +428,7 @@ function visao() {
 		var era = st.conta && st.conta.nome;
 		st.conta = r.conta; var n = document.getElementById("nomeConta"); if (n) n.textContent = r.conta.nome;
 		var f = r.farm || {};
-		cx.innerHTML = '<div class="kv"><span>Plano <b>' + E(r.conta.plano) + '</b></span><button class="btn peq" id="gerPlano">Gerenciar</button></div>' +
+		cx.innerHTML = '<div class="kv"><span>Plano <b>' + E(r.conta.plano) + '</b></span><button class="btn peq" id="gerPlano" data-ajuda="espaco.inicio.gerenciar_plano">Gerenciar</button></div>' +
 			'<div class="kv"><span>Impressoras na Farm</span><b>' + (f.impressoras || 0) + (f.limite ? " / " + f.limite : "") + "</b></div>" +
 			'<div class="kv"><span>Mesas na fila</span><b>' + (f.mesas_na_fila || 0) + "</b></div>";
 		document.getElementById("gerPlano").onclick = function () { Filuna.abrirLink("https://filuna3d.com/planos"); };
@@ -456,16 +456,16 @@ function pfDesenhar(e, base) {
 		'<div style="display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff"><span style="padding:9px 0 9px 12px;color:var(--ink2);white-space:nowrap">filuna3d.com/</span><input id="pfSlug" value="' + E(e.slug || e.sugestao) + '" maxlength="40" style="border:0;flex:1;padding:9px 6px;font:inherit;outline:none"></div>' +
 		'<div class="ajuda" style="margin:6px 0 12px">Letras sem acento, números e hífen.</div>' +
 		(e.publicado ? '<div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><img src="' + E(url + "/qr.svg") + '" alt="QR code" style="width:84px;height:84px;background:#fff;padding:6px;border-radius:10px;border:1px solid var(--line)"><div class="ajuda">Cole o QR code na caixa, no cartão e nas redes: ele abre o seu portfólio.</div></div>' : "") +
-		'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" id="pfSalvar">Salvar endereço</button>' +
-		(e.publicado ? '<button class="btn peq" id="pfAbrir">Abrir portfólio</button><button class="btn peq" id="pfCopiar">Copiar link</button>' : "") + "</div>" +
+		'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" id="pfSalvar" data-ajuda="espaco.portfolio.salvar_endereco">Salvar endereço</button>' +
+		(e.publicado ? '<button class="btn peq" id="pfAbrir" data-ajuda="espaco.portfolio.abrir">Abrir portfólio</button><button class="btn peq" id="pfCopiar" data-ajuda="espaco.portfolio.copiar_link">Copiar link</button>' : "") + "</div>" +
 		'<div class="erro" id="pfErro" style="margin-top:8px;display:none"></div></div></div>' +
 		'<div class="bloco"><div class="bh"><span class="lbl">Publicar</span></div><div class="bb"><div class="ajuda" style="margin-bottom:10px">' + e.pecas_publicas + (e.pecas_publicas == 1 ? " peça pública" : " peças públicas") + ' no catálogo. ' +
 		(e.pecas_publicas ? "" : "Marque peças como públicas no Catálogo (aba Projeto) para elas aparecerem. ") + 'Nada vai ao ar sem você confirmar.</div>' +
-		'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" id="pfPrevia">Ver prévia</button><button class="btn peq" id="pfEditar">Editar textos e contato</button>' +
-		'<button class="btn primario peq" id="pfPub">' + (e.publicado ? (e.mudou ? "Publicar mudanças" : "Publicar de novo") : "Publicar") + "</button>" + (e.publicado ? '<button class="btn peq" id="pfTirar">Tirar do ar</button>' : "") + "</div></div></div></div>" +
+		'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" id="pfPrevia" data-ajuda="espaco.portfolio.previa">Ver prévia</button><button class="btn peq" id="pfEditar" data-ajuda="espaco.portfolio.editar_textos">Editar textos e contato</button>' +
+		'<button class="btn primario peq" id="pfPub" data-ajuda="espaco.portfolio.publicar">' + (e.publicado ? (e.mudou ? "Publicar mudanças" : "Publicar de novo") : "Publicar") + "</button>" + (e.publicado ? '<button class="btn peq" id="pfTirar" data-ajuda="espaco.portfolio.tirar_do_ar">Tirar do ar</button>' : "") + "</div></div></div></div>" +
 		'<div class="col"><div class="bloco"><div class="bh"><span class="lbl">Modelo</span></div><div class="bb"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' + e.modelos.map(function (m) {
 			var on = m.n == e.modelo;
-			return '<button data-pfm="' + m.n + '" style="text-align:left;padding:0;border-radius:12px;overflow:hidden;background:#fff;border:2px solid ' + (on ? "var(--magenta)" : "var(--line)") + '"><img src="' + E(base + m.img) + '" alt="" style="width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;display:block;background:var(--side)">' +
+			return '<button data-pfm="' + m.n + '" data-ajuda="espaco.portfolio.modelo" style="text-align:left;padding:0;border-radius:12px;overflow:hidden;background:#fff;border:2px solid ' + (on ? "var(--magenta)" : "var(--line)") + '"><img src="' + E(base + m.img) + '" alt="" style="width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;display:block;background:var(--side)">' +
 				'<div style="padding:8px 10px"><b style="font-size:13.5px">' + E(m.nome) + (on ? " ✓" : "") + '</b><div class="ajuda" style="font-size:12px">' + E(m.descricao) + "</div></div></button>";
 		}).join("") + "</div></div></div></div></div>";
 	var erroEl = document.getElementById("pfErro");
@@ -510,18 +510,18 @@ function vtDesenhar(v) {
 		(v.nota != null ? est(Math.round(v.nota)) : "") + '<div class="ajuda">' + tot + (tot == 1 ? " avaliação" : " avaliações") + "</div></div>" +
 		'<div style="flex:1;min-width:200px">' + ["5", "4", "3", "2", "1"].map(function (k) { var n = dist[k] || 0; return '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2)"><span style="width:10px">' + k + '</span><span style="flex:1;height:6px;border-radius:6px;background:#EFEAE4;overflow:hidden"><i style="display:block;height:100%;background:#F5A623;width:' + (tot ? Math.round(n * 100 / tot) : 0) + '%"></i></span><span style="width:22px">' + n + "</span></div>"; }).join("") + "</div>" +
 		'<div style="width:250px"><div class="ajuda" style="margin-bottom:6px">Pedir avaliação para quem comprou</div><input id="vtNome" placeholder="Nome do cliente" style="width:100%;margin-bottom:6px"><input id="vtPeca" placeholder="Peça (ex.: Luminária Lua)" style="width:100%;margin-bottom:6px"><input id="vtTel" placeholder="WhatsApp (opcional)" style="width:100%;margin-bottom:6px">' +
-		'<button class="btn primario peq" id="vtPedir">Criar link de avaliação</button><div id="vtLink" class="ajuda" style="margin-top:6px"></div></div></div></div>';
+		'<button class="btn primario peq" id="vtPedir" data-ajuda="espaco.vitrine.criar_link">Criar link de avaliação</button><div id="vtLink" class="ajuda" style="margin-top:6px"></div></div></div></div>';
 	var fotos = v.fotos || [];
 	h += '<div class="bloco"><div class="bh"><span class="lbl">Fotos das peças prontas</span><span class="ajuda">Da câmera da impressora ao terminar, ou mandadas pelo cliente</span></div><div class="bb">' +
 		(fotos.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">' + fotos.map(function (f) {
-			return '<div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff"><img data-vtf="' + E(f.url) + '" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--side)"><div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;font-size:12px"><span>' + (f.origem == "camera" ? "Câmera" : "Do cliente") + '</span><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-vtpub="' + E(f.id) + '"' + (f.publicada ? " checked" : "") + "> no portfólio</label></div></div>";
+			return '<div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff"><img data-vtf="' + E(f.url) + '" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--side)"><div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;font-size:12px"><span>' + (f.origem == "camera" ? "Câmera" : "Do cliente") + '</span><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-vtpub="' + E(f.id) + '" data-ajuda="espaco.vitrine.foto_portfolio"' + (f.publicada ? " checked" : "") + "> no portfólio</label></div></div>";
 		}).join("") + "</div>" : '<div class="vazio">As fotos aparecem aqui quando a Farm termina uma impressão com câmera ou quando um cliente manda foto na avaliação.</div>') + "</div></div>";
 	var avs = (v.avaliacoes || []).filter(function (a) { return a.estado != "pedida"; }), pedidas = (v.avaliacoes || []).filter(function (a) { return a.estado == "pedida"; });
 	h += '<div class="bloco"><div class="bh"><span class="lbl">Avaliações</span><span class="ajuda">Nada é publicado sem você aprovar</span></div><div class="bb">' +
 		(avs.length ? avs.map(function (a) {
 			return '<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><b>' + E(a.cliente_nome) + "</b> " + est(a.estrelas || 0) + (a.estado == "recebida" ? ' <span class="tag at">nova</span>' : a.estado == "publicada" ? ' <span class="tag" style="background:#E3F5EC;color:#1f8f5f">no portfólio</span>' : ' <span class="tag">guardada</span>') +
 				'<div style="margin-top:3px">' + E(a.texto || "(sem texto)") + '</div><div class="ajuda">' + E(a.peca || "") + "</div></div>" +
-				(a.estado != "publicada" ? '<button class="btn primario peq" data-vta="publicar" data-id="' + E(a.id) + '">Publicar</button>' : "") + (a.estado != "guardada" ? '<button class="btn peq" data-vta="guardar" data-id="' + E(a.id) + '">' + (a.estado == "publicada" ? "Tirar do portfólio" : "Guardar") + "</button>" : "") + "</div>";
+				(a.estado != "publicada" ? '<button class="btn primario peq" data-vta="publicar" data-id="' + E(a.id) + '" data-ajuda="espaco.vitrine.publicar_avaliacao">Publicar</button>' : "") + (a.estado != "guardada" ? '<button class="btn peq" data-vta="guardar" data-id="' + E(a.id) + '" data-ajuda="espaco.vitrine.guardar_avaliacao">' + (a.estado == "publicada" ? "Tirar do portfólio" : "Guardar") + "</button>" : "") + "</div>";
 		}).join("") : '<div class="vazio">Nenhuma avaliação ainda. Crie um link acima e mande para quem comprou.</div>') +
 		(pedidas.length ? '<div class="ajuda" style="margin-top:10px">' + pedidas.length + (pedidas.length == 1 ? " link enviado esperando resposta" : " links enviados esperando resposta") + "</div>" : "") + "</div></div>";
 	b.innerHTML = h;
@@ -535,7 +535,7 @@ function vtDesenhar(v) {
 	document.getElementById("vtPedir").onclick = function () {
 		var out = document.getElementById("vtLink");
 		Filuna.api("POST", "/vitrine/pedir", { cliente_nome: document.getElementById("vtNome").value, peca: document.getElementById("vtPeca").value, whatsapp: document.getElementById("vtTel").value }).then(function (r) {
-			out.innerHTML = 'Link criado: <a id="vtCopiar">copiar link</a> · <a id="vtWa">mandar pelo WhatsApp</a>';
+			out.innerHTML = 'Link criado: <a id="vtCopiar" data-ajuda="espaco.vitrine.copiar_link">copiar link</a> · <a id="vtWa" data-ajuda="espaco.vitrine.whatsapp">mandar pelo WhatsApp</a>';
 			document.getElementById("vtCopiar").onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(r.link) : Promise.reject()).then(function () { out.firstChild.textContent = "Link copiado: "; }, function () { prompt("Copie o link:", r.link); }); };
 			document.getElementById("vtWa").onclick = function () { Filuna.abrirLink(r.whatsapp); };
 		}, function (e) { out.textContent = (e && e.erro) || "Não consegui criar o link."; });
@@ -551,7 +551,7 @@ function oficina() {
 		((r[1] || {}).impressoras || []).forEach(function (i) { rx[i.chave] = i; });
 		document.getElementById("r").outerHTML = imps.length ? '<div class="ofi">' + imps.map(function (i, k) {
 			var x = rx[i.cadastro_id] || {}, foto = x.capa && x.capa.foto ? "../../profiles/" + x.capa.foto.replace(/^\/static\/raiox\/capas\//, "") : "";
-			return '<button class="ofi-c" data-k="' + k + '"><span class="ofi-f">' + (foto ? '<img alt="" src="' + E(foto) + '">' : ICONE.impressora) + "</span><b>" + E(i.nome) + "</b><small>" + E(x.modelo || i.modelo_nome || "") + "</small>" +
+			return '<button class="ofi-c" data-k="' + k + '" data-ajuda="espaco.oficina.raiox"><span class="ofi-f">' + (foto ? '<img alt="" src="' + E(foto) + '">' : ICONE.impressora) + "</span><b>" + E(i.nome) + "</b><small>" + E(x.modelo || i.modelo_nome || "") + "</small>" +
 				'<span class="ofi-n"><span><b>' + (x.abertos || 0) + "</b>erros em aberto</span><span><b>" + (x.impressoes || 0) + "</b>impressões</span><span><b>" + String(x.horas || 0).replace(".", ",") + " h</b>imprimindo</span></span>" +
 				(x.abertos ? '<span class="tag at">Resolver no Raio X</span>' : '<span class="tag">Abrir o Raio X</span>') + "</button>";
 		}).join("") + "</div>" + (Filuna.temToken() ? "" : '<div class="ajuda" style="margin-top:12px">Entre na sua conta para guardar os erros, o reparo e a manutenção.</div>')
@@ -597,7 +597,7 @@ function financeiro() {
 					'<label class="ajuda" style="display:flex;flex-direction:column;gap:4px">Nota fiscal<input data-c="nota" value="' + E(f.nota || "") + '" placeholder="Número da nota"></label>' +
 					'<label class="ajuda" style="display:flex;flex-direction:column;gap:4px">Data da compra<input data-c="data" type="date" value="' + E(f.data || "") + '"></label>' +
 					'<label class="ajuda" style="display:flex;flex-direction:column;gap:4px">Loja<input data-c="loja" value="' + E(f.loja || "") + '" placeholder="Onde comprou"></label>' +
-					'<button class="btn peq" data-salvar style="align-self:flex-end">Salvar</button></div></div>';
+					'<button class="btn peq" data-salvar data-ajuda="geral.salvar" style="align-self:flex-end">Salvar</button></div></div>';
 			}).join("") + "</div>" : "";
 		var compras = bobinas.filter(function (b) { return b.preco_centavos || fin[b.id]; });
 		document.getElementById("finLista").innerHTML = compras.length ? compras.map(function (b) {
@@ -624,7 +624,7 @@ function perfis() {
 		var pf = r.perfis || [];
 		document.getElementById("lista").innerHTML = pf.length ? pf.map(function (p, k) {
 			return '<div class="pf"><span class="ico">' + ICONE.hex + '</span><div style="min-width:0"><div class="t">' + E(p.nome) + '</div><div class="s">' + E(p.base ? "Baseado em " + p.base : "Perfil próprio") + "</div></div>" +
-				(p.atual ? '<span class="pill rosa" style="margin-left:auto">Em uso</span>' : '<button class="btn peq" style="margin-left:auto" data-u="' + k + '">Usar</button>') + "</div>"; }).join("")
+				(p.atual ? '<span class="pill rosa" style="margin-left:auto">Em uso</span>' : '<button class="btn peq" style="margin-left:auto" data-u="' + k + '" data-ajuda="espaco.perfis.usar">Usar</button>') + "</div>"; }).join("")
 			: '<div class="vazio" style="margin:18px">Nenhum perfil salvo ainda. Ajuste a impressão na Preparação e use o botão de salvar perfil.</div>';
 		el().querySelectorAll("[data-u]").forEach(function (b) { b.onclick = function () { Filuna.nativo("perfil.usar", { nome: pf[+b.dataset.u].nome }); }; });
 	}, function () { document.getElementById("lista").innerHTML = '<div class="vazio" style="margin:18px">Abra no Filuna Slicer para ver seus perfis.</div>'; });
@@ -634,7 +634,7 @@ function recentes(alvo, max) {
 	Filuna.nativo("projetos.recentes").then(function (r) {
 		var l = (r.projetos || []).slice(0, max || 50);
 		alvo.innerHTML = l.length ? l.map(function (p, k) {
-			return '<div class="proj" data-k="' + k + '">' + (p.imagem ? '<img class="th" src="' + E(p.imagem) + '">' : '<div class="th"></div>') +
+			return '<div class="proj" data-k="' + k + '" data-ajuda="espaco.projetos.abrir_recente">' + (p.imagem ? '<img class="th" src="' + E(p.imagem) + '">' : '<div class="th"></div>') +
 				'<div style="min-width:0"><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + E(p.nome) + '</div><div class="ajuda">' + E(p.quando || p.caminho) + "</div></div></div>";
 		}).join("") : '<div class="vazio">Nenhum projeto aberto ainda.</div>';
 		alvo.querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { Filuna.nativo("projeto.abrir", { caminho: l[+b.dataset.k].caminho }); }; });
@@ -661,9 +661,9 @@ function marcarModo() {
 }
 function estoque() {
 	el().innerHTML = '<div class="etop"><div><div class="h1">Estoque de filamentos</div><div class="sub">Gerencie seus filamentos, quantidades e custos. A baixa é automática ao fim de cada impressão.</div></div>' +
-		'<button class="btn primario" id="novo" style="height:46px;padding:0 20px">+ Adicionar filamento</button></div>' +
+		'<button class="btn primario" id="novo" data-ajuda="espaco.estoque.nova_bobina" style="height:46px;padding:0 20px">+ Adicionar filamento</button></div>' +
 		'<div class="ebarra"><div id="sinc" class="sub"></div><div class="emodos" role="group" aria-label="Ver o estoque como">' +
-		MODOS_ESTOQUE.map(function (m) { return '<button data-modo="' + m[0] + '" aria-pressed="false">' + m[2] + E(m[1]) + "</button>"; }).join("") + "</div></div>" +
+		MODOS_ESTOQUE.map(function (m) { return '<button data-modo="' + m[0] + '" data-ajuda="espaco.estoque.modo_ver" aria-pressed="false">' + m[2] + E(m[1]) + "</button>"; }).join("") + "</div></div>" +
 		'<div id="r" class="carregando">Carregando…</div>';
 	document.getElementById("novo").onclick = function () { novaBobina(); };
 	el().querySelectorAll("[data-modo]").forEach(function (b) {
@@ -711,7 +711,7 @@ function errosDaBobina(x) {
 	var fundo = document.createElement("div");
 	fundo.className = "rxjan";
 	fundo.innerHTML = '<div class="rxcaixa"><div style="display:flex;justify-content:space-between;gap:10px"><b>Erros com a bobina ' + E(x.numero) + " · " + E(x.material + " " + x.cor_nome) +
-		'</b><a id="rxFechar">Fechar</a></div><div id="rxLista" class="s" style="margin-top:10px">Carregando…</div></div>';
+		'</b><a id="rxFechar" data-ajuda="geral.fechar">Fechar</a></div><div id="rxLista" class="s" style="margin-top:10px">Carregando…</div></div>';
 	fundo.onclick = function (e) { if (e.target == fundo || e.target.id == "rxFechar") fundo.remove(); };
 	document.body.appendChild(fundo);
 	Filuna.api("GET", "/raiox?bobina=" + encodeURIComponent(x.id)).then(function (r) {
@@ -789,7 +789,7 @@ function estadoSincronizacao() {
 		else if (e.ultimo_ok) txt = "Cópia no filuna3d.com e no app: sincronizado às " + new Date(e.ultimo_ok).toLocaleTimeString(Filuna.local(), { hour: "2-digit", minute: "2-digit" }) +
 			(e.pendentes ? " · " + (e.pendentes == 1 ? "1 alteração para subir" : e.pendentes + " alterações para subir") : "");
 		else txt = "Cópia no filuna3d.com e no app: sincronizando…";
-		a.innerHTML = txt + (e.ligado ? ' <a id="sincAgora" style="color:var(--mag);font-weight:600;cursor:pointer">Sincronizar agora</a>' : "");
+		a.innerHTML = txt + (e.ligado ? ' <a id="sincAgora" data-ajuda="espaco.estoque.sincronizar" style="color:var(--mag);font-weight:600;cursor:pointer">Sincronizar agora</a>' : "");
 		var b = document.getElementById("sincAgora");
 		if (b) b.onclick = function () { Filuna.nativo("sync.agora").then(function () { a.textContent = "Sincronizando…"; setTimeout(estadoSincronizacao, 7000); }); };
 	}, function () {});
@@ -812,7 +812,7 @@ function novaBobina() {
 		'<div class="campo" id="cQtd"><label>Quantidade de bobinas iguais</label><input type="number" id="fQtd" min="1" max="200" step="1" value="1"></div>' +
 		'<div class="campo" id="cBal" style="display:none"><label>Peso na balança, com a bobina (g)</label><input type="number" id="fBal" min="0" step="1"></div>' +
 		'<div class="campo" id="cFra" style="display:none"><label>Quanto ainda tem</label><select id="fFra"><option value="0.75">Uns ¾</option><option value="0.5">Metade</option><option value="0.25">Uns ¼</option></select></div>' +
-		'</div><div class="bb" style="border-top:1px solid var(--line);display:flex;gap:12px;align-items:center"><button class="btn primario" id="fSalvar">Salvar</button><button class="btn" id="fCancelar">Cancelar</button><span id="fMsg"></span></div></div>';
+		'</div><div class="bb" style="border-top:1px solid var(--line);display:flex;gap:12px;align-items:center"><button class="btn primario" id="fSalvar" data-ajuda="espaco.estoque.salvar_bobina">Salvar</button><button class="btn" id="fCancelar" data-ajuda="geral.cancelar">Cancelar</button><span id="fMsg"></span></div></div>';
 	var volta = function () { st.secao = "estoque"; desenhar(); };
 	document.getElementById("voltar").onclick = volta; document.getElementById("fCancelar").onclick = volta;
 	var fCor = document.getElementById("fCor"), fHex = document.getElementById("fHex"), fPrev = document.getElementById("fPrev");
@@ -911,8 +911,8 @@ function editarBobina(x) {
 		var desenha = function () {
 			cx.innerHTML = '<div class="cx"><div class="faixa"></div><div class="in"><div class="ola">Editar bobina ' + E(x.numero) + '</div>' +
 				'<div class="sub">Corrija o que precisar. O que resta na bobina não muda: para isso use o Pesar.</div>' +
-				'<div class="campo"><span>Material</span><div class="chips">' + Object.keys(FILAMENTOS).map(function (k) { return '<button class="chip' + (ed.base == k ? " on" : "") + '" data-base="' + k + '">' + k + "</button>"; }).join("") + "</div>" +
-				'<div class="var"><small>Qual ' + (ed.base == "Outro" ? "material" : ed.base) + '?</small><div class="chips">' + variacoes().map(function (v) { return '<button class="chip' + (ed.tipo == v[1] ? " on" : "") + '" data-tipo="' + E(v[1]) + '">' + E(v[0]) + "</button>"; }).join("") + "</div></div></div>" +
+				'<div class="campo"><span>Material</span><div class="chips">' + Object.keys(FILAMENTOS).map(function (k) { return '<button class="chip' + (ed.base == k ? " on" : "") + '" data-base="' + k + '" data-ajuda="espaco.estoque.material">' + k + "</button>"; }).join("") + "</div>" +
+				'<div class="var"><small>Qual ' + (ed.base == "Outro" ? "material" : ed.base) + '?</small><div class="chips">' + variacoes().map(function (v) { return '<button class="chip' + (ed.tipo == v[1] ? " on" : "") + '" data-tipo="' + E(v[1]) + '" data-ajuda="espaco.estoque.variacao">' + E(v[0]) + "</button>"; }).join("") + "</div></div></div>" +
 				'<div class="dupla"><div class="campo"><span>Marca</span><input class="inp" id="eMarca" value="' + E(ed.marca) + '" placeholder="Ex.: Voolt3D"></div>' +
 				'<div class="campo"><span>Cor</span><label class="inp"><input type="color" id="eCor" value="' + E(ed.cor) + '"><input id="eCorNome" value="' + E(ed.cor_nome) + '" placeholder="Nome da cor"></label></div></div>' +
 				'<div class="dupla"><div class="campo"><span>Quanto pagou</span><label class="inp"><span class="moeda">' + E(Filuna.simbolo()) + '</span><input id="ePago" inputmode="decimal" value="' + E(ed.pago) + '" placeholder="0,00"></label></div>' +
@@ -921,7 +921,7 @@ function editarBobina(x) {
 				'<div class="campo"><span>Nota fiscal (se quiser)</span><input class="inp" id="eNota" value="' + E(ed.nota) + '" placeholder="Número da nota"></div></div>' +
 				'<div class="nota">A nota e a data também aparecem em Meu espaço › Financeiro.</div>' +
 				(erro ? '<div class="er">' + E(erro) + "</div>" : "") +
-				'<div class="acoes"><button class="bt pri" id="eSalvar">Salvar</button><button class="bt" id="eCancelar">Cancelar</button></div></div></div>';
+				'<div class="acoes"><button class="bt pri" id="eSalvar" data-ajuda="geral.salvar">Salvar</button><button class="bt" id="eCancelar" data-ajuda="geral.cancelar">Cancelar</button></div></div></div>';
 			cx.querySelectorAll("[data-base]").forEach(function (b) { b.onclick = function () { ler(); ed.base = b.dataset.base; ed.tipo = FILAMENTOS[ed.base][0][1]; desenha(); }; });
 			cx.querySelectorAll("[data-tipo]").forEach(function (b) { b.onclick = function () { ler(); ed.tipo = b.dataset.tipo; desenha(); }; });
 			cx.querySelector("#eCancelar").onclick = fechar;
@@ -962,7 +962,7 @@ function etiquetaBobina(x) {
 			'<div style="margin-top:6px;font-weight:700">' + E(t.titulo) + "</div><div class='s' style='color:var(--muted)'>" + E(t.marca) + " · " + Filuna.gramas(t.capacidade_g) + "</div>" +
 			'<div style="margin-top:12px;display:flex;gap:18px;justify-content:center;align-items:center">' + Filuna.bobinaSVG(t.cor_hex, 120) +
 			FilunaQR.svg(t.qr, 132) + '</div><div class="s" style="color:var(--muted);margin-top:6px">Leia o QR com o app Filuna no celular.</div></div>' +
-			'<div class="bb" style="border-top:1px solid var(--line)"><button class="btn primario" id="imp">Imprimir etiqueta</button></div></div>';
+			'<div class="bb" style="border-top:1px solid var(--line)"><button class="btn primario" id="imp" data-ajuda="espaco.estoque.imprimir_etiqueta">Imprimir etiqueta</button></div></div>';
 		document.getElementById("voltar").onclick = function () { estoque(); };
 		document.getElementById("imp").onclick = function () { window.print(); };
 	}, function (e) { falha(e); });
@@ -981,7 +981,7 @@ function bobinaViva(x, px) {
 	var gira = !!(st.giram && st.giram[x.id]);
 	var dica = Math.round(pctRestante(x)) + "% restante · " + Filuna.gramas(x.restante_g) + (x.peso_inicial_g ? " de " + Filuna.gramas(x.peso_inicial_g) : "") +
 		(x.estimado ? " (estimado)" : "") + (gira ? " · imprimindo agora" : "");
-	return '<span class="bob-viva' + (gira ? " girando" : "") + '" tabindex="0" role="img" aria-label="' + E(dica) + '" data-dica="' + E(dica) + '">' +
+	return '<span class="bob-viva' + (gira ? " girando" : "") + '" tabindex="0" data-ajuda="espaco.estoque.bobina" role="img" aria-label="' + E(dica) + '" data-dica="' + E(dica) + '">' +
 		Filuna.bobinaSVG(x.cor, px, x.peso_inicial_g ? pctRestante(x) / 100 : null) + "</span>";
 }
 var ICONE_ESTOQUE = {
@@ -1018,9 +1018,9 @@ function tabelaEstoque() {
 			"<span>" + Math.round(pct) + "% restante" + (x.estimado ? " · estimado, pese para confirmar" : "") + "</span>";
 	};
 	var preco = function (x) { var c = custo(x); return c != null ? "<b>" + Filuna.reais(c) + "</b><span>" + Filuna.reais(x.preco_kg / 1000) + " /g</span>" : "<b>—</b><span>sem preço cadastrado</span>"; };
-	var rx = function (x) { var r = (st.rxBob || {})[x.id]; return r ? "<button class='rxchip' data-rx='" + E(x.id) + "' title='" + E("Último: " + r.ultimo) + "'>⚠ " + r.erros + (r.erros == 1 ? " erro" : " erros") + "</button>" : ""; };
+	var rx = function (x) { var r = (st.rxBob || {})[x.id]; return r ? "<button class='rxchip' data-rx='" + E(x.id) + "' data-ajuda='espaco.estoque.erros_bobina' title='" + E("Último: " + r.ultimo) + "'>⚠ " + r.erros + (r.erros == 1 ? " erro" : " erros") + "</button>" : ""; };
 	var aviso = function (x) { return (baixo(x) ? "<span class='baixo'>Estoque baixo<br>&lt; " + E(lim) + " g</span>" : "") + rx(x); };
-	var acoes = function (x, k) { return x.estado == "descartada" ? "" : "<button class='btn peq' data-editar='" + k + "'>Editar</button> <button class='btn peq' data-pesar='" + k + "'>Pesar</button> <button class='btn peq' data-etq='" + k + "'>Etiqueta</button> <button class='btn peq' data-arq='" + k + "'>Arquivar</button>"; };
+	var acoes = function (x, k) { return x.estado == "descartada" ? "" : "<button class='btn peq' data-editar='" + k + "' data-ajuda='geral.editar'>Editar</button> <button class='btn peq' data-pesar='" + k + "' data-ajuda='espaco.estoque.pesar'>Pesar</button> <button class='btn peq' data-etq='" + k + "' data-ajuda='espaco.estoque.etiqueta'>Etiqueta</button> <button class='btn peq' data-arq='" + k + "' data-ajuda='espaco.estoque.arquivar'>Arquivar</button>"; };
 	var linha = function (x, k) {
 		return "<tr><td><div class='fn'>" + bobinaViva(x, 64) + "<div><b>" + E(x.material + " " + x.cor_nome) + "</b><div class='s'>" + descricao(x) + "</div><span class='mat'>" + E(x.material) + "</span></div></div></td>" +
 			"<td class='loc'>" + local(x) + "</td><td class='peso'>" + peso(x) + "</td><td class='custo'>" + preco(x) + "</td><td>" + aviso(x) + "</td>" +
@@ -1034,10 +1034,10 @@ function tabelaEstoque() {
 	var mini = function (x, k) {
 		var titulo = x.material + " " + x.cor_nome;
 		return "<div class='it" + (baixo(x) ? " baixa" : "") + "'>" + bobinaViva(x, 60) + "<div class='n' title='" + E(titulo) + "'>" + E(titulo) + "</div><div class='s'>" + Math.round(pctRestante(x)) + "% · " + Filuna.gramas(x.restante_g) + "</div>" + rx(x) +
-			(x.estado == "descartada" ? "" : "<div class='ac'><button data-editar='" + k + "' title='Editar' aria-label='Editar " + E(x.numero) + "'>" + ICONE_ESTOQUE.lapis + "</button><button data-pesar='" + k + "' title='Pesar' aria-label='Pesar " + E(x.numero) + "'>" + ICONE_ESTOQUE.pesar + "</button><button data-etq='" + k + "' title='Etiqueta' aria-label='Etiqueta de " + E(x.numero) + "'>" + ICONE_ESTOQUE.etiqueta +
-			"</button><button data-arq='" + k + "' title='Arquivar' aria-label='Arquivar " + E(x.numero) + "'>" + ICONE.caixa + "</button></div>") + "</div>";
+			(x.estado == "descartada" ? "" : "<div class='ac'><button data-editar='" + k + "' data-ajuda='geral.editar' title='Editar' aria-label='Editar " + E(x.numero) + "'>" + ICONE_ESTOQUE.lapis + "</button><button data-pesar='" + k + "' data-ajuda='espaco.estoque.pesar' title='Pesar' aria-label='Pesar " + E(x.numero) + "'>" + ICONE_ESTOQUE.pesar + "</button><button data-etq='" + k + "' data-ajuda='espaco.estoque.etiqueta' title='Etiqueta' aria-label='Etiqueta de " + E(x.numero) + "'>" + ICONE_ESTOQUE.etiqueta +
+			"</button><button data-arq='" + k + "' data-ajuda='espaco.estoque.arquivar' title='Arquivar' aria-label='Arquivar " + E(x.numero) + "'>" + ICONE.caixa + "</button></div>") + "</div>";
 	};
-	var pe = '<div class="pe"><span>' + ativas.length + (ativas.length == 1 ? " bobina ativa" : " bobinas ativas") + '</span><label class="linha" style="gap:8px"><input type="checkbox" id="arq"' + (st.verArquivadas ? " checked" : "") + "> Mostrar vazias e arquivadas</label>" +
+	var pe = '<div class="pe"><span>' + ativas.length + (ativas.length == 1 ? " bobina ativa" : " bobinas ativas") + '</span><label class="linha" style="gap:8px"><input type="checkbox" id="arq" data-ajuda="espaco.estoque.ver_arquivadas"' + (st.verArquivadas ? " checked" : "") + "> Mostrar vazias e arquivadas</label>" +
 		'<label class="linha" style="gap:8px">Ordenar por: <select id="ordem" style="width:auto">' +
 		[["nome", "Nome"], ["peso", "Peso restante"], ["numero", "Código da bobina"]].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] == ord ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label></div>";
 	var corpo = modo == "grade" ? '<div class="egrade">' + b.map(cartao).join("") + '</div><div class="etab epe">' + pe + "</div>"
@@ -1046,7 +1046,7 @@ function tabelaEstoque() {
 	var kpis = '<div class="ekpis"><div><span>Bobinas ativas</span><b>' + ativas.length + "</b><small>" + naImp + " na impressora · " + (ativas.length - naImp) + " guardada(s)</small></div>" +
 		"<div><span>Peso total restante</span><b>" + Filuna.gramas(total) + "</b><small>de " + Filuna.gramas(inicial) + "</small></div>" +
 		"<div><span>Valor total estimado</span><b>" + (temValor ? Filuna.reais(valor) : "—") + "</b><small>" + (temValor ? "pelo preço por kg das bobinas" : "cadastre o preço por kg") + "</small></div>" +
-		"<div class='" + (nBaixo ? "at" : "") + "' data-filtro-kpi='baixo'><span>Estoque baixo</span><b" + (nBaixo ? " style='color:var(--warn)'" : "") + ">" + (alerta ? nBaixo : "—") + "</b><small>" + (alerta ? "abaixo de " + E(lim) + " g" : "alerta desligado nas Configurações") + "</small></div></div>";
+		"<div class='" + (nBaixo ? "at" : "") + "' data-filtro-kpi='baixo' data-ajuda='espaco.estoque.ver_baixo'><span>Estoque baixo</span><b" + (nBaixo ? " style='color:var(--warn)'" : "") + ">" + (alerta ? nBaixo : "—") + "</b><small>" + (alerta ? "abaixo de " + E(lim) + " g" : "alerta desligado nas Configurações") + "</small></div></div>";
 	// imprimindo agora: a bobina gira e o fio sai em direção à impressora
 	var emUso = ativas.filter(function (x) { return st.giram && st.giram[x.id]; });
 	var faixa = emUso.length ? '<div class="euso"><div class="lbl">Imprimindo agora</div><div class="euso-l">' + emUso.map(function (x) {
@@ -1055,8 +1055,8 @@ function tabelaEstoque() {
 			"</b><small>" + E(nomeImpEst(x)) + "</small><div class='bar'><i style='width:" + pct + "%;background:" + E(corBarra(x.cor)) + "'></i></div><small>" + pct + "% · " + Filuna.gramas(x.restante_g) + " restantes</small></div></div>";
 	}).join("") + "</div></div>" : "";
 	var chips = [["todas", "Todas"], ["impressora", "Na impressora"], ["guardadas", "Guardadas"], ["baixo", "Estoque baixo"]];
-	var filtros = '<div class="efiltros"><div class="echips">' + chips.map(function (c) { return '<button data-filtro="' + c[0] + '" class="' + (filtro == c[0] ? "on" : "") + '">' + c[1] + "</button>"; }).join("") +
-		(materiais.length > 1 ? '<span class="esep"></span>' + materiais.map(function (m) { return '<button data-mat="' + E(m) + '" class="' + (mat == m ? "on" : "") + '">' + E(m) + "</button>"; }).join("") : "") +
+	var filtros = '<div class="efiltros"><div class="echips">' + chips.map(function (c) { return '<button data-filtro="' + c[0] + '" data-ajuda="espaco.estoque.filtro" class="' + (filtro == c[0] ? "on" : "") + '">' + c[1] + "</button>"; }).join("") +
+		(materiais.length > 1 ? '<span class="esep"></span>' + materiais.map(function (m) { return '<button data-mat="' + E(m) + '" data-ajuda="espaco.estoque.filtro_material" class="' + (mat == m ? "on" : "") + '">' + E(m) + "</button>"; }).join("") : "") +
 		'</div><input type="search" id="buscaEst" placeholder="Buscar marca, cor ou código" value="' + E(st.buscaEst || "") + '"></div>';
 	document.getElementById("r").outerHTML = '<div id="r">' + (todas.length ? kpis + faixa + filtros + (b.length ? corpo : '<div class="vazio" style="margin-top:16px">Nenhuma bobina com esse filtro.</div>')
 		: '<div class="vazio" style="margin-top:20px">Nenhuma bobina cadastrada. Use “Adicionar filamento”.</div>') + "</div>";
@@ -1089,13 +1089,13 @@ function historico() {
 			l.map(function (t, k) {
 				var aberto = t.estado == "fatiado" || t.estado == "enviado" || t.estado == "imprimindo";
 				var dt = new Date(t.criado_em), quando = isNaN(dt) ? "" : dt.toLocaleString(Filuna.local(), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-				var arq = t.arquivo ? (t.arquivo.situacao == "aqui" ? "<br><a class='s' data-abrir='" + k + "' style='color:var(--mag);cursor:pointer'>Abrir " + E(t.arquivo.nome) + "</a>"
-					: "<br><span class='s'>" + (t.arquivo.situacao == "ausente" ? "Arquivo não encontrado neste computador" : "Arquivo em outro computador") + "</span> <a class='s' data-localizar='" + k + "' style='color:var(--mag);cursor:pointer'>Localizar arquivo</a>") : "";
+				var arq = t.arquivo ? (t.arquivo.situacao == "aqui" ? "<br><a class='s' data-abrir='" + k + "' data-ajuda='espaco.historico.abrir_arquivo' style='color:var(--mag);cursor:pointer'>Abrir " + E(t.arquivo.nome) + "</a>"
+					: "<br><span class='s'>" + (t.arquivo.situacao == "ausente" ? "Arquivo não encontrado neste computador" : "Arquivo em outro computador") + "</span> <a class='s' data-localizar='" + k + "' data-ajuda='espaco.historico.localizar_arquivo' style='color:var(--mag);cursor:pointer'>Localizar arquivo</a>") : "";
 				return "<tr><td>" + E(quando) + "</td><td><b>" + E(t.produto || "Sem nome") + "</b>" + arq + "</td><td>" + E(t.impressora || "—") + "</td>" +
 					"<td>" + Filuna.gramas(aberto ? t.previsto_g : t.real_g) + (t.estimado ? " <span class='s'>(estimado)</span>" : "") + "</td>" +
 					"<td>" + (t.tempo_real_s != null ? Filuna.tempo(t.tempo_real_s) : t.tempo_previsto_s != null ? Filuna.tempo(t.tempo_previsto_s) : "—") + "</td>" +
 					"<td>" + E(ESTADO_TRAB[t.estado] || t.estado) + "</td>" +
-					"<td style='white-space:nowrap'>" + (aberto ? "<button class='btn peq primario' data-ok='" + k + "'>Terminou</button> <button class='btn peq' data-cancel='" + k + "'>Cancelada</button> <button class='btn peq' data-falha='" + k + "'>Falhou</button>" : "") + "</td></tr>";
+					"<td style='white-space:nowrap'>" + (aberto ? "<button class='btn peq primario' data-ok='" + k + "' data-ajuda='espaco.historico.terminou'>Terminou</button> <button class='btn peq' data-cancel='" + k + "' data-ajuda='espaco.historico.cancelada'>Cancelada</button> <button class='btn peq' data-falha='" + k + "' data-ajuda='espaco.historico.falhou'>Falhou</button>" : "") + "</td></tr>";
 			}).join("") + "</table></div>" : '<div class="vazio">Nenhuma impressão registrada. Ao exportar ou enviar uma mesa com bobinas cadastradas, o Filuna pergunta de quais bobinas sai o filamento.</div>') + "</div>";
 		var fim = function (t, tipo) {
 			var dados = { id: t.id, fim: tipo };
@@ -1172,7 +1172,7 @@ function painel() {
 		}).join("") : "<div class='vazio'>Cadastre bobinas para ver a previsão.</div>";
 	}, function (e) { document.getElementById("pPrev").innerHTML = '<div class="erro">' + E(e.erro || e.message) + "</div>"; });
 	// a manutenção agora é uma só, no Raio X de cada impressora (por horas, com a região na foto)
-	document.getElementById("pMan").innerHTML = '<div class="s" style="margin-bottom:10px">A manutenção por horas fica no Raio X de cada impressora, junto com os erros e o reparo.</div><button class="btn peq" id="irOficina">Abrir a Assistência técnica</button>';
+	document.getElementById("pMan").innerHTML = '<div class="s" style="margin-bottom:10px">A manutenção por horas fica no Raio X de cada impressora, junto com os erros e o reparo.</div><button class="btn peq" id="irOficina" data-ajuda="espaco.painel.abrir_assistencia">Abrir a Assistência técnica</button>';
 	document.getElementById("irOficina").onclick = function () { abrirSecao("oficina"); };
 }
 
@@ -1181,7 +1181,7 @@ function fila() {
 	el().innerHTML = titulo("Farm", "Fila de impressão", "Mesas organizadas por cor e impressora.") + '<div id="r" class="carregando">Carregando…</div>';
 	Filuna.api("GET", "/fila").then(function (r) {
 		var l = r.trabalhos || r.fila || [];
-		document.getElementById("r").outerHTML = '<div class="linha" style="margin:14px 0"><button class="btn primario" id="novoP">Novo projeto na Farm</button><button class="btn" data-aba="filuna.farm">Abrir a Farm</button><button class="btn" data-aba="filuna.dispositivo">Ver impressoras</button></div>' +
+		document.getElementById("r").outerHTML = '<div class="linha" style="margin:14px 0"><button class="btn primario" id="novoP" data-ajuda="espaco.fila.novo_projeto">Novo projeto na Farm</button><button class="btn" data-aba="filuna.farm" data-ajuda="espaco.fila.abrir_farm">Abrir a Farm</button><button class="btn" data-aba="filuna.dispositivo" data-ajuda="espaco.fila.ver_impressoras">Ver impressoras</button></div>' +
 			(l.length ? '<div class="card" style="padding:6px 8px"><table class="l"><tr><th>Pedido</th><th>Mesa</th><th>Cor</th><th>Impressora</th><th>Tempo</th><th>Situação</th></tr>' + l.map(function (t) {
 				return "<tr><td><b>" + E(t.descricao || ("Pedido " + (t.pedido || ""))) + "</b><div class='ajuda'>" + E(t.arquivo || "") + "</div></td><td>" + E((t.mesa || t.numero || 1) + "/" + (t.mesas || t.total || 1)) +
 					"</td><td><span class='dot' style='background:" + E(t.cor || t.cor_hex || "#ccc") + "'></span> " + E((t.material || "") + " " + (t.cor_nome || "")) + "</td><td>" + E((t.impressora && t.impressora.nome) || "—") +
@@ -1194,7 +1194,7 @@ function fila() {
 
 function modelos() {
 	el().innerHTML = titulo("Projetos", "Meus projetos", "Os projetos ficam no seu computador; nada sobe para o site.") +
-		'<div class="linha" style="margin:14px 0"><button class="btn primario" id="abrir">Abrir ou importar modelo</button></div><div id="rec" class="grade"></div>';
+		'<div class="linha" style="margin:14px 0"><button class="btn primario" id="abrir" data-ajuda="espaco.projetos.importar">Abrir ou importar modelo</button></div><div id="rec" class="grade"></div>';
 	document.getElementById("abrir").onclick = function () { Filuna.nativo("projeto.importar"); };
 	recentes(document.getElementById("rec"));
 }
@@ -1206,7 +1206,7 @@ function reparacao() {
 		document.getElementById("r").outerHTML = (l.length ? '<div class="card" style="margin-top:14px;padding:6px 8px"><table class="l"><tr><th>Modelo</th><th>Faces</th><th>Bordas abertas</th><th>Erros já corrigidos</th><th>Situação</th></tr>' +
 			l.map(function (o) { var ok = !o.bordas_abertas; return "<tr><td><b>" + E(o.nome) + "</b></td><td>" + o.faces + "</td><td>" + o.bordas_abertas + "</td><td>" + o.reparados +
 				"</td><td>" + (ok ? '<span class="pill ok">Fechado</span>' : '<span class="pill alerta">Precisa reparar</span>') + "</td></tr>"; }).join("") + "</table></div>" +
-			'<div class="linha" style="margin-top:14px"><button class="btn primario" id="rep"' + (ruins ? "" : " disabled") + ">Reparar " + (ruins ? ruins + " modelo(s)" : "") + '</button><span class="ajuda">Um modelo com bordas abertas pode sair com falhas ou nem fatiar.</span></div>'
+			'<div class="linha" style="margin-top:14px"><button class="btn primario" id="rep" data-ajuda="espaco.reparacao.reparar"' + (ruins ? "" : " disabled") + ">Reparar " + (ruins ? ruins + " modelo(s)" : "") + '</button><span class="ajuda">Um modelo com bordas abertas pode sair com falhas ou nem fatiar.</span></div>'
 			: '<div class="vazio" style="margin-top:14px">Nenhum modelo na mesa. Importe um modelo na Preparação.</div>');
 		var b = document.getElementById("rep"); if (b) b.onclick = function () { b.disabled = true; Filuna.nativo("modelo.reparar").then(reparacao, function (e) { falha(e); }); };
 	}, falha);
@@ -1217,9 +1217,9 @@ function ofertas() {
 	el().innerHTML = titulo("Ofertas", "Filamento e peças em oferta", "Reunidas pelo Filuna. Filtros em Configurações (engrenagem) › Ofertas.") + '<div id="r" class="carregando">Buscando…</div>';
 	Filuna.api("GET", "/ofertas").then(function (r) {
 		var l = r.ofertas || [];
-		document.getElementById("r").outerHTML = !r.ativas ? '<div class="vazio" style="margin-top:14px">Ofertas desligadas. <a id="lig">Ligar em Configurações</a></div>' :
+		document.getElementById("r").outerHTML = !r.ativas ? '<div class="vazio" style="margin-top:14px">Ofertas desligadas. <a id="lig" data-ajuda="espaco.ofertas.ligar">Ligar em Configurações</a></div>' :
 			l.length ? '<div class="grade" style="margin-top:14px">' + l.map(function (o, k) {
-				return '<div class="oferta" data-k="' + k + '"><img src="' + E(o.imagem) + '" alt=""><div class="i"><div class="t">' + E(o.titulo) + '</div><div class="p">' + Filuna.reais(o.preco) + "</div>" +
+				return '<div class="oferta" data-k="' + k + '" data-ajuda="espaco.ofertas.abrir"><img src="' + E(o.imagem) + '" alt=""><div class="i"><div class="t">' + E(o.titulo) + '</div><div class="p">' + Filuna.reais(o.preco) + "</div>" +
 					'<div class="k">' + E(o.loja) + (o.preco_kg ? " · " + Filuna.reais(o.preco_kg) + "/kg" : "") + "</div></div></div>"; }).join("") + "</div>"
 			: '<div class="vazio" style="margin-top:14px">Nenhuma oferta com esses filtros agora.</div>';
 		el().querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { Filuna.abrirLink(l[+b.dataset.k].url); }; });
@@ -1233,15 +1233,15 @@ function ia() {
 	Promise.all([Filuna.api("GET", "/ia/estado"), prefs()]).then(function (r) {
 		var e = r[0], prov = st.provedor || e.provedor;
 		document.getElementById("r").outerHTML = '<div class="prov">' +
-			'<button data-p="chatgpt" class="' + (prov == "chatgpt" ? "on" : "") + '"><b>Meu ChatGPT</b><span>' + (e.chatgpt_ligado ? "Ligado (chave …" + E(e.chatgpt_final) + ") · cobrado na sua conta OpenAI" : "Ligue com a sua chave da OpenAI") + "</span></button>" +
-			'<button data-p="claude" class="' + (prov == "claude" ? "on" : "") + '"><b>Claude Filuna</b><span>' + (e.claude_disponivel ? e.creditos_claude + " crédito(s) · 1 por pergunta" : "Indisponível agora") + "</span></button></div>" +
+			'<button data-p="chatgpt" data-ajuda="espaco.ia.meu_chatgpt" class="' + (prov == "chatgpt" ? "on" : "") + '"><b>Meu ChatGPT</b><span>' + (e.chatgpt_ligado ? "Ligado (chave …" + E(e.chatgpt_final) + ") · cobrado na sua conta OpenAI" : "Ligue com a sua chave da OpenAI") + "</span></button>" +
+			'<button data-p="claude" data-ajuda="espaco.ia.claude_filuna" class="' + (prov == "claude" ? "on" : "") + '"><b>Claude Filuna</b><span>' + (e.claude_disponivel ? e.creditos_claude + " crédito(s) · 1 por pergunta" : "Indisponível agora") + "</span></button></div>" +
 			(prov == "chatgpt" && !e.chatgpt_ligado ? '<div class="card" style="margin-bottom:14px"><div class="campo"><label>Chave da OpenAI (sk-…)</label><input type="password" id="chave" placeholder="sk-..."></div>' +
-				'<div class="ajuda" style="margin-bottom:10px">Fica guardada criptografada na sua conta. Crie em platform.openai.com › API keys.</div><button class="btn primario" id="ligar">Ligar meu ChatGPT</button> <a id="pegar">Onde pego a chave?</a></div>' : "") +
+				'<div class="ajuda" style="margin-bottom:10px">Fica guardada criptografada na sua conta. Crie em platform.openai.com › API keys.</div><button class="btn primario" id="ligar" data-ajuda="espaco.ia.ligar_chatgpt">Ligar meu ChatGPT</button> <a id="pegar">Onde pego a chave?</a></div>' : "") +
 			(prov == "claude" && e.claude_disponivel && e.creditos_claude < 1 ? '<div class="erro">Sem créditos do Claude Filuna. <a id="comprar">Adquirir créditos</a></div>' : "") +
 			'<div class="card"><div class="chat" id="chat">' + (st.conversa.length ? st.conversa.map(function (m) { return '<div class="msg ' + m.de + '">' + E(m.t) + "</div>"; }).join("")
 				: '<div class="ajuda">Exemplos: “Por que meu PETG está fazendo fios?” · “Esse tempo de impressão está bom para esta peça?” · “Que suporte uso aqui?”</div>') + "</div>" +
-			'<div class="linha" style="margin-top:12px"><textarea id="perg" rows="2" placeholder="Escreva sua pergunta"></textarea><button class="btn primario" id="env">Perguntar</button></div>' +
-			(e.chatgpt_ligado ? '<div class="ajuda" style="margin-top:8px"><a id="desligar">Desligar meu ChatGPT</a></div>' : "") + "</div>";
+			'<div class="linha" style="margin-top:12px"><textarea id="perg" rows="2" placeholder="Escreva sua pergunta"></textarea><button class="btn primario" id="env" data-ajuda="espaco.ia.perguntar">Perguntar</button></div>' +
+			(e.chatgpt_ligado ? '<div class="ajuda" style="margin-top:8px"><a id="desligar" data-ajuda="espaco.ia.desligar_chatgpt">Desligar meu ChatGPT</a></div>' : "") + "</div>";
 		el().querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { st.provedor = b.dataset.p; Filuna.api("POST", "/preferencias", { valores: { "ia.provedor": b.dataset.p } }).then(function (x) { st.prefs = x.valores; ia(); }); }; });
 		var lg = document.getElementById("ligar"); if (lg) lg.onclick = function () { Filuna.api("POST", "/ia/chave", { chave: document.getElementById("chave").value.trim() }).then(ia, falha); };
 		var pg = document.getElementById("pegar"); if (pg) pg.onclick = function () { Filuna.abrirLink("https://platform.openai.com/api-keys"); };

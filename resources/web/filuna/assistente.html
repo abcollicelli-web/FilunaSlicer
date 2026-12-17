@@ -182,7 +182,7 @@ function desfazerIA() {
 function bannerIA() {
 	var u = st.ultimaIA; if (!u) return "";
 	return '<div class="it ia"><div class="ic">✦</div><div class="cx"><b>Seu ' + E(u.ia) + " fez: " + E(u.texto) + "</b><small>" +
-		E(u.itens.map(function (i) { return i.nome + ": " + valorTexto(i.valor); }).join(" · ")) + '</small></div><button class="ac cinza" id="dia">Desfazer</button></div>';
+		E(u.itens.map(function (i) { return i.nome + ": " + valorTexto(i.valor); }).join(" · ")) + '</small></div><button class="ac cinza" id="dia" data-ajuda="assistente.desfazer_ia">Desfazer</button></div>';
 }
 
 // ---------------------------------------------------------------- ações
@@ -224,13 +224,13 @@ function fatiar() {
 function desenharTabs() {
 	var n = st.sugestoes.length;
 	document.getElementById("tabs").innerHTML = [["etapas", "Etapas" + (n ? " ●" : "")], ["ia", "✦ Minha IA"], ["filuna", "Filuna IA"]].map(function (t) {
-		return '<button data-aba="' + t[0] + '" class="' + (st.aba == t[0] ? "on" : "") + '">' + E(t[1]) + "</button>"; }).join("") +
-		'<button class="x" id="fechar" title="Fechar o Assistente">×</button>';
+		return '<button data-aba="' + t[0] + '" data-ajuda="assistente.aba" class="' + (st.aba == t[0] ? "on" : "") + '">' + E(t[1]) + "</button>"; }).join("") +
+		'<button class="x" id="fechar" title="Fechar o Assistente" data-ajuda="geral.fechar">×</button>';
 	document.querySelectorAll("[data-aba]").forEach(function (b) { b.onclick = function () { trocarAba(b.dataset.aba); }; });
 	document.getElementById("fechar").onclick = function () { if (st.iaAberta) nat("ia.fechar"); st.iaAberta = false; nat("assistente.fechar"); };
 	var nav = document.getElementById("nav");
-	nav.innerHTML = st.iaAberta ? '<div class="navb"><button id="nv" title="Voltar">‹</button><button id="nr" title="Recarregar">↻</button><div class="url">🔒 ' +
-		E((st.iaUrl || "").replace(/^https:\/\//, "").split("?")[0]) + '</div><button id="nb" title="Abrir no seu navegador">⤢</button></div>' : "";
+	nav.innerHTML = st.iaAberta ? '<div class="navb"><button id="nv" title="Voltar" data-ajuda="assistente.ia_voltar">‹</button><button id="nr" title="Recarregar" data-ajuda="assistente.ia_recarregar">↻</button><div class="url">🔒 ' +
+		E((st.iaUrl || "").replace(/^https:\/\//, "").split("?")[0]) + '</div><button id="nb" title="Abrir no seu navegador" data-ajuda="assistente.ia_navegador">⤢</button></div>' : "";
 	if (st.iaAberta) {
 		document.getElementById("nv").onclick = function () { nat("ia.comando", { comando: "voltar" }); };
 		document.getElementById("nr").onclick = function () { nat("ia.comando", { comando: "recarregar" }); };
@@ -250,11 +250,11 @@ function cab(t, s) {
 }
 function item(cls, ic, titulo, texto, botao, id) {
 	return '<div class="it ' + cls + '"><div class="ic">' + ic + '</div><div class="cx"><b>' + E(titulo) + "</b>" + (texto ? "<small>" + E(texto) + "</small>" : "") + "</div>" +
-		(botao ? '<button class="ac' + (botao.cinza ? " cinza" : "") + '" id="' + id + '">' + E(botao.t) + "</button>" : "") + "</div>";
+		(botao ? '<button class="ac' + (botao.cinza ? " cinza" : "") + '" id="' + id + '" data-ajuda="assistente.acao">' + E(botao.t) + "</button>" : "") + "</div>";
 }
 function on(id, f) { var b = document.getElementById(id); if (b) b.onclick = f; }
 function rodape(btns) {
-	return '<div class="pf">' + btns.map(function (b) { return '<button class="' + (b.p ? "bp" : "bs") + '" id="' + b.id + '"' + (b.off ? " disabled" : "") + ">" + E(b.t) + "</button>"; }).join("") + "</div>";
+	return '<div class="pf">' + btns.map(function (b) { return '<button class="' + (b.p ? "bp" : "bs") + '" id="' + b.id + '" data-ajuda="assistente.rodape"' + (b.off ? " disabled" : "") + ">" + E(b.t) + "</button>"; }).join("") + "</div>";
 }
 function ocupadoHtml() { return st.ocupado ? '<div class="prog"><div></div></div><div class="txt" style="font-size:12.5px">' + E(st.ocupado) + "</div>" : ""; }
 function erroHtml() { return st.erro ? '<div class="erro">' + E(st.erro) + "</div>" : ""; }
@@ -462,7 +462,7 @@ function telaComparar(c) {
 		(!cp ? '<div class="txt">O Filuna fatia a peça 3 vezes, com estes jeitos, e mostra lado a lado. Leva alguns segundos por opção. No fim, seus ajustes voltam como estavam até você escolher.</div>' : "") +
 		lista.map(function (o) {
 			var r = cp && cp.resultados[o.id];
-			return '<div class="op' + (cp && cp.escolha == o.id ? " sel" : "") + '" data-op="' + o.id + '"><b>' + E(o.nome) + (o.id == "equilibrada" ? '<span class="tag">recomendada</span>' : "") +
+			return '<div class="op' + (cp && cp.escolha == o.id ? " sel" : "") + '" data-op="' + o.id + '" data-ajuda="assistente.opcao_comparar"><b>' + E(o.nome) + (o.id == "equilibrada" ? '<span class="tag">recomendada</span>' : "") +
 				'</b><div class="n">' + (r ? "<b>" + tempo(r.tempo_s) + "</b>" + Math.round(r.gramas) + " g" : "—") + '</div><div class="v">' + E(o.d) + "</div></div>";
 		}).join("") + ocupadoHtml() + erroHtml() + "</div>" +
 		rodape(!cp || cp.rodando ? [{ id: "volt", t: "Voltar à ficha" }, { id: "rod", t: cp ? "Fatiando…" : "Fatiar as 3 opções", p: 1, off: !!cp }]
@@ -591,7 +591,7 @@ function telaIA(c) {
 	Object.keys(IAS).forEach(function (k) {
 		var ia = IAS[k], lig = conectada(k);
 		h += '<div class="it' + (esc == k ? " ok" : "") + '"><div class="ic" style="background:' + ia.fundo + ";color:" + ia.cor + '">' + ia.letra + '</div><div class="cx"><b>' + ia.nome +
-			(lig ? ' <span class="ok-verde">· Filuna ligada</span>' : "") + "</b><small>" + ia.nota + '</small></div><button class="ac" data-ia="' + k + '">' + (esc == k ? "Abrir" : "Usar") + "</button></div>";
+			(lig ? ' <span class="ok-verde">· Filuna ligada</span>' : "") + "</b><small>" + ia.nota + '</small></div><button class="ac" data-ia="' + k + '" data-ajuda="assistente.escolher_ia">' + (esc == k ? "Abrir" : "Usar") + "</button></div>";
 	});
 	if (esc && IAS[esc].soConversa) {
 		h += '<h3 style="margin-top:6px">Gemini só conversa, por enquanto</h3>' +
@@ -609,7 +609,7 @@ function telaIA(c) {
 	}
 	h += '<div class="it' + (st.iaDireto ? " ok" : "") + '"><div class="ic">' + (st.iaDireto ? "✓" : "–") + '</div><div class="cx"><b>Minha IA mexe direto no fatiador</b><small>' +
 		(st.iaDireto ? "Ela aumenta, diminui, gira, faz cópias e muda ajustes na hora. Tudo tem Desfazer." : "Desligado: o que ela pedir aparece em Etapas para você aprovar.") +
-		'</small></div><button class="ac cinza" id="dir">' + (st.iaDireto ? "Desligar" : "Ligar") + "</button></div>";
+		'</small></div><button class="ac cinza" id="dir" data-ajuda="assistente.ia_direto">' + (st.iaDireto ? "Desligar" : "Ligar") + "</button></div>";
 	h += '<div class="it ok"><div class="ic">✓</div><div class="cx"><b>Sem chave, sem crédito</b><small>A IA trabalha pela sua assinatura de sempre</small></div></div>' +
 		'<div class="it ok"><div class="ic">✓</div><div class="cx"><b>Você no controle</b><small>Tudo o que a IA faz aparece em Etapas, com Desfazer; desligue acima para aprovar antes</small></div></div>' + erroHtml() + "</div>";
 	c.innerHTML = h + (esc ? rodape([{ id: "per", t: "Perguntar sobre esta peça" }, { id: "abr", t: "Abrir o " + IAS[esc].nome, p: 1 }]) : "");
@@ -650,8 +650,8 @@ function telaFilunaAjuda(c) {
 		'<div class="pc" id="chat">' + (st.conversa.length ? st.conversa.map(function (m) {
 			return '<div class="m ' + (m.de == "eu" ? "eu" : "f") + '">' + E(m.t) + (m.fonte ? "<small>" + E(m.fonte) + "</small>" : "") + "</div>"; }).join("")
 			: '<div class="txt">Pergunte sobre impressão, filamentos, a sua impressora ou o Filuna. Ex.: “qual temperatura de mesa para PETG?”, “por que a peça faz fios?”.</div>') +
-		(st.conversa.length && st.conversa[st.conversa.length - 1].de != "eu" ? '<button class="ac cinza" id="pia" style="align-self:flex-start;margin:0">Mandar para a minha IA</button>' : "") + "</div>" +
-		'<div class="pf"><div class="pedir" style="flex:1"><textarea id="perg" rows="2" placeholder="Escreva sua pergunta"></textarea></div><button class="bp" id="env" style="flex:none;padding:0 16px">Enviar</button></div>';
+		(st.conversa.length && st.conversa[st.conversa.length - 1].de != "eu" ? '<button class="ac cinza" id="pia" data-ajuda="assistente.mandar_ia" style="align-self:flex-start;margin:0">Mandar para a minha IA</button>' : "") + "</div>" +
+		'<div class="pf"><div class="pedir" style="flex:1"><textarea id="perg" rows="2" placeholder="Escreva sua pergunta"></textarea></div><button class="bp" id="env" data-ajuda="geral.enviar_mensagem" style="flex:none;padding:0 16px">Enviar</button></div>';
 	var ch = document.getElementById("chat"); ch.scrollTop = 1e6;
 	on("pia", function () { var u = st.conversa.filter(function (m) { return m.de == "eu"; }).pop(); perguntarIA(u ? u.t : ""); });
 	on("env", function () {

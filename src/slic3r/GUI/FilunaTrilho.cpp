@@ -1,5 +1,6 @@
 #include "FilunaTrilho.hpp"
 
+#include "FilunaAutoajuda.hpp"
 #include "FilunaBarra.hpp"
 #include "FilunaIdioma.hpp"
 #include "FilunaMensagens.hpp"
@@ -15,6 +16,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include <wx/dcbuffer.h>
@@ -158,6 +160,12 @@ private:
         else if (GetToolTip() != nullptr)
             UnsetToolTip();
         if (i != m_sobre) {
+            // Filuna — Autoajuda: com ela ligada, cada item do menu mostra o cartão "menu:<item>" ao parar o mouse, no
+            // mesmo desenho do cartão de parâmetro. Desligada (ou sem texto), fica como sempre foi: sem dica nos itens.
+            if (i >= 0 && i < int(itens().size()))
+                FilunaAutoajuda::mostrar_cartao(this, std::string("menu:") + itens()[i].icone);
+            else
+                FilunaAutoajuda::esconder_cartao();
             m_sobre = i;
             Refresh();
         }
@@ -166,6 +174,7 @@ private:
     {
         if (i < 0)
             return;
+        FilunaAutoajuda::esconder_cartao();
         const Item        item = itens()[i];
         const std::string aba = item.aba, secao = item.secao;
         m_escolhido = i;

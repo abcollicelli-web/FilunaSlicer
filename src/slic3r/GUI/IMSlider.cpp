@@ -34,6 +34,7 @@
 #define IMGUI_DEFINE_MATH_OPERATORS
 #endif
 #include <imgui/imgui_internal.h>
+#include "FilunaAutoajuda.hpp"
 #include "libslic3r/Config.hpp"
 #include "libslic3r/Layer.hpp"
 #include "libslic3r/ObjectID.hpp"
@@ -1285,6 +1286,8 @@ bool IMSlider::render(int canvas_width, int canvas_height)
             result = true;
             SetHigherValue(value);
         }
+        // Filuna — Autoajuda: cartão da barra de movimentos (só com o mouse parado e sem outra dica na tela)
+        FilunaAutoajuda::imgui_cartao("visualizar:barra_movimentos", ImGui::IsWindowHovered());
         imgui.end();
     } else {
         ImVec2 size = ImVec2(VERTICAL_SLIDER_WINDOW_WIDTH * m_scale, 0.8f * canvas_height);
@@ -1305,6 +1308,8 @@ bool IMSlider::render(int canvas_width, int canvas_height)
                 SetLowerValue(lower_value);
             result = true;
         }
+        // Filuna — Autoajuda: cartão da barra de camadas (não entra por cima do tempo da camada, que já é uma dica)
+        FilunaAutoajuda::imgui_cartao("visualizar:barra_camadas", ImGui::IsWindowHovered());
         render_menu();
         imgui.end();
 
@@ -1320,6 +1325,7 @@ bool IMSlider::render(int canvas_width, int canvas_height)
         if (ImGui::ImageButton3(normal_id, hover_id, ONE_LAYER_BUTTON_SIZE * m_scale)) {
             switch_one_layer_mode();
         }
+        FilunaAutoajuda::imgui_cartao("visualizar:uma_camada", ImGui::IsItemHovered());
         imgui.end();
     }
 
@@ -1533,24 +1539,25 @@ void IMSlider::render_add_menu()
             if (menu_item_with_icon(_u8L("Add Pause").c_str(), "", ImVec2(0, 0), 0, false, menu_item_enable, &hovered)) {
                 add_code_as_tick(PausePrint);
             }
-            if (hovered) { show_tooltip(_u8L("Insert a pause command at the beginning of this layer.")); }
+            if (!FilunaAutoajuda::imgui_cartao("visualizar:menu:add_pause", hovered) && hovered) { show_tooltip(_u8L("Insert a pause command at the beginning of this layer.")); }
 
 
             if (menu_item_with_icon(_u8L("Add Custom G-code").c_str(), "", ImVec2(0, 0), 0, false, menu_item_enable, &hovered)) {
                 m_show_custom_gcode_window = true;
             }
-            if (hovered) { show_tooltip(_u8L("Insert custom G-code at the beginning of this layer.")); }
+            if (!FilunaAutoajuda::imgui_cartao("visualizar:menu:add_custom_gcode", hovered) && hovered) { show_tooltip(_u8L("Insert custom G-code at the beginning of this layer.")); }
 
             if (!gcode(Template).empty()) {
                 if (menu_item_with_icon(_u8L("Add Custom Template").c_str(), "", ImVec2(0, 0), 0, false, menu_item_enable, &hovered)) {
                     add_code_as_tick(Template);
                 }
-                if (hovered) { show_tooltip(_u8L("Insert template custom G-code at the beginning of this layer.")); }
+                if (!FilunaAutoajuda::imgui_cartao("visualizar:menu:add_custom_template", hovered) && hovered) { show_tooltip(_u8L("Insert template custom G-code at the beginning of this layer.")); }
             }
 
-            if (menu_item_with_icon(_u8L("Jump to layer").c_str(), "")) {
+            if (menu_item_with_icon(_u8L("Jump to layer").c_str(), "", ImVec2(0, 0), 0, false, true, &hovered)) {
                 m_show_go_to_layer_dialog = true;
             }
+            FilunaAutoajuda::imgui_cartao("visualizar:menu:jump_to_layer", hovered);
         }
 
         //BBS render this menu item only when extruder_num > 1
@@ -1565,7 +1572,7 @@ void IMSlider::render_add_menu()
                     if (rgba.a() == 0)
                         icon_clr = 0;
                     if (menu_item_with_icon(into_u8(wxString::Format(_L("Filament %d"), i + 1)).c_str(), "", ImVec2(14, 14) * m_scale, icon_clr, false, true, &hovered)) add_code_as_tick(ToolChange, i + 1);
-                    if (hovered) { show_tooltip(_u8L("Change filament at the beginning of this layer.")); }
+                    if (!FilunaAutoajuda::imgui_cartao("visualizar:menu:change_filament", hovered) && hovered) { show_tooltip(_u8L("Change filament at the beginning of this layer.")); }
                 }
                 end_menu();
             }
@@ -1582,27 +1589,32 @@ void IMSlider::render_edit_menu(const TickCode& tick)
         m_show_menu = false;
     }
     if (ImGui::BeginPopup("slider_edit_menu_popup", ImGuiWindowFlags_NoMove)) {
+        bool hovered = false; // Filuna — Autoajuda: item sob o mouse (cartão "visualizar:menu:...")
         switch (tick.type)
         {
         case CustomGCode::PausePrint:
-            if (menu_item_with_icon(_u8L("Delete Pause").c_str(), "")) {
+            if (menu_item_with_icon(_u8L("Delete Pause").c_str(), "", ImVec2(0, 0), 0, false, true, &hovered)) {
                 delete_tick(tick);
             }
+            FilunaAutoajuda::imgui_cartao("visualizar:menu:delete_pause", hovered);
             break;
         case CustomGCode::Template:
             if (!gcode(Template).empty()) {
-                if (menu_item_with_icon(_u8L("Delete Custom Template").c_str(), "")) {
+                if (menu_item_with_icon(_u8L("Delete Custom Template").c_str(), "", ImVec2(0, 0), 0, false, true, &hovered)) {
                     delete_tick(tick);
                 }
+                FilunaAutoajuda::imgui_cartao("visualizar:menu:delete_custom_template", hovered);
             }
             break;
         case CustomGCode::Custom:
-            if (menu_item_with_icon(_u8L("Edit Custom G-code").c_str(), "")) {
+            if (menu_item_with_icon(_u8L("Edit Custom G-code").c_str(), "", ImVec2(0, 0), 0, false, true, &hovered)) {
                 m_show_custom_gcode_window = true;
             }
-            if (menu_item_with_icon(_u8L("Delete Custom G-code").c_str(), "")) {
+            FilunaAutoajuda::imgui_cartao("visualizar:menu:edit_custom_gcode", hovered);
+            if (menu_item_with_icon(_u8L("Delete Custom G-code").c_str(), "", ImVec2(0, 0), 0, false, true, &hovered)) {
                 delete_tick(tick);
             }
+            FilunaAutoajuda::imgui_cartao("visualizar:menu:delete_custom_gcode", hovered);
             break;
         case CustomGCode::ToolChange: {
             int extruder_num = m_extruder_colors.size();
@@ -1618,9 +1630,10 @@ void IMSlider::render_edit_menu(const TickCode& tick)
                     }
                     end_menu();
                 }
-                if (menu_item_with_icon(_u8L("Delete Filament Change").c_str(), "")) {
+                if (menu_item_with_icon(_u8L("Delete Filament Change").c_str(), "", ImVec2(0, 0), 0, false, true, &hovered)) {
                     delete_tick(tick);
                 }
+                FilunaAutoajuda::imgui_cartao("visualizar:menu:delete_filament_change", hovered);
             }
             break;
         }

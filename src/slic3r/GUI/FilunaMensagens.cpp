@@ -429,7 +429,7 @@ void abrir_caixa()
     mostrar("caixa");
 }
 
-std::string rotulo_menu() { return Filuna::ingles() ? "My messages" : "Minhas mensagens"; }
+std::string rotulo_menu() { return Filuna::tr("Minhas mensagens"); } // pt, en e es pelo dicionário das telas
 
 std::optional<json> acao(const std::string& nome, const json& d)
 {

@@ -1,0 +1,40 @@
+name: Filuna autoajuda (cobertura e telas)
+
+# Confere que todo parâmetro visível, ferramenta, gizmo, aba, botão, menu e tela Filuna tem cartão de autoajuda em
+# português, inglês e espanhol, e roda os testes das telas (autoajuda, dicionários e moedas). Só lê o código:
+# não compila, não publica e não mexe em nada.
+on:
+  push:
+    branches:
+      - 'filuna/autoajuda-*'
+  pull_request:
+    branches:
+      - 'filuna/**'
+    paths:
+      - 'resources/filuna/autoajuda/**'
+      - 'resources/web/filuna/**'
+      - 'resources/web/homepage/**'
+      - 'src/libslic3r/PrintConfig.cpp'
+      - 'src/slic3r/GUI/**'
+      - 'FILUNA/scripts/autoajuda_cobertura.py'
+      - '.github/workflows/filuna-autoajuda.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  autoajuda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Cobertura da autoajuda nos 3 idiomas
+        run: python3 FILUNA/scripts/autoajuda_cobertura.py --verificar
+      - name: Cartão das telas (autoajuda.js)
+        run: node resources/web/filuna/autoajuda.test.js
+      - name: Dicionários das telas (en e es)
+        run: node resources/web/filuna/i18n/i18n.test.js
+      - name: Moedas das telas
+        run: node resources/web/filuna/moeda.test.js

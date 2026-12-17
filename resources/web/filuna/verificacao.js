@@ -65,10 +65,10 @@
 			h += '<section class="imp ' + esc(e) + '"><h2>' + esc(i.nome || i.dev_id) + ' <span class="selo">' + esc(T[e] || e) + "</span></h2>";
 			if (e == "mudou") {
 				h += "<p>" + esc(f(T.tMudou, { de: i.ip, para: i.novo_ip })) + " " + esc(i.provavel ? T.tMudouProvavel : T.tMudouCerta) + "</p>";
-				h += '<div class="acoes"><button class="principal" data-a="atualizar" data-id="' + id + '" data-ip="' + esc(i.novo_ip) + '">' + esc(T.atualizar) + '</button><button data-a="ocultar" data-id="' + id + '">' + esc(T.agoraNao) + "</button></div>";
+				h += '<div class="acoes"><button data-ajuda="verificacao.atualizar" class="principal" data-a="atualizar" data-id="' + id + '" data-ip="' + esc(i.novo_ip) + '">' + esc(T.atualizar) + '</button><button data-ajuda="verificacao.agora_nao" data-a="ocultar" data-id="' + id + '">' + esc(T.agoraNao) + "</button></div>";
 			} else if (e == "codigo") {
 				h += "<p>" + esc(T.tCodigo) + "</p>";
-				h += '<div class="acoes"><input id="cod-' + id + '" placeholder="' + esc(T.placeholder) + '" autocomplete="off" maxlength="40"><button class="principal" data-a="codigo" data-id="' + id + '">' + esc(T.salvar) + "</button></div>";
+				h += '<div class="acoes"><input id="cod-' + id + '" placeholder="' + esc(T.placeholder) + '" autocomplete="off" maxlength="40"><button data-ajuda="verificacao.salvar_codigo" class="principal" data-a="codigo" data-id="' + id + '">' + esc(T.salvar) + "</button></div>";
 			} else if (e == "sumiu") {
 				h += "<p>" + esc(T.tSumiu) + "</p>";
 			}

@@ -76,6 +76,7 @@
 #include "NetworkPluginDialog.hpp"
 #include "DownloadProgressDialog.hpp"
 #include "FilunaIdioma.hpp"
+#include "FilunaAutoajuda.hpp"
 #include "slic3r/Filuna/FilunaPaises.hpp"
 
 #ifdef __WINDOWS__
@@ -85,6 +86,26 @@
 #endif //__WINDOWS__
 
 namespace Slic3r { namespace GUI {
+
+namespace {
+// Filuna — Autoajuda: com ela ligada, cada pedaço da linha da opção (nome, campo, unidade) mostra o cartão
+// "pref:<opção>" ao parar o mouse, no mesmo desenho do cartão de parâmetro; a dica de sempre aparece embaixo dele.
+// Desligada (ou sem texto), nada muda: fica a dica de sempre. Não muda o valor nem o que a opção faz.
+wxBoxSizer* filuna_cartao_pref(wxBoxSizer* linha, const std::string& chave)
+{
+    std::function<void(wxSizer*)> ligar = [&ligar, &chave](wxSizer* s) {
+        for (wxSizerItem* item : s->GetChildren()) {
+            if (wxWindow* w = item->GetWindow())
+                FilunaAutoajuda::ligar_dica_arvore(w, chave);
+            else if (wxSizer* dentro = item->GetSizer())
+                ligar(dentro);
+        }
+    };
+    if (linha != nullptr)
+        ligar(linha);
+    return linha;
+}
+} // namespace
 
 class MyscrolledWindow : public wxScrolledWindow {
 public:
@@ -1700,7 +1721,7 @@ void PreferencesDialog::create_items()
     //// GENERAL > Settings
     g_sizer->Add(create_item_title(_L("Settings")), 1, wxEXPAND);
 
-    auto item_language         = create_item_language_combobox(_L("Language"), "");
+    auto item_language         = filuna_cartao_pref(create_item_language_combobox(_L("Language"), ""), "pref:language");
     g_sizer->Add(item_language);
 
     std::vector<wxString>Units = {_L("Metric") + " (mm, g)", _L("Imperial") + " (in, oz)"};
@@ -1785,36 +1806,36 @@ void PreferencesDialog::create_items()
                 Filuna::escolher_pais(codigos[i]);
             e.Skip();
         });
-        g_sizer->Add(linha);
+        g_sizer->Add(filuna_cartao_pref(linha, "pref:filuna_pais"));
     }
-    g_sizer->Add(create_item_checkbox(_L("Self-help"), _L("Show what each setting and tool does, with an example image, when the mouse is over it."),
-                                      "filuna_pref_interface_autoajuda"));
-    g_sizer->Add(create_item_checkbox(_L("Warn when a spool is running out"), _L("Shows a warning on Home, in the Farm and on the stock screen when the remaining filament goes below the limit."),
-                                      "filuna_pref_estoque_alerta_baixo"));
-    g_sizer->Add(create_item_spinctrl(_L("Running-out limit"), "", "g", _L("Remaining weight below which a spool counts as running out."),
-                                      "filuna_pref_estoque_limite_baixo_g", 0, 5000));
-    g_sizer->Add(create_item_checkbox(_L("Warn when a print finishes"), _L("Asks to clear the bed before the next Farm job is sent."),
-                                      "filuna_pref_farm_avisar_limpar_mesa"));
-    g_sizer->Add(create_item_checkbox(_L("Warn about insufficient filament"), _L("Warns before a job when the spool in the printer does not have enough filament."),
-                                      "filuna_pref_farm_avisar_filamento"));
-    g_sizer->Add(create_item_checkbox(_L("Show sales trends on Home"), "", "filuna_pref_inicio_tendencias"));
+    g_sizer->Add(filuna_cartao_pref(create_item_checkbox(_L("Self-help"), _L("Show what each setting and tool does, with an example image, when the mouse is over it."),
+                                      "filuna_pref_interface_autoajuda"), "pref:filuna_pref_interface_autoajuda"));
+    g_sizer->Add(filuna_cartao_pref(create_item_checkbox(_L("Warn when a spool is running out"), _L("Shows a warning on Home, in the Farm and on the stock screen when the remaining filament goes below the limit."),
+                                      "filuna_pref_estoque_alerta_baixo"), "pref:filuna_pref_estoque_alerta_baixo"));
+    g_sizer->Add(filuna_cartao_pref(create_item_spinctrl(_L("Running-out limit"), "", "g", _L("Remaining weight below which a spool counts as running out."),
+                                      "filuna_pref_estoque_limite_baixo_g", 0, 5000), "pref:filuna_pref_estoque_limite_baixo_g"));
+    g_sizer->Add(filuna_cartao_pref(create_item_checkbox(_L("Warn when a print finishes"), _L("Asks to clear the bed before the next Farm job is sent."),
+                                      "filuna_pref_farm_avisar_limpar_mesa"), "pref:filuna_pref_farm_avisar_limpar_mesa"));
+    g_sizer->Add(filuna_cartao_pref(create_item_checkbox(_L("Warn about insufficient filament"), _L("Warns before a job when the spool in the printer does not have enough filament."),
+                                      "filuna_pref_farm_avisar_filamento"), "pref:filuna_pref_farm_avisar_filamento"));
+    g_sizer->Add(filuna_cartao_pref(create_item_checkbox(_L("Show sales trends on Home"), "", "filuna_pref_inicio_tendencias"), "pref:filuna_pref_inicio_tendencias"));
 
     g_sizer->Add(create_item_title(_L("Costs for the sale suggestion")), 1, wxEXPAND);
     // Moeda da conta Filuna (as telas gravam "filuna_moeda" quando a conta carrega): EUA = "$", sem moeda = "R$";
     // moedas novas da expansão (§3.10): o símbolo do país ("€", "S/", "Gs."...).
     const wxString simbolo = wxString::FromUTF8(Filuna::simbolo_da_conta());
-    g_sizer->Add(create_item_decimal_input(_L("Profit margin"), "", _L("From 0 to 0.95. Empty uses the calculator default."), "filuna_pref_calculo_margem", 0., 0.95, 2));
-    g_sizer->Add(create_item_decimal_input(_L("Labor per hour"), simbolo, "", "filuna_pref_calculo_mao_obra_hora", 0., 10000., 2));
-    g_sizer->Add(create_item_decimal_input(_L("Energy per kWh"), simbolo, "", "filuna_pref_calculo_energia_kwh", 0., 100., 2));
-    g_sizer->Add(create_item_decimal_input(_L("Average printer power"), "W", "", "filuna_pref_calculo_potencia_w", 0., 10000., 0));
-    g_sizer->Add(create_item_decimal_input(_L("Filament price per kg"), simbolo, "", "filuna_pref_calculo_preco_kg", 0., 10000., 2));
-    g_sizer->Add(create_item_decimal_input(_L("Maintenance per print hour"), simbolo, "", "filuna_pref_calculo_manutencao_hora", 0., 1000., 2));
-    g_sizer->Add(create_item_decimal_input(_L("Printer wear per print hour"), simbolo, "", "filuna_pref_calculo_desgaste_hora", 0., 1000., 2));
+    g_sizer->Add(filuna_cartao_pref(create_item_decimal_input(_L("Profit margin"), "", _L("From 0 to 0.95. Empty uses the calculator default."), "filuna_pref_calculo_margem", 0., 0.95, 2), "pref:filuna_pref_calculo_margem"));
+    g_sizer->Add(filuna_cartao_pref(create_item_decimal_input(_L("Labor per hour"), simbolo, "", "filuna_pref_calculo_mao_obra_hora", 0., 10000., 2), "pref:filuna_pref_calculo_mao_obra_hora"));
+    g_sizer->Add(filuna_cartao_pref(create_item_decimal_input(_L("Energy per kWh"), simbolo, "", "filuna_pref_calculo_energia_kwh", 0., 100., 2), "pref:filuna_pref_calculo_energia_kwh"));
+    g_sizer->Add(filuna_cartao_pref(create_item_decimal_input(_L("Average printer power"), "W", "", "filuna_pref_calculo_potencia_w", 0., 10000., 0), "pref:filuna_pref_calculo_potencia_w"));
+    g_sizer->Add(filuna_cartao_pref(create_item_decimal_input(_L("Filament price per kg"), simbolo, "", "filuna_pref_calculo_preco_kg", 0., 10000., 2), "pref:filuna_pref_calculo_preco_kg"));
+    g_sizer->Add(filuna_cartao_pref(create_item_decimal_input(_L("Maintenance per print hour"), simbolo, "", "filuna_pref_calculo_manutencao_hora", 0., 1000., 2), "pref:filuna_pref_calculo_manutencao_hora"));
+    g_sizer->Add(filuna_cartao_pref(create_item_decimal_input(_L("Printer wear per print hour"), simbolo, "", "filuna_pref_calculo_desgaste_hora", 0., 1000., 2), "pref:filuna_pref_calculo_desgaste_hora"));
 
     g_sizer->Add(create_item_title(_L("Offers")), 1, wxEXPAND);
-    g_sizer->Add(create_item_checkbox(_L("Show filament and parts offers"), "", "filuna_pref_ofertas_ativas"));
-    g_sizer->Add(create_item_input(_L("Only this material"), "", _L("For example PLA. Empty shows every material."), "filuna_pref_ofertas_material"));
-    g_sizer->Add(create_item_decimal_input(_L("Maximum price per kg"), simbolo, _L("0 shows every price."), "filuna_pref_ofertas_preco_max_kg", 0., 10000., 2));
+    g_sizer->Add(filuna_cartao_pref(create_item_checkbox(_L("Show filament and parts offers"), "", "filuna_pref_ofertas_ativas"), "pref:filuna_pref_ofertas_ativas"));
+    g_sizer->Add(filuna_cartao_pref(create_item_input(_L("Only this material"), "", _L("For example PLA. Empty shows every material."), "filuna_pref_ofertas_material"), "pref:filuna_pref_ofertas_material"));
+    g_sizer->Add(filuna_cartao_pref(create_item_decimal_input(_L("Maximum price per kg"), simbolo, _L("0 shows every price."), "filuna_pref_ofertas_preco_max_kg", 0., 10000., 2), "pref:filuna_pref_ofertas_preco_max_kg"));
 
     //// GENERAL > Features
     g_sizer->Add(create_item_title(_L("Features")), 1, wxEXPAND);

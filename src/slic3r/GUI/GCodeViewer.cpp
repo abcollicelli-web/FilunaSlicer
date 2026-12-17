@@ -1,5 +1,6 @@
 #include "libslic3r/libslic3r.h"
 #include "GCodeViewer.hpp"
+#include "FilunaAutoajuda.hpp"
 
 #include "libslic3r/BuildVolume.hpp"
 #include "libslic3r/Print.hpp"
@@ -176,6 +177,47 @@ static std::string get_view_type_string(libvgcode::EViewType view_type)
     else if (view_type == libvgcode::EViewType::PressureAdvance)
         return _u8L("Pressure Advance");
     return "";
+}
+
+// Filuna — Autoajuda: nomes fixos (sem tradução) das linhas da legenda, para a chave do cartão "visualizar:papel:<nome>"
+// e "visualizar:opcao:<nome>". Iguais aos nomes do libvgcode (Types.hpp); um papel novo sem nome aqui fica sem cartão.
+static const char* filuna_nome_do_papel(libvgcode::EGCodeExtrusionRole papel)
+{
+    switch (papel) {
+    case libvgcode::EGCodeExtrusionRole::Perimeter: return "Perimeter";
+    case libvgcode::EGCodeExtrusionRole::ExternalPerimeter: return "ExternalPerimeter";
+    case libvgcode::EGCodeExtrusionRole::OverhangPerimeter: return "OverhangPerimeter";
+    case libvgcode::EGCodeExtrusionRole::InternalInfill: return "InternalInfill";
+    case libvgcode::EGCodeExtrusionRole::SolidInfill: return "SolidInfill";
+    case libvgcode::EGCodeExtrusionRole::TopSolidInfill: return "TopSolidInfill";
+    case libvgcode::EGCodeExtrusionRole::Ironing: return "Ironing";
+    case libvgcode::EGCodeExtrusionRole::BridgeInfill: return "BridgeInfill";
+    case libvgcode::EGCodeExtrusionRole::GapFill: return "GapFill";
+    case libvgcode::EGCodeExtrusionRole::Skirt: return "Skirt";
+    case libvgcode::EGCodeExtrusionRole::SupportMaterial: return "SupportMaterial";
+    case libvgcode::EGCodeExtrusionRole::SupportMaterialInterface: return "SupportMaterialInterface";
+    case libvgcode::EGCodeExtrusionRole::WipeTower: return "WipeTower";
+    case libvgcode::EGCodeExtrusionRole::Custom: return "Custom";
+    case libvgcode::EGCodeExtrusionRole::BottomSurface: return "BottomSurface";
+    case libvgcode::EGCodeExtrusionRole::InternalBridgeInfill: return "InternalBridgeInfill";
+    case libvgcode::EGCodeExtrusionRole::Brim: return "Brim";
+    case libvgcode::EGCodeExtrusionRole::SupportTransition: return "SupportTransition";
+    case libvgcode::EGCodeExtrusionRole::Mixed: return "Mixed";
+    default: return "";
+    }
+}
+
+static const char* filuna_nome_da_opcao(libvgcode::EOptionType opcao)
+{
+    switch (opcao) {
+    case libvgcode::EOptionType::Travels: return "Travels";
+    case libvgcode::EOptionType::Wipes: return "Wipes";
+    case libvgcode::EOptionType::Retractions: return "Retractions";
+    case libvgcode::EOptionType::Unretractions: return "Unretractions";
+    case libvgcode::EOptionType::Seams: return "Seams";
+    case libvgcode::EOptionType::ToolChanges: return "ToolChanges";
+    default: return "";
+    }
 }
 
 // ORCA: Stable, locale independent names used to persist a view type in the application config.
@@ -4097,7 +4139,9 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
     //ImVec2(pos_rect.x + ImGui::GetWindowWidth() + ImGui::GetFrameHeight(),pos_rect.y + ImGui::GetFrameHeight() + window_padding * 2.5),
     //ImGui::GetColorU32(ImVec4(0,0,0,0.3)));
 
-    auto append_item = [icon_size, &imgui, &window_padding, &draw_list, this](
+    // Filuna — Autoajuda: a linha clicável da legenda que append_item acabou de desenhar está sob o mouse
+    bool filuna_linha_sob_mouse = false;
+    auto append_item = [icon_size, &imgui, &window_padding, &draw_list, &filuna_linha_sob_mouse, this](
         EItemType type,
         const ColorRGBA& color,
         const std::vector<std::pair<std::string, float>>& columns_offsets,
@@ -4106,6 +4150,7 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
         bool visible = true,
         std::function<void()> callback = nullptr)
     {
+        filuna_linha_sob_mouse = false;
         // render icon
         ImVec2 pos = ImVec2(ImGui::GetCursorScreenPos().x + window_padding * 3, ImGui::GetCursorScreenPos().y);
         switch (type) {
@@ -4149,6 +4194,7 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
                     max_height = ImGui::CalcTextSize(column_offset.first.c_str()).y;
             }
             bool b_menu_item = ImGui::BBLMenuItem(("##" + columns_offsets[0].first).c_str(), nullptr, false, true, max_height);
+            filuna_linha_sob_mouse = ImGui::IsItemHovered();
             ImGui::PopStyleVar(2);
             ImGui::PopStyleColor(3);
             if (b_menu_item)
@@ -4369,6 +4415,7 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
     if (imgui.glyph_button(foldIcon, ImVec2(16.f, 16.f) * m_scale)) {
         m_fold = !m_fold;
     }
+    FilunaAutoajuda::imgui_cartao("visualizar:recolher_legenda", ImGui::IsItemHovered());
 
     ImGui::SameLine();
     const wchar_t gCodeToggle = ImGui::gCodeButtonIcon;
@@ -4376,6 +4423,7 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
         wxGetApp().toggle_show_gcode_window();
         wxGetApp().plater()->get_current_canvas3D()->post_event(SimpleEvent(wxEVT_PAINT));
     }
+    FilunaAutoajuda::imgui_cartao("visualizar:janela_gcode", ImGui::IsItemHovered());
 
     ImGui::PopStyleColor(3);
     ImGui::PopStyleVar(2);
@@ -4386,11 +4434,16 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
     ImGui::SameLine();
     const char* view_type_value = view_type_items_str[m_view_type_sel].c_str();
     ImGuiComboFlags flags = ImGuiComboFlags_HeightLargest; // ORCA allow to fit all items to prevent scrolling on reaching last elements
-    if (ImGui::BBLBeginCombo("", view_type_value, flags)) {
+    const bool filuna_combo_aberto = ImGui::BBLBeginCombo("", view_type_value, flags);
+    if (!filuna_combo_aberto)
+        FilunaAutoajuda::imgui_cartao("visualizar:esquema_de_cores", ImGui::IsItemHovered());
+    if (filuna_combo_aberto) {
         ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
         for (int i = 0; i < view_type_items_str.size(); i++) {
             const bool is_selected = (m_view_type_sel == i);
-            if (ImGui::BBLSelectable(view_type_items_str[i].c_str(), is_selected)) {
+            const bool filuna_escolhido = ImGui::BBLSelectable(view_type_items_str[i].c_str(), is_selected);
+            FilunaAutoajuda::imgui_cartao("visualizar:tipo:" + view_type_to_config_name(view_type_items[i]), ImGui::IsItemHovered());
+            if (filuna_escolhido) {
                 m_fold = false;
                 m_view_type_sel = i;
                 set_view_type(view_type_items[m_view_type_sel]);
@@ -4687,7 +4740,7 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
     default: { break; }
     }
 
-    auto append_option_item = [this, append_item, current_time_mode, total_estimated_time, &format_compact_count, &format_percent, &format_distance](libvgcode::EOptionType type, std::vector<float> offsets) {
+    auto append_option_item = [this, append_item, &filuna_linha_sob_mouse, current_time_mode, total_estimated_time, &format_compact_count, &format_percent, &format_distance](libvgcode::EOptionType type, std::vector<float> offsets) {
         const bool full_layout = offsets.size() > 4;
         auto option_stats = [this, current_time_mode, total_estimated_time, &format_compact_count, &format_percent, &format_distance, full_layout](libvgcode::EOptionType option_type) -> std::array<std::string, 4> {
             libvgcode::EMoveType move_type;
@@ -4722,7 +4775,7 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
             return { time_text, percent_text, distance_text, count_text };
         };
 
-        auto append_option_item_with_type = [this, offsets, append_item, full_layout](libvgcode::EOptionType type, const ColorRGBA& color, const std::string& label, bool visible,
+        auto append_option_item_with_type = [this, offsets, append_item, &filuna_linha_sob_mouse, full_layout](libvgcode::EOptionType type, const ColorRGBA& color, const std::string& label, bool visible,
             const std::string& time_text, const std::string& percent_text, const std::string& distance_text, const std::string& count_text) {
             std::vector<std::pair<std::string, float>> columns_offsets;
             columns_offsets.push_back({ label , offsets[0] });
@@ -4738,6 +4791,7 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
                 m_viewer.toggle_option_visibility(type);
                 update_moves_slider();
                 });
+            FilunaAutoajuda::imgui_cartao(std::string("visualizar:opcao:") + filuna_nome_da_opcao(type), filuna_linha_sob_mouse);
         };
         const bool visible = m_viewer.is_option_visible(type);
         if (type == libvgcode::EOptionType::Travels) {
@@ -4795,6 +4849,7 @@ void GCodeViewer::render_legend(float &legend_height, int canvas_width, int canv
                     m_viewer.toggle_extrusion_role_visibility(role);
                     update_moves_slider();
                 });
+            FilunaAutoajuda::imgui_cartao(std::string("visualizar:papel:") + filuna_nome_do_papel(role), filuna_linha_sob_mouse);
         }
 
         auto options = m_viewer.get_options();

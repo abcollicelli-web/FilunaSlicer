@@ -41,13 +41,13 @@
 			<form id="FlFormEntrar" autocomplete="on">
 				<label class="FlCampo"><span>E-mail</span><input id="FlEmail" type="email" autocomplete="username" required></label>
 				<label class="FlCampo"><span>Senha</span><input id="FlSenha" type="password" autocomplete="current-password" required></label>
-				<button type="submit" class="FlBotao" id="FlBtnEntrar">Entrar</button>
+				<button type="submit" class="FlBotao" id="FlBtnEntrar" data-ajuda="inicio.conta_entrar">Entrar</button>
 			</form>
 			<details class="FlCodigo">
-				<summary>Entra pelo Google? Use um código</summary>
+				<summary data-ajuda="inicio.conta_codigo_abrir">Entra pelo Google? Use um código</summary>
 				<form id="FlFormCodigo">
 					<label class="FlCampo"><span>Código de ligação</span><input id="FlCodigo" maxlength="9" placeholder="ABCD-1234" required></label>
-					<button type="submit" class="FlBotao FlBotaoLinha">Ligar com o código</button>
+					<button type="submit" class="FlBotao FlBotaoLinha" data-ajuda="inicio.conta_codigo">Ligar com o código</button>
 				</form>
 			</details>
 			<div id="FlErro" class="FlErro" role="alert"></div>
@@ -61,7 +61,7 @@
 				<span class="FlPlano" id="FlPlano"></span>
 				<span class="FlStatus"><i id="FlPonto"></i><span id="FlSync">Sincronizado</span></span>
 			</div>
-			<button type="button" class="FlLink" id="FlBtnSair">Sair desta conta</button>
+			<button type="button" class="FlLink" id="FlBtnSair" data-ajuda="inicio.conta_sair">Sair desta conta</button>
 		</div>
 	</div>
 	<!-- Filuna: as contas Orca Cloud e Bambu Cloud saem da tela; a conta é a Filuna (acima). O bloco continua no
@@ -69,7 +69,7 @@
 	<div id="LoginArea" hidden style="display:none">
 
 		<!-- Orca Cloud account -->
-		<div id="OrcaAccount" class="AccountRow" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false"
+		<div id="OrcaAccount" data-ajuda="geral.mais_opcoes" class="AccountRow" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false"
 			 onClick="OnAccountRowClick('orca')">
 			<span class="AccountAvatar">
 				<img id="UserAvatarIcon" class="AccountAvatarImg" alt="" onerror="OnAvatarLoadError(this)" />
@@ -86,7 +86,7 @@
 
 		<!-- Bambu Cloud, a secondary provider folded away under the main account -->
 		<div id="BambuCloudSection">
-			<div id="BambuCloudHeader" tabindex="0" role="button" aria-expanded="false" aria-controls="BambuCloudBody"
+			<div id="BambuCloudHeader" data-ajuda="inicio.conta_bambu" tabindex="0" role="button" aria-expanded="false" aria-controls="BambuCloudBody"
 				 onClick="ToggleBambuSection()">
 				<svg class="SectionChevron" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 					<path d="M4.5 2.5L8 6L4.5 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -96,7 +96,7 @@
 			</div>
 
 			<div id="BambuCloudBody">
-				<div id="BambuAccount" class="AccountRow AccountRowCompact" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false"
+				<div id="BambuAccount" data-ajuda="geral.mais_opcoes" class="AccountRow AccountRowCompact" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false"
 					 onClick="OnAccountRowClick('bambu')">
 					<span class="AccountAvatar">
 						<img id="BambuAvatarIcon" class="AccountAvatarImg" alt="" onerror="OnAvatarLoadError(this)" />
@@ -112,7 +112,7 @@
 				</div>
 
 				<div id="NoPluginTip">
-					<div id="NoPluginText" class="RedFont"><a class="LinkBtn" onClick="BeginDownloadNetworkPlugin()"></a></div>
+					<div id="NoPluginText" class="RedFont"><a class="LinkBtn" data-ajuda="inicio.plugin_rede" onClick="BeginDownloadNetworkPlugin()"></a></div>
 				</div>
 			</div>
 		</div>
@@ -122,7 +122,7 @@
 		     adds the account handle. -->
 		<div id="AccountMenu" role="menu">
 			<div id="AccountMenuHandle" role="presentation"></div>
-			<div id="AccountMenuLogout" role="menuitem" tabindex="0" onClick="OnAccountMenuLogout()">
+			<div id="AccountMenuLogout" data-ajuda="inicio.conta_nuvem_sair" role="menuitem" tabindex="0" onClick="OnAccountMenuLogout()">
 				<span id="AccountMenuLogoutIcon"></span>
 				<span data-i18n="log_out">Log Out</span>
 			</div>
@@ -131,49 +131,49 @@
 	</div>
 
 	<div id="BtnArea">
-		<div menu="recent" class="BtnItem BtnItemSelected" onClick="GotoMenu('recent')">
+		<div menu="recent" class="BtnItem BtnItemSelected" data-ajuda="inicio.menu_inicio" onClick="GotoMenu('recent')">
 			<div data-i18n="recent">Recent</div>
 			<div class="NavArrow icon16"></div>
 		</div>
-		<div menu="filuna_farm" class="BtnItem" onClick="FlAbrirAba('filuna.farm')">
+		<div menu="filuna_farm" class="BtnItem" data-ajuda="inicio.menu_farm" onClick="FlAbrirAba('filuna.farm')">
 			<div>Farm</div>
 			<div class="FlContador" id="FlMenuAvisos" hidden></div>
 			<div class="NavArrow icon16"></div>
 		</div>
-		<div class="BtnItem" onClick="FlAbrirAba('filuna.modelos')">
+		<div class="BtnItem" data-ajuda="inicio.menu_modelos" onClick="FlAbrirAba('filuna.modelos')">
 			<div>Modelos 3D</div>
 			<div class="NavArrow icon16"></div>
 		</div>
-		<div class="BtnItem" onClick="FlAbrirAba('filuna.makerworld')">
+		<div class="BtnItem" data-ajuda="inicio.menu_makerworld" onClick="FlAbrirAba('filuna.makerworld')">
 			<div>MakerWorld</div>
 			<div class="NavArrow icon16"></div>
 		</div>
-		<div class="BtnItem" onClick="FlAbrirAba('filuna.parametricos')">
+		<div class="BtnItem" data-ajuda="inicio.menu_parametricos" onClick="FlAbrirAba('filuna.parametricos')">
 			<div>Paramétricos</div>
 			<div class="NavArrow icon16"></div>
 		</div>
-		<div class="BtnItem" onClick="FlAbrirAba('filuna.parametricos', 'ferramentas')">
+		<div class="BtnItem" data-ajuda="inicio.menu_ferramentas" onClick="FlAbrirAba('filuna.parametricos', 'ferramentas')">
 			<div>Ferramentas</div>
 			<div class="NavArrow icon16"></div>
 		</div>
-		<div class="BtnItem" onClick="FlAbrirAba('filuna.espaco', 'estoque')">
+		<div class="BtnItem" data-ajuda="inicio.menu_estoque" onClick="FlAbrirAba('filuna.espaco', 'estoque')">
 			<div>Estoque</div>
 			<div class="NavArrow icon16"></div>
 		</div>
-		<div class="BtnItem" onClick="FlAbrirAba('filuna.espaco')">
+		<div class="BtnItem" data-ajuda="inicio.menu_espaco" onClick="FlAbrirAba('filuna.espaco')">
 			<div>Meu espaço</div>
 			<div class="NavArrow icon16"></div>
 		</div>
-		<div class="BtnItem" onClick="FlAbrirAba('filuna.calibracao')">
+		<div class="BtnItem" data-ajuda="inicio.menu_calibracao" onClick="FlAbrirAba('filuna.calibracao')">
 			<div>Calibração</div>
 			<div class="NavArrow icon16"></div>
 		</div>
-		<div class="BtnItem" onClick="FlAbrirAba('filuna.espaco', 'loja')">
+		<div class="BtnItem" data-ajuda="inicio.menu_loja" onClick="FlAbrirAba('filuna.espaco', 'loja')">
 			<div>Minha loja</div>
 			<div class="FlContador" id="FlMenuLoja" hidden title="Vendas novas no Mercado Livre"></div>
 			<div class="NavArrow icon16"></div>
 		</div>
-		<div class="BtnItem" onClick="FlAbrirAba('novidades')">
+		<div class="BtnItem" data-ajuda="inicio.menu_novidades" onClick="FlAbrirAba('novidades')">
 			<div>O que há de novo</div>
 			<div class="NavArrow icon16"></div>
 		</div>
@@ -206,15 +206,15 @@
 		<section class="FiTopo">
 			<div class="FiOla"><h1 id="FiOla">Olá</h1><p id="FiResumo">Abra um modelo, fatie e envie para a impressora.</p></div>
 			<div class="FiAcoes">
-				<a class="FiBtn" onClick="FlAbrirAba('prepare')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Preparar</a>
-				<a class="FiBtn" onClick="FlAbrirAba('preview')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z"/></svg>Visualizar</a>
-				<a class="FiBtn primario" onClick="OnClickNewProject()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo projeto</a>
-				<a class="FiBtn" onClick="OnClickOpenProject()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Abrir projeto</a>
-				<a class="FiBtn" onClick="FiImportar()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>Importar STL / 3MF</a>
+				<a class="FiBtn" data-ajuda="inicio.preparar" onClick="FlAbrirAba('prepare')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Preparar</a>
+				<a class="FiBtn" data-ajuda="inicio.visualizar" onClick="FlAbrirAba('preview')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z"/></svg>Visualizar</a>
+				<a class="FiBtn primario" data-ajuda="inicio.novo_projeto" onClick="OnClickNewProject()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo projeto</a>
+				<a class="FiBtn" data-ajuda="inicio.abrir_projeto" onClick="OnClickOpenProject()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Abrir projeto</a>
+				<a class="FiBtn" data-ajuda="inicio.importar" onClick="FiImportar()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>Importar STL / 3MF</a>
 			</div>
 		</section>
 		<section id="FnKpis" class="FnKpis" aria-label="Resumo"></section>
-		<div class="FnTit"><h2>Minhas impressoras</h2><span id="FnImpChips"></span><a onClick="FlAbrirAba('filuna.dispositivo')">Ver todas →</a></div>
+		<div class="FnTit"><h2>Minhas impressoras</h2><span id="FnImpChips"></span><a data-ajuda="inicio.ver_impressoras" onClick="FlAbrirAba('filuna.dispositivo')">Ver todas →</a></div>
 		<!-- Seu dia (27/11/2026): agenda de hoje, estoque baixo, vendas do Mercado Livre e o que falta enviar, do site
 		     (GET /inicio/resumo). Só aparece com a conta ligada; js/filuna-dia.js. -->
 		<section id="FdDia" class="FdDia" hidden aria-label="Seu dia">
@@ -227,16 +227,16 @@
 		</section>
 		<section class="FiBaixo">
 			<div class="FiCol">
-				<div class="FiCab2"><h2>Modelos 3D</h2><span>fatiados e conferidos, com preço de venda</span><a onClick="FlAbrirAba('filuna.modelos')">Ver todos →</a></div>
+				<div class="FiCab2"><h2>Modelos 3D</h2><span>fatiados e conferidos, com preço de venda</span><a data-ajuda="inicio.menu_modelos" onClick="FlAbrirAba('filuna.modelos')">Ver todos →</a></div>
 				<div id="FiM3d" class="FiGrade FiG2x2"></div>
 			</div>
 			<div class="FiDir">
 				<div class="FiLinha">
-					<div class="FiCol"><div class="FiCab2"><h2>Ferramentas</h2><a onClick="FlAbrirAba('filuna.parametricos', 'ferramentas')">Ver todas →</a></div><div id="FiFerr" class="FiGrade FiG1x2"></div></div>
-					<div class="FiCol"><div class="FiCab2"><h2>Paramétricos</h2><a onClick="FlAbrirAba('filuna.parametricos')">Ver todos →</a></div><div id="FiParam" class="FiGrade FiG1x2"></div></div>
+					<div class="FiCol"><div class="FiCab2"><h2>Ferramentas</h2><a data-ajuda="inicio.menu_ferramentas" onClick="FlAbrirAba('filuna.parametricos', 'ferramentas')">Ver todas →</a></div><div id="FiFerr" class="FiGrade FiG1x2"></div></div>
+					<div class="FiCol"><div class="FiCab2"><h2>Paramétricos</h2><a data-ajuda="inicio.menu_parametricos" onClick="FlAbrirAba('filuna.parametricos')">Ver todos →</a></div><div id="FiParam" class="FiGrade FiG1x2"></div></div>
 				</div>
 				<div class="FiCol">
-					<div class="FiCab2"><h2>Estoque</h2><span id="FiEstResumo"></span><a onClick="FlAbrirAba('filuna.espaco', 'estoque')">Ver estoque →</a></div>
+					<div class="FiCab2"><h2>Estoque</h2><span id="FiEstResumo"></span><a data-ajuda="inicio.menu_estoque" onClick="FlAbrirAba('filuna.espaco', 'estoque')">Ver estoque →</a></div>
 					<div class="FiEst"><div id="FiEstUso"></div><div id="FiEstLista"></div></div>
 				</div>
 			</div>
@@ -247,7 +247,7 @@
 	<div id="RecentFileArea" style="display:none"><!-- lista antiga: o home.js ainda a preenche; a Início mostra os 3 últimos -->
 		<div id="RecentTitleBlock">
 		    <div id="RecentTitle" class="Content-Title TextS1" data-i18n="recently_opened">Recently opened</div>
-			<div id="RecentClearAllBtn" class="ButtonStyleRegular ButtonTypeWindow" onClick="OnDeleteAllRecentFiles()" data-i18n="clear_all">Clear all</div>
+			<div id="RecentClearAllBtn" data-ajuda="inicio.recentes_limpar" class="ButtonStyleRegular ButtonTypeWindow" onClick="OnDeleteAllRecentFiles()" data-i18n="clear_all">Clear all</div>
 		</div>
 		<div id="FileList" class="thin-scroll">
 			<!-- EXAMPLE GENERATED BLOCK
