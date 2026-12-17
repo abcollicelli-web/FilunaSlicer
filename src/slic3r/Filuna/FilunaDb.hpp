@@ -39,6 +39,21 @@ public:
                                  const std::string& numero_serie = {}, const std::string& modulo_id = {});
     // Tira a impressora do cadastro (excluido = 1); a sincronia leva a exclusão para a conta.
     bool excluir_impressora(const std::string& id);
+    // Conexão da impressora salva na conta (migração 3): o Filuna reinstalado traz a impressora de volta sozinho.
+    struct ConexaoImpressora
+    {
+        std::string impressora_id; // id do cadastro em `impressora`
+        std::string dev_id;        // id de rede (número de série, quase sempre)
+        std::string nome_rede;
+        std::string ip;
+        std::string agente;        // printer_agent_id do programa
+        std::string printer_type;
+        std::string codigo;        // último código de acesso (LAN); vazio = mantém o que estava
+        std::string conexao_json;  // o que a autoverificação descobriu (câmera, protocolos...); vazio = mantém
+    };
+    // Grava (só se mudou) e leva para a conta.
+    void                           gravar_conexao(const ConexaoImpressora& c);
+    std::vector<ConexaoImpressora> conexoes() const;
     // Cadastro ativo com este número de série (ou id de rede da impressora); vazio se não houver.
     std::string impressora_por_serie(const std::string& numero_serie) const;
     bool        impressora_ativa(const std::string& id) const;
