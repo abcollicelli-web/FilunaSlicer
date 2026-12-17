@@ -1208,24 +1208,73 @@ json& verif_ultima()
 
 } // namespace
 
-json verificar_conexoes()
+// Impressoras que pedem código de acesso na conexão local. A regra da verificação é a mesma para todas as marcas
+// (endereço, identidade e acesso); só as desta lista têm o passo do código.
+bool pede_codigo(const std::string& agente) { return agente == "filuna_bambu_lan" || agente == "bbl"; }
+
+// O código guardado entra na impressora? Faz um login curto, sem assinar nada, e fecha. Só falha de verdade quando a
+// impressora recusa o código (CONNACK 4/5); falta de rede ou demora não culpam o código.
+bool codigo_aceito(const std::string& ip, const std::string& dev_id, const std::string& codigo)
+{
+    Filuna::MqttClient          teste;
+    Filuna::MqttClient::Options o;
+    o.host            = ip;
+    o.port            = 8883;
+    o.tls             = true;
+    o.client_id       = "filuna-verificacao-" + dev_id;
+    o.username        = "bblp";
+    o.password        = codigo;
+    o.connect_timeout = std::chrono::seconds(6);
+    std::string erro;
+    const bool  ok = teste.connect(o, {}, nullptr, nullptr, erro);
+    teste.close();
+    return ok || !Filuna::MqttClient::codigo_recusado(ip);
+}
+
+json acesso_agora()
+{
+    json r = json::object();
+    if (DeviceManager* dev = wxGetApp().getDeviceManager(); dev != nullptr)
+        for (const auto& [id, o] : dev->get_local_machinelist())
+            if (o != nullptr)
+                r[id] = {{"conectada", o->is_connected()}, {"codigo", o->get_access_code()}};
+    return r;
+}
+
+json verificar_conexoes() { return verificar_conexoes(json::object()); }
+
+json verificar_conexoes(const json& agora)
 {
     struct Alvo
     {
-        std::string dev_id, nome, host, agente, cadastro;
+        std::string dev_id, nome, host, agente, cadastro, codigo;
     };
     std::vector<Alvo> alvos;
     std::set<std::string> vistos;
+    // código guardado neste computador (o da conta pode estar vazio)
+    std::map<std::string, std::string> codigo_local;
+    AppConfig* cfg = wxGetApp().app_config;
+    std::map<std::string, BBLocalMachine> locais;
+    if (cfg != nullptr)
+        locais = cfg->get_local_machines();
+    for (const auto& [id, m] : locais)
+        if (!m.access_code.empty())
+            codigo_local[m.dev_id] = m.access_code;
+    for (auto it = agora.begin(); it != agora.end(); ++it)
+        if (const std::string c = it->value("codigo", std::string()); !c.empty())
+            codigo_local[it.key()] = c;
     try {
         for (const auto& c : filuna_db().conexoes())
             if (!c.dev_id.empty() && !c.ip.empty() && vistos.insert(c.dev_id).second)
-                alvos.push_back({c.dev_id, c.nome_rede.empty() ? c.printer_type : c.nome_rede, c.ip, c.agente, c.impressora_id});
+                alvos.push_back({c.dev_id, c.nome_rede.empty() ? c.printer_type : c.nome_rede, c.ip, c.agente, c.impressora_id,
+                                 c.codigo.empty() ? codigo_local[c.dev_id] : c.codigo});
     } catch (...) {
     }
-    if (AppConfig* cfg = wxGetApp().app_config; cfg != nullptr)
-        for (const auto& [id, m] : cfg->get_local_machines())
-            if (!m.dev_ip.empty() && vistos.insert(m.dev_id).second && !cadastro_de(m.dev_id).empty())
-                alvos.push_back({m.dev_id, m.dev_name, m.dev_ip, m.printer_agent_id, cadastro_de(m.dev_id)});
+    // impressora que este computador já usou (guardada no programa), mesmo sem cadastro na conta: o código dela também
+    // se perde quando a impressora reinicia ou muda de IP
+    for (const auto& [id, m] : locais)
+        if (!m.dev_ip.empty() && !m.printer_agent_id.empty() && vistos.insert(m.dev_id).second)
+            alvos.push_back({m.dev_id, m.dev_name, m.dev_ip, m.printer_agent_id, cadastro_de(m.dev_id), codigo_local[m.dev_id]});
     std::set<std::string> ips_cadastrados;
     for (const auto& a : alvos)
         ips_cadastrados.insert(so_ip(a.host));
@@ -1245,9 +1294,19 @@ json verificar_conexoes()
             if (!id.empty() && a.dev_id.rfind("ip-", 0) != 0 && id != a.dev_id)
                 estado = "procurar";
         }
+        // acesso: sem código guardado, ou código que a impressora recusa agora. Conexão viva já prova o código.
+        bool sem_codigo = false;
+        const bool conectada = agora.contains(a.dev_id) && agora[a.dev_id].value("conectada", false);
+        if (estado == "ok" && pede_codigo(a.agente) && !conectada) {
+            if (a.codigo.empty() || a.codigo == "lan") {
+                estado     = "codigo";
+                sem_codigo = true;
+            } else if (!codigo_aceito(ip, a.dev_id, a.codigo))
+                estado = "codigo";
+        }
         procurar = procurar || estado == "procurar";
         lista.push_back({{"dev_id", a.dev_id}, {"nome", a.nome}, {"ip", a.host}, {"agente", a.agente}, {"cadastro", a.cadastro},
-                         {"estado", estado}});
+                         {"estado", estado}, {"sem_codigo", sem_codigo}});
     }
     if (procurar) {
         const json rede = rede_procurar();

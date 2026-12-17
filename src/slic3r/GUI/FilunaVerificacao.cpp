@@ -6,15 +6,19 @@
 #include "MainFrame.hpp"
 #include "libslic3r/AppConfig.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <set>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include <boost/log/trivial.hpp>
 
 #include <wx/dialog.h>
 #include <wx/sizer.h>
+#include <wx/timer.h>
 #include <wx/utils.h>
 
 namespace Slic3r { namespace GUI { namespace FilunaVerificacao {
@@ -73,33 +77,47 @@ void abrir_janela()
     (new Janela())->Show();
 }
 
-bool precisa_atencao(const json& r)
+// Problemas que o cliente já viu nesta abertura do programa ("dev_id|estado"): a conferência de tempos em tempos só
+// abre a janela de novo quando aparece um problema diferente.
+std::set<std::string> g_avisados;
+
+// Devolve os problemas ainda não mostrados (com so_novos) ou todos.
+std::vector<std::string> problemas(const json& r, bool so_novos)
 {
-    for (const auto& i : r.value("impressoras", json::array()))
-        if (i.value("estado", std::string()) != "ok")
-            return true;
-    return false;
+    std::vector<std::string> v;
+    for (const auto& i : r.value("impressoras", json::array())) {
+        const std::string e = i.value("estado", std::string());
+        if (e == "ok")
+            continue;
+        const std::string chave = i.value("dev_id", std::string()) + "|" + e;
+        if (!so_novos || !g_avisados.count(chave))
+            v.push_back(chave);
+    }
+    return v;
 }
 
 // Verifica fora da linha da tela; o resultado vai para a janela (se aberta) e abre a janela quando algo precisa do cliente.
-void verificar_em_segundo_plano(bool abrir_se_preciso)
+void verificar_em_segundo_plano(bool abrir_se_preciso, bool so_novos = false)
 {
     if (g_procurando.exchange(true))
         return;
-    std::thread([abrir_se_preciso] {
+    const json agora = FilunaDispositivos::acesso_agora(); // linha da tela: conexões vivas e códigos em memória
+    std::thread([abrir_se_preciso, so_novos, agora] {
         json r;
         try {
-            r = FilunaDispositivos::verificar_conexoes();
+            r = FilunaDispositivos::verificar_conexoes(agora);
         } catch (const std::exception& e) {
             BOOST_LOG_TRIVIAL(warning) << "Filuna Verificação: " << e.what();
             r = {{"impressoras", json::array()}, {"erro", e.what()}};
         }
         g_procurando = false;
-        wxGetApp().CallAfter([r, abrir_se_preciso] {
+        wxGetApp().CallAfter([r, abrir_se_preciso, so_novos] {
             FilunaPanel::broadcast("verificacao.resultado", r);
             const bool forcar = [] { wxString v; return wxGetEnv(VAR_DE_TESTE, &v) && v == "1"; }();
-            if (abrir_se_preciso && (forcar || precisa_atencao(r))) {
-                BOOST_LOG_TRIVIAL(info) << "Filuna Verificação: impressora precisa de atenção; abrindo a janela";
+            const std::vector<std::string> novos = problemas(r, so_novos);
+            if (abrir_se_preciso && (forcar || !novos.empty())) {
+                BOOST_LOG_TRIVIAL(info) << "Filuna Verificação: impressora precisa de atenção (" << novos.size() << "); abrindo a janela";
+                g_avisados.insert(novos.begin(), novos.end());
                 abrir_janela();
             }
         });
@@ -118,6 +136,23 @@ void ao_abrir()
         std::this_thread::sleep_for(std::chrono::seconds(20));
         wxGetApp().CallAfter([] { verificar_em_segundo_plano(true); });
     }).detach();
+    // Depois confere de novo a cada FILUNA_VERIFICACAO_INTERVALO segundos (padrão 5 min) com o programa aberto: IP que
+    // mudou ou código que caiu aparece na hora, sem fechar e abrir o Filuna; a janela só abre quando o problema é novo.
+    // O relógio é da janela principal e para quando ela é destruída.
+    long intervalo = 300;
+    if (wxString iv; wxGetEnv("FILUNA_VERIFICACAO_INTERVALO", &iv))
+        iv.ToLong(&intervalo);
+    intervalo = std::max(30L, intervalo);
+    if (MainFrame* mf = wxGetApp().mainframe; mf != nullptr) {
+        auto* relogio = new wxTimer(mf);
+        mf->Bind(wxEVT_TIMER, [](wxTimerEvent&) { verificar_em_segundo_plano(true, true); }, relogio->GetId());
+        mf->Bind(wxEVT_DESTROY, [relogio, mf](wxWindowDestroyEvent& e) {
+            if (e.GetEventObject() == mf)
+                relogio->Stop();
+            e.Skip();
+        });
+        relogio->Start(int(intervalo * 1000));
+    }
 }
 
 std::optional<json> acao(const std::string& nome, const json& d)

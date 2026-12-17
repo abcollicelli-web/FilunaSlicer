@@ -72,8 +72,13 @@ void monitor_iniciar();
 int restaurar_conexoes();
 // Verificação ao abrir: testa cada impressora salva e procura na rede as que não respondem. Demora alguns segundos
 // (rodar fora da linha da tela). {"impressoras":[{dev_id,nome,ip,agente,cadastro,estado: ok|codigo|mudou|sumiu,
-// novo_ip?, provavel?}]}
+// novo_ip?, provavel?, sem_codigo}]}. Regra única para todas as marcas: responde no endereço, é a mesma impressora e,
+// nas que pedem código, o código guardado entra (sem código = "codigo" com sem_codigo).
 json verificar_conexoes();
+// `agora` = acesso_agora() lido na linha da tela: conexões vivas e códigos que o programa tem em memória.
+json verificar_conexoes(const json& agora);
+// Linha da tela: {dev_id: {conectada, codigo}} das impressoras que o programa conhece agora.
+json acesso_agora();
 // Autoverificação: junta `extra` (câmera que funcionou, envio de arquivo...) à conexão salva na conta. Linha da tela.
 json salvar_autoconfig(const std::string& dev_id, const json& extra);
 json verificacao_ultima();

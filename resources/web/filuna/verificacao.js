@@ -6,9 +6,10 @@
 	var TEXTOS = {
 		pt: {
 			titulo: "Conferi suas impressoras", resumo: "{n} impressora(s) · {a} precisa(m) de você", tudoCerto: "Tudo certo com as suas impressoras!",
-			procurando: "Procurando suas impressoras na rede…", ok: "conectada", mudou: "mudou de endereço", codigo: "pede o código novo", sumiu: "não achei",
+			procurando: "Procurando suas impressoras na rede…", ok: "conectada", mudou: "mudou de endereço", codigo: "pede o código novo", semCodigo: "código perdido", sumiu: "não achei",
 			tMudou: "Era {de}, agora está em {para}.", tMudouCerta: "É a mesma impressora: o número de série confere.",
 			tMudouProvavel: "Parece ser ela (é a única desse tipo na rede que ainda não está cadastrada).",
+			tSemCodigo: "O código de acesso desta impressora foi perdido. Na impressora: Configurações › Rede (WLAN), ligue o Modo LAN e o Modo desenvolvedor e digite aqui o Código de acesso.",
 			tCodigo: "A impressora recusou o código de acesso. Ele muda quando a impressora é reiniciada ou usada no programa do fabricante. Veja o novo na tela da impressora (Configurações › Rede).",
 			tSumiu: "Não achei esta impressora na rede. Confira se ela está ligada e no mesmo Wi-Fi do computador.",
 			atualizar: "Atualizar endereço", agoraNao: "Agora não", salvar: "Salvar", placeholder: "Código novo",
@@ -18,9 +19,10 @@
 		},
 		es: {
 			titulo: "Revisé tus impresoras", resumo: "{n} impresora(s) · {a} necesita(n) tu atención", tudoCerto: "¡Todo bien con tus impresoras!",
-			procurando: "Buscando tus impresoras en la red…", ok: "conectada", mudou: "cambió de dirección", codigo: "pide el código nuevo", sumiu: "no la encontré",
+			procurando: "Buscando tus impresoras en la red…", ok: "conectada", mudou: "cambió de dirección", codigo: "pide el código nuevo", semCodigo: "código perdido", sumiu: "no la encontré",
 			tMudou: "Era {de}, ahora está en {para}.", tMudouCerta: "Es la misma impresora: el número de serie coincide.",
 			tMudouProvavel: "Parece ser ella (es la única de ese tipo en la red que aún no está registrada).",
+			tSemCodigo: "Se perdió el código de acceso de esta impresora. En la impresora: Ajustes › Red (WLAN), activa el Modo LAN y el Modo desarrollador y escribe aquí el Código de acceso.",
 			tCodigo: "La impresora rechazó el código de acceso. Cambia cuando la impresora se reinicia o se usa en el programa del fabricante. Mira el nuevo en la pantalla de la impresora (Ajustes › Red).",
 			tSumiu: "No encontré esta impresora en la red. Revisa que esté encendida y en el mismo Wi-Fi que la computadora.",
 			atualizar: "Actualizar dirección", agoraNao: "Ahora no", salvar: "Guardar", placeholder: "Código nuevo",
@@ -30,9 +32,10 @@
 		},
 		en: {
 			titulo: "I checked your printers", resumo: "{n} printer(s) · {a} need(s) you", tudoCerto: "All good with your printers!",
-			procurando: "Looking for your printers on the network…", ok: "connected", mudou: "changed address", codigo: "needs the new code", sumiu: "not found",
+			procurando: "Looking for your printers on the network…", ok: "connected", mudou: "changed address", codigo: "needs the new code", semCodigo: "code lost", sumiu: "not found",
 			tMudou: "It was {de}, now it is at {para}.", tMudouCerta: "It is the same printer: the serial number matches.",
 			tMudouProvavel: "It looks like this one (the only one of this kind on the network not registered yet).",
+			tSemCodigo: "This printer's access code was lost. On the printer: Settings › Network (WLAN), turn on LAN Mode and Developer Mode and type the Access Code here.",
 			tCodigo: "The printer refused the access code. It changes when the printer restarts or is used in the maker's app. See the new one on the printer screen (Settings › Network).",
 			tSumiu: "I couldn't find this printer on the network. Check that it is on and on the same Wi-Fi as the computer.",
 			atualizar: "Update address", agoraNao: "Not now", salvar: "Save", placeholder: "New code",
@@ -62,12 +65,13 @@
 		var h = "";
 		lista.forEach(function (i) {
 			var e = i.estado || "ok", id = esc(i.dev_id), m = mensagens[i.dev_id];
-			h += '<section class="imp ' + esc(e) + '"><h2>' + esc(i.nome || i.dev_id) + ' <span class="selo">' + esc(T[e] || e) + "</span></h2>";
+			var selo = e == "codigo" && i.sem_codigo ? T.semCodigo : (T[e] || e);
+			h += '<section class="imp ' + esc(e) + '"><h2>' + esc(i.nome || i.dev_id) + ' <span class="selo">' + esc(selo) + "</span></h2>";
 			if (e == "mudou") {
 				h += "<p>" + esc(f(T.tMudou, { de: i.ip, para: i.novo_ip })) + " " + esc(i.provavel ? T.tMudouProvavel : T.tMudouCerta) + "</p>";
 				h += '<div class="acoes"><button data-ajuda="verificacao.atualizar" class="principal" data-a="atualizar" data-id="' + id + '" data-ip="' + esc(i.novo_ip) + '">' + esc(T.atualizar) + '</button><button data-ajuda="verificacao.agora_nao" data-a="ocultar" data-id="' + id + '">' + esc(T.agoraNao) + "</button></div>";
 			} else if (e == "codigo") {
-				h += "<p>" + esc(T.tCodigo) + "</p>";
+				h += "<p>" + esc(i.sem_codigo ? T.tSemCodigo : T.tCodigo) + "</p>";
 				h += '<div class="acoes"><input id="cod-' + id + '" placeholder="' + esc(T.placeholder) + '" autocomplete="off" maxlength="40"><button data-ajuda="verificacao.salvar_codigo" class="principal" data-a="codigo" data-id="' + id + '">' + esc(T.salvar) + "</button></div>";
 			} else if (e == "sumiu") {
 				h += "<p>" + esc(T.tSumiu) + "</p>";
@@ -121,7 +125,8 @@
 		dados = { impressoras: [
 			{ dev_id: "A", nome: "Elegoo Centauri", estado: "ok", ip: "192.168.1.30" },
 			{ dev_id: "B", nome: "Bambu P2S da oficina", estado: "mudou", ip: "192.168.1.40", novo_ip: "192.168.1.57" },
-			{ dev_id: "C", nome: "Bambu A1", estado: "codigo", ip: "192.168.1.41" }] };
+			{ dev_id: "C", nome: "Bambu A1", estado: "codigo", ip: "192.168.1.41" },
+			{ dev_id: "D", nome: "Bambu A1 da loja", estado: "codigo", sem_codigo: true, ip: "192.168.1.6" }] };
 		desenhar();
 	});
 	desenhar();
