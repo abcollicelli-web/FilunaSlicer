@@ -164,7 +164,8 @@ const Caso CASOS[] = {
 
 } // namespace
 
-TEST_CASE("Filuna: dinheiro de cada país igual ao Intl das telas", "[Filuna][Paises]")
+// Nomes dos testes só em ASCII: no Windows o ctest passa o nome para o Catch2 com acento estragado e o teste não roda.
+TEST_CASE("Filuna: dinheiro de cada pais igual ao Intl das telas", "[Filuna][Paises]")
 {
     for (const Caso& c : CASOS) {
         INFO(c.pais << " " << c.moeda << " " << c.valor);
@@ -172,7 +173,7 @@ TEST_CASE("Filuna: dinheiro de cada país igual ao Intl das telas", "[Filuna][Pa
     }
 }
 
-TEST_CASE("Filuna: 23 países, 20 moedas, moeda segue o país", "[Filuna][Paises]")
+TEST_CASE("Filuna: 23 paises, 20 moedas, moeda segue o pais", "[Filuna][Paises]")
 {
     REQUIRE(paises().size() == 23);
     REQUIRE(moedas().size() == 20);
@@ -191,7 +192,7 @@ TEST_CASE("Filuna: 23 países, 20 moedas, moeda segue o país", "[Filuna][Paises
     CHECK(moeda_valida("eur"));
 }
 
-TEST_CASE("Filuna: moeda sem país usa o primeiro país dela; desconhecida = real", "[Filuna][Paises]")
+TEST_CASE("Filuna: moeda sem pais usa o primeiro pais dela; desconhecida = real", "[Filuna][Paises]")
 {
     CHECK(formato("USD").locale == "en-US");
     CHECK(formato("USD", "EC").locale == "es-EC");
