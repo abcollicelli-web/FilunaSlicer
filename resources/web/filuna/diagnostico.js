@@ -38,7 +38,7 @@ var RaioXDiag = (function () {
 		if (!l || !l.length) return '<p class="rx-txt">Nada registrado.</p>';
 		return l.map(function (a) {
 			return '<div class="dg-ach"><span class="dg-niv ' + E(a.nivel) + '">' + E(nivel(a.nivel)) + "</span><div><b>" + E(a.titulo) + "</b><span>" + E(a.texto) + "</span>" +
-				(a.teste && st.testes && (st.testes.testes || []).some(function (t) { return t.id == a.teste; }) ? ' <a class="voltar" data-dg-sug="' + E(a.teste) + '">Testar agora</a>' : "") + "</div></div>";
+				(a.teste && st.testes && (st.testes.testes || []).some(function (t) { return t.id == a.teste; }) ? ' <a data-ajuda="diagnostico.testar_agora" class="voltar" data-dg-sug="' + E(a.teste) + '">Testar agora</a>' : "") + "</div></div>";
 		}).join("");
 	}
 	function grafico(pts, series) {
@@ -79,9 +79,9 @@ var RaioXDiag = (function () {
 		var graf = t.amostras && t.amostras.length > 1 ? grafico(t.amostras, [{ nome: "temperatura °C", cor: "#E6007E", v: function (p) { return p.temp; } }]) : "";
 		var cons = (t.console || res.console || []).slice(-12).join("\n");
 		return '<div class="dg-run"><b>' + E(t.nome || t.teste) + "</b> · " + (t.estado == "esperando_presenca" ? "esperando você confirmar que está ao lado da impressora" :
-			rodando ? "rodando…" : E(nivel(res.resultado))) + (rodando ? ' <button class="btn peq" id="dgParar" style="float:right">Parar agora</button>' : "") +
+			rodando ? "rodando…" : E(nivel(res.resultado))) + (rodando ? ' <button data-ajuda="diagnostico.parar_teste" class="btn peq" id="dgParar" style="float:right">Parar agora</button>' : "") +
 			(res.texto ? '<div class="rx-m" style="margin-top:6px">' + E(res.texto) + "</div>" : "") + graf + (cons ? "<pre>" + E(cons) + "</pre>" : "") +
-			(res.perguntar && !rodando ? '<div class="dg-linha"><span>' + E(res.perguntar) + '</span><button class="btn peq" data-dg-resp="sim">Sim</button><button class="btn peq" data-dg-resp="nao">Não</button></div>' : "") +
+			(res.perguntar && !rodando ? '<div class="dg-linha"><span>' + E(res.perguntar) + '</span><button data-ajuda="diagnostico.resposta_sim" class="btn peq" data-dg-resp="sim">Sim</button><button data-ajuda="diagnostico.resposta_nao" class="btn peq" data-dg-resp="nao">Não</button></div>' : "") +
 			(t.analise && t.analise.achados ? '<div style="margin-top:8px">' + achadosHtml(t.analise.achados) + "</div>" : "") + "</div>";
 	}
 
@@ -102,13 +102,13 @@ var RaioXDiag = (function () {
 			return h + '<ul class="dg-cu-l">' + cu.lista.map(function (p, i) {
 				var est = p.res ? nivel(p.res) : i == cu.i ? (p.espera ? "esperando você" : "rodando…") : "na fila";
 				return '<li><span class="dg-niv ' + E(p.res || (i == cu.i ? "confirmar" : "")) + '">' + E(est) + "</span><div><b>" + E(p.nome) + "</b>" + (p.texto ? " <small>" + E(p.texto) + "</small>" : "") + "</div></li>";
-			}).join("") + '</ul><button class="btn peq" id="dgCuParar">Parar o check-up</button></div>';
+			}).join("") + '</ul><button data-ajuda="diagnostico.parar_checkup" class="btn peq" id="dgCuParar">Parar o check-up</button></div>';
 		}
 		if (cu && cu.fim) h += resultadoHtml(cu, ts);
 		var min = 2 + cuTestes(ts, true).reduce(function (n, t) { return n + (t.minutos || 1); }, 0);
 		return h + (fisicos ? '<label class="dg-ok"><input type="checkbox" id="dgCuPres"> Estou ao lado da impressora (necessário para os testes que aquecem)</label>' : "") +
 			(movem ? '<label class="dg-ok"><input type="checkbox" id="dgCuMove"> A mesa está limpa e vazia: incluir os testes que movimentam (eixos, mapa da mesa, sonda e vibração)</label>' : "") +
-			'<button class="btn primario" id="dgCheckup"' + (st.lendo ? " disabled" : "") + ">" + (cu && cu.fim ? "Fazer o check-up de novo" : "Fazer o check-up completo") + "</button>" +
+			'<button data-ajuda="diagnostico.checkup" class="btn primario" id="dgCheckup"' + (st.lendo ? " disabled" : "") + ">" + (cu && cu.fim ? "Fazer o check-up de novo" : "Fazer o check-up completo") + "</button>" +
 			'<div class="rx-m">Leva de 1 a ' + min + " min, conforme os testes. Você pode parar quando quiser: o programa desliga o calor e o cooler.</div></div>";
 	}
 	function resultadoHtml(cu, ts) {
@@ -222,7 +222,7 @@ var RaioXDiag = (function () {
 		h += checkupHtml(ts);
 		// 1. leitura
 		h += '<div class="dg-card"><h3>Raio X do equipamento</h3><p>A Filuna lê tudo o que esta impressora informa e mostra o que está fora do normal. Não aquece nem move nada.</p>' +
-			'<button class="btn primario" id="dgLer"' + (st.lendo || !st.dev ? " disabled" : "") + ">" + (st.lendo ? "Lendo a impressora…" : "Ler a impressora agora") + "</button>" +
+			'<button data-ajuda="diagnostico.ler" class="btn primario" id="dgLer"' + (st.lendo || !st.dev ? " disabled" : "") + ">" + (st.lendo ? "Lendo a impressora…" : "Ler a impressora agora") + "</button>" +
 			(!st.dev ? '<div class="rx-m">Ligue a impressora e abra o cartão dela para o diagnóstico.</div>' : "") +
 			(st.leitura && st.leitura.analise ? '<div style="margin-top:10px">' + achadosHtml(st.leitura.analise.achados) + "</div>" +
 				(st.leitura.analise.aviso ? '<div class="rx-m">' + E(st.leitura.analise.aviso) + "</div>" : "") : "") + "</div>";
@@ -230,11 +230,11 @@ var RaioXDiag = (function () {
 		var pres = ts.presenca;
 		h += '<div class="dg-card"><h3>Testes guiados</h3><p>Os que aquecem ou movimentam só rodam com você ao lado da impressora. O programa limita a temperatura e desliga tudo no fim.</p>' +
 			(!st.dev ? "" : '<div class="dg-pres' + (pres ? " ok" : "") + '">' + (pres ? "✓ Você confirmou que está ao lado da impressora (vale " + (ts.presenca_minutos || 20) + " min)." :
-				'Para testes que aquecem ou movem: <button class="btn peq primario" id="dgPresenca">Estou ao lado da impressora</button>') + "</div>") + testeHtml() +
+				'Para testes que aquecem ou movem: <button data-ajuda="diagnostico.presenca" class="btn peq primario" id="dgPresenca">Estou ao lado da impressora</button>') + "</div>") + testeHtml() +
 			((ts.testes || []).length ? '<div class="dg-testes">' + ts.testes.map(function (t) {
 				return '<div class="dg-t' + (sug.indexOf(t.id) >= 0 ? " sug" : "") + '"><b>' + E(t.nome) + '<span class="dg-risco ' + E(t.risco) + '">' +
 					(t.risco == "leitura" ? "só lê" : t.risco == "aquece" ? "aquece" : "movimenta") + "</span></b><small>cerca de " + t.minutos + " min" + (sug.indexOf(t.id) >= 0 ? " · sugerido" : "") +
-					"</small><p>" + E(t.explicacao) + '</p><button class="btn peq" data-dg-teste="' + E(t.id) + '">Rodar</button></div>';
+					"</small><p>" + E(t.explicacao) + '</p><button data-ajuda="diagnostico.rodar_teste" class="btn peq" data-dg-teste="' + E(t.id) + '">Rodar</button></div>';
 			}).join("") + "</div>" : '<p class="rx-txt">' + (st.dev ? "Esta impressora não deixa o Filuna rodar testes pela rede." : "Ligue a impressora e abra o cartão dela para ver os testes.") + "</p>") +
 			((ts.guiados || []).length ? '<div style="margin-top:10px"><b>Testes pela tela da impressora</b><ul style="margin:6px 0 0 18px;font-size:13.5px">' +
 				ts.guiados.map(function (g) { return "<li>" + E(g) + "</li>"; }).join("") + "</ul></div>" : "") + "</div>";
@@ -242,14 +242,14 @@ var RaioXDiag = (function () {
 		var sup = st.sup || {};
 		h += '<div class="dg-card"><h3>Acesso remoto da Filuna</h3><p>Para o suporte da Filuna ou a sua IA (Claude/ChatGPT pelo conector) lerem e testarem esta impressora daqui.</p>' +
 			(sup.ativa ? '<div class="dg-linha"><span>Autorizado ' + (sup.permanente ? "até você desligar" : "até " + E(quando(sup.expira_em))) + " · " +
-				E((sup.categorias || []).join(", ")) + '</span><button class="btn peq" id="dgEncerrar">Encerrar acesso</button></div>' :
-				'<button class="btn peq primario" id="dgAutorizar">Autorizar a Filuna por 1 hora</button><div class="rx-m">Diagnóstico e testes da impressora. Você pode encerrar quando quiser; fica tudo registrado.</div>') + "</div>";
+				E((sup.categorias || []).join(", ")) + '</span><button data-ajuda="diagnostico.encerrar_acesso" class="btn peq" id="dgEncerrar">Encerrar acesso</button></div>' :
+				'<button data-ajuda="diagnostico.autorizar" class="btn peq primario" id="dgAutorizar">Autorizar a Filuna por 1 hora</button><div class="rx-m">Diagnóstico e testes da impressora. Você pode encerrar quando quiser; fica tudo registrado.</div>') + "</div>";
 		// 4. saúde ao longo do tempo
 		var pts = p.serie || [];
 		var temPot = pts.some(function (x) { return x.pb != null; }), temUm = pts.some(function (x) { return x.u != null; });
 		h += '<div class="dg-card"><h3>Saúde ao longo do tempo</h3>' +
-			(p.base ? "<p>Impressão digital gravada em " + E(quando(p.base.criado_em)) + ': os testes novos são comparados com ela. <a class="voltar" id="dgBase">Gravar de novo</a></p>' :
-				'<p>Grave a impressão digital com a impressora saudável (depois de uma leitura e de um teste normal): a Filuna passa a mostrar o que mudou. <button class="btn peq" id="dgBase">Gravar impressão digital</button></p>') +
+			(p.base ? "<p>Impressão digital gravada em " + E(quando(p.base.criado_em)) + ': os testes novos são comparados com ela. <a data-ajuda="diagnostico.gravar_base" class="voltar" id="dgBase">Gravar de novo</a></p>' :
+				'<p>Grave a impressão digital com a impressora saudável (depois de uma leitura e de um teste normal): a Filuna passa a mostrar o que mudou. <button data-ajuda="diagnostico.gravar_base" class="btn peq" id="dgBase">Gravar impressão digital</button></p>') +
 			((p.alertas || []).length ? '<div style="margin-bottom:8px">' + p.alertas.slice(0, 5).map(function (a) {
 				return '<div class="dg-ach"><span class="dg-niv atencao">Prevista</span><div><b>Manutenção prevista · ' + E(quando(a.criado_em)) + "</b><span>" + E(a.texto) + "</span></div></div>";
 			}).join("") + "</div>" : "") +
@@ -266,7 +266,7 @@ var RaioXDiag = (function () {
 			return '<div class="dg-ses"><b>' + E(quando(s.aberta_em)) + "</b> · " + (s.fechada_em ? "concluído" : "aberto") + (s.origem && s.origem != "cliente" ? " · pedido pelo " + E(s.origem) : "") +
 				(s.conclusao ? '<div class="rx-m"><b>Conclusão:</b> ' + E(s.conclusao) + "</div>" : "") +
 				s.itens.map(function (it) { return '<div class="dg-it">• ' + E(it.nome) + " — " + E(nivel(it.resultado)) + (it.resumo ? ": " + E(String(it.resumo).slice(0, 160)) : "") + " <small>(" + E(quando(it.em)) + ")</small></div>"; }).join("") +
-				(!s.fechada_em && i == 0 ? '<div class="dg-linha"><input id="dgConc" maxlength="500" placeholder="O que foi resolvido (opcional)"><button class="btn peq" data-dg-conc="' + E(s.id) + '">Concluir diagnóstico</button></div>' : "") + "</div>";
+				(!s.fechada_em && i == 0 ? '<div class="dg-linha"><input id="dgConc" maxlength="500" placeholder="O que foi resolvido (opcional)"><button data-ajuda="diagnostico.concluir" class="btn peq" data-dg-conc="' + E(s.id) + '">Concluir diagnóstico</button></div>' : "") + "</div>";
 		}).join("") : '<p class="rx-txt">Nenhum diagnóstico ainda.</p>') + "</div>";
 		return h;
 	}

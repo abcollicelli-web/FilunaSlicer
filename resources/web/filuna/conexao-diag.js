@@ -90,7 +90,7 @@ var DiagConexao = (function () {
 	function itemHtml(i, s) {
 		var ic = i.ok === true ? '<div class="dc-ic sim">✓</div>' : i.ok === false ? '<div class="dc-ic nao">!</div>' : '<div class="dc-ic info">i</div>';
 		var bt = i.ok === false && i.correcao && ROTULO[i.correcao] ?
-			'<button class="btn peq" data-corrigir="' + E(i.correcao) + '" title="' + E(ROTULO[i.correcao]) + '"' + (s.corrigindo ? " disabled" : "") + ">" +
+			'<button data-ajuda="diagnostico.conexao_corrigir" class="btn peq" data-corrigir="' + E(i.correcao) + '" title="' + E(ROTULO[i.correcao]) + '"' + (s.corrigindo ? " disabled" : "") + ">" +
 			(s.corrigindo == i.correcao ? '<span class="spin"></span> Corrigindo…' : "Corrigir") + "</button>" : "";
 		return '<div class="dc-item">' + ic + "<div><b>" + E(i.titulo || "") + "</b><span>" + E(i.detalhe || "") +
 			(bt ? " <em style=\"font-style:normal;color:var(--muted)\">(" + E(ROTULO[i.correcao]) + ")</em>" : "") + "</span></div>" + bt + "</div>";
@@ -102,9 +102,9 @@ var DiagConexao = (function () {
 		if (s.r) {
 			if (s.enviado) h += '<div class="dc-msg ok">Enviado. A equipe Filuna responde na conversa de suporte do Filuna e pode propor uma correção aqui.</div>';
 			else if (s.envio == "confirmar") h += "<p>Vai só o que aparece nesta tela: o nome e o modelo da impressora, o endereço dela na sua rede e cada resultado. Nenhum arquivo do seu computador vai junto.</p>" +
-				'<div class="dc-linha"><button class="btn primario" id="dcConfirmar"' + (s.enviando ? " disabled" : "") + ">" + (s.enviando ? '<span class="spin"></span> Mandando…' : "Mandar para a equipe") + '</button><button class="btn" id="dcCancelar">Não mandar</button></div>';
+				'<div class="dc-linha"><button data-ajuda="diagnostico.conexao_mandar" class="btn primario" id="dcConfirmar"' + (s.enviando ? " disabled" : "") + ">" + (s.enviando ? '<span class="spin"></span> Mandando…' : "Mandar para a equipe") + '</button><button data-ajuda="diagnostico.conexao_nao_mandar" class="btn" id="dcCancelar">Não mandar</button></div>';
 			else h += "<p>Se a causa não resolveu, você pode mandar este diagnóstico para a equipe Filuna. A equipe não mexe no seu computador: ela só pode propor uma das correções acima, e você aceita ou recusa.</p>" +
-				'<button class="btn" id="dcEnviar">Mandar o diagnóstico para a equipe Filuna</button>';
+				'<button data-ajuda="diagnostico.conexao_enviar" class="btn" id="dcEnviar">Mandar o diagnóstico para a equipe Filuna</button>';
 			if (s.envioErro) h += '<div class="dc-msg erro">' + E(s.envioErro) + "</div>";
 		} else h += "<p>Faça o diagnóstico primeiro. Depois você pode mandar o resultado para a equipe Filuna.</p>";
 		(s.props || []).forEach(function (p, k) {
@@ -112,7 +112,7 @@ var DiagConexao = (function () {
 			var resp = p.estado && p.estado != "pendente";
 			h += '<div class="dc-prop"><div class="t">A equipe Filuna propõe: ' + E(ROTULO[p.correcao]) + "</div>" + (p.texto ? "<p>" + E(p.texto) + "</p>" : "<p></p>") +
 				(resp ? '<div class="dc-msg">' + (p.estado == "aceita" ? "Você aceitou esta correção." : "Você recusou esta correção.") + "</div>" :
-					'<div class="dc-linha"><button class="btn primario" data-aceitar="' + k + '"' + (p._respondendo || s.corrigindo ? " disabled" : "") + '>Aceitar</button><button class="btn" data-recusar="' + k + '"' + (p._respondendo ? " disabled" : "") + ">Recusar</button></div>") + "</div>";
+					'<div class="dc-linha"><button data-ajuda="diagnostico.proposta_aceitar" class="btn primario" data-aceitar="' + k + '"' + (p._respondendo || s.corrigindo ? " disabled" : "") + '>Aceitar</button><button data-ajuda="diagnostico.proposta_recusar" class="btn" data-recusar="' + k + '"' + (p._respondendo ? " disabled" : "") + ">Recusar</button></div>") + "</div>";
 		});
 		if (s.propMsg) h += '<div class="dc-msg">' + E(s.propMsg) + "</div>";
 		return h + "</div>";
@@ -126,14 +126,14 @@ var DiagConexao = (function () {
 			"<h1>Diagnosticar a conexão</h1><div class=\"dc-sub\">" + E(u.nome || "") + " · O Filuna confere a rede, a porta da marca, o firmware, o perfil, o relógio do computador e o espaço livre. Nada muda sem o seu clique.</div>";
 		if (!dev) h += '<div class="dc-card"><p>Esta impressora ainda não está ligada a este computador, então não há conexão para conferir.</p></div>';
 		else if (s.rodando) h += '<div class="dc-card"><span class="spin"></span> Conferindo a conexão… pode levar alguns segundos.</div>';
-		else if (!s.r) h += '<div class="dc-card"><p>Toque para o Filuna conferir a conexão desta impressora. O diagnóstico só lê; nada é alterado.</p><button class="btn primario" id="dcRodar">Diagnosticar</button>' +
+		else if (!s.r) h += '<div class="dc-card"><p>Toque para o Filuna conferir a conexão desta impressora. O diagnóstico só lê; nada é alterado.</p><button data-ajuda="diagnostico.conexao_rodar" class="btn primario" id="dcRodar">Diagnosticar</button>' +
 			(s.erro ? '<div class="dc-msg erro">' + E(s.erro) + "</div>" : "") + "</div>";
 		else {
 			var c = s.r.causa || {}, tudoOk = !(s.r.itens || []).some(function (i) { return i.ok === false; });
 			h += '<div class="dc-causa' + (tudoOk ? " ok" : "") + '"><b>' + (tudoOk ? "Tudo certo" : "Causa provável: " + E(c.titulo || "")) + "</b><span>" + E(c.detalhe || "") + "</span></div>" +
 				'<div class="dc-card">' + (s.r.itens || []).map(function (i) { return itemHtml(i, s); }).join("") +
 				(s.msg ? '<div class="dc-msg' + (s.msgErro ? " erro" : "") + '">' + E(s.msg) + "</div>" : "") +
-				'<div class="dc-linha" style="margin-top:12px"><button class="btn" id="dcRodar"' + (s.corrigindo ? " disabled" : "") + ">Diagnosticar de novo</button></div></div>";
+				'<div class="dc-linha" style="margin-top:12px"><button data-ajuda="diagnostico.conexao_rodar" class="btn" id="dcRodar"' + (s.corrigindo ? " disabled" : "") + ">Diagnosticar de novo</button></div></div>";
 		}
 		h += equipeHtml(dev, s) + "</div>";
 		app.innerHTML = h;

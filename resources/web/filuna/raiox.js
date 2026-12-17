@@ -74,7 +74,7 @@ var RaioX = (function () {
 	function fichaHtml(f) {
 		if (!f) return "";
 		if (f.bloqueado) return '<div class="rx-m">' + E(f.titulo) + " · a solução passo a passo é dos planos pagos</div>";
-		return '<details class="rx-ficha"><summary>' + E(f.titulo) + ": o que é e como resolver</summary>" + (f.oque ? "<p>" + E(f.oque) + "</p>" : "") +
+		return '<details class="rx-ficha"><summary data-ajuda="raiox.ficha">' + E(f.titulo) + ": o que é e como resolver</summary>" + (f.oque ? "<p>" + E(f.oque) + "</p>" : "") +
 			(f.causas && f.causas.length ? "<p><b>Causas comuns:</b> " + f.causas.slice(0, 4).map(E).join(" · ") + "</p>" : "") +
 			(f.passos && f.passos.length ? "<ol>" + f.passos.slice(0, 6).map(function (p) { return "<li>" + E(p.t) + "</li>"; }).join("") + "</ol>" : "") + "</details>";
 	}
@@ -91,12 +91,12 @@ var RaioX = (function () {
 			m.push(e.impressoes + " impressões e " + num(e.horas) + " h até aqui");
 			var fil = f.material || f.marca ? '<div class="rx-m"><span class="rx-dot" style="background:' + cor(f.cor) + '"></span>' + E([f.marca, f.material, f.cor_nome].filter(Boolean).join(" ")) + (f.bobina_numero ? " · bobina " + E(f.bobina_numero) : "") + (f.posicao ? " · entrada " + f.posicao : "") + "</div>" : "";
 			return '<div class="rx-ev ' + (e.resolvido_em ? "ok" : "aberto") + '"><div class="rx-n">' + e.regiao + "</div>" +
-				(e.foto_url ? '<img alt="Foto da câmera na hora do erro" data-zoom="' + E(SITE + e.foto_url) + '" src="' + E(SITE + e.foto_url) + '">' : "") +
+				(e.foto_url ? '<img data-ajuda="raiox.ampliar_foto" alt="Foto da câmera na hora do erro" data-zoom="' + E(SITE + e.foto_url) + '" src="' + E(SITE + e.foto_url) + '">' : "") +
 				'<div style="min-width:0;flex:1"><div class="t">' + E(e.texto || "Erro da impressora") + '</div><div class="rx-m">' + m.map(E).join(" · ") + "</div>" + fil +
 				(e.resolvido_em ? '<div class="rx-m" style="color:var(--good)">Resolvido · ' + E(e.solucao || "") + "</div>"
 					: (e.ficha ? fichaHtml(e.ficha) : '<div class="rx-m"><b>O que conferir:</b> ' + E(e.dica) + "</div>") +
-					'<div class="rx-acoes">' + (e.ficha && !e.ficha.bloqueado ? '<button class="btn primario peq" data-reparo="' + E(e.ficha.id) + '">Resolver com a Filuna</button>' : "") +
-					'<input type="text" data-sol="' + e.id + '" placeholder="O que resolveu (opcional)"><button class="btn peq" data-res="' + e.id + '">Resolvido</button></div>') +
+					'<div class="rx-acoes">' + (e.ficha && !e.ficha.bloqueado ? '<button data-ajuda="raiox.resolver" class="btn primario peq" data-reparo="' + E(e.ficha.id) + '">Resolver com a Filuna</button>' : "") +
+					'<input type="text" data-sol="' + e.id + '" placeholder="O que resolveu (opcional)"><button data-ajuda="raiox.erro_resolvido" class="btn peq" data-res="' + e.id + '">Resolvido</button></div>') +
 				"</div></div>";
 		}).join("");
 	}
@@ -110,9 +110,9 @@ var RaioX = (function () {
 		return '<div class="rx-card"><b style="font-size:16px">' + E(cs.codigo + " · " + cs.titulo) + '</b><div class="rx-m">aberto ' + quando(cs.aberto_em) + " · os passos são os oficiais da marca</div>" +
 			(passos.length ? '<ol class="rx-passos">' + passos.map(function (p, k) {
 				var feito = (cs.passos_feitos || []).indexOf(k) >= 0;
-				return '<li class="' + (feito ? "feito" : "") + '"><button data-passo="' + k + '" data-feito="' + (feito ? 0 : 1) + '">' + (feito ? "✓" : k + 1) + "</button><div><b>" + E(p.t) + "</b>" + (p.d ? "<p>" + E(p.d) + "</p>" : "") + "</div></li>";
+				return '<li class="' + (feito ? "feito" : "") + '"><button data-ajuda="raiox.passo" data-passo="' + k + '" data-feito="' + (feito ? 0 : 1) + '">' + (feito ? "✓" : k + 1) + "</button><div><b>" + E(p.t) + "</b>" + (p.d ? "<p>" + E(p.d) + "</p>" : "") + "</div></li>";
 			}).join("") + "</ol>" : "") +
-			'<div class="rx-acoes"><button class="btn primario peq" id="rxResolvido">Resolvido</button></div></div>' + conversaHtml(cs);
+			'<div class="rx-acoes"><button data-ajuda="raiox.reparo_resolvido" class="btn primario peq" id="rxResolvido">Resolvido</button></div></div>' + conversaHtml(cs);
 	}
 	function conversaHtml(cs) {
 		var cv = st.conversa;
@@ -123,7 +123,7 @@ var RaioX = (function () {
 		return '<div class="rx-chat"><div class="rx-chat-cab"><b>Filuna</b><small>acompanha este erro até resolver · o guia oficial da marca, em português</small></div>' +
 			'<div class="rx-chat-msgs" id="rxMsgs">' + corpo + "</div>" +
 			'<form class="rx-chat-campo" id="rxChatForm"><textarea id="rxChatQ" rows="1" maxlength="1200" placeholder="Conte o que viu ou pergunte à Filuna">' + E(cv.rascunho) + "</textarea>" +
-			'<button class="btn primario peq"' + (cv.enviando ? " disabled" : "") + ">Enviar</button></form></div>";
+			'<button data-ajuda="geral.enviar_mensagem" class="btn primario peq"' + (cv.enviando ? " disabled" : "") + ">Enviar</button></form></div>";
 	}
 	function carregarConversa(redesenhar) {
 		var cv = st.conversa, cid = cv.caso;
@@ -146,10 +146,10 @@ var RaioX = (function () {
 		var b = st.busca;
 		var lista = b.erro ? '<div class="rx-achados"><p class="rx-txt">' + E(b.erro) + "</p></div>" : b.achados == null ? "" : '<div class="rx-achados">' + (b.achados.length ? b.achados.map(function (a) {
 			return '<div class="rx-achado"><div><b>' + E(a.codigo) + " · " + E(a.titulo) + '</b><div class="rx-m">' + E(a.marca_nome || "") + "</div></div>" +
-				'<button class="btn primario peq" data-reparo="' + E(a.id) + '">Resolver nesta impressora</button></div>';
+				'<button data-ajuda="raiox.resolver" class="btn primario peq" data-reparo="' + E(a.id) + '">Resolver nesta impressora</button></div>';
 		}).join("") : '<p class="rx-txt">Nenhum código encontrado. Confira como está escrito na tela da impressora.</p>') + "</div>";
 		return '<form class="rx-busca" id="rxBusca"><input id="rxBuscaQ" maxlength="120" spellcheck="false" placeholder="Código que apareceu na tela" value="' + E(b.q) + '">' +
-			'<button class="btn peq"' + (b.buscando ? " disabled" : "") + ">" + (b.buscando ? "Procurando…" : "Procurar") + "</button></form>" + lista;
+			'<button data-ajuda="raiox.procurar_codigo" class="btn peq"' + (b.buscando ? " disabled" : "") + ">" + (b.buscando ? "Procurando…" : "Procurar") + "</button></form>" + lista;
 	}
 	function buscar(q, redesenhar) {
 		var b = st.busca;
@@ -162,23 +162,23 @@ var RaioX = (function () {
 	}
 	function abaImpressoes(c) {
 		return '<div class="rx-duas"><div><b>Alertas durante a impressão</b><div style="margin-top:8px">' + (c.alertas.length ? c.alertas.map(function (a) {
-			return '<div class="rx-linha" data-url="' + E(SITE + "/conta/alertas/" + a.id) + '">' + (a.foto_url ? '<img alt="" src="' + E(SITE + a.foto_url) + '">' : "") + "<div><b>" + E(String(a.mensagem || "").slice(0, 110)) + '</b><div class="rx-m">' + quando(a.criado_em) + (a.camada ? " · camada " + a.camada : "") + "</div></div></div>";
+			return '<div data-ajuda="raiox.abrir_alerta" class="rx-linha" data-url="' + E(SITE + "/conta/alertas/" + a.id) + '">' + (a.foto_url ? '<img alt="" src="' + E(SITE + a.foto_url) + '">' : "") + "<div><b>" + E(String(a.mensagem || "").slice(0, 110)) + '</b><div class="rx-m">' + quando(a.criado_em) + (a.camada ? " · camada " + a.camada : "") + "</div></div></div>";
 		}).join("") : '<p class="rx-txt">Nenhum alerta. A análise avisa aqui quando a impressão sai do previsto.</p>') + "</div></div>" +
 			'<div><b>Relatórios das impressões</b><div style="margin-top:8px">' + (c.relatorios.length ? c.relatorios.map(function (r) {
-				return '<div class="rx-linha" data-url="' + E(SITE + "/conta/relatorios/" + r.id) + '"><span class="rx-nota ' + (r.problemas ? "ruim" : r.atencoes ? "meio" : "") + '">' + E(r.nota) + "</span><div><b>" + E(r.nome) + '</b><div class="rx-m">' + quando(r.criado_em) + " · " + E(String(r.resumo || "").slice(0, 90)) + "</div></div></div>";
+				return '<div data-ajuda="raiox.abrir_relatorio" class="rx-linha" data-url="' + E(SITE + "/conta/relatorios/" + r.id) + '"><span class="rx-nota ' + (r.problemas ? "ruim" : r.atencoes ? "meio" : "") + '">' + E(r.nota) + "</span><div><b>" + E(r.nome) + '</b><div class="rx-m">' + quando(r.criado_em) + " · " + E(String(r.resumo || "").slice(0, 90)) + "</div></div></div>";
 			}).join("") : '<p class="rx-txt">Nenhum relatório ainda. Cada impressão acompanhada gera um.</p>') + "</div></div></div>";
 	}
 	function abaManutencao(c) {
 		return '<p class="rx-txt" style="margin-bottom:10px">Pelas horas que a impressora já imprimiu (' + num(c.horas) + " h). Marque quando fizer: a contagem recomeça.</p>" + c.manutencao.map(function (m) {
 			return '<div class="rx-manut ' + m.situacao + '"><span class="rx-n">' + m.regiao + "</span><div><b>" + E(m.texto) + '</b><div class="rx-m">a cada ' + m.cada_h + " h · " + num(m.desde_h) + " h desde " + (m.feito_em ? "a última vez" : "o começo") +
-				'</div><i><s style="width:' + m.pct + '%"></s></i></div><button class="btn peq" data-manut="' + E(m.item) + '">Feito</button></div>';
+				'</div><i><s style="width:' + m.pct + '%"></s></i></div><button data-ajuda="raiox.manutencao_feita" class="btn peq" data-manut="' + E(m.item) + '">Feito</button></div>';
 		}).join("");
 	}
 
 	function desenhar(app, u, voltar, redesenhar) {
 		if (!st.c && !st.erro) { app.innerHTML = CSS + '<div class="rx">Carregando o Raio X…</div>'; carregar(u, redesenhar); return; }
 		var c = st.c;
-		var topo = '<div class="rx"><div class="rx-volta">' + FilunaVoltar.html("Voltar para " + u.nome, { id: "rxVoltar" }) + (c ? '<a class="voltar" id="rxSite">Abrir no site</a>' : "") + "</div>" +
+		var topo = '<div class="rx"><div class="rx-volta">' + FilunaVoltar.html("Voltar para " + u.nome, { id: "rxVoltar" }) + (c ? '<a data-ajuda="raiox.abrir_site" class="voltar" id="rxSite">Abrir no site</a>' : "") + "</div>" +
 			'<div class="lbl" style="margin-top:8px">Assistência técnica · Raio X</div><h1>' + E(u.nome) + '</h1><div class="rx-sub">' + E((c && c.modelo) || u.modelo || "") + "</div>";
 		if (!c) { app.innerHTML = CSS + topo + '<div class="aviso" style="margin-top:14px"><span>' + E(st.erro) + "</span></div></div>"; ligar(app, u, voltar, redesenhar); return; }
 		var ag = c.agora || {}, pontos = (c.capa && c.capa.regioes) || {}, fora = (c.capa && c.capa.fora) || [], regioes = c.regioes || {};
@@ -188,7 +188,7 @@ var RaioX = (function () {
 		var foto = capa(c.capa, u.foto);
 		var pins = Object.keys(pontos).filter(function (k) { return pontos[k]; }).map(function (k) {
 			var cls = (abertos[k] ? " erro" : vencida[k] ? " manut" : "") + (fora.indexOf(k) >= 0 ? " fora" : "") + (st.regiao == k ? " sel" : "");
-			return '<div class="rx-pin' + cls + '" data-reg="' + k + '" title="' + E((regioes[k] || "") + (abertos[k] ? " · " + abertos[k] + " erro(s)" : "")) + '" style="left:' + (+pontos[k][0]) + "%;top:" + (+pontos[k][1]) + '%">' + k + "</div>";
+			return '<div data-ajuda="raiox.regiao" class="rx-pin' + cls + '" data-reg="' + k + '" title="' + E((regioes[k] || "") + (abertos[k] ? " · " + abertos[k] + " erro(s)" : "")) + '" style="left:' + (+pontos[k][0]) + "%;top:" + (+pontos[k][1]) + '%">' + k + "</div>";
 		}).join("");
 		var venc = c.manutencao.filter(function (m) { return m.situacao == "vencida"; }).length;
 		var estado = ag.erro ? "erro" : ag.estado || "desligada";
@@ -196,13 +196,13 @@ var RaioX = (function () {
 			'<div class="rx-grade"><div class="rx-card"><div class="rx-foto">' + (foto ? '<img alt="" src="' + E(foto) + '">' : '<div class="rx-sem">Sem foto deste modelo</div>') + '<div class="rx-camada">' + pins + "</div></div>" +
 			'<div class="rx-leg">' + Object.keys(regioes).map(function (k) { return "<span><b>" + k + "</b>" + E(regioes[k]) + "</span>"; }).join("") + "</div></div>" +
 			'<div class="rx-card"><div class="rx-estado ' + estado + '"><i></i><b>' + (ag.erro ? "Com erro agora" : ag.estado == "imprimindo" ? "Imprimindo · " + (ag.progresso || 0) + "%" : ag.ligada ? "Ligada e livre" : "Desligada") + "</b>" + (ag.visto_em ? "<small>visto " + quando(ag.visto_em) + "</small>" : "") + "</div>" +
-			(ag.erro ? '<div class="rx-agora-erro"><b>' + E(ag.erro) + "</b>" + (ag.ficha ? "<p>" + E(ag.ficha.titulo) + "</p>" + (ag.ficha.bloqueado ? "" : '<button class="btn primario peq" data-reparo="' + E(ag.ficha.id) + '">Resolver passo a passo com a Filuna</button>') : "") + "</div>" : "") +
+			(ag.erro ? '<div class="rx-agora-erro"><b>' + E(ag.erro) + "</b>" + (ag.ficha ? "<p>" + E(ag.ficha.titulo) + "</p>" + (ag.ficha.bloqueado ? "" : '<button data-ajuda="raiox.resolver" class="btn primario peq" data-reparo="' + E(ag.ficha.id) + '">Resolver passo a passo com a Filuna</button>') : "") + "</div>" : "") +
 			'<div class="rx-num"><div><b>' + c.impressoes + "</b><span>impressões</span></div><div><b>" + num(c.horas) + " h</b><span>imprimindo</span></div><div><b>" + c.abertos + "</b><span>erro(s) em aberto</span></div>" +
 			'<div class="' + (venc ? "at" : "") + '"><b>' + (venc || "✓") + "</b><span>" + (venc ? "manutenção vencida" : "manutenção em dia") + "</span></div></div>" +
 			(c.padroes && c.padroes.length ? '<div class="rx-pad"><b>O que se repete</b><ul>' + c.padroes.map(function (p) { return "<li>" + E(p) + "</li>"; }).join("") + "</ul></div>" : "") + "</div></div>" +
 			'<div class="rx-abas">' + [["erros", "Erros", c.abertos], ["reparo", "Reparo", c.caso ? 1 : 0]].concat(typeof RaioXDiag != "undefined" && RaioXDiag.visivel(redesenhar) ?
 				[["diagnostico", "Diagnóstico", RaioXDiag.contar()]] : []).concat([["impressoes", "Impressões", c.alertas.length], ["manutencao", "Manutenção", venc]]).map(function (a) {
-				return '<button data-aba="' + a[0] + '" class="' + (st.aba == a[0] ? "on" : "") + '">' + a[1] + (a[2] ? "<em>" + a[2] + "</em>" : "") + "</button>";
+				return '<button data-ajuda="raiox.aba" data-aba="' + a[0] + '" class="' + (st.aba == a[0] ? "on" : "") + '">' + a[1] + (a[2] ? "<em>" + a[2] + "</em>" : "") + "</button>";
 			}).join("") + "</div>" +
 			'<div class="rx-sec">' + (st.aba == "reparo" ? abaReparo(c) : st.aba == "diagnostico" && typeof RaioXDiag != "undefined" && RaioXDiag.visivel(redesenhar) ? RaioXDiag.html(u, st.chave) : st.aba == "impressoes" ? abaImpressoes(c) : st.aba == "manutencao" ? abaManutencao(c) : abaErros(c)) + "</div></div>";
 		app.innerHTML = html;

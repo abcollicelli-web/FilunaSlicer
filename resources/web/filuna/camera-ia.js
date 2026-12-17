@@ -184,7 +184,7 @@
 	function rotulo() {
 		if (!st.ligada) return "";
 		var parada = conf().aceite && st.inativa;
-		return '<a class="voltar" id="abrirCameraIA" title="' + (parada ? E(INATIVA + " " + st.inativa) : "A IA olha a câmera enquanto imprime e avisa se a impressão falhar") + '"' +
+		return '<a data-ajuda="camera.ia_abrir" class="voltar" id="abrirCameraIA" title="' + (parada ? E(INATIVA + " " + st.inativa) : "A IA olha a câmera enquanto imprime e avisa se a impressão falhar") + '"' +
 			(parada ? ' style="color:#C2185B"' : "") + ">" + (parada ? "IA da câmera: não está ativa" : "IA da câmera (beta)") + "</a>";
 	}
 
@@ -245,8 +245,8 @@
 		d.innerHTML = (a.foto ? '<img alt="Foto da câmera na hora do aviso" src="' + a.foto + '">' : "") + '<div class="c"><h3>Possível falha na ' + E(a.v.nome || "impressora") + "</h3>" +
 			'<div class="tipo">' + E(NOMES[a.tipo] || a.tipo) + "</div>" +
 			(a.pausou ? '<div class="mudo">O Filuna pausou a impressão sozinho, como você pediu nos ajustes.</div>' : "") +
-			'<div class="linha">' + (a.pausou ? "" : '<button class="btn primario peq" data-a="pausar">Pausar</button>') +
-			'<button class="btn peq" data-a="falha">Era falha</button><button class="btn peq" data-a="nao">Não era falha</button><button class="btn peq" data-a="fechar">Fechar</button></div>' +
+			'<div class="linha">' + (a.pausou ? "" : '<button data-ajuda="camera.ia_pausar" class="btn primario peq" data-a="pausar">Pausar</button>') +
+			'<button data-ajuda="camera.ia_era_falha" class="btn peq" data-a="falha">Era falha</button><button data-ajuda="camera.ia_nao_era_falha" class="btn peq" data-a="nao">Não era falha</button><button data-ajuda="geral.fechar" class="btn peq" data-a="fechar">Fechar</button></div>' +
 			'<div class="mudo" data-msg></div></div>';
 		document.body.appendChild(d); st.aviso = d;
 		var msg = d.querySelector("[data-msg]");
@@ -275,7 +275,7 @@
 		var d = document.createElement("div"); d.className = "camia-aviso"; d.setAttribute("role", "alert");
 		d.innerHTML = '<div class="c"><h3>' + INATIVA + '</h3><div class="mudo" style="font-size:13px;color:#444">' + E(st.inativa) +
 			" Suas impressões continuam normais, mas a IA não está olhando a câmera.</div>" +
-			'<div class="linha"><button class="btn peq" data-a="fechar">Fechar</button></div></div>';
+			'<div class="linha"><button data-ajuda="geral.fechar" class="btn peq" data-a="fechar">Fechar</button></div></div>';
 		d.querySelector("[data-a]").onclick = function () { d.remove(); st.avisoInativa = null; };
 		document.body.appendChild(d); st.avisoInativa = d;
 	}
@@ -286,8 +286,8 @@
 		var fundo = document.createElement("div"); fundo.className = "camia-fundo";
 		fundo.innerHTML = '<div class="camia-jan" role="dialog" aria-label="Vigia com IA (beta)"><h2>Vigia com IA (beta)</h2>' +
 			'<p style="line-height:1.5">' + E(BETA_TEXTO) + "</p>" +
-			'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn" id="ia-nao">Agora não</button>' +
-			'<button class="btn primario" id="ia-sim">Entendi, ativar a vigia beta</button></div></div>';
+			'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button data-ajuda="camera.ia_beta_agora_nao" class="btn" id="ia-nao">Agora não</button>' +
+			'<button data-ajuda="camera.ia_beta_ativar" class="btn primario" id="ia-sim">Entendi, ativar a vigia beta</button></div></div>';
 		document.body.appendChild(fundo);
 		fundo.querySelector("#ia-nao").onclick = function () { contar("recusou"); fundo.remove(); };
 		fundo.querySelector("#ia-sim").onclick = function () {
@@ -311,16 +311,16 @@
 			'<div class="ajuda">Olha a câmera enquanto a ' + E(v.nome || "impressora") + " imprime e avisa se aparecer espaguete, peça solta, bolha no bico ou empenamento. Tudo roda neste computador; nenhuma foto sai daqui sem você ligar abaixo.</div>" +
 			'<div class="grupo"><label class="sw"><input type="checkbox" id="ia-lig"' + (ligadaAqui ? " checked" : "") + "> <span><b>Vigiar esta impressora</b><br><span class=\"ajuda\">" + modelo + "</span></span></label></div>" +
 			'<div class="grupo"><b>Sensibilidade</b><div class="ajuda">Alta avisa mais cedo e pode dar mais alarme falso. Baixa só avisa quando tem bastante certeza.</div><div class="chips">' +
-			["baixa", "media", "alta"].map(function (s) { return '<span class="chip' + (c.sensibilidade == s ? " on" : "") + '" data-s="' + s + '">' + { baixa: "Baixa", media: "Média", alta: "Alta" }[s] + "</span>"; }).join("") + "</div></div>" +
-			'<div class="grupo"><b>Câmera</b><div class="chips"><span class="chip' + (c.webcams[v.dev_id] ? "" : " on") + '" data-cam="">Câmera da impressora</span><span class="chip' + (c.webcams[v.dev_id] ? " on" : "") + '" data-cam="usb">Webcam USB</span></div><select id="ia-usb" style="margin-top:8px;display:none"></select></div>' +
+			["baixa", "media", "alta"].map(function (s) { return '<span data-ajuda="camera.ia_sensibilidade" class="chip' + (c.sensibilidade == s ? " on" : "") + '" data-s="' + s + '">' + { baixa: "Baixa", media: "Média", alta: "Alta" }[s] + "</span>"; }).join("") + "</div></div>" +
+			'<div class="grupo"><b>Câmera</b><div class="chips"><span data-ajuda="camera.ia_camera_impressora" class="chip' + (c.webcams[v.dev_id] ? "" : " on") + '" data-cam="">Câmera da impressora</span><span data-ajuda="camera.ia_webcam" class="chip' + (c.webcams[v.dev_id] ? " on" : "") + '" data-cam="usb">Webcam USB</span></div><select id="ia-usb" style="margin-top:8px;display:none"></select></div>' +
 			'<div class="grupo"><b>Zona da mesa</b><div class="ajuda">A IA olha só dentro do quadro laranja. A sugestão vem do tamanho da mesa da impressora; arraste para ajustar.</div><div class="camia-zona" id="ia-zona"><canvas width="480" height="270"></canvas><div class="r"><i></i></div></div>' +
-			'<div class="linha" style="display:flex;gap:8px;margin-top:8px"><button class="btn peq" id="ia-sug">Usar a sugestão</button><button class="btn peq" id="ia-foto">Atualizar a imagem</button></div></div>' +
+			'<div class="linha" style="display:flex;gap:8px;margin-top:8px"><button data-ajuda="camera.ia_zona_sugerida" class="btn peq" id="ia-sug">Usar a sugestão</button><button data-ajuda="camera.ia_atualizar_imagem" class="btn peq" id="ia-foto">Atualizar a imagem</button></div></div>' +
 			(st.estado.pausa_auto_disponivel ? '<div class="grupo"><label class="sw"><input type="checkbox" id="ia-pausa"' + (c.pausa_auto ? " checked" : "") + '> <span><b>Pausar sozinho quando tiver certeza</b><br><span class="ajuda">Sem isso, o Filuna só avisa e você decide.</span></span></label></div>' : "") +
 			(st.estado.fotos_disponivel ? '<div class="grupo"><label class="sw"><input type="checkbox" id="ia-foto-env"' + (c.enviar_foto ? " checked" : "") + '> <span><b>Mandar a foto junto com o aviso</b><br><span class="ajuda">Desligado: o servidor da Filuna recebe só o tipo da falha e a hora.</span></span></label>' +
 				'<label class="sw"><input type="checkbox" id="ia-treino"' + (c.enviar_treino ? " checked" : "") + '> <span><b>Mandar minhas respostas com a foto para melhorar a IA</b><br><span class="ajuda">Quando você responde "Era falha" ou "Não era falha".</span></span></label></div>' : "") +
 			'<div class="ajuda">Respostas guardadas neste computador: ' + (ret.era_falha || 0) + " era falha, " + (ret.nao_era_falha || 0) + " não era falha.</div>" +
-			'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px"><a class="ajuda" id="ia-sair" style="cursor:pointer;text-decoration:underline">Desativar a vigia beta neste computador</a>' +
-			'<span style="display:flex;gap:8px"><button class="btn" id="ia-cancel">Cancelar</button><button class="btn primario" id="ia-ok">Salvar</button></span></div></div>';
+			'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px"><a data-ajuda="camera.ia_desativar" class="ajuda" id="ia-sair" style="cursor:pointer;text-decoration:underline">Desativar a vigia beta neste computador</a>' +
+			'<span style="display:flex;gap:8px"><button data-ajuda="geral.cancelar" class="btn" id="ia-cancel">Cancelar</button><button data-ajuda="geral.salvar" class="btn primario" id="ia-ok">Salvar</button></span></div></div>';
 		document.body.appendChild(fundo);
 		var q = function (s) { return fundo.querySelector(s); };
 		var sens = c.sensibilidade, usb = c.webcams[v.dev_id] || "", zona = c.zonas[v.dev_id] || null, cv = q("#ia-zona canvas"), ret_ = q("#ia-zona .r"), img = null;
@@ -412,7 +412,7 @@
 		var c = conf(), fundo = document.createElement("div"); fundo.className = "camia-fundo";
 		if (!v.camera) {
 			fundo.innerHTML = '<div class="camia-jan" role="dialog"><h2>Esta impressora não tem câmera</h2><p>Sem câmera a vigia não pode ligar. A impressão continua normalmente.</p>' +
-				'<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn primario" id="ia-ok">Entendi</button></div></div>';
+				'<div style="display:flex;justify-content:flex-end;margin-top:14px"><button data-ajuda="camera.sem_camera_ok" class="btn primario" id="ia-ok">Entendi</button></div></div>';
 			document.body.appendChild(fundo); fundo.querySelector("#ia-ok").onclick = function () { fundo.remove(); };
 			return;
 		}
@@ -424,11 +424,11 @@
 			'<div><b style="font-size:16px">A vigia olha a impressão por você</b><div class="ajuda">Ela roda no seu computador e avisa se vir espaguete ou peça solta.</div>' +
 			'<div class="cf-nota"><div class="cf-topo"><b>Confiança da vigia</b><span id="cf-valor">…</span></div><div class="cf-barra"><i id="cf-barra"></i></div>' +
 			'<div class="cf-it"><span>Resolução da câmera</span><span id="cf-res">…</span></div><div class="cf-it"><span>Luz no ambiente</span><span id="cf-luz">…</span></div>' +
-			'<a class="ajuda" id="cf-luzbt" style="cursor:pointer;color:#C2185B;font-weight:600">Acender a luz da impressora</a></div>' +
+			'<a data-ajuda="camera.acender_luz" class="ajuda" id="cf-luzbt" style="cursor:pointer;color:#C2185B;font-weight:600">Acender a luz da impressora</a></div>' +
 			'<label class="sw"><input type="checkbox" id="cf-pausa"' + (c.pausa_auto ? " checked" : "") + '> <span><b>Pausar sozinha</b> se tiver certeza de que a peça soltou ou virou espaguete</span></label>' +
 			'<div class="cf-av"><b>Atenção:</b> a vigia está em beta. Ela pode não ver um problema ou avisar sem motivo. Não deixe a impressora sozinha por muito tempo.</div>' +
 			'<div id="cf-baixa" class="ajuda" style="display:none;color:#C2185B">Com essa imagem a vigia pode errar muito. Acenda a luz ou aproxime a câmera. Dá para ligar mesmo assim.</div>' +
-			'<div style="display:flex;gap:10px;margin-top:12px"><button class="btn" id="cf-nao" style="flex:1">Imprimir sem vigia</button><button class="btn primario" id="cf-sim" style="flex:1">Ligar a vigia</button></div>' +
+			'<div style="display:flex;gap:10px;margin-top:12px"><button data-ajuda="camera.imprimir_sem_vigia" class="btn" id="cf-nao" style="flex:1">Imprimir sem vigia</button><button data-ajuda="camera.ligar_vigia" class="btn primario" id="cf-sim" style="flex:1">Ligar a vigia</button></div>' +
 			'<label class="ajuda" style="display:block;margin-top:8px"><input type="checkbox" id="cf-nunca"> Não perguntar de novo depois de cada envio</label></div></div></div>';
 		document.body.appendChild(fundo);
 		var q = function (sel) { return fundo.querySelector(sel); }, cv = q("#cf-zona canvas"), guia = q("#cf-zona .r");
