@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bem-vindo ao Filuna</title>
+<!-- Primeira abertura (expansão §3.9): país (a moeda vem dele) e idioma, numa instalação nova. Quem já usava o Filuna
+     não vê esta tela (FilunaPrimeiraAbertura.cpp). Textos próprios em pt, es e en em primeira-abertura.js.
+     Aberta direto no navegador, entra em modo demonstração e não salva nada. -->
+<link rel="stylesheet" href="primeira-abertura.css">
+</head>
+<body class="sem-traducao">
+<div class="pagina">
+	<div class="cartao">
+		<header class="topo">
+			<img class="mascote" src="filuna-rosto.png" alt="Filuna" width="84" height="84">
+			<div>
+				<h1 id="titulo">Bem-vindo ao Filuna</h1>
+				<p id="sub">Dois passos e está pronto</p>
+			</div>
+		</header>
+		<main class="corpo">
+			<section class="passo">
+				<h2><span class="n">1</span><span id="tPais">Em que país você está?</span></h2>
+				<div class="paises" id="paises" role="group"></div>
+				<p class="moeda" id="moeda"></p>
+			</section>
+			<section class="passo">
+				<h2><span class="n">2</span><span id="tIdioma">Em que idioma quer usar o Filuna?</span></h2>
+				<div class="idiomas" id="idiomas" role="group"></div>
+			</section>
+			<div class="exemplo">
+				<div class="bobina" aria-hidden="true"></div>
+				<div><b id="exemplo"></b><span id="exemploNota"></span></div>
+			</div>
+		</main>
+		<p class="aviso" id="aviso" hidden></p>
+		<footer class="rodape">
+			<p id="depois">Dá para trocar depois em Configurações</p>
+			<button type="button" class="continuar" id="continuar">Continuar</button>
+		</footer>
+	</div>
+</div>
+<script src="ponte.js"></script>
+<script src="primeira-abertura.js"></script>
+</body>
+</html>

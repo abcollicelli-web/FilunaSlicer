@@ -1,0 +1,49 @@
+/* Primeira abertura (expansão §3.9): país e idioma em dois passos. Tokens do guia de identidade (base.css),
+ * copiados aqui para a tela abrir também sozinha no navegador (modo demonstração). */
+:root{--magenta:#FF2E8A;--magenta-deep:#C2185B;--orange:#FF6B1A;--cream:#FFF8F0;--bg:#EDEBE7;--panel:#FFFFFF;
+--line:#ECE8E2;--muted:#9A948C;--ink:#2C2A28;--ink2:#6B6660;--pill:#F1EEE9;--rose:#FDE3EC}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:'Inter','Segoe UI',system-ui,sans-serif;
+-webkit-font-smoothing:antialiased;font-size:14px}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.pagina{display:flex;flex-direction:column;min-height:100%;padding:22px}
+.cartao{flex:1;display:flex;flex-direction:column;background:var(--panel);border-radius:22px;overflow:hidden;
+box-shadow:0 1px 0 #e6e2dc,0 18px 40px rgba(60,50,40,.06);max-width:720px;width:100%;margin:0 auto}
+
+.topo{display:flex;align-items:center;gap:18px;padding:26px 28px 22px;background:var(--cream);border-bottom:1px solid var(--line)}
+.mascote{width:84px;height:84px;flex:none;border-radius:50%;box-shadow:0 8px 22px rgba(255,46,138,.18)}
+.topo h1{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.topo p{font-size:15px;color:var(--ink2);margin-top:4px}
+
+.corpo{flex:1;overflow:auto;padding:22px 28px 6px}
+.passo{margin-bottom:22px}
+.passo h2{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;letter-spacing:-.01em;margin-bottom:12px}
+.passo h2 .n{width:26px;height:26px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;
+background:var(--rose);color:var(--magenta-deep);font-size:13px;font-weight:800}
+.paises{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pais{display:flex;justify-content:space-between;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:12px;
+border:1px solid var(--line);background:#fff;font-size:14px;font-weight:500;text-align:left}
+.pais small{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.pais:hover{border-color:#d9d2c8}
+.pais[aria-pressed="true"]{border-color:var(--magenta);background:var(--rose);color:var(--magenta-deep);font-weight:700}
+.pais[aria-pressed="true"] small{color:var(--magenta-deep)}
+.moeda{margin-top:12px;font-size:14px;color:var(--ink2)}
+.moeda b{color:var(--ink)}
+.idiomas{display:flex;gap:8px;flex-wrap:wrap}
+.idioma{height:42px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:14.5px;font-weight:600}
+.idioma:hover{border-color:#d9d2c8}
+.idioma[aria-pressed="true"]{border-color:var(--magenta);background:var(--rose);color:var(--magenta-deep)}
+.exemplo{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--pill);margin-bottom:8px}
+.exemplo .bobina{width:38px;height:38px;flex:none;border-radius:50%;border:7px solid var(--orange);background:#fff;box-shadow:inset 0 0 0 5px var(--cream)}
+.exemplo b{font-size:15px}
+.exemplo span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+
+.rodape{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 28px 22px}
+.rodape p{font-size:13px;color:var(--ink2)}
+.continuar{height:46px;padding:0 30px;border-radius:13px;background:#FF2E8A;color:#fff;font-size:15px;font-weight:700;
+box-shadow:0 8px 20px rgba(255,46,138,.28);flex:none}
+.continuar:hover{background:var(--magenta-deep)}
+.continuar:disabled{opacity:.55;cursor:default}
+.aviso{margin:0 28px 14px;padding:10px 14px;border-radius:12px;font-size:13px;background:#FFF0E6;color:#9A3B00}
+.aviso[hidden]{display:none}
+@media (max-width:560px){.pagina{padding:0}.cartao{border-radius:0}.topo{padding:20px}.corpo{padding:18px 20px 4px}.rodape{flex-direction:column-reverse;align-items:stretch;padding:12px 20px 18px}}

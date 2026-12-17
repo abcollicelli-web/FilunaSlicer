@@ -76,6 +76,7 @@
 #include "NetworkPluginDialog.hpp"
 #include "DownloadProgressDialog.hpp"
 #include "FilunaIdioma.hpp"
+#include "slic3r/Filuna/FilunaPaises.hpp"
 
 #ifdef __WINDOWS__
 #ifdef _MSW_DARK_MODE
@@ -1758,6 +1759,34 @@ void PreferencesDialog::create_items()
             app_config->set(key, value);
 
     g_sizer->Add(create_item_title(_L("Filuna")), 1, wxEXPAND);
+    // Expansão (§3.9): país da tela de primeira abertura. A moeda segue o país; o idioma fica em "Language", acima.
+    // "Automático" é quem nunca escolheu país (vale a moeda da conta, como antes); escolher de novo "Automático" não
+    // muda nada gravado.
+    {
+        const std::string         lingua = Filuna::idioma();
+        std::vector<wxString>     nomes{_L("Automatic (from your Filuna account)")};
+        std::vector<std::string>  codigos{std::string()};
+        unsigned int              atual = 0;
+        const std::string         escolhido = Filuna::pais_escolhido();
+        for (const Filuna::Pais& p : Filuna::paises()) {
+            const std::string& nome = lingua == "es" ? p.nome_es : lingua == "en" ? p.nome_en : p.nome_pt;
+            nomes.push_back(wxString::FromUTF8(nome + " (" + p.moeda + ")"));
+            codigos.push_back(p.codigo);
+            if (p.codigo == escolhido)
+                atual = static_cast<unsigned int>(codigos.size() - 1);
+        }
+        auto [linha, combo] = create_item_combobox_base(_L("Country"),
+                                                        _L("Sets the currency of prices, filament and offers. The language is chosen in Language, above. "
+                                                           "The currency symbols in this window change the next time it opens."),
+                                                        "filuna_pais", nomes, atual);
+        combo->GetDropDown().Bind(wxEVT_COMBOBOX, [codigos](wxCommandEvent& e) {
+            const int i = e.GetSelection();
+            if (i > 0 && i < static_cast<int>(codigos.size()))
+                Filuna::escolher_pais(codigos[i]);
+            e.Skip();
+        });
+        g_sizer->Add(linha);
+    }
     g_sizer->Add(create_item_checkbox(_L("Self-help"), _L("Show what each setting and tool does, with an example image, when the mouse is over it."),
                                       "filuna_pref_interface_autoajuda"));
     g_sizer->Add(create_item_checkbox(_L("Warn when a spool is running out"), _L("Shows a warning on Home, in the Farm and on the stock screen when the remaining filament goes below the limit."),

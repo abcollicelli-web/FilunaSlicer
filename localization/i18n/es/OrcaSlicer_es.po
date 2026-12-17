@@ -37692,3 +37692,15 @@ msgid ""
 msgstr ""
 "Evita la deformación\n"
 "¿Sabías que al imprimir materiales propensos a la deformación como el ABS, aumentar adecuadamente la temperatura de la cama térmica puede reducir la probabilidad de deformaciones?"
+
+# AI Translated
+msgid "Automatic (from your Filuna account)"
+msgstr "Automático (según tu cuenta Filuna)"
+
+# AI Translated
+msgid "Country"
+msgstr "País"
+
+# AI Translated
+msgid "Sets the currency of prices, filament and offers. The language is chosen in Language, above. The currency symbols in this window change the next time it opens."
+msgstr "Define la moneda de los precios, del filamento y de las ofertas. El idioma se elige en Idioma, más arriba. Los símbolos de moneda de esta ventana cambian la próxima vez que se abra."

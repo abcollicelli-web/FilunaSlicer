@@ -170,17 +170,28 @@ function FlLigou(r) {
 	if (!m_FlTimer) m_FlTimer = setInterval(function () { if (!document.hidden) FlAtualizar(); }, FL_INTERVALO);
 }
 
+// Expansão (§3.9): país escolhido no Filuna, região e fuso do Windows vão no login como campos novos e opcionais (o
+// site que não os conhece ignora). Mesma regra de ponte.js dadosDoLocal; só entram os que existem.
+function FlDadosDoLocal(corpo) {
+	var l = window.FILUNA_LOCAL || {}, fuso = l.fuso_windows || "";
+	if (!fuso) try { fuso = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { }
+	if (l.pais) corpo.pais = String(l.pais);
+	if (l.regiao_windows) corpo.regiao_windows = String(l.regiao_windows);
+	if (fuso) corpo.fuso_windows = String(fuso);
+	return corpo;
+}
+
 $(function () {
 	$("#FlFormEntrar").on("submit", function (ev) {
 		ev.preventDefault();
 		var b = $("#FlBtnEntrar").prop("disabled", true).text("Entrando…");
-		FlChamar("POST", "/entrar", { email: $("#FlEmail").val(), senha: $("#FlSenha").val(), dispositivo: "Filuna Slicer" })
+		FlChamar("POST", "/entrar", FlDadosDoLocal({ email: $("#FlEmail").val(), senha: $("#FlSenha").val(), dispositivo: "Filuna Slicer" }))
 			.then(FlLigou).catch(function (e) { FlErro(e.message); })
 			.then(function () { b.prop("disabled", false).text("Entrar"); });
 	});
 	$("#FlFormCodigo").on("submit", function (ev) {
 		ev.preventDefault();
-		FlChamar("POST", "/parear", { codigo: $("#FlCodigo").val(), dispositivo: "Filuna Slicer" })
+		FlChamar("POST", "/parear", FlDadosDoLocal({ codigo: $("#FlCodigo").val(), dispositivo: "Filuna Slicer" }))
 			.then(FlLigou).catch(function (e) { FlErro(e.message); });
 	});
 	$("#FlBtnSair").on("click", function () {

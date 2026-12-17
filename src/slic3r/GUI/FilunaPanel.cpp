@@ -22,6 +22,7 @@
 #include "FilunaManutencao.hpp"
 #include "FilunaImpressao.hpp"
 #include "FilunaNovidades.hpp"
+#include "FilunaPrimeiraAbertura.hpp"
 #include "FilunaChaves.hpp"
 #include "FilunaPerfisFabricante.hpp"
 #include "FilunaCameraIA.hpp"
@@ -1021,6 +1022,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *midia;
     if (auto novidades = FilunaNovidades::acao(action, d)) // cartão das novidades da versão: FilunaNovidades.cpp
         return *novidades;
+    if (auto primeira = FilunaPrimeiraAbertura::acao(action, d)) // país e idioma na instalação nova: FilunaPrimeiraAbertura.cpp
+        return *primeira;
     if (auto blender = FilunaBlender::acao(action, d)) // módulo Blender (beta), baixado só quando o cliente pede
         return *blender;
     if (auto chaves = FilunaChaves::acao(action, d)) // funções novas ligadas pelo servidor: FilunaChaves.cpp
