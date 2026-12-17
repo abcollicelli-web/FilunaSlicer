@@ -88,7 +88,13 @@ struct FilunaItemMenu
 int  filuna_menu_passo(const wxWindow* win, int altura, int itens);
 int  filuna_menu_item_em(const wxWindow* win, int y, int altura, int itens);
 void filuna_desenhar_menu(wxWindow* win, wxDC& dc, const wxSize& tamanho, const std::vector<FilunaItemMenu>& itens, int escolhido,
-                          int sobre, bool online, const wxString& titulo, const wxString& estado);
+                          int sobre, bool online, const wxString& titulo, const wxString& estado,
+                          const std::string& pais = std::string(), const wxString& moeda = wxString(), bool sobre_regiao = false);
+// Selo do país e da moeda no quadro do pé do menu (17/12/2026): onde fica, para o clique abrir a escolha de país.
+// Retângulo vazio quando o quadro não cabe.
+wxRect filuna_menu_regiao(const wxWindow* win, const wxSize& tamanho, int itens);
+// Bandeira simplificada (faixas e formas) dos países do Filuna; o Windows não desenha bandeiras em emoji.
+void filuna_desenhar_bandeira(wxGraphicsContext* g, double x, double y, double w, double h, const std::string& pais);
 // Faixa estreita à esquerda das telas de catálogo e das que têm menu próprio: só o botão que mostra ou esconde o menu.
 int      filuna_alca_largura(const wxWindow* win);
 wxRect   filuna_alca_botao(const wxWindow* win);

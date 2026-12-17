@@ -13,10 +13,7 @@
 #include <string>
 
 #include <boost/algorithm/string/case_conv.hpp>
-#include <boost/filesystem/operations.hpp>
-#include <boost/filesystem/path.hpp>
 #include <boost/log/trivial.hpp>
-#include <boost/system/error_code.hpp>
 
 #include <wx/dialog.h>
 #include <wx/sizer.h>
@@ -40,26 +37,6 @@ void marcar(const char* valor)
         return;
     cfg->set(CHAVE, valor);
     cfg->save();
-}
-
-// As telas guardam dados em <data_dir>/filuna/local (ponte.js "armazem"): se há algo lá, alguém já usou o Filuna aqui.
-bool ha_dados_locais()
-{
-    namespace fs = boost::filesystem;
-    boost::system::error_code ec;
-    const fs::path            pasta = fs::path(data_dir()) / "filuna" / "local";
-    if (!fs::is_directory(pasta, ec))
-        return false;
-    return fs::directory_iterator(pasta, ec) != fs::directory_iterator();
-}
-
-// Sinal de uso anterior: país ou moeda já escolhidos, moeda vinda da conta, login feito ou dados das telas.
-bool ja_usado(const AppConfig& cfg)
-{
-    for (const char* chave : {"filuna_pais", "filuna_moeda", "filuna_conta_moeda", "filuna_conta_regiao", "filuna_token"})
-        if (!cfg.get(chave).empty())
-            return true;
-    return ha_dados_locais();
 }
 
 // País sugerido: o da região do Windows ("es-ar" -> AR) quando é um dos 13; senão, pelo idioma do programa.
@@ -108,13 +85,15 @@ public:
             g_janela = nullptr;
     }
 
-    // Fechar de qualquer jeito (Continuar ou o X) conta como respondida: a tela não volta.
+    // Fechar no X sem escolher o país não conta como respondida: a tela volta na próxima abertura (17/12/2026).
+    // Quem já tinha país guardado (ou abriu pelo selo do menu para trocar) fica como respondido.
     void fechar()
     {
         if (m_fechando)
             return;
         m_fechando = true;
-        marcar(FEITA);
+        if (Filuna::pais(wxGetApp().app_config->get("filuna_pais")) != nullptr)
+            marcar(FEITA);
         Hide();
         CallAfter([this] { Destroy(); });
     }
@@ -174,20 +153,15 @@ json salvar(const json& dados)
 
 } // namespace
 
-void ao_abrir(bool instalacao_nova)
+void ao_abrir(bool /*instalacao_nova*/)
 {
     AppConfig* cfg = wxGetApp().app_config;
     if (cfg == nullptr)
         return;
-    const bool teste = wxGetEnv(VAR_DE_TESTE, nullptr);
-    if (!teste) {
-        const std::string marca = cfg->get(CHAVE);
-        if (marca == FEITA)
-            return;
-        // Quem já usava (havia configuração antes) e nunca recebeu a marca não vê nada; nada é gravado para ele.
-        if (marca.empty() && !instalacao_nova)
-            return;
-        if (ja_usado(*cfg))
+    // 17/12/2026 (pedido do Anderson): a tela aparece uma vez para todos, clientes novos e antigos, até o país ser
+    // escolhido nela. Depois fica só o selo de país e moeda no pé do menu (FilunaTrilho), que abre a mesma janela.
+    if (!wxGetEnv(VAR_DE_TESTE, nullptr)) {
+        if (cfg->get(CHAVE) == FEITA)
             return;
         // Fica pendente até a resposta: se o programa fechar antes, a tela volta na próxima abertura.
         marcar(PENDENTE);
@@ -195,13 +169,17 @@ void ao_abrir(bool instalacao_nova)
     abrir_janela();
 }
 
+void abrir() { abrir_janela(); }
+
 std::optional<json> acao(const std::string& nome, const json& dados)
 {
     if (nome == "primeira.dados") {
         const std::string idioma = Filuna::idioma();
         const std::string regiao = Filuna::regiao_windows();
         return json{{"idioma", idioma},
-                    {"pais_sugerido", pais_sugerido(regiao, idioma)},
+                    // quem já escolheu um país (ou recebeu da conta) vê ele marcado
+                    {"pais_sugerido", Filuna::pais(wxGetApp().app_config->get("filuna_pais")) != nullptr
+                                          ? wxGetApp().app_config->get("filuna_pais") : pais_sugerido(regiao, idioma)},
                     {"regiao_windows", regiao},
                     {"fuso_windows", Filuna::fuso_windows()}};
     }

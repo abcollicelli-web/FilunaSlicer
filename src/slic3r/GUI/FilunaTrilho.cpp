@@ -4,11 +4,14 @@
 #include "FilunaIdioma.hpp"
 #include "FilunaMensagens.hpp"
 #include "FilunaPanel.hpp"
+#include "FilunaPrimeiraAbertura.hpp"
 #include "FilunaSync.hpp"
 #include "GUI_App.hpp"
 #include "MainFrame.hpp"
 #include "Notebook.hpp"
 #include "Plater.hpp"
+#include "libslic3r/AppConfig.hpp"
+#include "slic3r/Filuna/FilunaPaises.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -81,6 +84,8 @@ public:
             const int i = item_em(e.GetPosition());
             if (i == BOTAO)
                 alternar();
+            else if (i == REGIAO)
+                wxGetApp().CallAfter([] { FilunaPrimeiraAbertura::abrir(); });
             else
                 clicar(i);
         });
@@ -121,7 +126,8 @@ public:
     }
 
 private:
-    static constexpr int BOTAO = -2; // o botão da faixa
+    static constexpr int BOTAO  = -2; // o botão da faixa
+    static constexpr int REGIAO = -3; // o selo de país e moeda no pé do menu
 
     int  faixa() const { return m_recolhe ? filuna_alca_largura(this) : 0; }
     bool menu_visivel() const { return !m_recolhe || m_aberto; }
@@ -131,6 +137,9 @@ private:
             return filuna_alca_botao(this).Contains(p) ? BOTAO : -1;
         if (!menu_visivel())
             return -1;
+        if (!m_pais.empty() && filuna_menu_regiao(this, wxSize(GetClientSize().x - faixa(), GetClientSize().y), int(itens().size()))
+                                   .Contains(wxPoint(p.x - faixa(), p.y)))
+            return REGIAO;
         return filuna_menu_item_em(this, p.y, GetClientSize().y, int(itens().size()));
     }
     void alternar()
@@ -144,6 +153,8 @@ private:
         SetCursor(wxCursor(i != -1 ? wxCURSOR_HAND : wxCURSOR_ARROW));
         if (i == BOTAO)
             SetToolTip(Filuna::trw(m_aberto ? "Esconder o menu" : "Mostrar o menu"));
+        else if (i == REGIAO)
+            SetToolTip(Filuna::trw("País e moeda: clique para trocar o país, a moeda e o idioma do Filuna"));
         else if (GetToolTip() != nullptr)
             UnsetToolTip();
         if (i != m_sobre) {
@@ -197,6 +208,18 @@ private:
             m_online = online;
             Refresh();
         }
+        // país e moeda podem mudar pela janela de escolha, pelas Configurações ou pela conta
+        if (AppConfig* cfg = wxGetApp().app_config) {
+            const Filuna::Pais* p    = Filuna::pais(cfg->get("filuna_pais"));
+            const std::string   pais = p != nullptr ? p->codigo : std::string();
+            const std::string   moe  = cfg->get("filuna_moeda").empty() ? (p != nullptr ? p->moeda : std::string()) : cfg->get("filuna_moeda");
+            const wxString      sim  = moe.empty() ? wxString() : wxString::FromUTF8(Filuna::simbolo_moeda(moe, pais));
+            if (pais != m_pais || sim != m_moeda) {
+                m_pais  = pais;
+                m_moeda = sim;
+                Refresh();
+            }
+        }
     }
 
     void pintar()
@@ -214,14 +237,16 @@ private:
         const wxSize m(s.x - f, s.y);
         if (f == 0) {
             filuna_desenhar_menu(this, dc, m, linhas, m_escolhido, m_sobre, m_online, Filuna::trw(m_online ? "Farm Online" : "Farm sem conexão"),
-                                 Filuna::trw(m_online ? "Sincronizado" : "Sem sincronizar"));
+                                 Filuna::trw(m_online ? "Sincronizado" : "Sem sincronizar"), m_pais, m_moeda,
+                                 m_sobre == REGIAO);
             return;
         }
         // com a faixa, o menu é desenhado à parte e colado ao lado dela
         wxBitmap   bmp(m.x, m.y, 24);
         wxMemoryDC mem(bmp);
         filuna_desenhar_menu(this, mem, m, linhas, m_escolhido, m_sobre, m_online, Filuna::trw(m_online ? "Farm Online" : "Farm sem conexão"),
-                             Filuna::trw(m_online ? "Sincronizado" : "Sem sincronizar"));
+                             Filuna::trw(m_online ? "Sincronizado" : "Sem sincronizar"), m_pais, m_moeda,
+                                 m_sobre == REGIAO);
         mem.SelectObject(wxNullBitmap);
         dc.DrawBitmap(bmp, f, 0);
     }
@@ -250,6 +275,8 @@ private:
     int         m_escolhido{0};
     int         m_sobre{-1};
     bool        m_online{false};
+    std::string m_pais;  // país escolhido (código) e símbolo da moeda, para o selo do pé do menu
+    wxString    m_moeda;
     bool        m_noite{false};
     int         m_largura{390};
     bool        m_recolhe{false}; // a tela aberta recolhe o menu

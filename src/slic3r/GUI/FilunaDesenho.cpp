@@ -305,7 +305,8 @@ int filuna_menu_item_em(const wxWindow* win, int y, int altura, int itens)
 }
 
 void filuna_desenhar_menu(wxWindow* win, wxDC& dc, const wxSize& s, const std::vector<FilunaItemMenu>& itens, int escolhido, int sobre,
-                          bool online, const wxString& titulo, const wxString& estado)
+                          bool online, const wxString& titulo, const wxString& estado, const std::string& pais,
+                          const wxString& moeda, bool sobre_regiao)
 {
     const bool noite = FilunaCor::noite();
     dc.SetBackground(wxBrush(FilunaCor::barra()));
@@ -358,9 +359,80 @@ void filuna_desenhar_menu(wxWindow* win, wxDC& dc, const wxSize& s, const std::v
         g->DrawEllipse(26 * k, topo + 46 * k, 9 * k, 9 * k);
         g->SetFont(filuna_fonte(win, 13, false), FilunaCor::apagado());
         g->DrawText(estado, 43 * k, topo + 41 * k);
+        // país e moeda escolhidos: bandeira + símbolo; o clique abre a mesma janela da primeira abertura
+        const wxRect r = filuna_menu_regiao(win, s, n);
+        if (!pais.empty() && !r.IsEmpty()) {
+            g->SetPen(wxPen(sobre_regiao ? FilunaCor::rosa() : FilunaCor::borda(), 1));
+            g->SetBrush(wxBrush(sobre_regiao ? FilunaCor::grupo() : FilunaCor::caixa()));
+            g->DrawRoundedRectangle(r.x, r.y, r.width, r.height, r.height / 2.0);
+            filuna_desenhar_bandeira(g.get(), r.x + 10 * k, r.y + (r.height - 14 * k) / 2.0, 21 * k, 14 * k, pais);
+            g->SetFont(filuna_fonte(win, 13).Bold(), FilunaCor::texto());
+            g->GetTextExtent(moeda, &w, &a);
+            g->DrawText(moeda, r.x + 38 * k, r.y + (r.height - a) / 2.0);
+        }
     }
     g->SetPen(wxPen(FilunaCor::borda(), 1));
     g->StrokeLine(s.x - 1, 0, s.x - 1, s.y);
+}
+
+wxRect filuna_menu_regiao(const wxWindow* win, const wxSize& s, int itens)
+{
+    const double k    = win->FromDIP(100) / 100.0;
+    const double topo = s.y - 84 * k;
+    if (topo < win->FromDIP(14) + double(itens) * filuna_menu_passo(win, s.y, itens))
+        return wxRect();
+    const int largura = int(92 * k), altura = int(28 * k);
+    return wxRect(int(s.x - 24 * k) - largura, int(topo + 36 * k), largura, altura);
+}
+
+void filuna_desenhar_bandeira(wxGraphicsContext* g, double x, double y, double w, double h, const std::string& pais)
+{
+    auto cor  = [](unsigned v) { return wxColour((v >> 16) & 255, (v >> 8) & 255, v & 255); };
+    auto ret  = [&](double rx, double ry, double rw, double rh, unsigned c) {
+        g->SetPen(*wxTRANSPARENT_PEN);
+        g->SetBrush(wxBrush(cor(c)));
+        g->DrawRectangle(x + rx * w, y + ry * h, rw * w, rh * h);
+    };
+    auto horiz = [&](std::initializer_list<std::pair<double, unsigned>> faixas) { // (fração da altura, cor)
+        double ry = 0;
+        for (const auto& f : faixas) { ret(0, ry, 1, f.first, f.second); ry += f.first; }
+    };
+    auto vert = [&](unsigned a, unsigned b, unsigned c) { ret(0, 0, 1. / 3, 1, a); ret(1. / 3, 0, 1. / 3 + 0.01, 1, b); ret(2. / 3, 0, 1. / 3, 1, c); };
+    g->PushState();
+    g->Clip(x, y, w, h);
+    if (pais == "BR") {
+        ret(0, 0, 1, 1, 0x009C3B);
+        wxGraphicsPath losango = g->CreatePath();
+        losango.MoveToPoint(x + w * .5, y + h * .12); losango.AddLineToPoint(x + w * .92, y + h * .5);
+        losango.AddLineToPoint(x + w * .5, y + h * .88); losango.AddLineToPoint(x + w * .08, y + h * .5); losango.CloseSubpath();
+        g->SetBrush(wxBrush(cor(0xFFDF00))); g->FillPath(losango);
+        g->SetBrush(wxBrush(cor(0x002776))); g->DrawEllipse(x + w * .5 - h * .21, y + h * .29, h * .42, h * .42);
+    } else if (pais == "US") {
+        for (int i = 0; i < 7; ++i) ret(0, i * 2 / 13., 1, 1 / 13., 0xB22234);
+        for (int i = 0; i < 6; ++i) ret(0, (i * 2 + 1) / 13., 1, 1 / 13., 0xFFFFFF);
+        ret(0, 0, .42, 7 / 13., 0x3C3B6E);
+    } else if (pais == "PT") {
+        ret(0, 0, .4, 1, 0x006600); ret(.4, 0, .6, 1, 0xFF0000);
+        g->SetBrush(wxBrush(cor(0xFFCC00))); g->DrawEllipse(x + w * .4 - h * .2, y + h * .3, h * .4, h * .4);
+    } else if (pais == "ES") horiz({{.25, 0xAA151B}, {.5, 0xF1BF00}, {.25, 0xAA151B}});
+    else if (pais == "AR") {
+        horiz({{1. / 3, 0x74ACDF}, {1. / 3, 0xFFFFFF}, {1. / 3, 0x74ACDF}});
+        g->SetBrush(wxBrush(cor(0xF6B40E))); g->DrawEllipse(x + w * .5 - h * .1, y + h * .4, h * .2, h * .2);
+    } else if (pais == "BO") horiz({{1. / 3, 0xD52B1E}, {1. / 3, 0xF9E300}, {1. / 3, 0x007934}});
+    else if (pais == "CL") { horiz({{.5, 0xFFFFFF}, {.5, 0xD52B1E}}); ret(0, 0, 1. / 3, .5, 0x0039A6); }
+    else if (pais == "CO" || pais == "EC") horiz({{.5, 0xFCD116}, {.25, 0x003893}, {.25, 0xCE1126}});
+    else if (pais == "PY") horiz({{1. / 3, 0xD52B1E}, {1. / 3, 0xFFFFFF}, {1. / 3, 0x0038A8}});
+    else if (pais == "PE") vert(0xD91023, 0xFFFFFF, 0xD91023);
+    else if (pais == "UY") {
+        for (int i = 0; i < 9; ++i) ret(0, i / 9., 1, 1 / 9., i % 2 ? 0x0038A8 : 0xFFFFFF);
+        ret(0, 0, .4, 5 / 9., 0xFFFFFF);
+        g->SetBrush(wxBrush(cor(0xFCD116))); g->DrawEllipse(x + w * .2 - h * .15, y + h * .13, h * .3, h * .3);
+    } else if (pais == "VE") horiz({{1. / 3, 0xFFCC00}, {1. / 3, 0x00247D}, {1. / 3, 0xCF142B}});
+    else ret(0, 0, 1, 1, 0xCCCCCC);
+    g->PopState();
+    g->SetPen(wxPen(wxColour(0, 0, 0, 40), 1));
+    g->SetBrush(*wxTRANSPARENT_BRUSH);
+    g->DrawRectangle(x, y, w, h);
 }
 
 // ---------------------------------------------------------------- faixa do botão do menu
