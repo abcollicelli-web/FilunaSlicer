@@ -512,7 +512,8 @@ function unidade(app, u) {
 		// 2.5.110: Bambu em modo LAN — a impressora recusou o código: avisa e pede o novo (antes só mostrava "desligada")
 		(aoVivo && v && v.codigo_recusado && !estado.pedeCodigo ? '<div class="okmsg" style="background:#FDE7EF;color:#8A1C4A">' + (v.codigo_vazio ? "Falta o código de acesso desta impressora. Na impressora: Configurações › Rede (WLAN), ligue o Modo LAN e o Modo desenvolvedor e digite aqui o Código de acesso." : "A impressora recusou o código de acesso guardado. Digite o código que está agora na tela dela.") + '</div>' : "") +
 		((estado.pedeCodigo || (v && v.codigo_recusado)) && aoVivo ? '<div class="campo" style="margin-top:12px"><label>Código de acesso (está na tela da impressora)</label><input type="text" id="codigoCartao" autocomplete="off"></div><div class="btns"><button class="btn primario" id="conectarCartao">Conectar</button></div>' : "") +
-		(aoVivo && v && v.troca_codigo && !estado.pedeCodigo && !v.codigo_recusado ? '<div class="btns" style="margin-top:10px"><button class="btn peq" id="trocarCodigo">Trocar código de acesso</button></div>' : "") +
+		(estado.pedeEndereco && aoVivo ? '<div class="campo" style="margin-top:12px"><label>Endereço (IP) novo da impressora</label><input type="text" id="enderecoCartao" autocomplete="off" placeholder="192.168.1.57" value="' + E(String(v.ip || "").split(":")[0]) + '"></div><div class="btns"><button class="btn primario" id="salvarEndereco">Salvar endereço</button></div>' : "") +
+		(aoVivo && v && (v.troca_codigo || v.troca_endereco) && !estado.pedeCodigo && !estado.pedeEndereco && !v.codigo_recusado ? '<div class="btns" style="margin-top:10px">' + (v.troca_endereco ? '<button class="btn peq" id="trocarEndereco" data-ajuda="Trocar endereço: quando o roteador muda o IP da impressora, digite aqui o novo (fica salvo na sua conta)">Trocar endereço</button>' : "") + (v.troca_codigo ? '<button class="btn peq" id="trocarCodigo" data-ajuda="Trocar código de acesso: quando a impressora muda o código (ao reiniciar ou usar o programa do fabricante), digite o novo">Trocar código de acesso</button>' : "") + "</div>" : "") +
 		"</div></div></div>" +
 		(aoVivo && v.cores && v.cores.length ? "" : '<div class="mats"><div class="lbl">Materiais</div>' + materiais(i) + "</div>") + "</div></div>" + rodape();
 	var camAntes = app.querySelector("[data-cam]");
@@ -577,6 +578,15 @@ function unidade(app, u) {
 	};
 	var tc = app.querySelector("#trocarCodigo");
 	if (tc) tc.onclick = function () { estado.pedeCodigo = true; estado.msg = "Na impressora: Configurações › Rede (WLAN) › Código de acesso."; desenhar(); var f = app.querySelector("#codigoCartao"); if (f) f.focus(); };
+	var te = app.querySelector("#trocarEndereco");
+	if (te) te.onclick = function () { estado.pedeEndereco = true; estado.msg = "Veja o IP na tela da impressora (Configurações › Rede)."; desenhar(); var f = app.querySelector("#enderecoCartao"); if (f) f.focus(); };
+	var se = app.querySelector("#salvarEndereco");
+	if (se) se.onclick = function () {
+		var ip = app.querySelector("#enderecoCartao").value.trim(); if (!ip) return;
+		var antigo = String(v.ip || ""), porta = antigo.indexOf(":") > 0 ? antigo.slice(antigo.indexOf(":")) : "";
+		se.disabled = true; estado.msg = "Salvando…"; desenhar();
+		Filuna.nativo("dispositivos.endereco", { dev_id: v.dev_id, ip: ip.indexOf(":") > 0 ? ip : ip + porta }).then(function (r) { estado.msg = r && r.erro ? r.erro : "Endereço salvo."; estado.pedeEndereco = !!(r && r.erro); carregar(); }, function (e) { estado.msg = e.message; desenhar(); });
+	};
 	var cc = app.querySelector("#conectarCartao");
 	if (cc) cc.onclick = function () {
 		var cod = app.querySelector("#codigoCartao").value.trim(); if (!cod) return;

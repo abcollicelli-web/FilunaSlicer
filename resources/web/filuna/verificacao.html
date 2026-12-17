@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filuna</title>
+<!-- Verificação das impressoras ao abrir (17/12/2026): FilunaVerificacao.cpp abre esta tela quando alguma impressora
+     mudou de endereço, recusou o código ou não foi achada. Textos próprios em pt, es e en (verificacao.js). -->
+<link rel="stylesheet" href="verificacao.css">
+</head>
+<body class="sem-traducao">
+<div class="pagina">
+	<div class="cartao">
+		<header class="topo">
+			<img class="mascote" src="filuna-rosto.png" alt="Filuna" width="56" height="56">
+			<div><h1 id="titulo">Conferi suas impressoras</h1><p id="resumo"></p></div>
+		</header>
+		<main class="corpo" id="lista"></main>
+		<footer class="rodape">
+			<p><a href="#" id="procurar"></a> · <a href="#" id="nova"></a></p>
+			<button type="button" id="fechar"></button>
+		</footer>
+	</div>
+</div>
+<script src="ponte.js"></script>
+<script src="verificacao.js"></script>
+</body>
+</html>

@@ -23,6 +23,7 @@
 #include "FilunaImpressao.hpp"
 #include "FilunaNovidades.hpp"
 #include "FilunaPrimeiraAbertura.hpp"
+#include "FilunaVerificacao.hpp"
 #include "FilunaChaves.hpp"
 #include "FilunaPerfisFabricante.hpp"
 #include "FilunaCameraIA.hpp"
@@ -1024,6 +1025,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *novidades;
     if (auto primeira = FilunaPrimeiraAbertura::acao(action, d)) // país e idioma na instalação nova: FilunaPrimeiraAbertura.cpp
         return *primeira;
+    if (auto verif = FilunaVerificacao::acao(action, d)) // impressoras conferidas ao abrir: FilunaVerificacao.cpp
+        return *verif;
     if (auto blender = FilunaBlender::acao(action, d)) // módulo Blender (beta), baixado só quando o cliente pede
         return *blender;
     if (auto chaves = FilunaChaves::acao(action, d)) // funções novas ligadas pelo servidor: FilunaChaves.cpp
@@ -1468,6 +1471,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
     }
     if (action == "dispositivos.conectar")
         return FD::conectar(d.value("dev_id", std::string()), d.value("codigo", std::string()));
+    if (action == "dispositivos.endereco") // "Trocar endereço" do cartão (17/12/2026)
+        return FilunaDispositivos::atualizar_endereco(d.value("dev_id", std::string()), d.value("ip", std::string()));
     if (action == "dispositivos.conectar_ip")
         return FD::conectar_ip(d.value("fabricante", std::string()), d.value("modelo", std::string()), d.value("ip", std::string()),
                                d.value("codigo", std::string()), d.value("nome", std::string()), d.value("serie", std::string()));

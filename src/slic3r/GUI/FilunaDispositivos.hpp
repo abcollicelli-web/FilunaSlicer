@@ -70,6 +70,13 @@ void monitor_iniciar();
 // Impressoras salvas na conta (endereço e código) que este computador ainda não tem: volta com elas (Filuna reinstalado).
 // Devolve quantas voltaram.
 int restaurar_conexoes();
+// Verificação ao abrir: testa cada impressora salva e procura na rede as que não respondem. Demora alguns segundos
+// (rodar fora da linha da tela). {"impressoras":[{dev_id,nome,ip,agente,cadastro,estado: ok|codigo|mudou|sumiu,
+// novo_ip?, provavel?}]}
+json verificar_conexoes();
+json verificacao_ultima();
+// A impressora mudou de endereço: grava o novo (e leva para a conta); reconecta se for a impressora aberta.
+json atualizar_endereco(const std::string& dev_id, const std::string& novo_host);
 
 // Temperaturas de verdade do bico e da mesa de uma impressora conectada (a janela de envio desenha com elas).
 // false quando a impressora não está conectada ou não informa.

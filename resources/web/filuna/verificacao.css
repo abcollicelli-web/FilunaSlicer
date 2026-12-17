@@ -1,0 +1,28 @@
+/* Verificação das impressoras ao abrir (17/12/2026). Mesmos tokens da primeira abertura. */
+:root{--magenta:#FF2E8A;--magenta-deep:#C2185B;--cream:#FFF8F0;--bg:#EDEBE7;--panel:#FFFFFF;--line:#ECE8E2;--muted:#9A948C;
+--ink:#2C2A28;--ink2:#6B6660;--rose:#FDE3EC;--ok:#1D9E75;--atencao:#BA7517;--erro:#C2410C}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+button,input{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);height:36px;padding:0 14px;border-radius:10px;font-weight:600}
+button.principal{background:var(--magenta);border-color:var(--magenta);color:#fff}
+button:disabled{opacity:.55;cursor:default}
+.pagina{display:flex;flex-direction:column;min-height:100%;padding:18px}
+.cartao{flex:1;display:flex;flex-direction:column;background:var(--panel);border-radius:20px;overflow:hidden;max-width:640px;width:100%;margin:0 auto}
+.topo{display:flex;align-items:center;gap:14px;padding:20px 22px;background:var(--cream);border-bottom:1px solid var(--line)}
+.mascote{width:56px;height:56px;border-radius:50%;flex:none}
+.topo h1{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.topo p{font-size:13px;color:var(--ink2);margin-top:2px}
+.corpo{flex:1;overflow:auto;padding:16px 22px}
+.imp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.imp.ok{border-color:#cfe9df}.imp.mudou{border-color:#f0d6ad}.imp.codigo,.imp.sumiu{border-color:#f3c7b4}
+.imp h2{font-size:14px;font-weight:700;display:flex;gap:8px;align-items:center}
+.imp h2 .selo{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#eef7f3;color:var(--ok)}
+.imp.mudou .selo{background:#fdf3e4;color:var(--atencao)}.imp.codigo .selo,.imp.sumiu .selo{background:#fdece4;color:var(--erro)}
+.imp p{font-size:13px;color:var(--ink2);margin:6px 0 10px;line-height:1.45}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acoes input{flex:1;min-width:160px;height:36px;border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.msg{font-size:12.5px;margin-top:8px}.msg.erro{color:var(--erro)}.msg.ok{color:var(--ok)}
+.rodape{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 22px;border-top:1px solid var(--line)}
+.rodape p{font-size:12.5px;color:var(--ink2)}
+.vazio{color:var(--ink2);font-size:13px;padding:10px 0}

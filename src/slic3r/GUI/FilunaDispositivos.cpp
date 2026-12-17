@@ -36,6 +36,7 @@
 #include "slic3r/Utils/NetworkAgentFactory.hpp"
 #include "slic3r/Utils/FilunaCameraUrls.hpp"
 #include "slic3r/Utils/FilunaCameraRelay.hpp"
+#include "libslic3r/Time.hpp"
 #include "slic3r/Utils/FilunaRede.hpp"
 #include "slic3r/Utils/FilunaIp.hpp"
 #include "slic3r/Utils/FilunaMqttClient.hpp"
@@ -466,6 +467,13 @@ json card(MachineObject* o)
               {"camera", o->has_ipcam},          {"cores", cores_de(o)},
               {"sinc_filamentos", true}}; // a tela pode pedir "dispositivos.filamentos_projeto"
     // 2.5.110: Bambu em modo LAN — o cartão mostra "Trocar código de acesso" e pede o código quando a impressora o recusou
+    // 17/12/2026: todas as impressoras pela rede local têm "Trocar endereço"; as que usam código ou chave têm também
+    // "Trocar código de acesso" (antes só a Bambu)
+    if (o->dev_connection_type == "lan" || o->is_local())
+        c["troca_endereco"] = true;
+    if (o->printer_agent_id == "filuna_flashforge_lan" || o->printer_agent_id == "filuna_elegoo_cc2" ||
+        o->printer_agent_id == "filuna_prusalink")
+        c["troca_codigo"] = true;
     if (o->printer_agent_id == "filuna_bambu_lan") {
         c["troca_codigo"]    = true;
         // recusado pela impressora, ou nem há código guardado (caso Rudney, 16/12: chegou em branco e o cartão só dizia
@@ -1146,6 +1154,181 @@ json rede_diagnostico(const std::string& ip, const std::string& modulo_id)
     else
         r["resumo"] = "A impressora responde em " + ip + " (portas " + lista_de(abertas) + ").";
     return r;
+}
+
+// ---- Verificação das impressoras ao abrir (17/12/2026, desenho aprovado pelo dono) ----
+// Cada impressora salva (conta ou este computador) é testada no endereço gravado. A que não responde é procurada na
+// rede pela identidade dela (número de série no certificado da Bambu, /info da Anycubic, pergunta da Flashforge;
+// Klipper sem série: a única impressora da mesma família ainda não cadastrada). Código recusado vira pedido do código.
+namespace {
+
+unsigned short porta_do_agente(const std::string& ag)
+{
+    if (ag == "filuna_bambu_lan" || ag == "bbl")
+        return 8883;
+    if (agente_moonraker(ag))
+        return 7125;
+    if (ag == "filuna_anycubic_lan")
+        return 18910;
+    if (ag == "filuna_flashforge_lan")
+        return 8898;
+    if (ag == "filuna_elegoo_cc2")
+        return 1883;
+    if (ag == "filuna_elegoo_sdcp")
+        return 3030;
+    return 80;
+}
+
+std::string so_ip(const std::string& host) { return host.substr(0, host.find(':')); }
+
+// Identidade da impressora no endereço (vazio = não deu para saber): série para Bambu, Anycubic e Flashforge.
+std::string identidade(const std::string& ag, const std::string& ip)
+{
+    if (ag == "filuna_bambu_lan" || ag == "bbl")
+        return Filuna::cn_do_certificado(ip, 8883);
+    if (ag == "filuna_anycubic_lan")
+        return serie_anycubic(ip);
+    if (ag == "filuna_flashforge_lan") {
+        std::string nome, serie;
+        return FilunaFlashforgeAgent::perguntar(ip, nome, serie) ? serie : std::string();
+    }
+    return {};
+}
+
+std::mutex& verif_mutex()
+{
+    static std::mutex m;
+    return m;
+}
+json& verif_ultima()
+{
+    static json j = json::object();
+    return j;
+}
+
+} // namespace
+
+json verificar_conexoes()
+{
+    struct Alvo
+    {
+        std::string dev_id, nome, host, agente, cadastro;
+    };
+    std::vector<Alvo> alvos;
+    std::set<std::string> vistos;
+    try {
+        for (const auto& c : filuna_db().conexoes())
+            if (!c.dev_id.empty() && !c.ip.empty() && vistos.insert(c.dev_id).second)
+                alvos.push_back({c.dev_id, c.nome_rede.empty() ? c.printer_type : c.nome_rede, c.ip, c.agente, c.impressora_id});
+    } catch (...) {
+    }
+    if (AppConfig* cfg = wxGetApp().app_config; cfg != nullptr)
+        for (const auto& [id, m] : cfg->get_local_machines())
+            if (!m.dev_ip.empty() && vistos.insert(m.dev_id).second && !cadastro_de(m.dev_id).empty())
+                alvos.push_back({m.dev_id, m.dev_name, m.dev_ip, m.printer_agent_id, cadastro_de(m.dev_id)});
+    std::set<std::string> ips_cadastrados;
+    for (const auto& a : alvos)
+        ips_cadastrados.insert(so_ip(a.host));
+
+    json lista = json::array();
+    bool  procurar = false;
+    for (const auto& a : alvos) {
+        const std::string ip = so_ip(a.host);
+        const bool responde = !Filuna::portas_abertas({ip}, porta_do_agente(a.agente), std::chrono::milliseconds(1500)).empty();
+        std::string estado = responde ? "ok" : "procurar";
+        // Bambu: endereço certo, mas a impressora recusou o código (trocado no Bambu Studio ou ao reiniciar)
+        if (responde && (a.agente == "filuna_bambu_lan" || a.agente == "bbl") && Filuna::MqttClient::codigo_recusado(ip))
+            estado = "codigo";
+        // endereço que responde, mas é outra impressora (o roteador deu o IP dela para outra)
+        if (responde && estado == "ok") {
+            const std::string id = identidade(a.agente, ip);
+            if (!id.empty() && a.dev_id.rfind("ip-", 0) != 0 && id != a.dev_id)
+                estado = "procurar";
+        }
+        procurar = procurar || estado == "procurar";
+        lista.push_back({{"dev_id", a.dev_id}, {"nome", a.nome}, {"ip", a.host}, {"agente", a.agente}, {"cadastro", a.cadastro},
+                         {"estado", estado}});
+    }
+    if (procurar) {
+        const json rede = rede_procurar();
+        for (auto& it : lista) {
+            if (it["estado"] != "procurar")
+                continue;
+            const std::string ag = it["agente"], dev = it["dev_id"], antigo = so_ip(it["ip"].get<std::string>());
+            const unsigned short porta = porta_do_agente(ag);
+            std::vector<std::string> candidatos;
+            for (const auto& ap : rede.value("aparelhos", json::array())) {
+                const std::string ip = ap.value("ip", std::string());
+                bool tem = false;
+                for (const auto& p : ap.value("portas", json::array()))
+                    tem = tem || (p.is_number() && p.get<int>() == porta);
+                if (ap.contains("flashforge") && ag == "filuna_flashforge_lan")
+                    tem = true;
+                if (tem && ip != antigo)
+                    candidatos.push_back(ip);
+            }
+            std::string novo;
+            bool        provavel = false;
+            if (dev.rfind("ip-", 0) != 0) {
+                for (const auto& ip : candidatos)
+                    if (identidade(ag, ip) == dev) {
+                        novo = ip;
+                        break;
+                    }
+            } else {
+                // sem número de série (Klipper e outras pelo IP): só a única da mesma família que ainda não é de ninguém
+                std::vector<std::string> livres;
+                for (const auto& ip : candidatos)
+                    if (!ips_cadastrados.count(ip)) {
+                        std::string nome;
+                        if (!agente_moonraker(ag) || moonraker_responde(ip + ":7125", nome) || moonraker_responde(ip, nome))
+                            livres.push_back(ip);
+                    }
+                if (livres.size() == 1) {
+                    novo     = livres.front();
+                    provavel = true;
+                }
+            }
+            if (!novo.empty()) {
+                const std::string host_antigo = it["ip"];
+                const auto        dois_pontos = host_antigo.find(':');
+                it["estado"]   = "mudou";
+                it["novo_ip"]  = novo + (dois_pontos == std::string::npos ? std::string() : host_antigo.substr(dois_pontos));
+                it["provavel"] = provavel;
+            } else
+                it["estado"] = "sumiu";
+        }
+    }
+    json r = {{"impressoras", lista}, {"em", static_cast<long long>(Utils::get_current_time_utc())}};
+    std::lock_guard<std::mutex> l(verif_mutex());
+    verif_ultima() = r;
+    return r;
+}
+
+json verificacao_ultima()
+{
+    std::lock_guard<std::mutex> l(verif_mutex());
+    return verif_ultima();
+}
+
+json atualizar_endereco(const std::string& dev_id, const std::string& novo_host)
+{
+    DeviceManager* dev = wxGetApp().getDeviceManager();
+    if (dev == nullptr)
+        return {{"erro", "Gerenciador de dispositivos indisponível."}};
+    if (!ip_da_rede_local(so_ip(novo_host)))
+        return {{"erro", "Endereço inválido."}};
+    MachineObject* o = dev->get_local_machine(dev_id);
+    if (o == nullptr)
+        return {{"erro", "Impressora não encontrada neste computador."}};
+    o->set_dev_ip(novo_host);
+    dev->update_local_machine(*o);
+    BOOST_LOG_TRIVIAL(info) << "Filuna Dispositivos: " << dev_id << " mudou de endereço para " << novo_host;
+    salvar_conexao(o);
+    // a impressora aberta no programa reconecta no endereço novo
+    if (MachineObject* sel = dev->get_selected_machine(); sel != nullptr && sel->get_dev_id() == dev_id)
+        return conectar(dev_id, std::string());
+    return {{"ok", true}, {"impressora", card(o)}};
 }
 
 json rede_procurar()
