@@ -9,6 +9,8 @@ Este repositório é o **FilunaSlicer** (fork AGPL do OrcaSlicer). Antes de qual
 
 5. **Erro relatado por cliente no fatiador** (algo que não funciona, câmera que não aparece, texto cortado, queda, perfil que imprime errado): antes de mexer, leia `FILUNA/CORRECOES-DO-FATIADOR.md` (o passo a passo e a tabela do que vai direto ao cliente pelo servidor Filuna e do que só vai pela Microsoft Store) e `FILUNA/ATUALIZACAO-REMOTA.md` (a regra). Publicar para clientes, no canal `todos` ou na Microsoft, só com o OK expresso do proprietário.
 
+6. **Autoajuda obrigatória (regra do proprietário, 17/12/2026):** tudo o que o cliente pode acessar tem cartão de autoajuda, em português, inglês e espanhol, antes de entrar num update. Vale para parâmetro novo, ferramenta, ícone da barra, gizmo, aba e menu (Início, Design, Preparar, Visualizar, Dispositivo, Fatiar, Imprimir, Enviar, menu lateral, Farm, Loja, Meu espaço, Paramétricos...) e para cada botão ou menu das telas Filuna em `resources/web/filuna/`. O cartão aparece ao passar o mouse e diz, em palavras simples, o que aquilo faz (ex.: "Paramétricos: crie seu modelo personalizado, fácil e rápido, só mudando medidas e textos"). Parâmetros e ferramentas: `resources/filuna/autoajuda/<idioma>.json` (`FilunaAutoajuda`). Telas web: o mesmo mecanismo de dica das telas Filuna, com os textos no dicionário de cada idioma. Função sem cartão não está pronta: o teste de cobertura da autoajuda tem que passar.
+
 As seções abaixo são as regras de engenharia herdadas do OrcaSlicer (também em `CLAUDE.md` → este arquivo). Elas continuam válidas para o core C++/wxWidgets.
 
 ---
