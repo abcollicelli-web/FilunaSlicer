@@ -520,6 +520,10 @@ public:
         FilunaAutoajuda::ligar_dica(m_tema, "botao:tema");
         FilunaAutoajuda::ligar_dica(m_ajustes, "botao:ajustes");
         FilunaAutoajuda::ligar_dica(m_conta, "botao:conta");
+        // Botões do dono: só existem (ou só aparecem) na conta ou na instalação do dono
+        FilunaAutoajuda::ligar_dica(m_servidor, "botao:servidor");
+        if (m_admin != nullptr)
+            FilunaAutoajuda::ligar_dica(m_admin, "botao:admin");
         por(m_sino);
         por(filuna);
         por(remoto);

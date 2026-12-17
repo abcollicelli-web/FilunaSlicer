@@ -194,6 +194,211 @@ def interface():
     return chaves, erros
 
 
+# ---------------------------------------------------------------- menus da barra de cima
+MAINFRAME = os.path.join(RAIZ, "src", "slic3r", "GUI", "MainFrame.cpp")
+TOPBAR = os.path.join(RAIZ, "src", "slic3r", "GUI", "BBLTopbar.cpp")
+MENU_FUNCOES = ("generate_help_menu", "add_common_view_menu_items", "init_menubar_as_editor")
+MENU_CHAMADA = re.compile(r'\b(append_menu_item|append_shortcut_item|append_menu_check_item|append_menu_radio_item|'
+                          r'append_submenu|AddDropDownSubMenu|AppendSubMenu)\s*(?=\()')
+MENU_ROTULO = re.compile(r'_L(?:_CONTEXT)?\(\s*"((?:[^"\\]|\\.)*)"\s*(?:,\s*"((?:[^"\\]|\\.)*)")?\s*\)')
+
+
+def sem_mac(codigo):
+    """Tira os trechos só do macOS (#ifdef __APPLE__ e o #else de #ifndef __APPLE__) e os #if 0. No Mac os menus são os
+    do sistema e o cartão de menu não aparece; no Windows e no Linux vale o resto."""
+    saida, pilha = [], []
+    for linha in codigo.split("\n"):
+        s = linha.strip().replace(" ", "")
+        if s.startswith("#if"):
+            fora = s.startswith("#ifdef__APPLE__") or s == "#if0" or ("defined(__APPLE__)" in s and "!defined(__APPLE__)" not in s)
+            pilha.append(not fora)
+            saida.append("")
+        elif s.startswith("#else"):
+            pilha[-1] = not pilha[-1]
+            saida.append("")
+        elif s.startswith("#elif"):
+            pilha[-1] = False
+            saida.append("")
+        elif s.startswith("#endif"):
+            pilha.pop()
+            saida.append("")
+        else:
+            saida.append(linha if all(pilha) else "")
+    return "\n".join(saida)
+
+
+def corpo_funcao(codigo, nome):
+    m = re.search(r'MainFrame::' + nome + r'\(', codigo)
+    if not m:
+        return ""
+    i = codigo.find("{", m.end())
+    nivel, j = 1, i + 1
+    while nivel and j < len(codigo):
+        nivel += (codigo[j] == "{") - (codigo[j] == "}")
+        j += 1
+    return codigo[i + 1:j]
+
+
+def argumentos(codigo, i):
+    """Texto entre os parênteses da chamada que começa em i (o '(')."""
+    nivel, j = 0, i
+    while j < len(codigo):
+        ch = codigo[j]
+        if ch == '"':
+            j += 1
+            while j < len(codigo) and codigo[j] != '"':
+                j += 2 if codigo[j] == "\\" else 1
+        elif ch == "(":
+            nivel += 1
+        elif ch == ")":
+            nivel -= 1
+            if nivel == 0:
+                return codigo[i:j + 1]
+        j += 1
+    return codigo[i:]
+
+
+def menus_barra():
+    """Itens dos menus do logo (Arquivo, Editar, Ver, Ajuda, Preferências...) no Windows e no Linux. A chave é
+    "barra:<texto original do item>" com "|<contexto>" quando o texto tem contexto (_L_CONTEXT); os itens de texto que
+    muda (Sobre, Novidades, telas Filuna) usam a chave dada em FilunaAutoajuda::marcar_item. O menu de calibração da
+    barra fica de fora: a barra Filuna não tem esse botão (a calibração fica na aba Calibração)."""
+    codigo = sem_mac(sem_comentarios(ler(MAINFRAME)))
+    chaves, erros = [], []
+    for funcao in MENU_FUNCOES:
+        corpo = corpo_funcao(codigo, funcao)
+        if not corpo:
+            erros.append("MainFrame.cpp: não achei " + funcao)
+            continue
+        for m in MENU_CHAMADA.finditer(corpo):
+            args = argumentos(corpo, m.end())
+            if "GetCalibMenu" in args or re.match(r'\(\s*input_shaping_menu\b', args):
+                continue
+            inicio = corpo.rfind(";", 0, m.start())
+            marcado = list(re.finditer(r'marcar_item\s*\(', corpo[inicio + 1:m.start()]))
+            if marcado:
+                # FilunaAutoajuda::marcar_item(append_...(...), "barra:..."): a chave vem depois da chamada do item
+                abre = inicio + 1 + marcado[-1].end() - 1
+                k = re.search(r'"(barra:[^"]+)"', argumentos(corpo, abre)[len("(") + len(args):])
+                if k:
+                    chaves.append(k.group(1))
+                continue
+            r = MENU_ROTULO.search(args)
+            if not r:
+                linha = corpo[:m.start()].count("\n")
+                erros.append("MainFrame.cpp (%s): item de menu sem _L nem marcar_item: %s" % (funcao, re.sub(r"\s+", " ", args)[:70]))
+                continue
+            chaves.append("barra:" + r.group(1) + ("|" + r.group(2) if r.group(2) else ""))
+    # chaves dadas à mão (telas Filuna no menu do logo): FilunaTela{"...", TAB_..., "barra:..."}
+    chaves += re.findall(r'FilunaTela\{[^}]*"(barra:[^"]+)"\}', codigo)
+    # o submenu Arquivo entra no menu do logo pela barra
+    chaves += ["barra:" + t for t in re.findall(r'm_top_menu\.Insert\(\s*0\s*,[^;]*_L\("([^"]+)"\)', sem_comentarios(ler(TOPBAR)))]
+    vistas, unicas = set(), []
+    for k in chaves:
+        if k not in vistas:
+            vistas.add(k)
+            unicas.append(k)
+    return unicas, erros
+
+
+# ---------------------------------------------------------------- Configurações (parte Filuna)
+PREFS = os.path.join(RAIZ, "src", "slic3r", "GUI", "Preferences.cpp")
+
+
+def preferencias():
+    """Opções da parte Filuna das Configurações (de "//// GENERAL > Filuna" até a parte seguinte) e o Idioma: cada linha
+    passa por filuna_cartao_pref(..., "pref:<opção>"). Uma opção nova sem isso aparece como erro."""
+    codigo = sem_comentarios(ler(PREFS))
+    bruto = ler(PREFS)
+    a, b = bruto.find("//// GENERAL > Filuna"), bruto.find("//// GENERAL > Features")
+    erros = []
+    if a < 0 or b < 0:
+        return [], ["Preferences.cpp: não achei a parte Filuna das Configurações"]
+    secao = sem_comentarios(bruto[a:b])
+    chaves = re.findall(r'filuna_cartao_pref\([^;]*?"(pref:[a-z0-9_]+)"\s*\)', secao, re.S)
+    # cada create_item_* (menos os títulos) dentro da parte Filuna precisa estar dentro de filuna_cartao_pref
+    for m in re.finditer(r'\b(create_item_(?!title)\w+)\s*\(', secao):
+        inicio = secao.rfind(";", 0, m.start())
+        trecho = secao[inicio + 1:m.start()]
+        if "filuna_cartao_pref" in trecho:
+            continue
+        # create_item_combobox_base devolve a linha numa variável que depois entra em filuna_cartao_pref
+        var = re.search(r'auto\s*\[\s*(\w+)', trecho)
+        if var and re.search(r'filuna_cartao_pref\(\s*' + var.group(1) + r'\s*,', secao):
+            continue
+        erros.append("Preferences.cpp: opção da parte Filuna sem cartão (%s)" % re.sub(r"\s+", " ", secao[m.start():m.start() + 70]))
+    idioma = re.search(r'filuna_cartao_pref\(\s*create_item_language_combobox\([^;]*?"(pref:[a-z_]+)"', codigo, re.S)
+    if idioma:
+        chaves.insert(0, idioma.group(1))
+    else:
+        erros.append("Preferences.cpp: a linha do Idioma não passa por filuna_cartao_pref")
+    return chaves, erros
+
+
+# ---------------------------------------------------------------- controles da Visualização
+GCODEVIEWER = os.path.join(RAIZ, "src", "slic3r", "GUI", "GCodeViewer.cpp")
+IMSLIDER = os.path.join(RAIZ, "src", "slic3r", "GUI", "IMSlider.cpp")
+VGCODE_TIPOS = os.path.join(RAIZ, "src", "libvgcode", "include", "Types.hpp")
+
+
+def corpo_de(codigo, inicio_re):
+    m = re.search(inicio_re, codigo)
+    if not m:
+        return ""
+    i = codigo.find("{", m.end())
+    nivel, j = 1, i + 1
+    while nivel and j < len(codigo):
+        nivel += (codigo[j] == "{") - (codigo[j] == "}")
+        j += 1
+    return codigo[i + 1:j]
+
+
+def visualizacao():
+    """Controles da Visualização e da cena 3D (desenhados com ImGui): legenda (botões, esquema de cores e cada tipo,
+    cada tipo de linha, cada opção), barras de camadas e de movimentos, botão de uma camada, menu da barra de camadas,
+    botões do canto da cena e o menu deles, e o cubo de vistas. Chaves "visualizar:...". Um tipo de linha ou opção
+    novo no libvgcode sem nome em filuna_nome_do_papel / filuna_nome_da_opcao aparece como erro."""
+    chaves, erros = [], []
+    gv = sem_comentarios(ler(GCODEVIEWER))
+    canvas = sem_comentarios(ler(CANVAS))
+    slider = sem_comentarios(ler(IMSLIDER))
+    for codigo in (gv, slider, canvas):
+        chaves += [k for k in re.findall(r'imgui_cartao\(\s*"(visualizar:[a-z0-9_:]+)"', codigo) if not k.endswith(":")]
+    if "visualizar:tipo:" in gv:
+        mapa = corpo_de(gv, r'view_type_config_map\(\)\s*\n?\{')
+        chaves += ["visualizar:tipo:" + n for n in re.findall(r'\{\s*"([a-z_]+)"\s*,\s*libvgcode::EViewType::', mapa)]
+    else:
+        erros.append("GCodeViewer.cpp: o esquema de cores não tem cartão por tipo (visualizar:tipo:)")
+    tipos = sem_comentarios(ler(VGCODE_TIPOS))
+    for enum, funcao, prefixo in (("EGCodeExtrusionRole", "filuna_nome_do_papel", "visualizar:papel:"),
+                                  ("EOptionType", "filuna_nome_da_opcao", "visualizar:opcao:")):
+        nomes = re.findall(r'return\s+"([A-Za-z]+)"\s*;', corpo_de(gv, r'\b' + funcao + r'\('))
+        if not nomes:
+            erros.append("GCodeViewer.cpp: falta " + funcao)
+            continue
+        chaves += [prefixo + n for n in nomes]
+        lista = corpo_de(tipos, r'enum class ' + enum + r'\b[^{]*')
+        valores = [v for v in re.findall(r'^\s*([A-Z][A-Za-z]+)\s*,', lista, re.M) if v not in ("None", "COUNT")]
+        if enum == "EOptionType":
+            # só as opções que a legenda mostra numa linha própria (append_option_item)
+            uso = corpo_de(gv, r'auto append_option_item\s*=\s*\[[^\]]*\]\s*\([^)]*\)')
+            valores = [v for v in valores if re.search(r'type\s*==\s*libvgcode::EOptionType::' + v + r'\b', uso)]
+        for v in valores:
+            if v not in nomes:
+                erros.append("GCodeViewer.cpp: %s::%s sem nome em %s (fica sem cartão)" % (enum, v, funcao))
+    menu_cena = corpo_de(canvas, r'void GLCanvas3D::_render_canvas_toolbar\(\)')
+    if "imgui_cartao_rotulo" in menu_cena:
+        chaves += ["visualizar:cena:" + n for n in re.findall(r'create_menu_item\(\s*_utf8\(L\("([^"]+)"\)\)', menu_cena)]
+    else:
+        erros.append("GLCanvas3D.cpp: os itens do menu da cena não têm cartão (visualizar:cena:)")
+    vistas, unicas = set(), []
+    for k in chaves:
+        if k not in vistas:
+            vistas.add(k)
+            unicas.append(k)
+    return unicas, erros
+
+
 def carregar_cartoes():
     cartoes, erros = {}, []
     for idioma, nome in IDIOMAS.items():
@@ -325,13 +530,16 @@ def main():
     params, nao_definidas = parametros_visiveis()
     ferr, giz = ferramentas()
     intf, erros_intf = interface()
-    esperadas = params + ferr + giz + intf
+    menus, erros_menus = menus_barra()
+    prefs, erros_prefs = preferencias()
+    vis, erros_vis = visualizacao()
+    esperadas = params + ferr + giz + intf + menus + prefs + vis
     if a.lista:
         print("\n".join(esperadas))
         return 0
 
     cartoes, erros = carregar_cartoes()
-    erros += erros_intf
+    erros += erros_intf + erros_menus + erros_prefs + erros_vis
     faltando = {idioma: [k for k in esperadas if k not in cartoes.get(idioma, {})] for idioma in IDIOMAS}
 
     web, erros_web = textos_web()
@@ -354,8 +562,8 @@ def main():
         return 0
 
     print("Autoajuda — cobertura a partir do código")
-    print("  parâmetros visíveis: %d · ferramentas: %d · gizmos: %d · abas/botões/menus: %d" %
-          (len(params), len(ferr), len(giz), len(intf)))
+    print("  parâmetros visíveis: %d · ferramentas: %d · gizmos: %d · abas/botões/menus: %d · menus da barra de cima: %d · Configurações (Filuna e Idioma): %d · Visualização: %d" %
+          (len(params), len(ferr), len(giz), len(intf), len(menus), len(prefs), len(vis)))
     for idioma, nome in IDIOMAS.items():
         print("  %-11s %4d cartões, faltam %d" % (nome, len(cartoes.get(idioma, {})), len(faltando[idioma])))
     print("  telas web: %d chaves data-ajuda em uso, %d textos; sem texto: %d; sem data-ajuda: %d" %

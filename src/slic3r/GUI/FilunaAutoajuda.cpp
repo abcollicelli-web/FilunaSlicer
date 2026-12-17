@@ -29,6 +29,7 @@
 #include <mutex>
 
 #include <imgui/imgui.h>
+#include <imgui/imgui_internal.h>
 
 #if defined(__WXMSW__)
 #include <wx/msw/wrapwin.h>
@@ -629,29 +630,44 @@ void marcar_item(wxMenuItem* item, const std::string& chave)
         marcados()[item->GetId()] = chave;
 }
 
+namespace {
+// Já há uma dica (BeginTooltip) neste quadro, como o tempo da camada na barra de camadas: o cartão não entra por cima.
+bool ja_tem_dica_neste_quadro()
+{
+    ImGuiContext* g = ImGui::GetCurrentContext();
+    if (g == nullptr)
+        return false;
+    char nome[24];
+    ImFormatString(nome, IM_ARRAYSIZE(nome), "##Tooltip_%02d", g->TooltipOverrideCount);
+    ImGuiWindow* dica = ImGui::FindWindowByName(nome);
+    return dica != nullptr && dica->Active;
+}
+} // namespace
+
 bool imgui_cartao(const std::string& chave, bool em_cima)
 {
+    // O mouse precisa ficar parado 0,45 s sobre o mesmo controle; sair dele (um quadro sem ele) começa a conta de novo.
     static std::string ultima;
-    static double      desde = 0.;
-    if (!em_cima) {
-        if (chave == ultima)
-            ultima.clear();
-        return false;
-    }
-    if (!ligada())
+    static double      desde  = 0.;
+    static int         quadro = -10;
+    if (!em_cima || !ligada())
         return false;
     const auto it = partes_m().find(chave);
     if (it == partes_m().end())
         return false;
-    const double agora = ImGui::GetTime();
-    if (chave != ultima) {
+    const double agora   = ImGui::GetTime();
+    const int    este_q  = ImGui::GetFrameCount();
+    if (chave != ultima || quadro < este_q - 1) {
         ultima = chave;
         desde  = agora;
     }
+    quadro = este_q;
     if (ImGui::IsMouseDown(ImGuiMouseButton_Left) || ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
         desde = agora; // arrastando a barra ou clicando: sem cartão
         return false;
     }
+    if (ja_tem_dica_neste_quadro())
+        return false;
     ImGuiWrapper& imgui = *wxGetApp().imgui();
     if (agora - desde < 0.45) {
         imgui.set_requires_extra_frame(); // a cena só redesenha com o mouse parado se alguém pedir
@@ -686,6 +702,27 @@ bool imgui_cartao(const std::string& chave, bool em_cima)
     return true;
 }
 
+
+bool imgui_cartao_rotulo(const std::string& prefixo, const std::string& rotulo, bool em_cima)
+{
+    if (!em_cima || !ligada())
+        return false;
+    // Rótulo já traduzido (no idioma do programa) -> chave "<prefixo><texto original>": o texto original sai das chaves.
+    static std::map<std::string, std::map<std::string, std::string>> por_idioma_e_prefixo;
+    std::map<std::string, std::string>& m = por_idioma_e_prefixo[Filuna::idioma() + "\n" + prefixo];
+    if (m.empty()) {
+        for (const auto& [chave, p] : partes_m()) {
+            if (chave.rfind(prefixo, 0) != 0)
+                continue;
+            const std::string msgid = chave.substr(prefixo.size());
+            m.emplace(normalizar(wxGetTranslation(wxString::FromUTF8(msgid))), chave);
+            m.emplace(normalizar(wxString::FromUTF8(msgid)), chave);
+        }
+        m.emplace(std::string(1, '\0'), std::string()); // lido uma vez, mesmo sem nenhum cartão
+    }
+    const auto achou = m.find(normalizar(wxString::FromUTF8(rotulo)));
+    return achou != m.end() && !achou->second.empty() && imgui_cartao(achou->second, true);
+}
 
 namespace {
 // Texto do cartão de ferramenta/gizmo da área 3D (o que cartao_ferramenta devolve), sem o que vem depois.

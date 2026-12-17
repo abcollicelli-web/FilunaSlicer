@@ -212,6 +212,16 @@
    "trecho": "\"botao:conta\""
   },
   {
+   "chave": "botao:servidor",
+   "arquivo": "src/slic3r/GUI/FilunaBarra.cpp",
+   "trecho": "\"botao:servidor\""
+  },
+  {
+   "chave": "botao:admin",
+   "arquivo": "src/slic3r/GUI/FilunaBarra.cpp",
+   "trecho": "\"botao:admin\""
+  },
+  {
    "chave": "botao:escolher_impressora",
    "arquivo": "src/slic3r/GUI/Plater.cpp",
    "trecho": "\"botao:escolher_impressora\""

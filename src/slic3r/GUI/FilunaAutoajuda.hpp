@@ -50,6 +50,8 @@ void marcar_item(wxMenuItem* item, const std::string& chave);
 // Com a Autoajuda ligada e o mouse parado em cima, desenha o cartão "visualizar:..." e devolve true; senão não desenha
 // nada e devolve false (quem chama pode mostrar a dica de sempre).
 bool imgui_cartao(const std::string& chave, bool em_cima);
+// O mesmo para um item cujo texto já vem traduzido (menu da cena): acha a chave "<prefixo><texto original>".
+bool imgui_cartao_rotulo(const std::string& prefixo, const std::string& rotulo, bool em_cima);
 // Dica da área 3D (ferramenta da barra de cima, gizmo): quando o texto é um cartão da Autoajuda, a janelinha da dica usa o
 // desenho do cartão (fundo claro, título em vinho). imgui_cores_do_cartao(true) antes de abrir a janela e (false) depois
 // de fechar; imgui_texto_do_cartao no lugar do texto simples.
