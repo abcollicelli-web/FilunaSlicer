@@ -59,8 +59,12 @@ function FlEsc(s) {
 	});
 }
 
-// Datas e números no idioma do programa (o tradutor das telas Filuna diz qual): "en-US" em inglês, senão "pt-BR".
-function FlLocal() { return window.FilunaI18n && FilunaI18n.idioma() == "en" ? "en-US" : "pt-BR"; }
+// Idioma de datas e números da Início: o mesmo das telas Filuna (Filuna.local, do ponte.js): "pt-BR" em português,
+// "en-US" em inglês e, em espanhol, o locale do país escolhido (ou "es-ES"). Sem o ponte.js, fica como antes.
+function FlLocal() {
+	if (window.Filuna && typeof Filuna.local == "function") return Filuna.local();
+	return window.FilunaI18n && FilunaI18n.idioma() == "en" ? "en-US" : "pt-BR";
+}
 
 function FlGramas(g) { return Math.round(g || 0).toLocaleString(FlLocal()) + " g"; }
 
