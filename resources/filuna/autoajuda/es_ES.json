@@ -3578,5 +3578,875 @@
   "titulo": "Mi espacio",
   "oque": "Tu cuenta: plan, pedidos, datos y preferencias.",
   "efeito": "Todo lo tuyo en Filuna está aquí."
+ },
+ "botao:servidor": {
+  "titulo": "Terminal del servidor",
+  "oque": "Abre la pantalla Servidor, una terminal que conecta esta computadora al servidor de Filuna.",
+  "efeito": "Cada comando se convierte en una tarjeta con el resultado, y hay atajos para ver el estado y los errores del sitio. Solo aparece para la cuenta del dueño."
+ },
+ "botao:admin": {
+  "titulo": "Filuna Slicer Admin",
+  "oque": "Abre la pantalla de administración de Filuna Slicer.",
+  "efeito": "Después de confirmar la entrada en la app Filuna Admin del celular, muestra quién está en línea, avisos, personas y planes, ventas, servidor y actualización. Solo existe en la instalación del administrador."
+ },
+ "pref:language": {
+  "titulo": "Idioma",
+  "oque": "Elige el idioma de los menús y pantallas del programa.",
+  "efeito": "El programa pregunta si quieres guardar el proyecto y reinicia la ventana ya en el nuevo idioma."
+ },
+ "pref:filuna_pais": {
+  "titulo": "País",
+  "oque": "Elige tu país, que define la moneda de los precios, del filamento y de las ofertas.",
+  "efeito": "Los símbolos de moneda de esta ventana cambian la próxima vez que se abra. Automático usa la moneda de tu cuenta Filuna; el idioma se elige en Idioma."
+ },
+ "pref:filuna_pref_interface_autoajuda": {
+  "titulo": "Autoayuda",
+  "oque": "Activa o desactiva estas tarjetas que explican cada ajuste y herramienta al pasar el mouse.",
+  "efeito": "Desactivada, queda solo la sugerencia corta de siempre. Vale en el programa y en las pantallas de Filuna."
+ },
+ "pref:filuna_pref_estoque_alerta_baixo": {
+  "titulo": "Avisar cuando la bobina se esté acabando",
+  "oque": "Avisa cuando el filamento que queda en una bobina baja del límite elegido.",
+  "efeito": "El aviso aparece en Inicio, en la Farm y en Inventario, y también cuando la cola va a dejar la bobina bajo el límite. Desactivado, ninguno de esos avisos aparece."
+ },
+ "pref:filuna_pref_estoque_limite_baixo_g": {
+  "titulo": "Límite de bobina por acabarse",
+  "oque": "Peso restante, en gramos (g), por debajo del cual la bobina cuenta como por acabarse.",
+  "efeito": "Un número mayor avisa antes. El valor predeterminado es 150 g."
+ },
+ "pref:filuna_pref_farm_avisar_limpar_mesa": {
+  "titulo": "Avisar cuando termine la impresión",
+  "oque": "Muestra el aviso para retirar las piezas y limpiar la cama cuando una impresión de la Farm termina o falla.",
+  "efeito": "Desactivado, el aviso sale de la lista, pero la siguiente cama de la cola sigue esperando que confirme que la cama está limpia."
+ },
+ "pref:filuna_pref_farm_avisar_filamento": {
+  "titulo": "Avisar filamento insuficiente",
+  "oque": "Avisa cuando una cama de la Farm no cabe en el filamento que queda en la bobina de la impresora.",
+  "efeito": "Desactivado, el aviso sale de la lista, pero esa cama sigue detenida hasta tener filamento suficiente."
+ },
+ "pref:filuna_pref_inicio_tendencias": {
+  "titulo": "Mostrar tendencias de venta en Inicio",
+  "oque": "Opción para mostrar en Inicio productos en tendencia que se pueden imprimir.",
+  "efeito": "La elección se guarda en esta computadora y en tu cuenta Filuna."
+ },
+ "pref:filuna_pref_calculo_margem": {
+  "titulo": "Margen de ganancia",
+  "oque": "Parte del precio de venta que queda como ganancia, de 0 a 0,95 (0,40 significa 40%).",
+  "efeito": "Cuanto mayor, mayor el precio sugerido después de laminar. Vacío usa el margen predeterminado de la calculadora (40%)."
+ },
+ "pref:filuna_pref_calculo_mao_obra_hora": {
+  "titulo": "Mano de obra por hora",
+  "oque": "Cuánto vale una hora de tu trabajo, en la moneda de tu país.",
+  "efeito": "Entra en el costo de preparar, retirar y limpiar cada cama y sube el precio sugerido. Vacío usa el valor predeterminado del sitio."
+ },
+ "pref:filuna_pref_calculo_energia_kwh": {
+  "titulo": "Energía por kWh",
+  "oque": "Precio que pagas por 1 kWh de energía, en la moneda de tu país.",
+  "efeito": "Con la potencia de la impresora y el tiempo de impresión, da el costo de energía de la sugerencia de precio. Vacío usa el valor predeterminado del sitio."
+ },
+ "pref:filuna_pref_calculo_potencia_w": {
+  "titulo": "Potencia media de la impresora",
+  "oque": "Cuánto consume en promedio la impresora mientras imprime, en vatios (W).",
+  "efeito": "Junto con el precio del kWh, define el costo de energía de la sugerencia de precio. Vacío usa el valor predeterminado del sitio."
+ },
+ "pref:filuna_pref_calculo_preco_kg": {
+  "titulo": "Precio del filamento por kg",
+  "oque": "Cuánto pagas por 1 kg de filamento, en la moneda de tu país.",
+  "efeito": "Se convierte en el costo del material en la sugerencia de precio. Vacío usa el precio del material en el sitio."
+ },
+ "pref:filuna_pref_calculo_manutencao_hora": {
+  "titulo": "Mantenimiento por hora de impresión",
+  "oque": "Gasto en boquilla, correas y cama por hora de impresión, en la moneda de tu país.",
+  "efeito": "Se multiplica por las horas de impresión y entra en el costo de la sugerencia de precio. Vacío usa el valor predeterminado del sitio."
+ },
+ "pref:filuna_pref_calculo_desgaste_hora": {
+  "titulo": "Desgaste de la impresora por hora de impresión",
+  "oque": "Parte del precio de la impresora que se gasta en cada hora de impresión (precio de la impresora dividido por sus horas de vida), en la moneda de tu país.",
+  "efeito": "Es un costo aparte del mantenimiento, multiplicado por las horas de impresión. Vacío usa el valor predeterminado del sitio, que en Brasil es cero."
+ },
+ "pref:filuna_pref_ofertas_ativas": {
+  "titulo": "Mostrar ofertas de filamento y piezas",
+  "oque": "Muestra ofertas de filamento y piezas reunidas por Filuna.",
+  "efeito": "Desactivado, la tarjeta de oferta en la esquina de la pantalla deja de aparecer y Mi espacio > Ofertas queda vacío."
+ },
+ "pref:filuna_pref_ofertas_material": {
+  "titulo": "Solo este material",
+  "oque": "Filtra las ofertas a un solo material, por ejemplo PLA.",
+  "efeito": "Vale para la lista en Mi espacio > Ofertas. Vacío muestra todos los materiales."
+ },
+ "pref:filuna_pref_ofertas_preco_max_kg": {
+  "titulo": "Precio máximo por kg",
+  "oque": "Oculta ofertas de filamento que cuestan más que este valor por kg, en la moneda de tu país.",
+  "efeito": "Vale para la lista en Mi espacio > Ofertas. Con 0, muestra todos los precios."
+ },
+ "barra:Keyboard Shortcuts": {
+  "titulo": "Atajos de teclado",
+  "oque": "Abre la lista de atajos de teclado y ratón.",
+  "efeito": "Muestra la tecla de cada acción y permite cambiar la tecla de los atajos que lo admiten."
+ },
+ "barra:Setup Wizard": {
+  "titulo": "Asistente de Configuración",
+  "oque": "Abre de nuevo el asistente del primer uso.",
+  "efeito": "Úselo para elegir otra vez región, impresoras y filamentos; al terminar, los perfiles se recargan."
+ },
+ "barra:Show Configuration Folder": {
+  "titulo": "Mostrar Carpeta de Configuración",
+  "oque": "Abre en el explorador de archivos la carpeta donde el programa guarda tus ajustes.",
+  "efeito": "Útil para hacer copia de seguridad de tus perfiles o enviar archivos al soporte."
+ },
+ "barra:Migrate Filament Presets": {
+  "titulo": "Migrar perfiles de filamento",
+  "oque": "Busca tus perfiles de filamento que una actualización de perfiles quitó de las impresoras para las que fueron hechos.",
+  "efeito": "Si encuentra alguno, ofrece recuperarlo; si no, avisa que todos ya están disponibles."
+ },
+ "barra:Troubleshoot Center": {
+  "titulo": "Centro de resolución de problemas",
+  "oque": "Abre una ventana con información del sistema, registros (logs) y perfiles cargados.",
+  "efeito": "Úselo para juntar los registros en un archivo ZIP al reportar un problema, o limpiar la caché de perfiles del sistema."
+ },
+ "barra:Open Network Test": {
+  "titulo": "Abrir Test de Red",
+  "oque": "Abre una prueba de conexión a internet.",
+  "efeito": "Muestra si el equipo llega a los servidores de prueba; ayuda a saber si un problema es de la red."
+ },
+ "barra:Benchmark 3D Scene": {
+  "titulo": "Prueba de rendimiento de la escena 3D",
+  "oque": "Mide la velocidad con que se dibuja la escena 3D en Preparar y en Vista previa.",
+  "efeito": "Antes de empezar pide confirmación, reemplaza el proyecto actual por un modelo de prueba y bloquea la ventana durante cerca de un minuto. Guarda tu proyecto antes."
+ },
+ "barra:novidades": {
+  "titulo": "O que há de novo",
+  "oque": "Muestra las novedades de las últimas versiones de Filuna Slicer.",
+  "efeito": "Enumera lo que cambió hasta la versión instalada, para que sepa qué hay de nuevo."
+ },
+ "barra:mensagens": {
+  "titulo": "Minhas mensagens",
+  "oque": "Abre la bandeja de mensajes que Filuna te envió.",
+  "efeito": "Muestra avisos de Filuna y de tu cuenta, y marca cuáles ya leíste."
+ },
+ "barra:Show Tip of the Day": {
+  "titulo": "Mostrar Consejo Diario",
+  "oque": "Abre el cuadro de consejos en la escena 3D.",
+  "efeito": "Muestra un consejo de uso del programa; se puede pasar a los siguientes."
+ },
+ "barra:Check for Updates": {
+  "titulo": "Buscar actualizaciones",
+  "oque": "Pregunta al servidor de Filuna si hay una versión más nueva del programa.",
+  "efeito": "Si la hay, muestra la versión nueva; si no, avisa que ya tiene la más reciente."
+ },
+ "barra:sobre": {
+  "titulo": "Acerca de Filuna Slicer",
+  "oque": "Abre la ventana con la versión y la información del programa.",
+  "efeito": "Útil para ver qué versión está instalada, por ejemplo al hablar con el soporte."
+ },
+ "barra:Default View": {
+  "titulo": "Vista por Defecto",
+  "oque": "Devuelve la cámara a la vista por defecto de la cama.",
+  "efeito": "Encuadra toda la cama en la pantalla. Atajo por defecto: Ctrl+0."
+ },
+ "barra:Top|Camera View": {
+  "titulo": "Superior",
+  "oque": "Gira la cámara para mirar la cama desde arriba.",
+  "efeito": "Ayuda a revisar la posición y la alineación de las piezas. Atajo por defecto: Ctrl+1."
+ },
+ "barra:Bottom|Camera View": {
+  "titulo": "Inferior",
+  "oque": "Gira la cámara para mirar la cama desde abajo.",
+  "efeito": "Ayuda a revisar la posición y la alineación de las piezas. Atajo por defecto: Ctrl+2."
+ },
+ "barra:Front|Camera View": {
+  "titulo": "Frontal",
+  "oque": "Gira la cámara para mirar la cama de frente.",
+  "efeito": "Ayuda a revisar la posición y la alineación de las piezas. Atajo por defecto: Ctrl+3."
+ },
+ "barra:Rear|Camera View": {
+  "titulo": "Posterior",
+  "oque": "Gira la cámara para mirar la cama desde atrás.",
+  "efeito": "Ayuda a revisar la posición y la alineación de las piezas. Atajo por defecto: Ctrl+4."
+ },
+ "barra:Left|Camera View": {
+  "titulo": "Izquierda",
+  "oque": "Gira la cámara para mirar la cama desde el lado izquierdo.",
+  "efeito": "Ayuda a revisar la posición y la alineación de las piezas. Atajo por defecto: Ctrl+5."
+ },
+ "barra:Right|Camera View": {
+  "titulo": "Derecha",
+  "oque": "Gira la cámara para mirar la cama desde el lado derecho.",
+  "efeito": "Ayuda a revisar la posición y la alineación de las piezas. Atajo por defecto: Ctrl+6."
+ },
+ "barra:New Project": {
+  "titulo": "Nuevo proyecto",
+  "oque": "Cierra el proyecto actual y empieza uno vacío.",
+  "efeito": "Si hay cambios sin guardar, pregunta antes. Atajo por defecto: Ctrl+N."
+ },
+ "barra:Open Project": {
+  "titulo": "Abrir proyecto",
+  "oque": "Abre un archivo de proyecto (3MF) guardado antes.",
+  "efeito": "Carga las piezas, camas y ajustes del proyecto. Atajo por defecto: Ctrl+O."
+ },
+ "barra:Recent files": {
+  "titulo": "Archivos recientes",
+  "oque": "Lista los últimos proyectos abiertos.",
+  "efeito": "Haz clic en uno para abrirlo de nuevo sin buscar la carpeta. Aparece desactivado cuando aún no hay proyectos recientes."
+ },
+ "barra:Save Project": {
+  "titulo": "Guardar proyecto",
+  "oque": "Graba el proyecto actual en su archivo 3MF.",
+  "efeito": "La primera vez pide el nombre y la carpeta. Un proyecto con modelo de Filuna se guarda protegido y solo abre en Filuna, en este equipo. Atajo por defecto: Ctrl+S."
+ },
+ "barra:Save Project as": {
+  "titulo": "Guardar proyecto como",
+  "oque": "Graba el proyecto en un archivo nuevo, con otro nombre o carpeta.",
+  "efeito": "El archivo anterior queda como estaba. Atajo por defecto: Ctrl+Shift+S."
+ },
+ "barra:Publish 3MF": {
+  "titulo": "Publicar 3MF",
+  "oque": "Exporta un archivo 3MF con los ajustes que elija incluidos.",
+  "efeito": "Abre una ventana para marcar qué ajustes van incluidos; útil para compartir el modelo ya ajustado. No vale para un proyecto con modelo de Filuna. Atajo por defecto: Ctrl+Shift+E."
+ },
+ "barra:Import 3MF/STL/STEP/SVG/OBJ/AMF": {
+  "titulo": "Importar 3MF/STL/STEP/SVG/OBJ/AMF",
+  "oque": "Carga uno o más archivos de modelo en la cama.",
+  "efeito": "Las piezas entran en el proyecto actual sin borrar lo que ya está. Atajo por defecto: Ctrl+I."
+ },
+ "barra:Import ZIP Archive": {
+  "titulo": "Importar archivo Zip",
+  "oque": "Carga los modelos que hay dentro de un archivo ZIP.",
+  "efeito": "Evita tener que descomprimir el archivo antes de importar."
+ },
+ "barra:Import Configs": {
+  "titulo": "Importar configuraciones",
+  "oque": "Carga perfiles de impresora, filamento o proceso desde archivos.",
+  "efeito": "Los perfiles importados pasan a aparecer en las listas; si ya existe uno con el mismo nombre, pregunta si lo reemplaza."
+ },
+ "barra:Import": {
+  "titulo": "Importar",
+  "oque": "Submenú para traer modelos y ajustes desde archivos.",
+  "efeito": "Reúne importar modelos (3MF, STL, STEP y otros), archivos ZIP y configuraciones."
+ },
+ "barra:Export all objects as one STL": {
+  "titulo": "Exportar todos los objetos como un único STL",
+  "oque": "Guarda todas las piezas del proyecto juntas en un solo archivo STL.",
+  "efeito": "Útil para llevar el conjunto a otro programa. No vale para un proyecto con modelo de Filuna."
+ },
+ "barra:Export all objects as STLs": {
+  "titulo": "Exportar todos los objetos como varios STL",
+  "oque": "Guarda cada pieza del proyecto en un archivo STL aparte.",
+  "efeito": "Usted elige la carpeta y sale un archivo por objeto. No vale para un proyecto con modelo de Filuna."
+ },
+ "barra:Export all objects as one DRC": {
+  "titulo": "Exportar todos los objetos como un DRC",
+  "oque": "Guarda todas las piezas juntas en un solo archivo DRC (malla comprimida).",
+  "efeito": "El archivo queda mucho más pequeño que un STL; el otro programa debe leer DRC. No vale para un proyecto con modelo de Filuna."
+ },
+ "barra:Export all objects as DRCs": {
+  "titulo": "Exportar todos los objetos como DRCs",
+  "oque": "Guarda cada pieza en un archivo DRC (malla comprimida) aparte.",
+  "efeito": "Sale un archivo por objeto, más pequeño que STL. No vale para un proyecto con modelo de Filuna."
+ },
+ "barra:Export Generic 3MF": {
+  "titulo": "Exportar 3MF genérico",
+  "oque": "Guarda un 3MF sin algunas extensiones propias del programa.",
+  "efeito": "Úselo cuando el archivo se abrirá en otro programa que no entiende el 3MF completo. No vale para un proyecto con modelo de Filuna."
+ },
+ "barra:Export plate sliced file": {
+  "titulo": "Exportar los objetos laminados de la cama a un archivo",
+  "oque": "Guarda el resultado laminado de la cama actual en un archivo.",
+  "efeito": "Solo funciona después de laminar la cama; sirve para imprimir después o llevarlo en tarjeta o memoria USB. No vale para un proyecto con modelo de Filuna. Atajo por defecto: Ctrl+G."
+ },
+ "barra:Export all plate sliced file": {
+  "titulo": "Exportar todas las camas laminadas a un archivo",
+  "oque": "Guarda el resultado laminado de todas las camas en un archivo.",
+  "efeito": "Solo funciona después de laminar las camas. No vale para un proyecto con modelo de Filuna."
+ },
+ "barra:Export G-code": {
+  "titulo": "Exportar G-Code",
+  "oque": "Guarda el G-code de la cama actual en un archivo .gcode.",
+  "efeito": "Es el archivo de órdenes que ejecuta la impresora; solo funciona después de laminar. No vale para un proyecto con modelo de Filuna."
+ },
+ "barra:Export toolpaths as OBJ": {
+  "titulo": "Exportar trayectorias de herramientas como OBJ",
+  "oque": "Guarda los recorridos de la boquilla mostrados en Vista previa como un modelo OBJ.",
+  "efeito": "Útil para ver o presentar el recorrido de impresión en otro programa 3D. Solo activo en Vista previa, después de laminar. No vale para un proyecto con modelo de Filuna."
+ },
+ "barra:Export Preset Bundle": {
+  "titulo": "Exportar Paquete de Perfiles",
+  "oque": "Abre la ventana para exportar tus perfiles a archivos.",
+  "efeito": "Sirve para hacer copia de seguridad o llevar tus perfiles a otro equipo."
+ },
+ "barra:Export": {
+  "titulo": "Exportar",
+  "oque": "Submenú para guardar modelos, archivos laminados y perfiles.",
+  "efeito": "Reúne exportar STL, DRC, 3MF genérico, archivo laminado, G-code, trayectorias y perfiles. Con un modelo de Filuna en la cama, las exportaciones de modelo y de laminado quedan bloqueadas."
+ },
+ "barra:Quit": {
+  "titulo": "Salir del programa",
+  "oque": "Cierra la ventana del programa.",
+  "efeito": "Puede preguntar si cierra del todo o queda junto al reloj siguiendo las impresiones; con la Farm encendida, queda junto al reloj. Un proyecto sin guardar pide confirmación. Atajo por defecto: Ctrl+Q."
+ },
+ "barra:Undo": {
+  "titulo": "Deshacer",
+  "oque": "Deshace el último cambio en el proyecto.",
+  "efeito": "Devuelve la pieza o el ajuste al estado anterior; se puede repetir varias veces. Atajo por defecto: Ctrl+Z."
+ },
+ "barra:Redo": {
+  "titulo": "Rehacer",
+  "oque": "Rehace lo que se deshizo.",
+  "efeito": "Úselo cuando deshizo de más. Atajo por defecto: Ctrl+Y."
+ },
+ "barra:Cut": {
+  "titulo": "Cortar",
+  "oque": "Quita la selección de la cama y la guarda en el portapapeles.",
+  "efeito": "Después use Pegar para ponerla en otro lugar u otra cama. Atajo por defecto: Ctrl+X."
+ },
+ "barra:Copy": {
+  "titulo": "Copiar",
+  "oque": "Copia la selección al portapapeles.",
+  "efeito": "La pieza queda donde está; use Pegar para crear la copia. Atajo por defecto: Ctrl+C."
+ },
+ "barra:Paste": {
+  "titulo": "Pegar",
+  "oque": "Pega lo que se copió o cortó.",
+  "efeito": "La pieza (o el ajuste copiado en la lista de objetos) entra en el proyecto. Atajo por defecto: Ctrl+V."
+ },
+ "barra:Delete Selected": {
+  "titulo": "Eliminar selección",
+  "oque": "Borra las piezas seleccionadas.",
+  "efeito": "Solo en Preparar, con algo seleccionado; se puede recuperar con Deshacer. Atajo por defecto: Supr."
+ },
+ "barra:Delete All": {
+  "titulo": "Borrar todo",
+  "oque": "Borra todas las piezas del proyecto.",
+  "efeito": "Vacía las camas en Preparar; se puede recuperar con Deshacer. Atajo por defecto: Ctrl+D."
+ },
+ "barra:Clone Selected": {
+  "titulo": "Clonar la selección",
+  "oque": "Hace varias copias de la pieza seleccionada.",
+  "efeito": "Pregunta cuántas copias y si reorganiza la cama después. Atajo por defecto: Ctrl+K."
+ },
+ "barra:Duplicate Current Plate": {
+  "titulo": "Duplicar Placa Actual",
+  "oque": "Crea una cama nueva con copias de las piezas de la cama actual.",
+  "efeito": "Útil para imprimir el mismo conjunto más de una vez."
+ },
+ "barra:Select All": {
+  "titulo": "Seleccionar Todo",
+  "oque": "Selecciona todas las piezas de la cama.",
+  "efeito": "Después se pueden mover, girar o borrar todas juntas. Atajo por defecto: Ctrl+A."
+ },
+ "barra:Deselect All": {
+  "titulo": "Deseleccionar Todo",
+  "oque": "Quita la selección de todas las piezas.",
+  "efeito": "Ninguna pieza queda marcada. Atajo: Esc."
+ },
+ "barra:Use Perspective View": {
+  "titulo": "Utilizar Vista en Perspectiva",
+  "oque": "Muestra la escena 3D en perspectiva, como la ve el ojo.",
+  "efeito": "Lo lejano se ve más pequeño; es la vista más natural."
+ },
+ "barra:Use Orthogonal View": {
+  "titulo": "Utilizar Vista Octogonal",
+  "oque": "Muestra la escena 3D sin perspectiva.",
+  "efeito": "Las medidas no se reducen con la distancia; bueno para alinear piezas."
+ },
+ "barra:Auto Perspective": {
+  "titulo": "Perspectiva automática",
+  "oque": "Activa o desactiva el cambio automático entre vista ortogonal y perspectiva.",
+  "efeito": "Activada, las vistas superior, inferior y laterales quedan sin perspectiva y la vista libre vuelve a la perspectiva."
+ },
+ "barra:Show &G-code Window": {
+  "titulo": "Mostrar Ventana G-Code",
+  "oque": "Muestra u oculta la ventana con las líneas de G-code en Vista previa.",
+  "efeito": "Se ve la orden que corresponde a cada punto del recorrido. Solo activo en Vista previa. Atajo por defecto: C."
+ },
+ "barra:Show 3D Navigator": {
+  "titulo": "Mostrar Navegador 3D",
+  "oque": "Muestra u oculta el cubo de navegación en la esquina de la escena 3D.",
+  "efeito": "Al hacer clic en las caras del cubo, la cámara gira hacia ese lado."
+ },
+ "barra:Show Gridlines": {
+  "titulo": "Mostrar cuadrícula",
+  "oque": "Muestra u oculta las líneas de la cuadrícula en la cama.",
+  "efeito": "La cuadrícula ayuda a ver el tamaño y la posición de las piezas."
+ },
+ "barra:Show IDEX/IQEX Toolhead": {
+  "titulo": "Mostrar cabezal IDEX/IQEX",
+  "oque": "Muestra u oculta la forma del cabezal alrededor de cada boquilla activa en Vista previa.",
+  "efeito": "Solo aparece con impresora IDEX/IQEX (varios cabezales independientes), en Vista previa; ayuda a ver si los cabezales se acercan demasiado."
+ },
+ "barra:Reset Window Layout": {
+  "titulo": "Reiniciar Diseño de Ventana",
+  "oque": "Devuelve los paneles de la ventana a su posición por defecto.",
+  "efeito": "Úsalo cuando moviste o cerraste paneles y quieres el orden original."
+ },
+ "barra:Show 3Dconnexion Settings": {
+  "titulo": "Mostrar ajustes de 3Dconnexion",
+  "oque": "Abre o cierra los ajustes del ratón 3D (3Dconnexion).",
+  "efeito": "Solo activo con un dispositivo 3Dconnexion conectado. Atajo por defecto: Ctrl+M."
+ },
+ "barra:Show &Labels": {
+  "titulo": "Mostrar Etiquetas",
+  "oque": "Muestra u oculta el nombre de cada pieza en la escena 3D.",
+  "efeito": "Ayuda a saber qué pieza es cuál cuando hay muchas en la cama. Atajo por defecto: Ctrl+E."
+ },
+ "barra:Show all collision volumes": {
+  "titulo": "Mostrar todos los volúmenes de colisión",
+  "oque": "Muestra la altura completa de cada volumen de colisión configurado en la impresora.",
+  "efeito": "Aparece incluso con la cama vacía; ayuda a ver dónde no pueden ir las piezas. Atajo por defecto: Ctrl+Shift+K."
+ },
+ "barra:Show &Overhang": {
+  "titulo": "Mostrar Voladizo",
+  "oque": "Resalta en la escena 3D las partes de la pieza que quedan en el aire (voladizos).",
+  "efeito": "Ayuda a decidir si hace falta soporte o girar la pieza."
+ },
+ "barra:Show Selected Outline (beta)": {
+  "titulo": "Mostrar Contorno Seleccionado (beta)",
+  "oque": "Dibuja un contorno alrededor de la pieza seleccionada en la escena 3D.",
+  "efeito": "Facilita ver qué está seleccionado. Solo en Preparar; función en prueba."
+ },
+ "barra:Edit|Menu": {
+  "titulo": "Edición",
+  "oque": "Menú con las acciones de edición de piezas.",
+  "efeito": "Reúne deshacer, rehacer, cortar, copiar, pegar, borrar, clonar, duplicar cama y seleccionar."
+ },
+ "barra:View": {
+  "titulo": "Vista",
+  "oque": "Menú con las vistas de la cámara y lo que aparece en la escena 3D.",
+  "efeito": "Reúne las vistas (superior, frontal, laterales), perspectiva, cuadrícula, etiquetas, voladizos y otras opciones de visualización."
+ },
+ "barra:autoajuda": {
+  "titulo": "Autoayuda",
+  "oque": "Abre el menú de la Autoayuda.",
+  "efeito": "Activa o desactiva las tarjetas que explican cada control al detener el ratón, muestra cómo usarla, activa la limpieza extra de la boquilla y abre los atajos de teclado."
+ },
+ "barra:Preferences": {
+  "titulo": "Preferencias",
+  "oque": "Abre las preferencias del programa.",
+  "efeito": "Allí cambia idioma, apariencia, comportamiento y otras opciones generales. Atajo por defecto: Ctrl+P."
+ },
+ "barra:Open Speed Dial": {
+  "titulo": "Abrir el Acceso rápido",
+  "oque": "Abre la búsqueda rápida de acciones del programa.",
+  "efeito": "Escribe lo que quieres hacer y elígelo en la lista, sin buscar en los menús. Atajo por defecto: Espacio."
+ },
+ "barra:Preset Bundle": {
+  "titulo": "Paquete de perfiles",
+  "oque": "Abre la ventana de los paquetes de perfiles instalados.",
+  "efeito": "Allí ve los paquetes, activa la actualización automática, exporta, abre la carpeta o quita un paquete."
+ },
+ "barra:Sync Presets": {
+  "titulo": "Sincronizar perfiles",
+  "oque": "Trae de la nube los perfiles más nuevos de tu cuenta y los aplica.",
+  "efeito": "Solo activo con la cuenta de la nube de perfiles conectada; útil cuando cambiaste perfiles en otro equipo."
+ },
+ "barra:Plugins": {
+  "titulo": "Plugins",
+  "oque": "Abre la ventana de plugins (complementos) del programa.",
+  "efeito": "Allí ve, instala o quita complementos que añaden funciones."
+ },
+ "barra:Help": {
+  "titulo": "Ayuda",
+  "oque": "Menú de ayuda e información del programa.",
+  "efeito": "Reúne atajos, asistente de configuración, centro de problemas, prueba de red, novedades, mensajes, actualizaciones y Acerca de."
+ },
+ "barra:tela_dispositivo": {
+  "titulo": "Dispositivo",
+  "oque": "Abre la pantalla Dispositivo, con tus impresoras.",
+  "efeito": "Allí registras y sigues tus impresoras, la cámara y los filamentos cargados en ellas."
+ },
+ "barra:tela_projeto": {
+  "titulo": "Proyecto",
+  "oque": "Abre la pantalla Proyectos.",
+  "efeito": "Reúne presupuestos, correos y tareas del día en un solo lugar."
+ },
+ "barra:tela_calibracao": {
+  "titulo": "Calibración",
+  "oque": "Abre la pantalla de Calibración del filamento.",
+  "efeito": "Guía pruebas de temperatura, flujo, retracción, pressure advance y velocidad máxima: imprime la prueba, elige el mejor resultado y se guarda en el perfil."
+ },
+ "barra:tela_meu_espaco": {
+  "titulo": "Mi espacio",
+  "oque": "Abre la pantalla Mi espacio.",
+  "efeito": "Muestra lo que pasa en tus impresoras, filamentos y proyectos, con existencias de bobinas, compras y perfiles guardados."
+ },
+ "barra:File": {
+  "titulo": "Archivo",
+  "oque": "Menú de archivos y proyectos, en el menú del logo Filuna.",
+  "efeito": "Reúne nuevo, abrir, recientes, guardar, publicar, importar, exportar y salir."
+ },
+ "visualizar:recolher_legenda": {
+  "titulo": "Contraer leyenda",
+  "oque": "Cierra o abre la leyenda de colores de la previsualización.",
+  "efeito": "Contraída, queda más espacio para ver la pieza. Haz clic de nuevo para ver la leyenda completa."
+ },
+ "visualizar:janela_gcode": {
+  "titulo": "Ventana de G-code",
+  "oque": "Muestra u oculta la ventana con las líneas de G-code del movimiento actual.",
+  "efeito": "Útil junto con la barra de movimientos: ves el comando exacto que hace la boquilla en ese punto."
+ },
+ "visualizar:esquema_de_cores": {
+  "titulo": "Esquema de colores",
+  "oque": "Elige qué muestran los colores de la pieza: tipo de línea, velocidad, filamento, temperatura y otros.",
+  "efeito": "La leyenda cambia con él. Cámbialo para ver dónde la impresión va rápida, lenta, caliente o con flujo alto."
+ },
+ "visualizar:barra_movimentos": {
+  "titulo": "Barra de movimientos",
+  "oque": "Barra horizontal que recorre, uno a uno, los movimientos de la boquilla en la capa superior mostrada.",
+  "efeito": "Arrástrala para ver en qué orden se dibuja la capa y dónde la boquilla se desplaza sin imprimir."
+ },
+ "visualizar:barra_camadas": {
+  "titulo": "Barra de capas",
+  "oque": "Barra vertical con las capas de la pieza. El tirador de arriba elige la última capa mostrada y el de abajo, la primera.",
+  "efeito": "Baja el tirador de arriba para ver el interior de la pieza. Con clic derecho en el tirador, añades pausa, cambio de filamento o G-code en esa capa."
+ },
+ "visualizar:uma_camada": {
+  "titulo": "Modo una capa",
+  "oque": "Activa o desactiva la vista de una sola capa, sin las capas de abajo.",
+  "efeito": "Sirve para revisar el recorrido de una capa sin que las otras estorben. Haz clic de nuevo para ver todas."
+ },
+ "visualizar:menu:add_pause": {
+  "titulo": "Añadir Pausa",
+  "oque": "Pone una pausa al inicio de esta capa, con el G-code de pausa de la impresora.",
+  "efeito": "La impresora se detiene a esa altura y te espera. Sirve para poner un imán o una tuerca, o cambiar el color a mano. Queda desactivado al imprimir objeto por objeto."
+ },
+ "visualizar:menu:add_custom_gcode": {
+  "titulo": "Añadir G-Code personalizado",
+  "oque": "Abre una ventana para escribir comandos de G-code que entran al inicio de esta capa.",
+  "efeito": "Para quien conoce G-code: cambiar temperatura, velocidad o ventilador a partir de cierta altura. Queda una marca en la barra de capas."
+ },
+ "visualizar:menu:add_custom_template": {
+  "titulo": "Añadir Plantilla Personalizada",
+  "oque": "Pone al inicio de esta capa el G-code de plantilla guardado en el perfil de la impresora.",
+  "efeito": "Solo aparece cuando la impresora tiene esa plantilla rellenada. Inserta siempre el mismo bloque listo, sin escribir."
+ },
+ "visualizar:menu:jump_to_layer": {
+  "titulo": "Salta a la Capa",
+  "oque": "Abre una caja para escribir el número de la capa que quieres ver.",
+  "efeito": "Lleva la barra directo a esa capa, sin arrastrar."
+ },
+ "visualizar:menu:change_filament": {
+  "titulo": "Cambiar el filamento",
+  "oque": "Cambia al filamento elegido desde el inicio de esta capa.",
+  "efeito": "Hace piezas con franjas de color por altura. Solo aparece cuando hay más de un filamento."
+ },
+ "visualizar:menu:delete_pause": {
+  "titulo": "Borrar Pausa",
+  "oque": "Quita la pausa marcada en esta capa.",
+  "efeito": "La impresora ya no se detiene a esa altura."
+ },
+ "visualizar:menu:delete_custom_template": {
+  "titulo": "Borrar Plantilla Personalizada",
+  "oque": "Quita la plantilla de G-code marcada en esta capa.",
+  "efeito": "Ese bloque ya no se inserta a esa altura."
+ },
+ "visualizar:menu:edit_custom_gcode": {
+  "titulo": "Editar G-Code Personalizado",
+  "oque": "Abre la ventana con el G-code que pusiste en esta capa.",
+  "efeito": "Para corregir o cambiar los comandos sin borrar la marca."
+ },
+ "visualizar:menu:delete_custom_gcode": {
+  "titulo": "Borrar G-Code Personalizado",
+  "oque": "Quita el G-code personalizado marcado en esta capa.",
+  "efeito": "Esos comandos ya no entran a esa altura."
+ },
+ "visualizar:menu:delete_filament_change": {
+  "titulo": "Borrar Cambio de Filamento",
+  "oque": "Quita el cambio de filamento marcado en esta capa.",
+  "efeito": "La impresión sigue con el filamento anterior a esa altura."
+ },
+ "visualizar:navegador_3d": {
+  "titulo": "Navegador 3D",
+  "oque": "Cubo que muestra hacia dónde mira la cámara.",
+  "efeito": "Haz clic en una cara para ver la pieza de frente, desde arriba o de lado. Arrastra el cubo para girar la vista."
+ },
+ "visualizar:corte": {
+  "titulo": "Vista de sección",
+  "oque": "Corta la escena con un plano para mostrar el interior. Haz clic para abrir el panel del corte.",
+  "efeito": "Gira la rueda del ratón sobre el icono para mover el corte. Clic derecho lo activa o desactiva; clic central alinea el corte con la vista."
+ },
+ "visualizar:menu_da_cena": {
+  "titulo": "Menú de la escena",
+  "oque": "Abre la lista de opciones de visualización del área 3D.",
+  "efeito": "Activa o desactiva el cubo de vistas, los ejes, la cuadrícula, el centro de masa y otros, sin cambiar la pieza."
+ },
+ "visualizar:zoom": {
+  "titulo": "Botón de zoom",
+  "oque": "Ajusta la cámara a la escena o al objeto seleccionado.",
+  "efeito": "Úsalo cuando la pieza salió de la pantalla o quedó lejos: la vista vuelve a encuadrar todo."
+ },
+ "visualizar:tipo:summary": {
+  "titulo": "Resumen",
+  "oque": "Muestra el total de filamento, el costo y el tiempo total, con la pieza en los colores de los filamentos.",
+  "efeito": "Para ver de una vez cuánto gasta la impresión y cuánto tarda."
+ },
+ "visualizar:tipo:feature_type": {
+  "titulo": "Tipo de línea",
+  "oque": "Pinta cada parte de la impresión por tipo: perímetro, relleno, soporte, puente y otros.",
+  "efeito": "La leyenda muestra tiempo, porcentaje y filamento de cada tipo. Haz clic en un tipo para ocultarlo o mostrarlo."
+ },
+ "visualizar:tipo:color_print": {
+  "titulo": "Filamento",
+  "oque": "Pinta la pieza con el color de cada filamento usado.",
+  "efeito": "Revisa que cada parte salga del color correcto y cuánto gasta cada filamento."
+ },
+ "visualizar:tipo:speed": {
+  "titulo": "Velocidad",
+  "oque": "Pinta cada línea según la velocidad pedida en el G-code.",
+  "efeito": "Muestra dónde el laminador va despacio, como perímetros externos y puentes, y dónde va rápido."
+ },
+ "visualizar:tipo:actual_speed": {
+  "titulo": "Velocidad real",
+  "oque": "Pinta cada línea según la velocidad real estimada, contando el tiempo de acelerar y frenar.",
+  "efeito": "En líneas cortas la boquilla no llega a la velocidad pedida. Aquí ves la velocidad que de verdad alcanza."
+ },
+ "visualizar:tipo:acceleration": {
+  "titulo": "Aceleración",
+  "oque": "Pinta cada movimiento según la aceleración usada en él.",
+  "efeito": "Ayuda a ver dónde se redujo la aceleración, por ejemplo en los perímetros externos, y dónde está alta."
+ },
+ "visualizar:tipo:jerk": {
+  "titulo": "Jerk",
+  "oque": "Pinta cada movimiento según el jerk, el cambio brusco de velocidad permitido en las esquinas.",
+  "efeito": "Para revisar que los valores de jerk del perfil lleguen al G-code donde esperas."
+ },
+ "visualizar:tipo:height": {
+  "titulo": "Altura de la capa",
+  "oque": "Pinta cada línea según la altura de la capa en que se hizo.",
+  "efeito": "Útil con altura de capa variable: muestra dónde las capas quedaron finas y dónde gruesas."
+ },
+ "visualizar:tipo:width": {
+  "titulo": "Ancho de línea",
+  "oque": "Pinta cada línea según el ancho del hilo depositado.",
+  "efeito": "Muestra dónde el laminador usó líneas más anchas o más finas, como en huecos estrechos."
+ },
+ "visualizar:tipo:volumetric_flow_rate": {
+  "titulo": "Flujo",
+  "oque": "Pinta cada línea según el volumen de plástico por segundo que la boquilla debe empujar (mm³/s).",
+  "efeito": "Si el flujo pasa de lo que aguantan la boquilla y el filamento, la pieza sale con fallos. Busca los colores más altos."
+ },
+ "visualizar:tipo:actual_volumetric_flow_rate": {
+  "titulo": "Flujo real",
+  "oque": "Pinta cada línea según el flujo real estimado, con la velocidad real después de acelerar y frenar.",
+  "efeito": "Muestra el flujo que la boquilla de verdad alcanza, que suele ser menor que el pedido en líneas cortas."
+ },
+ "visualizar:tipo:layer_time_linear": {
+  "titulo": "Tiempo de capa",
+  "oque": "Pinta cada capa según el tiempo que tarda en imprimirse.",
+  "efeito": "Las capas muy rápidas pueden no tener tiempo de enfriarse y deformarse, sobre todo arriba en piezas finas."
+ },
+ "visualizar:tipo:layer_time_logarithmic": {
+  "titulo": "Tiempo de capa (log)",
+  "oque": "Igual que Tiempo de capa, pero con la escala de colores en logaritmo.",
+  "efeito": "Mejor cuando pocas capas tardan mucho más: las diferencias entre las capas rápidas siguen visibles."
+ },
+ "visualizar:tipo:fan_speed": {
+  "titulo": "Velocidad del ventilador",
+  "oque": "Pinta cada línea según la fuerza del ventilador que enfría la pieza en ese punto.",
+  "efeito": "Revisa que el ventilador se encienda en las capas correctas y suba en puentes y voladizos."
+ },
+ "visualizar:tipo:temperature": {
+  "titulo": "Temperatura",
+  "oque": "Pinta cada línea según la temperatura de la boquilla en ese punto.",
+  "efeito": "Muestra el cambio entre la primera capa y las demás, y los cambios de temperatura que pusiste por altura."
+ },
+ "visualizar:tipo:pressure_advance": {
+  "titulo": "Pressure Advance",
+  "oque": "Pinta cada línea según el valor de pressure advance activo, la compensación de presión en la boquilla.",
+  "efeito": "Para revisar que el valor correcto de cada filamento o tipo de línea llegue al G-code."
+ },
+ "visualizar:papel:Perimeter": {
+  "titulo": "Perímetro interno",
+  "oque": "Vueltas de perímetro por dentro del perímetro externo.",
+  "efeito": "Dan fuerza a la pieza. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:ExternalPerimeter": {
+  "titulo": "Perímetro externo",
+  "oque": "La vuelta de afuera de la pieza, la que queda visible.",
+  "efeito": "Define el acabado y las medidas. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:OverhangPerimeter": {
+  "titulo": "Perímetro de voladizo",
+  "oque": "Perímetro hecho en parte en el aire, sin que la capa de abajo lo apoye por completo.",
+  "efeito": "Son los puntos que pueden caerse o enrollarse. Si hay mucho, piensa en soportes o en girar la pieza. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:InternalInfill": {
+  "titulo": "Relleno de baja densidad",
+  "oque": "El relleno hueco del interior de la pieza, con el patrón y la densidad elegidos.",
+  "efeito": "Ocúltalo para ver los perímetros; muéstralo para revisar el patrón. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:SolidInfill": {
+  "titulo": "Relleno sólido interno",
+  "oque": "Capas llenas dentro de la pieza, justo bajo la parte de arriba y sobre el fondo.",
+  "efeito": "Sostienen la superficie superior y cierran partes finas. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:TopSolidInfill": {
+  "titulo": "Relleno sólido superior",
+  "oque": "Las capas llenas que forman la parte superior visible de la pieza.",
+  "efeito": "Revisa que la parte de arriba quede cerrada, sin agujeros. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:Ironing": {
+  "titulo": "Alisado",
+  "oque": "Pasada extra de la boquilla sobre la parte superior, con muy poco plástico, para dejarla lisa.",
+  "efeito": "Muestra dónde se hará el alisado. Aumenta el tiempo de impresión. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:BridgeInfill": {
+  "titulo": "Puente",
+  "oque": "Líneas tendidas en el aire entre dos apoyos, sin nada debajo.",
+  "efeito": "Los puentes largos pueden caerse. Mira dónde están y si necesitan soporte. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:GapFill": {
+  "titulo": "Relleno de huecos",
+  "oque": "Líneas finas que cierran espacios estrechos entre perímetros.",
+  "efeito": "Evitan agujeros en partes finas de la pieza. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:Skirt": {
+  "titulo": "Falda",
+  "oque": "Línea alrededor de la pieza, sin tocarla, hecha antes de empezar.",
+  "efeito": "Llena la boquilla de plástico y muestra si la cama está nivelada. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:SupportMaterial": {
+  "titulo": "Soportes",
+  "oque": "Estructura provisional que sostiene partes en el aire y se quita después.",
+  "efeito": "Revisa que el soporte esté donde hace falta y no donde arruina el acabado. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:SupportMaterialInterface": {
+  "titulo": "Interfaz de soporte",
+  "oque": "Capas más densas del soporte que tocan la pieza.",
+  "efeito": "Mejoran la superficie que queda sobre el soporte y facilitan quitarlo. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:WipeTower": {
+  "titulo": "Torre de purga",
+  "oque": "Torre junto a la pieza que limpia la boquilla cuando cambia el filamento.",
+  "efeito": "Aparece en impresiones de más de un color. Gasta filamento y tiempo. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:Custom": {
+  "titulo": "Personalizado",
+  "oque": "Líneas que vienen del G-code de inicio o de fin de la impresora, como la línea de purga en el borde de la cama.",
+  "efeito": "No son parte de la pieza; muestran lo que hace la impresora antes y después. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:BottomSurface": {
+  "titulo": "Relleno sólido inferior",
+  "oque": "Las capas llenas que forman el fondo de la pieza.",
+  "efeito": "Revisa que el fondo quede cerrado y bien apoyado. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:InternalBridgeInfill": {
+  "titulo": "Puente Interior",
+  "oque": "Puente hecho dentro de la pieza, sobre el relleno de baja densidad, antes de las capas de arriba.",
+  "efeito": "Da base para que la parte superior cierre bien, sin hundirse en los huecos del relleno. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:Brim": {
+  "titulo": "Borde de adherencia",
+  "oque": "Alas finas pegadas a la base de la pieza, a su alrededor.",
+  "efeito": "Ayudan a que la pieza se pegue a la cama y no se levanten las esquinas. Después se quitan. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:SupportTransition": {
+  "titulo": "Transición de soporte",
+  "oque": "Líneas de soporte del tipo transición, que el laminador imprime a la velocidad de puente.",
+  "efeito": "Aparecen poco. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:papel:Mixed": {
+  "titulo": "Múltiple",
+  "oque": "Tramos marcados con más de un tipo de línea a la vez.",
+  "efeito": "Aparecen poco. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:opcao:Travels": {
+  "titulo": "Desplazamientos",
+  "oque": "Movimientos de la boquilla de un punto a otro sin soltar plástico.",
+  "efeito": "Muchos desplazamientos largos pueden dejar hilos. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:opcao:Wipes": {
+  "titulo": "Purgas",
+  "oque": "Movimientos en que la boquilla pasa sobre la pieza para limpiar la punta mientras retrae el filamento.",
+  "efeito": "Ayudan a evitar gotas e hilos. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:opcao:Retractions": {
+  "titulo": "Retracciones",
+  "oque": "Marca los puntos donde el filamento se retrae antes de un desplazamiento.",
+  "efeito": "Demasiadas retracciones pueden desgastar el filamento; pocas dejan hilos. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:opcao:Unretractions": {
+  "titulo": "Des-retracción",
+  "oque": "Marca los puntos donde el filamento vuelve a empujarse para seguir imprimiendo.",
+  "efeito": "Donde están estas marcas suele quedar un puntito en la pieza. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:opcao:Seams": {
+  "titulo": "Costuras",
+  "oque": "Marca dónde empieza y termina cada vuelta de perímetro.",
+  "efeito": "Ahí queda una línea o marca visible. Revisa que quede en una esquina o detrás de la pieza. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:opcao:ToolChanges": {
+  "titulo": "Cambios de filamento",
+  "oque": "Marca los puntos donde la impresora cambia de filamento.",
+  "efeito": "La leyenda muestra cuánto tiempo suman los cambios. Menos cambios hacen la impresión más rápida. Haz clic para mostrar u ocultar."
+ },
+ "visualizar:cena:3D Navigator": {
+  "titulo": "Navegador 3D",
+  "oque": "Muestra u oculta el cubo de vistas en la esquina del área 3D.",
+  "efeito": "Con él giras la pieza al frente, arriba o de lado con un clic."
+ },
+ "visualizar:cena:Zoom button": {
+  "titulo": "Botón de zoom",
+  "oque": "Muestra u oculta el botón que encuadra la escena o el objeto seleccionado.",
+  "efeito": "Oculto, la barra del área 3D queda más pequeña."
+ },
+ "visualizar:cena:Overhangs": {
+  "titulo": "Voladizos",
+  "oque": "Resalta en el modelo las partes que quedan en el aire y pueden necesitar soporte.",
+  "efeito": "Solo funciona en la pestaña Preparar. Úsalo antes de laminar para decidir posición y soporte."
+ },
+ "visualizar:cena:Outline": {
+  "titulo": "Contorno",
+  "oque": "Dibuja un contorno alrededor del objeto seleccionado.",
+  "efeito": "Deja claro qué pieza está seleccionada. No funciona en la pestaña Previsualizar."
+ },
+ "visualizar:cena:Wireframe": {
+  "titulo": "Malla alámbrica",
+  "oque": "Muestra los triángulos que forman la superficie del modelo.",
+  "efeito": "Ayuda a ver si el modelo es muy detallado o tiene defectos en la malla. No funciona en la pestaña Previsualizar."
+ },
+ "visualizar:cena:X-Ray": {
+  "titulo": "Rayos X",
+  "oque": "Hace transparentes los modelos para mostrar las partes ocultas dentro de ellos.",
+  "efeito": "Útil para ver piezas internas, imanes o modificadores. No funciona en la pestaña Previsualizar."
+ },
+ "visualizar:cena:Realistic View": {
+  "titulo": "Vista realista",
+  "oque": "Dibuja la escena con luz y sombra más parecidas a la pieza real.",
+  "efeito": "Se ve mejor, pero exige más al ordenador. En la pestaña Previsualizar solo aplica si la opción Activar en Previsualización está activa en las preferencias."
+ },
+ "visualizar:cena:Perspective": {
+  "titulo": "Perspectiva",
+  "oque": "Activa la cámara en perspectiva; desactivada, la vista queda sin perspectiva (ortográfica).",
+  "efeito": "Con perspectiva la escena se ve natural. Sin ella, las líneas paralelas siguen paralelas, bueno para comparar tamaños."
+ },
+ "visualizar:cena:Axes": {
+  "titulo": "Ejes",
+  "oque": "Muestra u oculta las flechas de los ejes X, Y y Z.",
+  "efeito": "Ayuda a saber qué lado es el frente, el lado y la altura de la cama."
+ },
+ "visualizar:cena:Gridlines": {
+  "titulo": "Cuadrícula",
+  "oque": "Muestra u oculta la cuadrícula dibujada sobre la cama.",
+  "efeito": "La cuadrícula ayuda a tener idea del tamaño y la posición de las piezas."
+ },
+ "visualizar:cena:Focus mode": {
+  "titulo": "Modo de enfoque",
+  "oque": "Oculta las otras camas y muestra solo la cama actual.",
+  "efeito": "Deja la pantalla limpia cuando el proyecto tiene varias camas. Solo funciona en la pestaña Preparar."
+ },
+ "visualizar:cena:Labels": {
+  "titulo": "Etiquetas",
+  "oque": "Muestra el nombre de cada objeto encima de él en la escena.",
+  "efeito": "Ayuda a encontrar cada pieza cuando la cama está llena. Solo funciona en la pestaña Preparar."
+ },
+ "visualizar:cena:Center of mass": {
+  "titulo": "Centro de masa",
+  "oque": "Muestra un marcador en el punto de equilibrio de cada objeto y de la cama.",
+  "efeito": "En la pestaña Previsualizar también muestra el equilibrio de lo impreso hasta la capa elegida. Bueno para ver si una pieza alta puede volcar."
+ },
+ "visualizar:cena:Show raw G-code (belt only)": {
+  "titulo": "Mostrar G-Code sin procesar (solo impresoras de cinta)",
+  "oque": "En impresora de cinta, muestra el G-code como lo ejecuta la máquina, inclinado, en lugar de la pieza de pie.",
+  "efeito": "Solo aparece en la pestaña Previsualizar con impresora de cinta. Sirve para revisar el movimiento real de la máquina."
  }
 }

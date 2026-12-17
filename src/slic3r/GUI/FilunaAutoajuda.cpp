@@ -657,6 +657,8 @@ bool imgui_cartao(const std::string& chave, bool em_cima)
         return false;
     const double agora   = ImGui::GetTime();
     const int    este_q  = ImGui::GetFrameCount();
+    if (chave != ultima && quadro == este_q)
+        return false; // outro controle já ficou com o cartão neste quadro: sem isso os dois se revezam e nenhum aparece
     if (chave != ultima || quadro < este_q - 1) {
         ultima = chave;
         desde  = agora;

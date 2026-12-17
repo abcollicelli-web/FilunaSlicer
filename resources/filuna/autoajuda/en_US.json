@@ -3578,5 +3578,875 @@
   "titulo": "My space",
   "oque": "Your account: plan, orders, details and preferences.",
   "efeito": "Everything that is yours in Filuna is here."
+ },
+ "botao:servidor": {
+  "titulo": "Server terminal",
+  "oque": "Opens the Server screen, a terminal that connects this computer to the Filuna server.",
+  "efeito": "Each command becomes a card with its result, and there are shortcuts to check the site status and errors. Only shown to the owner account."
+ },
+ "botao:admin": {
+  "titulo": "Filuna Slicer Admin",
+  "oque": "Opens the Filuna Slicer administration screen.",
+  "efeito": "After you confirm the sign-in in the Filuna Admin app on your phone, it shows who is online, alerts, people and plans, sales, server and updates. Only exists in the administrator installation."
+ },
+ "pref:language": {
+  "titulo": "Language",
+  "oque": "Chooses the language of the program menus and screens.",
+  "efeito": "The program asks whether to save the project and restarts the window in the new language."
+ },
+ "pref:filuna_pais": {
+  "titulo": "Country",
+  "oque": "Chooses your country, which sets the currency of prices, filament and offers.",
+  "efeito": "The currency symbols in this window change the next time it opens. Automatic uses the currency of your Filuna account; the language is set in Language."
+ },
+ "pref:filuna_pref_interface_autoajuda": {
+  "titulo": "Self-help",
+  "oque": "Turns on or off these cards that explain each setting and tool when you hover the mouse.",
+  "efeito": "When off, only the usual short tip remains. It applies to the program and to the Filuna screens."
+ },
+ "pref:filuna_pref_estoque_alerta_baixo": {
+  "titulo": "Warn when a spool is running out",
+  "oque": "Warns when the filament left on a spool goes below the chosen limit.",
+  "efeito": "The warning shows on Home, in the Farm and in Inventory, and also when the queue will take the spool below the limit. When off, none of these warnings appear."
+ },
+ "pref:filuna_pref_estoque_limite_baixo_g": {
+  "titulo": "Running-out limit",
+  "oque": "Remaining weight, in grams (g), below which a spool counts as running out.",
+  "efeito": "A higher number warns earlier. The default is 150 g."
+ },
+ "pref:filuna_pref_farm_avisar_limpar_mesa": {
+  "titulo": "Warn when a print finishes",
+  "oque": "Shows the warning to remove the parts and clean the bed when a Farm print finishes or fails.",
+  "efeito": "When off, the warning leaves the list, but the next plate in the queue still waits for you to confirm the bed is clean."
+ },
+ "pref:filuna_pref_farm_avisar_filamento": {
+  "titulo": "Warn about insufficient filament",
+  "oque": "Warns when a Farm plate does not fit in the filament left on the printer spool.",
+  "efeito": "When off, the warning leaves the list, but that plate stays on hold until there is enough filament."
+ },
+ "pref:filuna_pref_inicio_tendencias": {
+  "titulo": "Show sales trends on Home",
+  "oque": "Option to show trending products you can print on Home.",
+  "efeito": "The choice is saved on this computer and in your Filuna account."
+ },
+ "pref:filuna_pref_calculo_margem": {
+  "titulo": "Profit margin",
+  "oque": "Share of the sale price that is profit, from 0 to 0.95 (0.40 means 40%).",
+  "efeito": "The higher it is, the higher the price suggested after slicing. Empty uses the calculator default margin (40%)."
+ },
+ "pref:filuna_pref_calculo_mao_obra_hora": {
+  "titulo": "Labor per hour",
+  "oque": "How much one hour of your work is worth, in your country's currency.",
+  "efeito": "It goes into the cost of preparing, removing and cleaning each plate and raises the suggested price. Empty uses the site default."
+ },
+ "pref:filuna_pref_calculo_energia_kwh": {
+  "titulo": "Energy per kWh",
+  "oque": "Price you pay for 1 kWh of electricity, in your country's currency.",
+  "efeito": "With the printer power and the print time, it gives the energy cost in the price suggestion. Empty uses the site default."
+ },
+ "pref:filuna_pref_calculo_potencia_w": {
+  "titulo": "Average printer power",
+  "oque": "How much the printer uses on average while printing, in watts (W).",
+  "efeito": "Together with the kWh price, it sets the energy cost in the price suggestion. Empty uses the site default."
+ },
+ "pref:filuna_pref_calculo_preco_kg": {
+  "titulo": "Filament price per kg",
+  "oque": "How much you pay for 1 kg of filament, in your country's currency.",
+  "efeito": "It becomes the material cost in the price suggestion. Empty uses the material price on the site."
+ },
+ "pref:filuna_pref_calculo_manutencao_hora": {
+  "titulo": "Maintenance per print hour",
+  "oque": "Spending on nozzle, belts and bed per print hour, in your country's currency.",
+  "efeito": "It is multiplied by the print hours and added to the cost in the price suggestion. Empty uses the site default."
+ },
+ "pref:filuna_pref_calculo_desgaste_hora": {
+  "titulo": "Printer wear per print hour",
+  "oque": "Share of the printer price used up in each print hour (printer price divided by its lifetime hours), in your country's currency.",
+  "efeito": "It is a cost separate from maintenance, multiplied by the print hours. Empty uses the site default, which is zero in Brazil."
+ },
+ "pref:filuna_pref_ofertas_ativas": {
+  "titulo": "Show filament and parts offers",
+  "oque": "Shows filament and parts offers gathered by Filuna.",
+  "efeito": "When off, the offer card in the corner of the screen stops appearing and My space > Deals is empty."
+ },
+ "pref:filuna_pref_ofertas_material": {
+  "titulo": "Only this material",
+  "oque": "Filters the offers to a single material, for example PLA.",
+  "efeito": "It applies to the list in My space > Deals. Empty shows every material."
+ },
+ "pref:filuna_pref_ofertas_preco_max_kg": {
+  "titulo": "Maximum price per kg",
+  "oque": "Hides filament offers that cost more than this amount per kg, in your country's currency.",
+  "efeito": "It applies to the list in My space > Deals. With 0, every price is shown."
+ },
+ "barra:Keyboard Shortcuts": {
+  "titulo": "Keyboard Shortcuts",
+  "oque": "Opens the list of keyboard and mouse shortcuts.",
+  "efeito": "Shows the key for each action and lets you change the key of shortcuts that allow it."
+ },
+ "barra:Setup Wizard": {
+  "titulo": "Setup Wizard",
+  "oque": "Opens the first-use wizard again.",
+  "efeito": "Use it to choose region, printers and filaments again; when you finish, the presets are reloaded."
+ },
+ "barra:Show Configuration Folder": {
+  "titulo": "Show Configuration Folder",
+  "oque": "Opens the folder where the program keeps your settings in the file explorer.",
+  "efeito": "Useful to back up your profiles or send files to support."
+ },
+ "barra:Migrate Filament Presets": {
+  "titulo": "Migrate Filament Presets",
+  "oque": "Looks for your filament presets that a profile update removed from the printers they were made for.",
+  "efeito": "If it finds any, it offers to bring them back; if not, it tells you they are all available."
+ },
+ "barra:Troubleshoot Center": {
+  "titulo": "Troubleshoot Center",
+  "oque": "Opens a window with system information, logs and loaded profiles.",
+  "efeito": "Use it to pack the logs into a ZIP file when reporting a problem, or to clean the system profiles cache."
+ },
+ "barra:Open Network Test": {
+  "titulo": "Open Network Test",
+  "oque": "Opens an internet connection test.",
+  "efeito": "Shows whether the computer reaches the test servers; helps find out whether a problem is the network."
+ },
+ "barra:Benchmark 3D Scene": {
+  "titulo": "Benchmark 3D Scene",
+  "oque": "Measures how fast the 3D scene is drawn in Prepare and Preview.",
+  "efeito": "It asks before starting, replaces the current project with a test model and locks the window for about a minute. Save your project first."
+ },
+ "barra:novidades": {
+  "titulo": "What's new",
+  "oque": "Shows what is new in the latest versions of Filuna Slicer.",
+  "efeito": "Lists what changed up to the installed version, so you know what is new."
+ },
+ "barra:mensagens": {
+  "titulo": "My messages",
+  "oque": "Opens the box of messages Filuna sent you.",
+  "efeito": "Shows notices from Filuna and from your account, and marks which ones you have read."
+ },
+ "barra:Show Tip of the Day": {
+  "titulo": "Show Tip of the Day",
+  "oque": "Opens the tips box in the 3D scene.",
+  "efeito": "Shows a tip about using the program; you can move on to the next ones."
+ },
+ "barra:Check for Updates": {
+  "titulo": "Check for Updates",
+  "oque": "Asks the Filuna server whether there is a newer version of the program.",
+  "efeito": "If there is, it shows the new version; if not, it tells you that you already have the latest."
+ },
+ "barra:sobre": {
+  "titulo": "About Filuna Slicer",
+  "oque": "Opens the window with the program's version and information.",
+  "efeito": "Useful to check which version is installed, for example when talking to support."
+ },
+ "barra:Default View": {
+  "titulo": "Default View",
+  "oque": "Returns the camera to the plate's default view.",
+  "efeito": "Fits the whole plate on screen. Default shortcut: Ctrl+0."
+ },
+ "barra:Top|Camera View": {
+  "titulo": "Top",
+  "oque": "Turns the camera to look at the plate from above.",
+  "efeito": "Helps check the position and alignment of parts. Default shortcut: Ctrl+1."
+ },
+ "barra:Bottom|Camera View": {
+  "titulo": "Bottom",
+  "oque": "Turns the camera to look at the plate from below.",
+  "efeito": "Helps check the position and alignment of parts. Default shortcut: Ctrl+2."
+ },
+ "barra:Front|Camera View": {
+  "titulo": "Front",
+  "oque": "Turns the camera to look at the plate from the front.",
+  "efeito": "Helps check the position and alignment of parts. Default shortcut: Ctrl+3."
+ },
+ "barra:Rear|Camera View": {
+  "titulo": "Rear",
+  "oque": "Turns the camera to look at the plate from the back.",
+  "efeito": "Helps check the position and alignment of parts. Default shortcut: Ctrl+4."
+ },
+ "barra:Left|Camera View": {
+  "titulo": "Left",
+  "oque": "Turns the camera to look at the plate from the left side.",
+  "efeito": "Helps check the position and alignment of parts. Default shortcut: Ctrl+5."
+ },
+ "barra:Right|Camera View": {
+  "titulo": "Right",
+  "oque": "Turns the camera to look at the plate from the right side.",
+  "efeito": "Helps check the position and alignment of parts. Default shortcut: Ctrl+6."
+ },
+ "barra:New Project": {
+  "titulo": "New Project",
+  "oque": "Closes the current project and starts an empty one.",
+  "efeito": "If there are unsaved changes, it asks first. Default shortcut: Ctrl+N."
+ },
+ "barra:Open Project": {
+  "titulo": "Open Project",
+  "oque": "Opens a project file (3MF) saved before.",
+  "efeito": "Loads the project's parts, plates and settings. Default shortcut: Ctrl+O."
+ },
+ "barra:Recent files": {
+  "titulo": "Recent files",
+  "oque": "Lists the last projects you opened.",
+  "efeito": "Click one to open it again without looking for the folder. It is greyed out when there are no recent projects yet."
+ },
+ "barra:Save Project": {
+  "titulo": "Save Project",
+  "oque": "Writes the current project to its 3MF file.",
+  "efeito": "The first time it asks for a name and folder. A project with a Filuna model is saved protected and opens only in Filuna, on this computer. Default shortcut: Ctrl+S."
+ },
+ "barra:Save Project as": {
+  "titulo": "Save Project as",
+  "oque": "Writes the project to a new file, with another name or folder.",
+  "efeito": "The old file stays as it was. Default shortcut: Ctrl+Shift+S."
+ },
+ "barra:Publish 3MF": {
+  "titulo": "Publish 3MF",
+  "oque": "Exports a 3MF file with the settings you choose embedded.",
+  "efeito": "Opens a window to tick which settings go along; useful to share the model already tuned. Not available for a project with a Filuna model. Default shortcut: Ctrl+Shift+E."
+ },
+ "barra:Import 3MF/STL/STEP/SVG/OBJ/AMF": {
+  "titulo": "Import 3MF/STL/STEP/SVG/OBJ/AMF",
+  "oque": "Loads one or more model files onto the plate.",
+  "efeito": "The parts go into the current project without removing what is already there. Default shortcut: Ctrl+I."
+ },
+ "barra:Import ZIP Archive": {
+  "titulo": "Import ZIP Archive",
+  "oque": "Loads the models contained in a ZIP file.",
+  "efeito": "Saves you from unzipping the file before importing."
+ },
+ "barra:Import Configs": {
+  "titulo": "Import Configs",
+  "oque": "Loads printer, filament or process profiles from files.",
+  "efeito": "The imported profiles start showing in the lists; if one with the same name exists, it asks whether to replace it."
+ },
+ "barra:Import": {
+  "titulo": "Import",
+  "oque": "Submenu to bring in models and settings from files.",
+  "efeito": "Groups importing models (3MF, STL, STEP and others), ZIP archives and configs."
+ },
+ "barra:Export all objects as one STL": {
+  "titulo": "Export all objects as one STL",
+  "oque": "Saves all parts of the project together in a single STL file.",
+  "efeito": "Useful to take the whole set to another program. Not available for a project with a Filuna model."
+ },
+ "barra:Export all objects as STLs": {
+  "titulo": "Export all objects as STLs",
+  "oque": "Saves each part of the project in a separate STL file.",
+  "efeito": "You choose the folder and get one file per object. Not available for a project with a Filuna model."
+ },
+ "barra:Export all objects as one DRC": {
+  "titulo": "Export all objects as one DRC",
+  "oque": "Saves all parts together in a single DRC file (compressed mesh).",
+  "efeito": "The file is much smaller than an STL; the other program must read DRC. Not available for a project with a Filuna model."
+ },
+ "barra:Export all objects as DRCs": {
+  "titulo": "Export all objects as DRCs",
+  "oque": "Saves each part in a separate DRC file (compressed mesh).",
+  "efeito": "You get one file per object, smaller than STL. Not available for a project with a Filuna model."
+ },
+ "barra:Export Generic 3MF": {
+  "titulo": "Export Generic 3MF",
+  "oque": "Saves a 3MF without some of the program's own extensions.",
+  "efeito": "Use it when the file will open in another program that does not understand the full 3MF. Not available for a project with a Filuna model."
+ },
+ "barra:Export plate sliced file": {
+  "titulo": "Export plate sliced file",
+  "oque": "Saves the sliced result of the current plate to a file.",
+  "efeito": "Works only after the plate is sliced; use it to print later or carry it on a card or USB drive. Not available for a project with a Filuna model. Default shortcut: Ctrl+G."
+ },
+ "barra:Export all plate sliced file": {
+  "titulo": "Export all plate sliced file",
+  "oque": "Saves the sliced result of all plates to a file.",
+  "efeito": "Works only after the plates are sliced. Not available for a project with a Filuna model."
+ },
+ "barra:Export G-code": {
+  "titulo": "Export G-code",
+  "oque": "Saves the current plate's G-code to a .gcode file.",
+  "efeito": "It is the command file the printer runs; works only after slicing. Not available for a project with a Filuna model."
+ },
+ "barra:Export toolpaths as OBJ": {
+  "titulo": "Export toolpaths as OBJ",
+  "oque": "Saves the nozzle paths shown in Preview as an OBJ model.",
+  "efeito": "Useful to view or present the print path in another 3D program. Only active in Preview, after slicing. Not available for a project with a Filuna model."
+ },
+ "barra:Export Preset Bundle": {
+  "titulo": "Export Preset Bundle",
+  "oque": "Opens the window to export your presets to files.",
+  "efeito": "Use it to back up your profiles or take them to another computer."
+ },
+ "barra:Export": {
+  "titulo": "Export",
+  "oque": "Submenu to save models, sliced files and presets.",
+  "efeito": "Groups exporting STL, DRC, generic 3MF, sliced file, G-code, toolpaths and presets. With a Filuna model on the plate, model and sliced exports are blocked."
+ },
+ "barra:Quit": {
+  "titulo": "Quit",
+  "oque": "Closes the program window.",
+  "efeito": "It may ask whether to close for good or stay near the clock following prints; with the Farm on, it stays near the clock. An unsaved project asks first. Default shortcut: Ctrl+Q."
+ },
+ "barra:Undo": {
+  "titulo": "Undo",
+  "oque": "Undoes the last change to the project.",
+  "efeito": "Brings the part or setting back to its previous state; you can repeat it several times. Default shortcut: Ctrl+Z."
+ },
+ "barra:Redo": {
+  "titulo": "Redo",
+  "oque": "Redoes what was undone.",
+  "efeito": "Use it when you undid too much. Default shortcut: Ctrl+Y."
+ },
+ "barra:Cut": {
+  "titulo": "Cut",
+  "oque": "Removes the selection from the plate and keeps it in the clipboard.",
+  "efeito": "Then use Paste to put it elsewhere or on another plate. Default shortcut: Ctrl+X."
+ },
+ "barra:Copy": {
+  "titulo": "Copy",
+  "oque": "Copies the selection to the clipboard.",
+  "efeito": "The part stays where it is; use Paste to create the copy. Default shortcut: Ctrl+C."
+ },
+ "barra:Paste": {
+  "titulo": "Paste",
+  "oque": "Pastes what was copied or cut.",
+  "efeito": "The part (or the setting copied in the object list) goes into the project. Default shortcut: Ctrl+V."
+ },
+ "barra:Delete Selected": {
+  "titulo": "Delete Selected",
+  "oque": "Deletes the selected parts.",
+  "efeito": "Only in Prepare, with something selected; you can bring it back with Undo. Default shortcut: Delete."
+ },
+ "barra:Delete All": {
+  "titulo": "Delete All",
+  "oque": "Deletes all parts of the project.",
+  "efeito": "Clears the plates in Prepare; you can bring them back with Undo. Default shortcut: Ctrl+D."
+ },
+ "barra:Clone Selected": {
+  "titulo": "Clone Selected",
+  "oque": "Makes several copies of the selected part.",
+  "efeito": "Asks how many copies and whether to rearrange the plate afterwards. Default shortcut: Ctrl+K."
+ },
+ "barra:Duplicate Current Plate": {
+  "titulo": "Duplicate Current Plate",
+  "oque": "Creates a new plate with copies of the parts on the current plate.",
+  "efeito": "Useful to print the same set more than once."
+ },
+ "barra:Select All": {
+  "titulo": "Select All",
+  "oque": "Selects all parts on the plate.",
+  "efeito": "Then you can move, rotate or delete them all together. Default shortcut: Ctrl+A."
+ },
+ "barra:Deselect All": {
+  "titulo": "Deselect All",
+  "oque": "Clears the selection of all parts.",
+  "efeito": "No part stays selected. Shortcut: Esc."
+ },
+ "barra:Use Perspective View": {
+  "titulo": "Use Perspective View",
+  "oque": "Shows the 3D scene in perspective, as the eye sees it.",
+  "efeito": "Things far away look smaller; it is the most natural view."
+ },
+ "barra:Use Orthogonal View": {
+  "titulo": "Use Orthogonal View",
+  "oque": "Shows the 3D scene without perspective.",
+  "efeito": "Sizes do not shrink with distance; good for lining up parts."
+ },
+ "barra:Auto Perspective": {
+  "titulo": "Auto Perspective",
+  "oque": "Turns on or off the automatic switch between orthographic and perspective view.",
+  "efeito": "When on, the top, bottom and side views have no perspective and the free view goes back to perspective."
+ },
+ "barra:Show &G-code Window": {
+  "titulo": "Show G-code Window",
+  "oque": "Shows or hides the window with the G-code lines in Preview.",
+  "efeito": "You see the command for each point of the path. Only active in Preview. Default shortcut: C."
+ },
+ "barra:Show 3D Navigator": {
+  "titulo": "Show 3D Navigator",
+  "oque": "Shows or hides the navigation cube in the corner of the 3D scene.",
+  "efeito": "Clicking the cube's faces turns the camera to that side."
+ },
+ "barra:Show Gridlines": {
+  "titulo": "Show Gridlines",
+  "oque": "Shows or hides the grid lines on the plate.",
+  "efeito": "The grid helps you see the size and position of parts."
+ },
+ "barra:Show IDEX/IQEX Toolhead": {
+  "titulo": "Show IDEX/IQEX Toolhead",
+  "oque": "Shows or hides the toolhead shape around each active nozzle in Preview.",
+  "efeito": "Only available with an IDEX/IQEX printer (several independent toolheads), in Preview; helps see whether the toolheads get too close."
+ },
+ "barra:Reset Window Layout": {
+  "titulo": "Reset Window Layout",
+  "oque": "Puts the window panels back in their default position.",
+  "efeito": "Use it when you moved or closed panels and want the original arrangement back."
+ },
+ "barra:Show 3Dconnexion Settings": {
+  "titulo": "Show 3Dconnexion Settings",
+  "oque": "Opens or closes the 3D mouse (3Dconnexion) settings.",
+  "efeito": "Only active with a 3Dconnexion device connected. Default shortcut: Ctrl+M."
+ },
+ "barra:Show &Labels": {
+  "titulo": "Show Labels",
+  "oque": "Shows or hides each part's name in the 3D scene.",
+  "efeito": "Helps tell parts apart when there are many on the plate. Default shortcut: Ctrl+E."
+ },
+ "barra:Show all collision volumes": {
+  "titulo": "Show all collision volumes",
+  "oque": "Shows the full height of every collision volume set up for the printer.",
+  "efeito": "It shows even on an empty plate; helps see where parts cannot go. Default shortcut: Ctrl+Shift+K."
+ },
+ "barra:Show &Overhang": {
+  "titulo": "Show Overhang",
+  "oque": "Highlights in the 3D scene the parts of the model that hang in the air (overhangs).",
+  "efeito": "Helps decide whether you need support or should rotate the part."
+ },
+ "barra:Show Selected Outline (beta)": {
+  "titulo": "Show Selected Outline (beta)",
+  "oque": "Draws an outline around the selected part in the 3D scene.",
+  "efeito": "Makes it easier to see what is selected. Only in Prepare; a feature in testing."
+ },
+ "barra:Edit|Menu": {
+  "titulo": "Edit",
+  "oque": "Menu with the editing actions for parts.",
+  "efeito": "Groups undo, redo, cut, copy, paste, delete, clone, duplicate plate and select."
+ },
+ "barra:View": {
+  "titulo": "View",
+  "oque": "Menu with the camera views and what shows in the 3D scene.",
+  "efeito": "Groups the views (top, front, sides), perspective, grid, labels, overhangs and other display options."
+ },
+ "barra:autoajuda": {
+  "titulo": "Self-help",
+  "oque": "Opens the Self-help menu.",
+  "efeito": "Turns on or off the cards that explain each control when you hover the mouse, shows how to use it, turns on the extra nozzle cleaning and opens the keyboard shortcuts."
+ },
+ "barra:Preferences": {
+  "titulo": "Preferences",
+  "oque": "Opens the program preferences.",
+  "efeito": "There you change language, appearance, behavior and other general options. Default shortcut: Ctrl+P."
+ },
+ "barra:Open Speed Dial": {
+  "titulo": "Open Speed Dial",
+  "oque": "Opens the quick search for program actions.",
+  "efeito": "Type what you want to do and pick it from the list, without digging through menus. Default shortcut: Space."
+ },
+ "barra:Preset Bundle": {
+  "titulo": "Preset Bundle",
+  "oque": "Opens the window of installed preset bundles.",
+  "efeito": "There you see the bundles, turn on auto update, export, open the folder or remove a bundle."
+ },
+ "barra:Sync Presets": {
+  "titulo": "Sync Presets",
+  "oque": "Fetches the newest presets of your account from the cloud and applies them.",
+  "efeito": "Only active with the profiles cloud account signed in; useful when you changed profiles on another computer."
+ },
+ "barra:Plugins": {
+  "titulo": "Plugins",
+  "oque": "Opens the program's plugins (add-ons) window.",
+  "efeito": "There you see, install or remove add-ons that add features."
+ },
+ "barra:Help": {
+  "titulo": "Help",
+  "oque": "Help and program information menu.",
+  "efeito": "Groups shortcuts, setup wizard, troubleshoot center, network test, what's new, messages, updates and About."
+ },
+ "barra:tela_dispositivo": {
+  "titulo": "Device",
+  "oque": "Opens the Device screen, with your printers.",
+  "efeito": "There you add and follow your printers, the camera and the filaments loaded in them."
+ },
+ "barra:tela_projeto": {
+  "titulo": "Project",
+  "oque": "Opens the Projects screen.",
+  "efeito": "Brings quotes, e-mails and the day's tasks together in one place."
+ },
+ "barra:tela_calibracao": {
+  "titulo": "Calibration",
+  "oque": "Opens the filament Calibration screen.",
+  "efeito": "Guides temperature, flow, retraction, pressure advance and maximum speed tests: you print the test, pick the best result and it is saved to the profile."
+ },
+ "barra:tela_meu_espaco": {
+  "titulo": "My space",
+  "oque": "Opens the My space screen.",
+  "efeito": "Shows what is happening with your printers, filaments and projects, with spool stock, purchases and saved profiles."
+ },
+ "barra:File": {
+  "titulo": "File",
+  "oque": "Files and projects menu, in the Filuna logo menu.",
+  "efeito": "Groups new, open, recent, save, publish, import, export and quit."
+ },
+ "visualizar:recolher_legenda": {
+  "titulo": "Collapse legend",
+  "oque": "Closes or opens the color legend of the preview.",
+  "efeito": "Collapsed, you get more room to see the part. Click again to see the whole legend."
+ },
+ "visualizar:janela_gcode": {
+  "titulo": "G-code window",
+  "oque": "Shows or hides the window with the G-code lines of the current move.",
+  "efeito": "Useful with the moves slider: you see the exact command the nozzle is running at that point."
+ },
+ "visualizar:esquema_de_cores": {
+  "titulo": "Color scheme",
+  "oque": "Chooses what the part colors show: line type, speed, filament, temperature and more.",
+  "efeito": "The legend changes with it. Switch it to find where the print gets fast, slow, hot or high flow."
+ },
+ "visualizar:barra_movimentos": {
+  "titulo": "Moves slider",
+  "oque": "Horizontal slider that steps through the nozzle moves, one by one, on the top layer shown.",
+  "efeito": "Drag it to see the order in which the layer is drawn and where the nozzle travels without printing."
+ },
+ "visualizar:barra_camadas": {
+  "titulo": "Layer slider",
+  "oque": "Vertical slider with the part layers. The top handle picks the last layer shown and the bottom one picks the first.",
+  "efeito": "Lower the top handle to see inside the part. Right-click the handle to add a pause, a filament change or G-code at that layer."
+ },
+ "visualizar:uma_camada": {
+  "titulo": "One layer mode",
+  "oque": "Turns on or off the view of a single layer, without the layers below it.",
+  "efeito": "Good for checking the path of one layer with nothing else in the way. Click again to see them all."
+ },
+ "visualizar:menu:add_pause": {
+  "titulo": "Add Pause",
+  "oque": "Places a pause at the start of this layer, using the printer pause G-code.",
+  "efeito": "The printer stops at that height and waits for you. Use it to drop in a magnet or nut, or swap the color by hand. It is off when printing object by object."
+ },
+ "visualizar:menu:add_custom_gcode": {
+  "titulo": "Add Custom G-code",
+  "oque": "Opens a window where you type G-code commands that go at the start of this layer.",
+  "efeito": "For those who know G-code: change temperature, speed or fan from a given height. A mark stays on the layer slider."
+ },
+ "visualizar:menu:add_custom_template": {
+  "titulo": "Add Custom Template",
+  "oque": "Places the template G-code saved in the printer profile at the start of this layer.",
+  "efeito": "It only shows when the printer has that template filled in. It inserts the same ready block every time, with no typing."
+ },
+ "visualizar:menu:jump_to_layer": {
+  "titulo": "Jump to layer",
+  "oque": "Opens a box where you type the number of the layer you want to see.",
+  "efeito": "Moves the slider straight to that layer, with no dragging."
+ },
+ "visualizar:menu:change_filament": {
+  "titulo": "Change Filament",
+  "oque": "Switches to the chosen filament from the start of this layer.",
+  "efeito": "Makes a part with color bands by height. It only shows when there is more than one filament."
+ },
+ "visualizar:menu:delete_pause": {
+  "titulo": "Delete Pause",
+  "oque": "Removes the pause marked on this layer.",
+  "efeito": "The printer no longer stops at that height."
+ },
+ "visualizar:menu:delete_custom_template": {
+  "titulo": "Delete Custom Template",
+  "oque": "Removes the G-code template marked on this layer.",
+  "efeito": "That block is no longer inserted at that height."
+ },
+ "visualizar:menu:edit_custom_gcode": {
+  "titulo": "Edit Custom G-code",
+  "oque": "Opens the window with the G-code you placed on this layer.",
+  "efeito": "To fix or change the commands without deleting the mark."
+ },
+ "visualizar:menu:delete_custom_gcode": {
+  "titulo": "Delete Custom G-code",
+  "oque": "Removes the custom G-code marked on this layer.",
+  "efeito": "Those commands no longer go in at that height."
+ },
+ "visualizar:menu:delete_filament_change": {
+  "titulo": "Delete Filament Change",
+  "oque": "Removes the filament change marked on this layer.",
+  "efeito": "The print keeps the previous filament at that height."
+ },
+ "visualizar:navegador_3d": {
+  "titulo": "3D Navigator",
+  "oque": "Cube that shows where the camera is looking.",
+  "efeito": "Click a face to see the part from the front, top or side. Drag the cube to turn the view."
+ },
+ "visualizar:corte": {
+  "titulo": "Section view",
+  "oque": "Cuts the scene with a plane to show the inside. Click to open the section panel.",
+  "efeito": "Roll the mouse wheel over the icon to move the cut. Right-click turns it on or off; middle-click lines the cut up with the view."
+ },
+ "visualizar:menu_da_cena": {
+  "titulo": "Scene menu",
+  "oque": "Opens the list of display options for the 3D area.",
+  "efeito": "Turns on or off the view cube, axes, grid, center of mass and more, without changing the part."
+ },
+ "visualizar:zoom": {
+  "titulo": "Zoom button",
+  "oque": "Fits the camera to the scene or to the selected object.",
+  "efeito": "Use it when the part left the screen or got far away: the view frames everything again."
+ },
+ "visualizar:tipo:summary": {
+  "titulo": "Summary",
+  "oque": "Shows the total filament, cost and total time, with the part in the filament colors.",
+  "efeito": "To see at a glance how much the print uses and how long it takes."
+ },
+ "visualizar:tipo:feature_type": {
+  "titulo": "Line Type",
+  "oque": "Colors each part of the print by type: wall, infill, support, bridge and more.",
+  "efeito": "The legend shows time, share and filament for each type. Click a type to hide or show it."
+ },
+ "visualizar:tipo:color_print": {
+  "titulo": "Filament",
+  "oque": "Colors the part with the color of each filament used.",
+  "efeito": "Check that each part comes out in the right color and how much each filament uses."
+ },
+ "visualizar:tipo:speed": {
+  "titulo": "Speed",
+  "oque": "Colors each line by the speed set in the G-code.",
+  "efeito": "Shows where the slicer goes slow, like outer walls and bridges, and where it goes fast."
+ },
+ "visualizar:tipo:actual_speed": {
+  "titulo": "Actual Speed",
+  "oque": "Colors each line by the real estimated speed, counting the time to speed up and slow down.",
+  "efeito": "On short lines the nozzle does not reach the set speed. Here you see the speed it actually reaches."
+ },
+ "visualizar:tipo:acceleration": {
+  "titulo": "Acceleration",
+  "oque": "Colors each move by the acceleration used for it.",
+  "efeito": "Helps you see where acceleration was lowered, for example on outer walls, and where it is high."
+ },
+ "visualizar:tipo:jerk": {
+  "titulo": "Jerk",
+  "oque": "Colors each move by jerk, the sudden speed change allowed at corners.",
+  "efeito": "To check that the profile jerk values reach the G-code where you expect."
+ },
+ "visualizar:tipo:height": {
+  "titulo": "Layer Height",
+  "oque": "Colors each line by the height of the layer it belongs to.",
+  "efeito": "Useful with variable layer height: shows where layers got thin and where they got thick."
+ },
+ "visualizar:tipo:width": {
+  "titulo": "Line Width",
+  "oque": "Colors each line by the width of the extruded line.",
+  "efeito": "Shows where the slicer used wider or thinner lines, like in narrow gaps."
+ },
+ "visualizar:tipo:volumetric_flow_rate": {
+  "titulo": "Flow",
+  "oque": "Colors each line by the volume of plastic per second the nozzle has to push (mm³/s).",
+  "efeito": "If the flow goes past what the nozzle and filament can handle, the part comes out with gaps. Look for the highest colors."
+ },
+ "visualizar:tipo:actual_volumetric_flow_rate": {
+  "titulo": "Actual Flow",
+  "oque": "Colors each line by the real estimated flow, using the real speed after speeding up and slowing down.",
+  "efeito": "Shows the flow the nozzle actually reaches, usually lower than the set one on short lines."
+ },
+ "visualizar:tipo:layer_time_linear": {
+  "titulo": "Layer Time",
+  "oque": "Colors each layer by how long it takes to print.",
+  "efeito": "Very fast layers may not have time to cool and can deform, mostly at the top of thin parts."
+ },
+ "visualizar:tipo:layer_time_logarithmic": {
+  "titulo": "Layer Time (log)",
+  "oque": "Same as Layer Time, but with a logarithmic color scale.",
+  "efeito": "Better when a few layers take much longer: the differences between fast layers stay visible."
+ },
+ "visualizar:tipo:fan_speed": {
+  "titulo": "Fan Speed",
+  "oque": "Colors each line by the strength of the part cooling fan at that point.",
+  "efeito": "Check that the fan turns on at the right layers and gets stronger on bridges and overhangs."
+ },
+ "visualizar:tipo:temperature": {
+  "titulo": "Temperature",
+  "oque": "Colors each line by the nozzle temperature at that point.",
+  "efeito": "Shows the change between the first layer and the rest, and temperature changes you placed by height."
+ },
+ "visualizar:tipo:pressure_advance": {
+  "titulo": "Pressure Advance",
+  "oque": "Colors each line by the active pressure advance value, the nozzle pressure compensation.",
+  "efeito": "To check that the right value for each filament or line type reaches the G-code."
+ },
+ "visualizar:papel:Perimeter": {
+  "titulo": "Inner wall",
+  "oque": "Wall loops inside the outer wall.",
+  "efeito": "They give the part strength. Click to show or hide."
+ },
+ "visualizar:papel:ExternalPerimeter": {
+  "titulo": "Outer wall",
+  "oque": "The outside loop of the part, the one you see.",
+  "efeito": "It sets the finish and the dimensions. Click to show or hide."
+ },
+ "visualizar:papel:OverhangPerimeter": {
+  "titulo": "Overhang wall",
+  "oque": "Wall printed partly in the air, without full support from the layer below.",
+  "efeito": "These are the spots that may droop or curl. If there is a lot, think about support or turning the part. Click to show or hide."
+ },
+ "visualizar:papel:InternalInfill": {
+  "titulo": "Sparse infill",
+  "oque": "The hollow filling inside the part, in the chosen pattern and density.",
+  "efeito": "Hide it to see the walls; show it to check the pattern. Click to show or hide."
+ },
+ "visualizar:papel:SolidInfill": {
+  "titulo": "Internal solid infill",
+  "oque": "Full layers inside the part, just under the top and above the bottom.",
+  "efeito": "They hold up the top surface and close thin areas. Click to show or hide."
+ },
+ "visualizar:papel:TopSolidInfill": {
+  "titulo": "Top surface",
+  "oque": "The full layers that form the visible top of the part.",
+  "efeito": "Check that the top is closed, with no holes. Click to show or hide."
+ },
+ "visualizar:papel:Ironing": {
+  "titulo": "Ironing",
+  "oque": "Extra nozzle pass over the top, with very little plastic, to make the surface smooth.",
+  "efeito": "Shows where ironing will happen. It adds print time. Click to show or hide."
+ },
+ "visualizar:papel:BridgeInfill": {
+  "titulo": "Bridge",
+  "oque": "Lines stretched in the air between two supports, with nothing below.",
+  "efeito": "Long bridges may sag. See where they are and if they need support. Click to show or hide."
+ },
+ "visualizar:papel:GapFill": {
+  "titulo": "Gap infill",
+  "oque": "Thin lines that close narrow spaces between walls.",
+  "efeito": "They avoid holes in thin parts of the piece. Click to show or hide."
+ },
+ "visualizar:papel:Skirt": {
+  "titulo": "Skirt",
+  "oque": "Line around the part, not touching it, printed before starting.",
+  "efeito": "It primes the nozzle and shows if the bed is level. Click to show or hide."
+ },
+ "visualizar:papel:SupportMaterial": {
+  "titulo": "Support",
+  "oque": "Temporary structure that holds parts in the air and is removed later.",
+  "efeito": "Check that support is where it is needed and not where it ruins the finish. Click to show or hide."
+ },
+ "visualizar:papel:SupportMaterialInterface": {
+  "titulo": "Support interface",
+  "oque": "Denser support layers that touch the part.",
+  "efeito": "They improve the surface resting on the support and make removal easier. Click to show or hide."
+ },
+ "visualizar:papel:WipeTower": {
+  "titulo": "Prime tower",
+  "oque": "Tower beside the part used to clean the nozzle when the filament changes.",
+  "efeito": "It shows in prints with more than one color. It uses filament and time. Click to show or hide."
+ },
+ "visualizar:papel:Custom": {
+  "titulo": "Custom",
+  "oque": "Lines from the printer start or end G-code, like the purge line at the edge of the bed.",
+  "efeito": "They are not part of the model; they show what the printer does before and after. Click to show or hide."
+ },
+ "visualizar:papel:BottomSurface": {
+  "titulo": "Bottom surface",
+  "oque": "The full layers that form the bottom of the part.",
+  "efeito": "Check that the bottom is closed and well supported. Click to show or hide."
+ },
+ "visualizar:papel:InternalBridgeInfill": {
+  "titulo": "Internal Bridge",
+  "oque": "Bridge printed inside the part, over the sparse infill, before the top layers.",
+  "efeito": "It gives the top a base so it closes well and does not sink into the infill holes. Click to show or hide."
+ },
+ "visualizar:papel:Brim": {
+  "titulo": "Brim",
+  "oque": "Thin flaps stuck to the base of the part, around it.",
+  "efeito": "They help the part stick to the bed and keep the corners from lifting. Remove them afterwards. Click to show or hide."
+ },
+ "visualizar:papel:SupportTransition": {
+  "titulo": "Support transition",
+  "oque": "Support lines of the transition type, which the slicer prints at bridge speed.",
+  "efeito": "They rarely show up. Click to show or hide."
+ },
+ "visualizar:papel:Mixed": {
+  "titulo": "Multiple",
+  "oque": "Stretches marked with more than one line type at once.",
+  "efeito": "They rarely show up. Click to show or hide."
+ },
+ "visualizar:opcao:Travels": {
+  "titulo": "Travel",
+  "oque": "Nozzle moves from one point to another without laying plastic.",
+  "efeito": "Many long travels can leave strings. Click to show or hide."
+ },
+ "visualizar:opcao:Wipes": {
+  "titulo": "Wipe",
+  "oque": "Moves where the nozzle passes over the part to clean its tip while pulling the filament back.",
+  "efeito": "They help avoid blobs and strings. Click to show or hide."
+ },
+ "visualizar:opcao:Retractions": {
+  "titulo": "Retract",
+  "oque": "Marks the points where the filament is pulled back before a travel.",
+  "efeito": "Too many retractions can grind the filament; too few leave strings. Click to show or hide."
+ },
+ "visualizar:opcao:Unretractions": {
+  "titulo": "Unretract",
+  "oque": "Marks the points where the filament is pushed back in to start printing again.",
+  "efeito": "A small dot often shows on the part where these marks are. Click to show or hide."
+ },
+ "visualizar:opcao:Seams": {
+  "titulo": "Seams",
+  "oque": "Marks where each wall loop starts and ends.",
+  "efeito": "A visible line or small mark stays there. Check that it landed in a corner or at the back of the part. Click to show or hide."
+ },
+ "visualizar:opcao:ToolChanges": {
+  "titulo": "Filament changes",
+  "oque": "Marks the points where the printer changes filament.",
+  "efeito": "The legend shows how much time the changes add up to. Fewer changes make the print faster. Click to show or hide."
+ },
+ "visualizar:cena:3D Navigator": {
+  "titulo": "3D Navigator",
+  "oque": "Shows or hides the view cube in the corner of the 3D area.",
+  "efeito": "With it you turn the part to front, top or side with one click."
+ },
+ "visualizar:cena:Zoom button": {
+  "titulo": "Zoom button",
+  "oque": "Shows or hides the button that frames the scene or the selected object.",
+  "efeito": "Hidden, the 3D area toolbar gets smaller."
+ },
+ "visualizar:cena:Overhangs": {
+  "titulo": "Overhangs",
+  "oque": "Highlights the parts of the model that hang in the air and may need support.",
+  "efeito": "It only works on the Prepare tab. Use it before slicing to decide position and support."
+ },
+ "visualizar:cena:Outline": {
+  "titulo": "Outline",
+  "oque": "Draws an outline around the selected object.",
+  "efeito": "Makes it clear which part is selected. It does not work on the Preview tab."
+ },
+ "visualizar:cena:Wireframe": {
+  "titulo": "Wireframe",
+  "oque": "Shows the triangles that make up the model surface.",
+  "efeito": "Helps you see if the model is very detailed or has mesh defects. It does not work on the Preview tab."
+ },
+ "visualizar:cena:X-Ray": {
+  "titulo": "X-Ray",
+  "oque": "Makes models see-through to show the hidden parts inside them.",
+  "efeito": "Useful to see inner parts, magnets or modifiers. It does not work on the Preview tab."
+ },
+ "visualizar:cena:Realistic View": {
+  "titulo": "Realistic View",
+  "oque": "Draws the scene with light and shadow closer to the real part.",
+  "efeito": "It looks nicer but is heavier on the computer. On the Preview tab it only applies if Enable in Preview is on in the preferences."
+ },
+ "visualizar:cena:Perspective": {
+  "titulo": "Perspective",
+  "oque": "Turns on the perspective camera; off, the view has no perspective (orthographic).",
+  "efeito": "With perspective the scene looks natural. Without it, parallel lines stay parallel, good for comparing sizes."
+ },
+ "visualizar:cena:Axes": {
+  "titulo": "Axes",
+  "oque": "Shows or hides the X, Y and Z axis arrows.",
+  "efeito": "Helps you know which side is the front, side and height of the bed."
+ },
+ "visualizar:cena:Gridlines": {
+  "titulo": "Gridlines",
+  "oque": "Shows or hides the grid drawn on the bed.",
+  "efeito": "The grid helps you judge size and position of the parts."
+ },
+ "visualizar:cena:Focus mode": {
+  "titulo": "Focus mode",
+  "oque": "Hides the other plates and shows only the current plate.",
+  "efeito": "Keeps the screen clean when the project has several plates. It only works on the Prepare tab."
+ },
+ "visualizar:cena:Labels": {
+  "titulo": "Labels",
+  "oque": "Shows the name of each object above it in the scene.",
+  "efeito": "Helps you find each part when the bed is full. It only works on the Prepare tab."
+ },
+ "visualizar:cena:Center of mass": {
+  "titulo": "Center of mass",
+  "oque": "Shows a marker at the balance point of each object and of the plate.",
+  "efeito": "On the Preview tab it also shows the balance of what is printed up to the chosen layer. Good to see if a tall part may tip over."
+ },
+ "visualizar:cena:Show raw G-code (belt only)": {
+  "titulo": "Show raw G-code (belt only)",
+  "oque": "On a belt printer, shows the G-code as the machine runs it, tilted, instead of the upright part.",
+  "efeito": "It only shows on the Preview tab with a belt printer. Use it to check the real machine motion."
  }
 }
