@@ -572,7 +572,38 @@ bool PrintHostJobQueue::upload_job(PrintHostJob &job, PrintHost::ProgressFn prog
                 throw std::runtime_error("Filuna U1: um deslocamento pode sair do volume de 270 mm (revise o Z-hop). O G-code não foi alterado. Se você conferiu e quer enviar mesmo assim, abra Preparar › Impressora › Editar configurações e desligue \"Conferir a geometria do G-code antes de enviar\"; depois envie de novo.");
             }
         }
-        success = job.printhost->upload(std::move(job.upload_data), std::move(progress_fn), error_fn, std::move(info_fn));
+        // Filuna (2.5.114): Creality de fábrica (Ender-3 V3 KE e irmãs) cadastrada como OctoPrint/Klipper ou Moonraker
+        // recebe 404, porque a placa não tem essa API (só o caminho da Creality: HTTP /upload/ e WebSocket 9999). Nesse
+        // caso o mesmo arquivo vai de novo pelo caminho da Creality, sem o cliente refazer o cadastro. O primeiro erro
+        // só aparece se o segundo caminho também falhar.
+        const std::string tipo_host = job.printhost ? job.printhost->get_name() : std::string();
+        const bool        creality  = boost::icontains(job.filuna_effective_printer_model, "Creality") &&
+                              (tipo_host == "OctoPrint" || tipo_host == "Moonraker");
+        if (!creality) {
+            success = job.printhost->upload(std::move(job.upload_data), std::move(progress_fn), error_fn, std::move(info_fn));
+        } else {
+            PrintHostUpload copia = job.upload_data;
+            wxString        primeiro_erro;
+            success = job.printhost->upload(std::move(job.upload_data), progress_fn, [&primeiro_erro](wxString e) { primeiro_erro = e; }, info_fn);
+            if (!success && primeiro_erro.Contains("404")) {
+                std::string host = job.printhost->get_host();
+                for (const char* esquema : {"http://", "https://"})
+                    if (boost::istarts_with(host, esquema))
+                        host = host.substr(std::string(esquema).size());
+                host = host.substr(0, host.find_first_of(":/"));
+                BOOST_LOG_TRIVIAL(info) << "Filuna: " << tipo_host << " respondeu 404 numa Creality; tentando o caminho da Creality em " << host;
+                DynamicPrintConfig cfg;
+                cfg.set_key_value("print_host", new ConfigOptionString(host));
+                cfg.set_key_value("print_host_webui", new ConfigOptionString(std::string()));
+                cfg.set_key_value("printhost_cafile", new ConfigOptionString(std::string()));
+                cfg.set_key_value("printhost_port", new ConfigOptionString(std::string()));
+                cfg.set_key_value("printhost_apikey", new ConfigOptionString(std::string()));
+                cfg.set_key_value("printhost_ssl_ignore_revoke", new ConfigOptionBool(false));
+                success = CrealityPrint(&cfg).upload(std::move(copia), std::move(progress_fn), error_fn, std::move(info_fn));
+            } else if (!success) {
+                error_fn(primeiro_erro);
+            }
+        }
     } catch (const std::exception &e) {
         error = e.what();
         // As mensagens do Filuna vêm em UTF-8; a do sistema pode vir na página de código local.
