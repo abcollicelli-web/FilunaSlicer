@@ -76,6 +76,8 @@ public:
     // Unidade de cores como o Orca a vê (a posição quando a impressora manda id negativo, como o ACE Gen2 da Kobra X,
     // que vem com -1) -> o id que a impressora espera nos comandos (feedFilament, setDry).
     static int            id_real_da_unidade(const nlohmann::json& estado, int unidade);
+    // Começo da resposta do vídeo (cabeçalho e primeiros bytes): é vídeo FLV de verdade? Aceita 200 e 206.
+    static bool           resposta_e_flv(const std::string& inicio);
     static std::string    info_to_discovery_json(const nlohmann::json& info, const std::string& ip);
 
     struct Sessao
@@ -106,6 +108,15 @@ private:
     // seguinte fecha a sessão antiga (stopCapture) antes de abrir outra (startCapture), como o AnycubicSlicerNext.
     std::atomic<bool>                   m_video_ok{false};
     std::atomic<bool>                   m_video_parado{false};
+    // Sonda da câmera (18/12/2026, Kobra X do Joel: sem imagem). Não depende só da resposta "initSuccess": testa o
+    // vídeo em http://<ip>:18088/flv (a Kobra X responde 206, a Kobra 3 200) e, sem vídeo, fecha e reabre a captura
+    // algumas vezes. Para no desligar.
+    std::thread                         m_sonda;
+    std::atomic<bool>                   m_sonda_parar{false};
+    void                                sondar_camera(std::string ip, std::string serie);
+    // Tipo da luz que a própria impressora informa na consulta (lights[].type); -1 = ainda não informou (usa 2).
+    std::atomic<int>                    m_luz_tipo{-1};
+    int                                 tipo_da_luz() const { return m_luz_tipo >= 0 ? int(m_luz_tipo) : 2; }
     std::thread                         m_discovery;
 
     OnMsgArrivedFn       m_on_ssdp;

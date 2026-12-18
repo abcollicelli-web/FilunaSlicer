@@ -408,6 +408,81 @@ json FilunaAnycubicLanAgent::to_push_status(const json& e)
     return json{{"print", p}};
 }
 
+bool FilunaAnycubicLanAgent::resposta_e_flv(const std::string& inicio)
+{
+    const auto fim = inicio.find("\r\n\r\n");
+    if (inicio.compare(0, 5, "HTTP/") != 0 || fim == std::string::npos)
+        return false;
+    const std::string linha = inicio.substr(0, inicio.find("\r\n"));
+    if (linha.find(" 200") == std::string::npos && linha.find(" 206") == std::string::npos)
+        return false;
+    // o corpo começa com a assinatura "FLV"; sem bytes ainda, vale o tipo do cabeçalho
+    const std::string corpo = inicio.substr(fim + 4);
+    if (corpo.size() >= 3)
+        return corpo.compare(0, 3, "FLV") == 0;
+    std::string cab = inicio.substr(0, fim);
+    std::transform(cab.begin(), cab.end(), cab.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+    return cab.find("video/x-flv") != std::string::npos;
+}
+
+namespace {
+// Pede http://<ip>:18088/flv e lê só o começo (o vídeo não termina): é FLV?
+bool flv_no_ar(const std::string& ip)
+{
+    try {
+        net::io_context        ioc;
+        net::ip::tcp::resolver res(ioc);
+        beast::tcp_stream      s(ioc);
+        s.expires_after(std::chrono::seconds(2));
+        s.connect(res.resolve(ip, "18088"));
+        s.expires_after(std::chrono::seconds(4));
+        const std::string get = "GET /flv HTTP/1.1\r\nHost: " + ip + ":18088\r\nAccept: */*\r\nConnection: close\r\n\r\n";
+        net::write(s, net::buffer(get));
+        std::string inicio;
+        char        buf[4096];
+        while (inicio.size() < 64 * 1024) {
+            const std::size_t n = s.read_some(net::buffer(buf));
+            inicio.append(buf, n);
+            const auto fim = inicio.find("\r\n\r\n");
+            if (fim != std::string::npos && inicio.size() >= fim + 4 + 3)
+                break;
+        }
+        beast::error_code ec;
+        s.socket().shutdown(net::ip::tcp::socket::shutdown_both, ec);
+        return FilunaAnycubicLanAgent::resposta_e_flv(inicio);
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+} // namespace
+
+void FilunaAnycubicLanAgent::sondar_camera(std::string ip, std::string serie)
+{
+    // até ~1 min: testa o vídeo; sem vídeo, a cada 2 tentativas fecha e reabre a captura (startCapture esquecido
+    // depois de reinício, sessão antiga presa, resposta que não chegou)
+    for (int t = 1; t <= 12 && !m_sonda_parar; ++t) {
+        for (int i = 0; i < 10 && !m_sonda_parar; ++i)
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        if (m_sonda_parar)
+            return;
+        if (flv_no_ar(ip)) {
+            if (!m_video_ok)
+                BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: vídeo FLV respondeu em " << ip << ":18088 (tentativa " << t << ")";
+            m_video_ok = true;
+            Filuna::set_camera_url(serie, "http://" + ip + ":18088/flv");
+            return;
+        }
+        if (t % 2 == 0) {
+            BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera sem vídeo (tentativa " << t << "): reabrindo a captura";
+            pedir("video", "stopCapture", nullptr);
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+            pedir("video", "startCapture", nullptr);
+        }
+    }
+    if (!m_video_ok)
+        BOOST_LOG_TRIVIAL(warning) << "FilunaAnycubicLanAgent: câmera: nenhum vídeo em " << ip << ":18088 depois de 12 tentativas";
+}
+
 int FilunaAnycubicLanAgent::id_real_da_unidade(const json& e, int unidade)
 {
     const json caixas = e.value("multiColorBox", json::object()).value("multi_color_box", json::array());
@@ -536,10 +611,21 @@ void FilunaAnycubicLanAgent::on_mqtt(const std::string& topic, const std::string
             std::lock_guard<std::recursive_mutex> l(m_mutex);
             ip = m_ip, serie = m_s.serie;
         }
-        BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: " << st;
-        if (st == "initSuccess" && !ip.empty()) {
+        BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: " << st << " " << payload.substr(0, 300);
+        // a impressora pode dizer onde está o vídeo (data.url); só vale no mesmo endereço da impressora
+        std::string url;
+        if (j.contains("data") && j["data"].is_object())
+            for (const char* k : {"url", "flv_url", "stream_url"})
+                if (j["data"].contains(k) && j["data"][k].is_string()) {
+                    const std::string u = j["data"][k].get<std::string>();
+                    if (!ip.empty() && u.rfind("http://" + ip + ":", 0) == 0)
+                        url = u;
+                }
+        const bool abriu = st == "initSuccess" || st == "pushStarted" || st == "startSuccess" || st == "success" ||
+                           (j.contains("code") && j["code"].is_number() && j["code"].get<int>() == 200 && j.value("action", std::string()) == "startCapture");
+        if (abriu && !ip.empty()) {
             m_video_ok = true;
-            Filuna::set_camera_url(serie, "http://" + ip + ":18088/flv");
+            Filuna::set_camera_url(serie, url.empty() ? "http://" + ip + ":18088/flv" : url);
         } else if (st == "pushStopped") {
             m_video_ok = false;
             Filuna::set_camera_url(serie, std::string());
@@ -699,6 +785,20 @@ void FilunaAnycubicLanAgent::on_mqtt(const std::string& topic, const std::string
             if (!m_estado[tipo].is_object())
                 m_estado[tipo] = json::object();
             m_estado[tipo].merge_patch(d);
+            // a luz que existe nesta impressora (Kobra 3 e S1: tipo 2; outro modelo pode informar outro): o comando
+            // usa o mesmo tipo, senão ela ignora o "ligar"
+            if (tipo == "light") {
+                int lt = -1;
+                if (d.contains("lights") && d["lights"].is_array() && !d["lights"].empty() && d["lights"][0].is_object() &&
+                    d["lights"][0].contains("type") && d["lights"][0]["type"].is_number())
+                    lt = d["lights"][0]["type"].get<int>();
+                else if (d.contains("type") && d["type"].is_number())
+                    lt = d["type"].get<int>();
+                if (lt >= 0 && lt != m_luz_tipo) {
+                    m_luz_tipo = lt;
+                    BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: luz da impressora é do tipo " << lt << ": " << d.dump().substr(0, 300);
+                }
+            }
         } else if (tipo == "print") {
             // O estado do trabalho vem no próprio relatório "print" ("state": preheating, printing, paused,
             // finished, stoped, failed…). O relatório "info" quase não é reenviado durante a impressão, então
@@ -846,6 +946,14 @@ int FilunaAnycubicLanAgent::connect_printer(const PrinterConnectionParams& p)
     std::this_thread::sleep_for(std::chrono::seconds(1));
     pedir("video", "startCapture", nullptr);
     m_video_parado = false;
+    {
+        if (m_sonda.joinable()) {
+            m_sonda_parar = true;
+            m_sonda.join();
+        }
+        m_sonda_parar = false;
+        m_sonda       = std::thread(&FilunaAnycubicLanAgent::sondar_camera, this, ip, s.serie);
+    }
     dispatch_connect(ConnectStatusOk, "");
     if (m_on_connected)
         m_on_connected(base + "/info/report");
@@ -854,6 +962,9 @@ int FilunaAnycubicLanAgent::connect_printer(const PrinterConnectionParams& p)
 
 int FilunaAnycubicLanAgent::disconnect_printer()
 {
+    m_sonda_parar = true;
+    if (m_sonda.joinable() && m_sonda.get_id() != std::this_thread::get_id())
+        m_sonda.join();
     std::unique_ptr<Filuna::MqttClient> c;
     {
         std::lock_guard<std::recursive_mutex> l(m_mutex);
@@ -940,7 +1051,7 @@ int FilunaAnycubicLanAgent::send_message_to_printer(std::string, std::string jso
             feito = pedir("file", "listLocal", json{{"path", "/"}, {"page_num", 1}, {"page_size", 20}});
         } else if (fc == "luz") {
             const bool on = f.value("ligar", false);
-            feito = pedir("light", "control", json{{"type", 2}, {"status", on ? 1 : 0}, {"brightness", on ? 100 : 0}});
+            feito = pedir("light", "control", json{{"type", tipo_da_luz()}, {"status", on ? 1 : 0}, {"brightness", on ? 100 : 0}});
         } else if (fc == "secar") {
             // secagem na unidade de cores (ACE): multiColorBox/setDry, formato capturado ao vivo na referência
             int id;
@@ -974,7 +1085,7 @@ int FilunaAnycubicLanAgent::send_message_to_printer(std::string, std::string jso
             if (s.value("led_node", std::string()) != "chamber_light")
                 return BAMBU_NETWORK_SUCCESS;
             const bool on = s.value("led_mode", std::string()) != "off";
-            const bool ok = pedir("light", "control", json{{"type", 2}, {"status", on ? 1 : 0}, {"brightness", on ? 100 : 0}});
+            const bool ok = pedir("light", "control", json{{"type", tipo_da_luz()}, {"status", on ? 1 : 0}, {"brightness", on ? 100 : 0}});
             BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: painel luz " << (on ? "ligar" : "desligar") << (ok ? " enviado" : " falhou");
             return ok ? BAMBU_NETWORK_SUCCESS : BAMBU_NETWORK_ERR_CONNECT_FAILED;
         }

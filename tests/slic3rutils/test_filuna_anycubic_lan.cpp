@@ -93,6 +93,16 @@ TEST_CASE("Filuna Anycubic LAN: Kobra X com a unidade de cores -1", "[filuna][an
     REQUIRE(FilunaAnycubicLanAgent::to_push_status(e)["print"].value("gcode_state", std::string()) == "IDLE");
 }
 
+TEST_CASE("Filuna Anycubic LAN: vídeo FLV com 200 (Kobra 3) e 206 (Kobra X)", "[filuna][anycubic]")
+{
+    REQUIRE(FilunaAnycubicLanAgent::resposta_e_flv("HTTP/1.1 200 OK\r\nContent-Type: video/x-flv\r\n\r\nFLV\x01\x05"));
+    REQUIRE(FilunaAnycubicLanAgent::resposta_e_flv("HTTP/1.1 206 Partial Content\r\nContent-Type: video/x-flv\r\n\r\nFLV\x01"));
+    REQUIRE(FilunaAnycubicLanAgent::resposta_e_flv("HTTP/1.1 206 Partial Content\r\nContent-Type: video/x-flv\r\n\r\n"));
+    REQUIRE_FALSE(FilunaAnycubicLanAgent::resposta_e_flv("HTTP/1.1 404 Not Found\r\n\r\nnada"));
+    REQUIRE_FALSE(FilunaAnycubicLanAgent::resposta_e_flv("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<html>"));
+    REQUIRE_FALSE(FilunaAnycubicLanAgent::resposta_e_flv("lixo"));
+}
+
 TEST_CASE("Filuna Anycubic LAN: resposta do info vira descoberta", "[filuna][anycubic]")
 {
     const json info = {{"cn", "SERIE123"}, {"modelId", "20025"}, {"modelName", "Anycubic Kobra 3 V2"}, {"ctrlType", "lan"}};
