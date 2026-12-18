@@ -11,20 +11,20 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#EDEBF2;font-family:'Inter','Segoe UI',system-ui,sans-serif;color:var(--ink);font-size:14px}
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
-.j{height:100%;display:grid;grid-template-columns:220px 1fr 330px;background:#fff}
-.col{padding:18px 16px;overflow:auto}
+.j{height:100vh;display:grid;grid-template-columns:220px minmax(0,1fr) 330px;grid-template-rows:minmax(0,1fr);background:#fff}
+.col{padding:18px 16px;overflow:auto;min-height:0}
 .esq{border-right:1px solid var(--line)}.dir{border-left:1px solid var(--line);display:flex;flex-direction:column}
 .rot{font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 10px}
 .cena{position:relative;width:100%;height:78px;border-radius:12px;margin-bottom:10px;text-align:left;padding:10px;display:flex;align-items:flex-end;
   color:#fff;font-weight:700;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.35);outline:3px solid transparent;outline-offset:-3px}
 .cena.on{outline-color:var(--magenta)}
 .cena:focus-visible{outline-color:var(--roxo)}
-.meio{background:#F4F2F8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;position:relative;min-width:0}
+.meio{background:#F4F2F8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;position:relative;min-width:0;min-height:0;overflow:hidden}
 .fmts{display:flex;gap:4px;background:#fff;border-radius:999px;padding:5px;box-shadow:0 4px 14px rgba(40,20,70,.08);margin-bottom:14px}
 .fmts button{padding:7px 14px;border-radius:999px;font-size:13px;color:var(--ink2);font-weight:600}
 .fmts button.on{background:var(--ink);color:#fff}
-.quadro{position:relative;flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
-.quadro img{max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 14px 40px rgba(40,20,70,.16);background:#fff}
+.quadro{position:relative;flex:1 1 0;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
+.quadro img{max-width:100%;max-height:100%;object-fit:contain;border-radius:14px;box-shadow:0 14px 40px rgba(40,20,70,.16);background:#fff}
 .espera{text-align:center;color:var(--ink2);max-width:340px;line-height:1.5}
 .espera b{display:block;color:var(--ink);font-size:16px;margin:12px 0 4px}
 .giro{width:46px;height:46px;border-radius:50%;border:4px solid #E6E0EE;border-top-color:var(--magenta);margin:0 auto;animation:g 1s linear infinite}
@@ -42,7 +42,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .est{display:flex;gap:6px;margin-bottom:10px}
 .est button{padding:5px 11px;border-radius:999px;background:var(--pill);font-size:12.5px;color:var(--ink2);font-weight:600}
 .est button.on{background:#FFE3EF;color:#B0175E}
-textarea{flex:1;min-height:160px;width:100%;border:0;resize:none;font:inherit;font-size:13.5px;line-height:1.55;color:var(--ink);outline:none}
+textarea{flex:1;min-height:110px;width:100%;border:0;resize:none;font:inherit;font-size:13.5px;line-height:1.55;color:var(--ink);outline:none}
 .nota{font-size:11.5px;color:var(--muted);margin-top:6px}
 .acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .b{padding:12px;border-radius:12px;font-weight:700;text-align:center}

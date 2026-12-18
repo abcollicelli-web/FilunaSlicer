@@ -22,8 +22,10 @@
 #include <wx/dataobj.h>
 #include <wx/dialog.h>
 #include <wx/dirdlg.h>
+#include <wx/display.h>
 #include <wx/sizer.h>
 
+#include <algorithm>
 #include <iterator>
 #include <stdexcept>
 #include <string>
@@ -169,8 +171,15 @@ void abrir()
         g_janela->Raise();
         return;
     }
-    wxDialog dlg(wxGetApp().mainframe, wxID_ANY, wxString::FromUTF8(Filuna::tr("Estúdio fotográfico da Filuna")), wxDefaultPosition,
-                 wxGetApp().mainframe->FromDIP(wxSize(1240, 800)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
+    // 1240 x 800, sem passar de 92% da tela (notebook com tela pequena)
+    wxSize tam = wxGetApp().mainframe->FromDIP(wxSize(1240, 800));
+    const wxRect area = wxDisplay(wxDisplay::GetFromWindow(wxGetApp().mainframe) == wxNOT_FOUND ? 0u
+                                                                                                  : unsigned(wxDisplay::GetFromWindow(wxGetApp().mainframe)))
+                            .GetClientArea();
+    tam.x = std::min(tam.x, int(area.width * 0.92));
+    tam.y = std::min(tam.y, int(area.height * 0.92));
+    wxDialog dlg(wxGetApp().mainframe, wxID_ANY, wxString::FromUTF8(Filuna::tr("Estúdio fotográfico da Filuna")), wxDefaultPosition, tam,
+                 wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
     dlg.SetBackgroundColour(wxColour(0xF6, 0xF4, 0xF8));
     auto* sizer = new wxBoxSizer(wxVERTICAL);
     sizer->Add(new FilunaPanel(&dlg, "estudio.html"), 1, wxEXPAND);
