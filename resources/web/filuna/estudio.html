@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Filuna</title>
+<!-- Estúdio fotográfico da Filuna (desenho aprovado pelo dono em 18/12/2026; FilunaEstudio.cpp e
+     site-v2/app/estudio_foto.py). Cenário à esquerda, a foto no meio com os formatos das redes, logo e texto do anúncio
+     à direita. A foto é renderizada no servidor com a cor e a camada do fatiamento. -->
+<style>
+:root{--magenta:#FF2E8A;--laranja:#FF6B1A;--roxo:#7B4BFF;--ink:#1D1A24;--ink2:#6B6577;--muted:#8A8396;--line:#ECE8F2;--pill:#F4F1F8}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#EDEBF2;font-family:'Inter','Segoe UI',system-ui,sans-serif;color:var(--ink);font-size:14px}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.j{height:100%;display:grid;grid-template-columns:220px 1fr 330px;background:#fff}
+.col{padding:18px 16px;overflow:auto}
+.esq{border-right:1px solid var(--line)}.dir{border-left:1px solid var(--line);display:flex;flex-direction:column}
+.rot{font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 10px}
+.cena{position:relative;width:100%;height:78px;border-radius:12px;margin-bottom:10px;text-align:left;padding:10px;display:flex;align-items:flex-end;
+  color:#fff;font-weight:700;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.35);outline:3px solid transparent;outline-offset:-3px}
+.cena.on{outline-color:var(--magenta)}
+.cena:focus-visible{outline-color:var(--roxo)}
+.meio{background:#F4F2F8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;position:relative;min-width:0}
+.fmts{display:flex;gap:4px;background:#fff;border-radius:999px;padding:5px;box-shadow:0 4px 14px rgba(40,20,70,.08);margin-bottom:14px}
+.fmts button{padding:7px 14px;border-radius:999px;font-size:13px;color:var(--ink2);font-weight:600}
+.fmts button.on{background:var(--ink);color:#fff}
+.quadro{position:relative;flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
+.quadro img{max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 14px 40px rgba(40,20,70,.16);background:#fff}
+.espera{text-align:center;color:var(--ink2);max-width:340px;line-height:1.5}
+.espera b{display:block;color:var(--ink);font-size:16px;margin:12px 0 4px}
+.giro{width:46px;height:46px;border-radius:50%;border:4px solid #E6E0EE;border-top-color:var(--magenta);margin:0 auto;animation:g 1s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.giro{animation:none}}
+.barra{height:6px;background:#E6E0EE;border-radius:9px;overflow:hidden;margin-top:12px}.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--magenta),var(--laranja));width:0;transition:width .8s}
+.leg{margin-top:12px;background:rgba(29,26,36,.78);color:#fff;font-size:12px;padding:6px 12px;border-radius:999px}
+.erro{color:#B42318;background:#FEF3F2;border-radius:12px;padding:12px;line-height:1.45}
+.logo{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:18px}
+.logo .im{width:46px;height:46px;border-radius:9px;background:var(--pill);display:grid;place-items:center;overflow:hidden;flex:none}
+.logo .im img{max-width:100%;max-height:100%}
+.logo b{font-size:13.5px;display:block}.logo small{color:var(--muted);font-size:12px}
+.logo .tr{margin-left:auto;color:var(--roxo);font-weight:700;font-size:13px}
+.txt{border:1px solid var(--line);border-radius:12px;padding:12px;flex:1;display:flex;flex-direction:column;min-height:0}
+.est{display:flex;gap:6px;margin-bottom:10px}
+.est button{padding:5px 11px;border-radius:999px;background:var(--pill);font-size:12.5px;color:var(--ink2);font-weight:600}
+.est button.on{background:#FFE3EF;color:#B0175E}
+textarea{flex:1;min-height:160px;width:100%;border:0;resize:none;font:inherit;font-size:13.5px;line-height:1.55;color:var(--ink);outline:none}
+.nota{font-size:11.5px;color:var(--muted);margin-top:6px}
+.acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.b{padding:12px;border-radius:12px;font-weight:700;text-align:center}
+.b.sec{border:1.5px solid var(--line)}
+.b.pri{background:linear-gradient(90deg,var(--magenta),var(--laranja));color:#fff}
+.b:disabled{opacity:.45;cursor:default}
+.ok{font-size:12.5px;color:#13723F;margin-top:8px;min-height:16px}
+</style>
+</head>
+<body>
+<div class="j">
+	<div class="col esq">
+		<div class="rot">Cenário</div>
+		<div id="cenas"></div>
+	</div>
+	<div class="meio">
+		<div class="fmts" id="fmts" role="tablist" aria-label="Formato da foto" data-ajuda="estudio.formato"></div>
+		<div class="quadro" id="quadro"><div class="espera"><div class="giro"></div><b>Preparando a peça…</b></div></div>
+		<div class="leg" id="leg" style="display:none"></div>
+	</div>
+	<div class="col dir">
+		<div class="rot">Sua logo</div>
+		<div class="logo">
+			<div class="im" id="logoIm">—</div>
+			<div><b id="logoT">Logo da empresa</b><small id="logoS">A mesma dos Projetos</small></div>
+			<button class="tr" id="logoTrocar" data-ajuda="estudio.logo">Trocar</button>
+			<input type="file" id="logoArq" accept="image/png,image/jpeg,image/webp" hidden>
+		</div>
+		<div class="rot">Texto do anúncio</div>
+		<div class="txt">
+			<div class="est" id="est"></div>
+			<textarea id="texto" aria-label="Texto do anúncio" placeholder="Escrevendo o texto…"></textarea>
+		</div>
+		<div class="nota">Pode editar o texto antes de copiar.</div>
+		<div class="acoes">
+			<button class="b sec" id="copiar" data-ajuda="estudio.copiar">Copiar texto</button>
+			<button class="b pri" id="baixar" data-ajuda="estudio.baixar" disabled>Baixar fotos</button>
+		</div>
+		<div class="ok" id="ok"></div>
+	</div>
+</div>
+<script src="ponte.js"></script>
+<script>
+(function () {
+	var F = window.Filuna, E = F.esc;
+	var FORMATOS = [["feed", "Feed 1:1"], ["retrato", "Retrato 4:5"], ["stories", "Stories 9:16"], ["facebook", "Facebook"]];
+	var ESTILOS = [["vendas", "Vendas"], ["elegante", "Elegante"], ["divertido", "Divertido"]];
+	var st = { peca: null, cenas: [], cena: "estudio-claro", formato: "retrato", fotos: null, estilo: "vendas", textos: null, pedido: 0, logo: "" };
+	var $ = function (id) { return document.getElementById(id); };
+
+	function nomeCor(hex) {
+		var h = String(hex || "").replace("#", ""); if (h.length < 6) return "";
+		var r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+		var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510;
+		if (mx - mn < 24) return l > 0.85 ? "branco" : l > 0.62 ? "marfim" : l > 0.3 ? "cinza" : "preto";
+		var hue = mx == r ? ((g - b) / (mx - mn) + 6) % 6 : mx == g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4;
+		return ["vermelho", "laranja", "amarelo", "verde", "verde", "azul", "azul", "roxo", "rosa", "rosa", "vermelho", "vermelho"][Math.floor(hue * 2) % 12];
+	}
+	function desenharCenas() {
+		$("cenas").innerHTML = st.cenas.map(function (c) {
+			var m = c.miniatura || ["#EEE", "#CCC"];
+			return '<button class="cena' + (c.id == st.cena ? " on" : "") + '" data-cena="' + E(c.id) + '" data-ajuda="estudio.cena" style="background:linear-gradient(160deg,' + E(m[0]) + "," + E(m[1]) + ')">' + E(c.nome) + "</button>";
+		}).join("");
+		document.querySelectorAll("[data-cena]").forEach(function (b) { b.onclick = function () { if (st.cena != b.dataset.cena) { st.cena = b.dataset.cena; desenharCenas(); pedirFoto(); } }; });
+	}
+	function desenharFormatos() {
+		$("fmts").innerHTML = FORMATOS.map(function (f) { return '<button role="tab" aria-selected="' + (f[0] == st.formato) + '" class="' + (f[0] == st.formato ? "on" : "") + '" data-fmt="' + f[0] + '" data-ajuda="estudio.formato">' + f[1] + "</button>"; }).join("");
+		document.querySelectorAll("[data-fmt]").forEach(function (b) { b.onclick = function () { st.formato = b.dataset.fmt; desenharFormatos(); mostrarFoto(); }; });
+	}
+	function mostrarFoto() {
+		if (!st.fotos) return;
+		$("quadro").innerHTML = '<img alt="Foto da peça no cenário escolhido" src="' + st.fotos[st.formato] + '">';
+		$("leg").style.display = "";
+		$("leg").textContent = "Renderizada com a sua cor (" + [st.peca.material, nomeCor(st.peca.cor)].filter(Boolean).join(" ") + ") e camada de " + String(st.peca.camada).replace(".", ",") + " mm";
+		$("baixar").disabled = false;
+	}
+	function espera(titulo, texto, pct) {
+		$("quadro").innerHTML = '<div class="espera"><div class="giro"></div><b>' + E(titulo) + "</b>" + E(texto || "") +
+			(pct != null ? '<div class="barra"><i style="width:' + Math.round(pct) + '%"></i></div>' : "") + "</div>";
+		$("leg").style.display = "none";
+	}
+	function erro(t) { $("quadro").innerHTML = '<div class="erro">' + E(t) + "</div>"; $("leg").style.display = "none"; }
+
+	function pedirFoto() {
+		var n = ++st.pedido;
+		st.fotos = null; $("baixar").disabled = true;
+		espera("Montando a foto no estúdio…", "A Filuna está iluminando a peça no cenário. Leva cerca de 1 minuto.", 3);
+		F.api("POST", "/estudio/foto", { stl: st.peca.stl, cena: st.cena, cor: st.peca.cor, camada: st.peca.camada, nome: st.peca.nome, material: st.peca.material }).then(function (r) {
+			acompanhar(n, r.id, Date.now());
+		}, function (e) { if (n == st.pedido) erro(e.erro || "Não consegui falar com o estúdio. Confira a internet e tente de novo."); });
+	}
+	function acompanhar(n, id, desde) {
+		if (n != st.pedido) return;
+		F.api("POST", "/estudio/foto/ver", { id: id }).then(function (r) {
+			if (n != st.pedido) return;
+			if (r.estado == "pronta") { st.fotos = r.fotos; mostrarFoto(); return; }
+			if (r.estado == "erro") { erro(r.erro || "Não consegui montar a foto desta peça."); return; }
+			var s = (Date.now() - desde) / 1000;
+			espera(r.estado == "fila" ? "Na fila do estúdio…" : "Montando a foto no estúdio…",
+				r.estado == "fila" && r.na_frente ? (r.na_frente == 1 ? "Uma foto na frente da sua." : r.na_frente + " fotos na frente da sua.") : "A Filuna está iluminando a peça no cenário. Leva cerca de 1 minuto.",
+				Math.min(95, 3 + s * 1.4));
+			setTimeout(function () { acompanhar(n, id, desde); }, 2500);
+		}, function (e) { if (n == st.pedido) erro(e.erro || "Perdi a conexão com o estúdio. Tente de novo."); });
+	}
+	function desenharEstilos() {
+		$("est").innerHTML = ESTILOS.map(function (s) { return '<button class="' + (s[0] == st.estilo ? "on" : "") + '" data-est="' + s[0] + '" data-ajuda="estudio.estilo">' + s[1] + "</button>"; }).join("");
+		document.querySelectorAll("[data-est]").forEach(function (b) { b.onclick = function () { guardarTexto(); st.estilo = b.dataset.est; desenharEstilos(); if (st.textos) $("texto").value = st.textos[st.estilo] || ""; }; });
+	}
+	function guardarTexto() { if (st.textos) st.textos[st.estilo] = $("texto").value; }
+	function pedirTextos() {
+		$("texto").value = ""; $("texto").placeholder = "Escrevendo o texto…";
+		F.api("POST", "/estudio/textos", { nome: st.peca.nome, material: st.peca.material, cor: nomeCor(st.peca.cor) }).then(function (t) {
+			st.textos = t; $("texto").value = t[st.estilo] || "";
+		}, function () { $("texto").placeholder = "Escreva aqui o texto do anúncio."; });
+	}
+	function desenharLogo() {
+		$("logoIm").innerHTML = st.logo ? '<img alt="" src="' + st.logo + '">' : "—";
+		$("logoT").textContent = st.logo ? "Logo da empresa" : "Sem logo ainda";
+		$("logoS").textContent = st.logo ? "A mesma dos Projetos" : "Toque em Adicionar para colocar a sua";
+		$("logoTrocar").textContent = st.logo ? "Trocar" : "Adicionar";
+	}
+	$("logoTrocar").onclick = function () { $("logoArq").click(); };
+	$("logoArq").onchange = function () {
+		var f = this.files && this.files[0]; if (!f) return;
+		if (f.size > 2 * 1024 * 1024) { $("ok").textContent = "A logo precisa ter até 2 MB."; return; }
+		var rd = new FileReader();
+		rd.onload = function () {
+			F.api("POST", "/estudio/logo", { logo: rd.result }).then(function (r) { st.logo = r.logo || ""; desenharLogo(); $("ok").textContent = "Logo salva. Ela também vale nos Projetos."; if (st.peca) pedirFoto(); },
+				function (e) { $("ok").textContent = e.erro || "Não consegui salvar a logo."; });
+		};
+		rd.readAsDataURL(f);
+	};
+	$("copiar").onclick = function () {
+		guardarTexto();
+		F.nativo("estudio.copiar", { texto: $("texto").value }).then(function () { $("ok").textContent = "Texto copiado."; }, function (e) { $("ok").textContent = e.erro || e.message; });
+	};
+	$("baixar").onclick = function () {
+		guardarTexto();
+		F.nativo("estudio.salvar", { fotos: st.fotos, texto: $("texto").value, nome: st.peca.nome }).then(function (r) {
+			if (r && r.ok) $("ok").textContent = r.fotos == 1 ? "1 foto salva na pasta escolhida." : r.fotos + " fotos salvas na pasta escolhida, com o texto.";
+		}, function (e) { $("ok").textContent = e.erro || e.message; });
+	};
+
+	desenharFormatos(); desenharEstilos();
+	F.iniciar().then(function () {
+		return Promise.all([F.nativo("estudio.peca"), F.api("GET", "/estudio/cenas"), F.api("GET", "/estudio/logo").catch(function () { return {}; })]);
+	}).then(function (r) {
+		st.peca = r[0]; st.cenas = r[1].cenas || []; st.logo = (r[2] || {}).logo || "";
+		if (!st.cenas.some(function (c) { return c.id == st.cena; }) && st.cenas.length) st.cena = st.cenas[0].id;
+		desenharCenas(); desenharLogo(); pedirFoto(); pedirTextos();
+	}, function (e) { erro(e.erro || e.message || "Entre na sua conta Filuna para usar o estúdio."); });
+})();
+</script>
+</body>
+</html>

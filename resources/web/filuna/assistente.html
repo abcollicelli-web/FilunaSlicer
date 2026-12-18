@@ -299,6 +299,12 @@ function item(cls, ic, titulo, texto, botao, id) {
 		(botao ? '<button class="ac' + (botao.cinza ? " cinza" : "") + '" id="' + id + '" data-ajuda="assistente.acao">' + E(botao.t) + "</button>" : "") + "</div>";
 }
 function on(id, f) { var b = document.getElementById(id); if (b) b.onclick = f; }
+// Estúdio fotográfico (18/12/2026): depois de fatiar, um aviso discreto para ver a peça como se já estivesse impressa
+function estudioHtml() {
+	return '<div data-ajuda="assistente.estudio">' + item("ia", "📸", "Veja como ela fica impressa", "Foto pronta para o Instagram e o Facebook, com a sua logo e o texto do anúncio.",
+		{ t: "Abrir o estúdio" }, "estudio") + "</div>";
+}
+function ligarEstudio() { on("estudio", function () { nat("estudio.abrir").catch(falha); }); }
 function rodape(btns) {
 	return '<div class="pf">' + btns.map(function (b) { return '<button class="' + (b.p ? "bp" : "bs") + '" id="' + b.id + '" data-ajuda="assistente.rodape"' + (b.off ? " disabled" : "") + ">" + E(b.t) + "</button>"; }).join("") + "</div>";
 }
@@ -455,10 +461,11 @@ function etapa4(c) {
 	var cf = conferencia(), n = st.sugestoes.length;
 	c.innerHTML = cab("Ficha antes de imprimir", "Etapa 4 de 5 · Ficha") + '<div class="pc">' + metricas() +
 		(n ? item("ia", "✦", "Sua IA mandou uma proposta", st.sugestoes[0].texto, { t: "Ver" }, "sug") : "") +
-		'<div class="ok-verde">✓ Conferência do Filuna · sem custo</div>' + cf.h + ocupadoHtml() + erroHtml() +
+		'<div class="ok-verde">✓ Conferência do Filuna · sem custo</div>' + cf.h + estudioHtml() + ocupadoHtml() + erroHtml() +
 		"</div>" +
 		rodape([{ id: "cmp", t: "Comparar opções" }, { id: "prox", t: "Imprimir", p: 1 }]);   // pedidos à Filuna: na conversa logo abaixo
 	Object.keys(cf.acoes).forEach(function (k) { on(k, cf.acoes[k]); });
+	ligarEstudio();
 	on("sug", function () { st.sub = "sugestao"; desenhar(); });
 	on("cmp", function () { st.sub = "comparar"; st.comparar = null; desenhar(); });
 	on("prox", function () { irPara(5); });
@@ -536,10 +543,11 @@ function etapa5(c) {
 		(i ? item(i.ligada ? "ok" : "av", i.ligada ? "✓" : "!", i.nome || i.modelo_nome || "Impressora", i.ligada ? "Ligada na rede · " + (i.estado || "pronta") : "Desligada ou fora da rede")
 			: item("av", "!", "Nenhuma impressora conectada", "Conecte em Dispositivo, ou exporte o arquivo para imprimir por cartão ou pendrive", { t: "Conectar" }, "con")) +
 		(f ? item("ok", "✓", (f.filamento || f.material || "Filamento"), "Filamento do fatiamento") + (f.validado ? '<div style="margin:-4px 0 8px 34px">' + Filuna.seloValidado({ marca: "", produto: f.filamento || "", bico: f.validado.bico, mesa: f.validado.mesa }).replace("margin-left:6px", "margin-left:0") + "</div>" : "") : "") +
-		'<div class="txt" style="font-size:12.5px">Antes de começar, o Filuna confere pela câmera se a mesa está livre (nas impressoras com câmera). Você acompanha em Dispositivo, no site e no app do celular.</div>' + erroHtml() + "</div>" +
+		'<div class="txt" style="font-size:12.5px">Antes de começar, o Filuna confere pela câmera se a mesa está livre (nas impressoras com câmera). Você acompanha em Dispositivo, no site e no app do celular.</div>' + estudioHtml() + erroHtml() + "</div>" +
 		rodape([{ id: "dis", t: "Ver no Dispositivo" }, { id: "env", t: "Enviar e imprimir", p: 1 }]);
 	on("con", function () { nat("aba.abrir", { aba: "filuna.dispositivo" }); });
 	on("dis", function () { nat("aba.abrir", { aba: "filuna.dispositivo" }); });
+	ligarEstudio();
 	on("env", function () { nat("imprimir").then(function () { st.sub = "imprimindo"; desenhar(); }, falha); });
 	nat("dispositivos.estado").then(function (e) { var n = impressoraSelecionada(e); if (JSON.stringify(n) != JSON.stringify(st.impressora)) { st.impressora = n; if (st.etapa == 5 && !st.sub) desenhar(); } }).catch(function () {});
 }

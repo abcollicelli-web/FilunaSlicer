@@ -735,6 +735,34 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "titulo": "Adicionar filamento",
   "texto": "Cadastre uma ou várias bobinas iguais no seu estoque."
  },
+ "assistente.estudio": {
+  "titulo": "Estúdio fotográfico",
+  "texto": "Mostra a peça como se já estivesse impressa, num cenário com a sua logo, em fotos prontas para as redes."
+ },
+ "estudio.cena": {
+  "titulo": "Cenário",
+  "texto": "Escolha onde a peça aparece na foto. A Filuna monta a foto de novo no cenário escolhido."
+ },
+ "estudio.formato": {
+  "titulo": "Formato da foto",
+  "texto": "Feed, Retrato, Stories ou Facebook: o mesmo cenário no tamanho certo de cada rede."
+ },
+ "estudio.logo": {
+  "titulo": "Sua logo",
+  "texto": "A logo da sua empresa aparece num cartãozinho na foto. É a mesma dos Projetos."
+ },
+ "estudio.estilo": {
+  "titulo": "Estilo do texto",
+  "texto": "Três jeitos de anunciar a peça: para vender, elegante ou divertido. Você pode editar."
+ },
+ "estudio.copiar": {
+  "titulo": "Copiar texto",
+  "texto": "Copia o texto do anúncio para você colar no Instagram, no Facebook ou no WhatsApp."
+ },
+ "estudio.baixar": {
+  "titulo": "Baixar fotos",
+  "texto": "Salva as fotos nos quatro formatos e o texto numa pasta do seu computador."
+ },
  "espaco.estoque.validado": {
   "titulo": "Perfil validado",
   "texto": "Esta linha de filamento tem a temperatura do bico e da mesa publicada pelo fabricante. A Filuna imprime com esses números, sem chute."

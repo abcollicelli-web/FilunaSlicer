@@ -27,6 +27,7 @@
 #include "FilunaVerificacao.hpp"
 #include "FilunaAutoverificacao.hpp"
 #include "FilunaChaves.hpp"
+#include "FilunaEstudio.hpp"
 #include "FilunaPerfisFabricante.hpp"
 #include "FilunaCameraIA.hpp"
 #include "FilunaMensagens.hpp"
@@ -1034,6 +1035,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *ia;
     if (auto midia = filuna_midia_acao(action, d))
         return *midia;
+    if (auto estudio = FilunaEstudio::acao(action, d)) // estúdio fotográfico da peça: FilunaEstudio.cpp
+        return *estudio;
     if (auto novidades = FilunaNovidades::acao(action, d)) // cartão das novidades da versão: FilunaNovidades.cpp
         return *novidades;
     if (auto primeira = FilunaPrimeiraAbertura::acao(action, d)) // país e idioma na instalação nova: FilunaPrimeiraAbertura.cpp
