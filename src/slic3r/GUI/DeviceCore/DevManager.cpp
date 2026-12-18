@@ -24,6 +24,7 @@
 #include "FilunaVendorRegistry.hpp"
 #include "FilunaModuleSelection.hpp"
 #include "FilunaOEMOverlay.hpp"
+#include "slic3r/GUI/FilunaDispositivos.hpp"
 #include "../../../../FILUNA/fabricantes/bambu/engine/BambuA1Module.hpp"
 
 // TODO: remove this include
@@ -713,6 +714,29 @@ namespace Slic3r
                                     << " connection_type=" << it->second->connection_type()
                                     << " dev_connection_type=" << it->second->dev_connection_type;
         } else if (!dev_id.empty()) {
+            // Filuna 2.5.115 (Caio, 18/12/2026): a impressora escolhida é de outra marca que a do perfil em Preparar
+            // (perfil Kobra X, escolheu a Bambu A1, ou o contrário). Antes, o programa tentava pelo agente da marca
+            // errada e mostrava "sem impressora conectada". Agora traz a marca dela (agente e perfil) e escolhe de
+            // novo, uma vez só.
+            static bool trocando_marca = false;
+            if (!trocando_marca) {
+                auto todas = get_my_machine_list("");
+                auto outra = todas.find(dev_id);
+                if (outra != todas.end() && outra->second && !outra->second->printer_agent_id.empty() &&
+                    outra->second->printer_agent_id != get_current_printer_agent_id()) {
+                    const std::string agente = outra->second->printer_agent_id;
+                    BOOST_LOG_TRIVIAL(info) << "Filuna: impressora " << dev_id << " é de outra marca (" << agente
+                                            << "); trocando o agente e o perfil para ela";
+                    trocando_marca = true;
+                    GUI::FilunaDispositivos::ativar_marca_de(outra->second);
+                    bool ok = false;
+                    if (get_current_printer_agent_id() == agente)
+                        ok = set_selected_machine(dev_id);
+                    trocando_marca = false;
+                    if (ok)
+                        return true;
+                }
+            }
             BOOST_LOG_TRIVIAL(warning) << "Orca diagnostic: target machine was not found in the current agent's machine list";
             return false;
         }

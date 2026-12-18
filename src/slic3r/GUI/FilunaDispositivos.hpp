@@ -10,9 +10,15 @@
 #include <nlohmann/json.hpp>
 #include <string>
 
-namespace Slic3r { namespace GUI { namespace FilunaDispositivos {
+namespace Slic3r {
+class MachineObject;
+namespace GUI { namespace FilunaDispositivos {
 
 using json = nlohmann::json;
+
+// Torna a marca desta impressora a ativa do programa: agente de rede da marca e perfil do modelo em Preparar.
+// Também usada pelo DeviceManager quando o cliente escolhe numa lista uma impressora de outra marca (2.5.115, Caio).
+void ativar_marca_de(MachineObject* o);
 
 // id do módulo no catálogo ("anycubic") -> id do fabricante nos perfis do Orca ("Anycubic")
 std::string vendor_orca(const std::string& modulo_id);
