@@ -1,0 +1,3 @@
+{"id": "pvc", "nome": "PVC, vinil ou couro sintético de PVC",
+ "proibido": "PVC solta gás cloro quando queima. Faz mal para quem respira e enferruja a máquina por dentro. Nunca use no laser.",
+ "cnc": {"carga_cavaco": [{"diametro_mm": 3.175, "carga_mm": 0.04}], "velocidade_corte_m_min": 150, "passada_fator": 0.3, "sobreposicao_pct": 40}}

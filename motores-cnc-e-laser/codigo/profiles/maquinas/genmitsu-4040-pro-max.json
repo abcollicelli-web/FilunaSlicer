@@ -1,0 +1,47 @@
+{
+ "id": "genmitsu-4040-pro-max",
+ "herda": "_cnc-base",
+ "nome": "Genmitsu 4040-PRO MAX (400 x 400 mm)",
+ "fabricante": "SainSmart (Genmitsu)",
+ "area_mm": {
+  "x": 400,
+  "y": 400,
+  "z": 78
+ },
+ "controlador": {
+  "dialeto": "grbl"
+ },
+ "movimento": {
+  "velocidade_max_mm_min": 4000,
+  "velocidade_deslocamento_mm_min": 4000,
+  "aceleracao_mm_s2": 300
+ },
+ "cnc": {
+  "rpm_min": 3000,
+  "rpm_max": 30000,
+  "mergulho_max_mm_min": 300
+ },
+ "conexao": {
+  "tipos": [
+   "usb"
+  ],
+  "baud": 115200,
+  "grbl_ajustes": {
+   "22": 1
+  }
+ },
+ "catalogo": "genmitsu-4040-pro-max",
+ "fontes": [
+  "https://www.sainsmart.com/products/4040-pro-max",
+  "https://docs.sainsmart.com/article/mh831nmx5x-4040-pro-max",
+  "https://www.cnx-software.com/2024/11/25/take-your-cnc-projects-to-the-next-level-with-the-genmitsu-4040-pro-max-and-genmitsu-app/?amp=1&noamp=mobile"
+ ],
+ "inferido": [
+  "cnc.mergulho_max_mm_min",
+  "cnc.rpm_controlado_pelo_gcode",
+  "cnc.rpm_min",
+  "conexao.baud",
+  "grbl.velocidade_max_mm_min",
+  "movimento"
+ ]
+}

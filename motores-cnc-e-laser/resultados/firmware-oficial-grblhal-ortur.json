@@ -1,0 +1,94 @@
+{
+ "firmware": "grblHAL (Simulator)",
+ "placa": "grblhal",
+ "maquinas": [
+  {
+   "id": "ortur-laser-master-3",
+   "nome": "Ortur Laser Master 3 10 W (400 x 400 mm)",
+   "tipo": "laser",
+   "dialeto": "grblhal",
+   "caminhos": [
+    "usb",
+    "wifi"
+   ],
+   "esperado_mm": 4951.1,
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "ok": true,
+     "mensagem": "Ensaio sem nenhum problema: a máquina aceitou as 3179 linhas.",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "boas_vindas": null,
+     "versao": "1.1f.20261215:",
+     "ensaio": {
+      "alarme": null,
+      "erros": [],
+      "linhas": 3179,
+      "saiu_do_modo": true
+     },
+     "queimado_mm": null,
+     "pausas": 0,
+     "segundos_reais": 6.0,
+     "ajustes_recusados": 0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "ok": true,
+     "mensagem": "Trabalho terminado.",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "boas_vindas": null,
+     "versao": "1.1f.20261215:",
+     "ensaio": null,
+     "queimado_mm": null,
+     "pausas": 0,
+     "segundos_reais": 176.2,
+     "ajustes_recusados": 0,
+     "passou": true
+    },
+    {
+     "caminho": "wifi",
+     "modo": "tudo",
+     "codigo": "ok",
+     "ok": true,
+     "mensagem": "Trabalho terminado.",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "boas_vindas": null,
+     "versao": "1.1f.20261215:",
+     "ensaio": null,
+     "queimado_mm": null,
+     "pausas": 0,
+     "segundos_reais": 176.4,
+     "ajustes_recusados": 0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "ok": false,
+     "mensagem": "Você parou o trabalho na linha 1601. A máquina pode precisar destravar ou referenciar antes do próximo.",
+     "linhas": 1592,
+     "total_linhas": 3179,
+     "boas_vindas": null,
+     "versao": "1.1f.20261215:",
+     "ensaio": null,
+     "queimado_mm": null,
+     "pausas": 0,
+     "segundos_reais": 80.1,
+     "ajustes_recusados": 0,
+     "passou": true
+    }
+   ],
+   "velocidade_limitada": {}
+  }
+ ],
+ "falhas": 0
+}

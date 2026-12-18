@@ -1,0 +1,50 @@
+{
+ "id": "two-trees-ttc450-pro",
+ "herda": "_cnc-base",
+ "nome": "Two Trees TTC450 Pro (460 x 460 mm)",
+ "fabricante": "Two Trees",
+ "area_mm": {
+  "x": 460,
+  "y": 460,
+  "z": 80
+ },
+ "controlador": {
+  "dialeto": "grbl"
+ },
+ "movimento": {
+  "velocidade_max_mm_min": 3000,
+  "velocidade_deslocamento_mm_min": 3000,
+  "aceleracao_mm_s2": 300
+ },
+ "cnc": {
+  "rpm_min": 0,
+  "rpm_max": 8000,
+  "mergulho_max_mm_min": 300
+ },
+ "conexao": {
+  "tipos": [
+   "usb",
+   "cartao"
+  ],
+  "baud": 115200,
+  "grbl_ajustes": {
+   "22": 1
+  }
+ },
+ "catalogo": "two-trees-ttc450-pro",
+ "fontes": [
+  "https://eu.twotrees3d.com/collections/machine/products/two-trees-ttc-450-pro-cnc-router-machine",
+  "https://br.twotrees3d.com/pages/bundles",
+  "https://www.matterhackers.com/store/l/two-trees-ttc450-pro-cnc-machine",
+  "https://www.cnx-software.com/2023/05/01/review-of-twotrees-ttc-450-cnc-router-machine-with-80w-and-500w-spindles/?amp=1"
+ ],
+ "inferido": [
+  "cnc.mergulho_max_mm_min",
+  "cnc.rpm_controlado_pelo_gcode",
+  "conexao.baud",
+  "conexao.chip_usb",
+  "controlador.placa",
+  "grbl.homing",
+  "movimento"
+ ]
+}

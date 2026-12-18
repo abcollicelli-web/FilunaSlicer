@@ -1,0 +1,13 @@
+{
+  "titulo": "Porta-copo Filuna (CNC)",
+  "maquina": "cnc-3018-grblhal",
+  "desenho": "porta-copo-cnc.svg",
+  "posicao": {"ancora": "desenho", "x_mm": 10, "y_mm": 10},
+  "espessura_material_mm": 6,
+  "camadas": [
+    {"nome": "Furos", "cor": "#00aa00", "operacao": "furo", "ferramenta": "broca-3", "material": "madeira-macia", "profundidade_mm": 6.3},
+    {"nome": "Bolsão", "cor": "#0000ff", "operacao": "bolsao", "ferramenta": "fresa-3175-2c-12", "material": "madeira-macia", "profundidade_mm": 1.5},
+    {"nome": "Furo do meio", "cor": "#ff00ff", "operacao": "perfil", "lado": "dentro", "ferramenta": "fresa-3175-2c-12", "material": "madeira-macia", "profundidade_mm": 6.3},
+    {"nome": "Recorte", "cor": "#ff0000", "operacao": "perfil", "lado": "fora", "ferramenta": "fresa-3175-2c-12", "material": "madeira-macia", "profundidade_mm": 6.3}
+  ]
+}

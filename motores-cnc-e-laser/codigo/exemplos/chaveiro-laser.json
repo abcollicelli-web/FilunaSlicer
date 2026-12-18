@@ -1,0 +1,12 @@
+{
+  "titulo": "Chaveiro Filuna (laser)",
+  "maquina": "laser-diodo-10w",
+  "desenho": "chaveiro-laser.svg",
+  "posicao": {"ancora": "desenho", "x_mm": 20, "y_mm": 20},
+  "camadas": [
+    {"nome": "Gravar", "cor": "#0000ff", "operacao": "preenchimento", "material": "compensado-3mm", "acao": "gravar", "angulo_graus": 0, "bidirecional": true},
+    {"nome": "Marcar", "cor": "#00aa00", "operacao": "linha", "material": "compensado-3mm", "acao": "marcar"},
+    {"nome": "Cortar", "cor": "#ff0000", "operacao": "linha", "material": "compensado-3mm", "acao": "corte", "kerf_mm": 0.15,
+     "abas": {"quantidade": 2, "largura_mm": 0.4}}
+  ]
+}

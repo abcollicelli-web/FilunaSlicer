@@ -1,0 +1,41 @@
+{
+ "id": "ortur-laser-master-3",
+ "herda": "_laser-base",
+ "nome": "Ortur Laser Master 3 10 W (400 x 400 mm)",
+ "fabricante": "Ortur",
+ "area_mm": {
+  "x": 400,
+  "y": 400
+ },
+ "controlador": {
+  "dialeto": "grblhal",
+  "s_max": 1000
+ },
+ "laser": {
+  "potencia_w": 10
+ },
+ "movimento": {
+  "velocidade_max_mm_min": 20000
+ },
+ "conexao": {
+  "tipos": [
+   "usb",
+   "wifi",
+   "cartao"
+  ],
+  "baud": 115200,
+  "porta_tcp": 23
+ },
+ "catalogo": "ortur-laser-master-3",
+ "fontes": [
+  "https://ortur.net/pages/support-olm3",
+  "https://forum.lightburnsoftware.com/t/lightburn-device-setting-for-ortur-lm3-20w/106380"
+ ],
+ "inferido": [
+  "conexao.chip_usb",
+  "conexao.porta_tcp",
+  "controlador.s_max",
+  "grbl.homing",
+  "grbl.s_max_30"
+ ]
+}

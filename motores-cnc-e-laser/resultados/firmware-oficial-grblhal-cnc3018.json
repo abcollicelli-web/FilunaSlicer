@@ -1,0 +1,76 @@
+{
+ "firmware": "grblHAL (Simulator)",
+ "placa": "grblhal",
+ "maquinas": [
+  {
+   "id": "cnc-3018-grblhal",
+   "nome": "CNC 3018 com motor 775 (grblHAL, 300 x 180 mm)",
+   "tipo": "cnc",
+   "dialeto": "grblhal",
+   "caminhos": [
+    "usb"
+   ],
+   "esperado_mm": null,
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "ok": true,
+     "mensagem": "Ensaio sem nenhum problema: a máquina aceitou as 3061 linhas.",
+     "linhas": 3061,
+     "total_linhas": 3061,
+     "boas_vindas": null,
+     "versao": "1.1f.20261215:",
+     "ensaio": {
+      "alarme": null,
+      "erros": [],
+      "linhas": 3061,
+      "saiu_do_modo": true
+     },
+     "queimado_mm": null,
+     "pausas": 0,
+     "segundos_reais": 5.8,
+     "ajustes_recusados": 0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "ok": true,
+     "mensagem": "Trabalho terminado.",
+     "linhas": 3061,
+     "total_linhas": 3061,
+     "boas_vindas": null,
+     "versao": "1.1f.20261215:",
+     "ensaio": null,
+     "queimado_mm": null,
+     "pausas": 1,
+     "segundos_reais": 130.8,
+     "ajustes_recusados": 0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "ok": false,
+     "mensagem": "Você parou o trabalho na linha 1559. A máquina pode precisar destravar ou referenciar antes do próximo.",
+     "linhas": 1544,
+     "total_linhas": 3061,
+     "boas_vindas": null,
+     "versao": "1.1f.20261215:",
+     "ensaio": null,
+     "queimado_mm": null,
+     "pausas": 1,
+     "segundos_reais": 96.6,
+     "ajustes_recusados": 0,
+     "passou": true
+    }
+   ],
+   "velocidade_limitada": {}
+  }
+ ],
+ "falhas": 0
+}

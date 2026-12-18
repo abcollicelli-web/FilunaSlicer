@@ -1,0 +1,4 @@
+{"id": "cnc-3018-grblhal", "herda": "_cnc-base", "nome": "CNC 3018 com motor 775 (grblHAL, 300 x 180 mm)", "fabricante": "genérico",
+ "area_mm": {"x": 300, "y": 180, "z": 45},
+ "controlador": {"dialeto": "grblhal"},
+ "cnc": {"rpm_min": 1000, "rpm_max": 10000, "mergulho_max_mm_min": 200}}

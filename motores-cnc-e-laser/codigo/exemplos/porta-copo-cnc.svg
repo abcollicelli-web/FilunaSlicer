@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">
+  <!-- Vermelho: perfil por fora. Azul: bolsão. Verde: furos. Magenta: perfil por dentro. Desenho próprio da Filuna. -->
+  <circle cx="50" cy="50" r="45" fill="none" stroke="#ff0000"/>
+  <path d="M50 20 L76 35 L76 65 L50 80 L24 65 L24 35 Z" fill="none" stroke="#0000ff"/>
+  <circle cx="50" cy="50" r="8" fill="none" stroke="#ff00ff"/>
+  <circle cx="15" cy="50" r="1.5" fill="none" stroke="#00aa00"/>
+  <circle cx="85" cy="50" r="1.5" fill="none" stroke="#00aa00"/>
+</svg>

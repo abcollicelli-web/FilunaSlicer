@@ -1,0 +1,3 @@
+{"id": "madeira-macia", "nome": "Madeira macia (pinus, cedro)",
+ "cnc": {"carga_cavaco": [{"diametro_mm": 3.175, "carga_mm": 0.05}, {"diametro_mm": 6.35, "carga_mm": 0.1}],
+         "velocidade_corte_m_min": 300, "passada_fator": 0.5, "sobreposicao_pct": 40}}

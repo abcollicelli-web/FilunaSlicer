@@ -1,0 +1,9 @@
+{"id": "compensado-3mm", "nome": "Compensado 3 mm (álamo ou bétula)", "espessura_mm": 3,
+ "nota": "Valores de partida. Cada chapa é diferente: faça a grade de teste antes de um trabalho grande.",
+ "laser": {
+   "diodo": {"corte": {"energia_j_mm": 4.0, "passes": 2}, "marcar": {"energia_j_mm": 0.15},
+             "gravar": {"energia_j_mm2": 0.6, "intervalo_mm": 0.1}, "imagem": {"energia_j_mm2": 0.8, "dpi": 254, "potencia_min_pct": 5}},
+   "co2":   {"corte": {"energia_j_mm": 2.4, "passes": 1}, "marcar": {"energia_j_mm": 0.1},
+             "gravar": {"energia_j_mm2": 0.35, "intervalo_mm": 0.1}, "imagem": {"energia_j_mm2": 0.45, "dpi": 254, "potencia_min_pct": 12}}},
+ "cnc": {"carga_cavaco": [{"diametro_mm": 3.175, "carga_mm": 0.05}, {"diametro_mm": 6.35, "carga_mm": 0.1}],
+         "velocidade_corte_m_min": 300, "passada_fator": 0.5, "sobreposicao_pct": 40}}

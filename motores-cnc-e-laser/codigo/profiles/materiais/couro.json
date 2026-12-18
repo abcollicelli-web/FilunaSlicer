@@ -1,0 +1,6 @@
+{"id": "couro", "nome": "Couro natural (curtido ao vegetal)",
+ "nota": "Couro sintético pode ser PVC: confira antes, PVC é proibido no laser.",
+ "laser": {
+   "diodo": {"corte": {"energia_j_mm": 2.5, "passes": 2}, "gravar": {"energia_j_mm2": 0.4, "intervalo_mm": 0.1},
+             "imagem": {"energia_j_mm2": 0.5, "dpi": 254, "potencia_min_pct": 5}},
+   "co2":   {"corte": {"energia_j_mm": 1.5, "passes": 1}, "gravar": {"energia_j_mm2": 0.2, "intervalo_mm": 0.1}}}}
