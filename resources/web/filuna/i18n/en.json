@@ -1,6 +1,12 @@
 {
  "_leia": "Dicionário pt -> en das telas Filuna e do C++ da Filuna. frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Para achar o que falta: python3 scripts/filuna-i18n/extrair.py --faltando",
  "frases": {
+  "valor total": "total value",
+  "Data da compra não informada": "Purchase date not set",
+  "Todas guardadas": "All stored",
+  "Fecha a lista de bobinas e volta para o estoque.": "Closes the spool list and goes back to the stock.",
+  "Bobinas iguais": "Matching spools",
+  "Bobinas da mesma marca, material e cor ficam juntas. Clique para ver cada uma: em qual impressora está, ou guardada, e o peso atual.": "Spools of the same brand, material and colour are grouped. Click to see each one: which printer it is in, or stored, and its current weight.",
   "Retrato 4:5": "Portrait 4:5",
   "Estúdio fotográfico da Filuna": "Filuna photo studio",
   "Foto da peça no cenário escolhido": "Photo of the part in the chosen scene",
@@ -4380,6 +4386,17 @@
   "amanhã": "tomorrow"
  },
  "padroes": {
+  "Bobina {0}": "Spool {0}",
+  "Ver as {0} bobinas": "See the {0} spools",
+  "Compradas em {0}": "Bought on {0}",
+  "Comprada em {0}": "Bought on {0}",
+  "peso total · {0}% restante": "total weight · {0}% left",
+  "{0} guardadas": "{0} stored",
+  "{0} guardada": "{0} stored",
+  "{0} nas impressoras": "{0} in printers",
+  "{0} na impressora": "{0} in a printer",
+  "{0} bobinas": "{0} spools",
+  "{0} · {1} bobinas": "{0} · {1} spools",
   "{0} fotos na frente da sua.": "{0} photos ahead of yours.",
   "{0} fotos salvas na pasta escolhida, com o texto.": "{0} photos saved in the chosen folder, with the text.",
   "Renderizada com a sua cor ({0}) e camada de {1} mm": "Rendered with your color ({0}) and a {1} mm layer",

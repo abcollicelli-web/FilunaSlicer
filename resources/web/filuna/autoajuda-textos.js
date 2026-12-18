@@ -2182,5 +2182,13 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "verificacao.salvar_codigo": {
   "titulo": "Salvar código",
   "texto": "Guarda o código de acesso novo que aparece na tela da impressora e conecta com ele."
+ },
+ "espaco.estoque.grupo": {
+  "titulo": "Bobinas iguais",
+  "texto": "Bobinas da mesma marca, material e cor ficam juntas. Clique para ver cada uma: em qual impressora está, ou guardada, e o peso atual."
+ },
+ "espaco.estoque.grupo_fechar": {
+  "titulo": "Fechar",
+  "texto": "Fecha a lista de bobinas e volta para o estoque."
  }
 }/*FIM*/;

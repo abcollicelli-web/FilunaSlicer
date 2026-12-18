@@ -1,6 +1,12 @@
 {
  "_leia": "Diccionario pt -> es de las pantallas Filuna y del C++ de Filuna (Dicionário pt -> es; TRADUÇÃO AUTOMÁTICA, falta revisão de um falante nativo: veja FILUNA/revisao-espanhol.md). frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Mesmas chaves do en.json.",
  "frases": {
+  "valor total": "valor total",
+  "Data da compra não informada": "Fecha de compra no informada",
+  "Todas guardadas": "Todas guardadas",
+  "Fecha a lista de bobinas e volta para o estoque.": "Cierra la lista de bobinas y vuelve al stock.",
+  "Bobinas iguais": "Bobinas iguales",
+  "Bobinas da mesma marca, material e cor ficam juntas. Clique para ver cada uma: em qual impressora está, ou guardada, e o peso atual.": "Las bobinas de la misma marca, material y color van juntas. Haz clic para ver cada una: en qué impresora está, o guardada, y su peso actual.",
   "Retrato 4:5": "Retrato 4:5",
   "Estúdio fotográfico da Filuna": "Estudio fotográfico de Filuna",
   "Foto da peça no cenário escolhido": "Foto de la pieza en el escenario elegido",
@@ -4380,6 +4386,17 @@
   "amanhã": "mañana"
  },
  "padroes": {
+  "Bobina {0}": "Bobina {0}",
+  "Ver as {0} bobinas": "Ver las {0} bobinas",
+  "Compradas em {0}": "Compradas el {0}",
+  "Comprada em {0}": "Comprada el {0}",
+  "peso total · {0}% restante": "peso total · {0}% restante",
+  "{0} guardadas": "{0} guardadas",
+  "{0} guardada": "{0} guardada",
+  "{0} nas impressoras": "{0} en las impresoras",
+  "{0} na impressora": "{0} en la impresora",
+  "{0} bobinas": "{0} bobinas",
+  "{0} · {1} bobinas": "{0} · {1} bobinas",
   "{0} fotos na frente da sua.": "{0} fotos antes que la tuya.",
   "{0} fotos salvas na pasta escolhida, com o texto.": "{0} fotos guardadas en la carpeta elegida, con el texto.",
   "Renderizada com a sua cor ({0}) e camada de {1} mm": "Renderizada con tu color ({0}) y capa de {1} mm",
