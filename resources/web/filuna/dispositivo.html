@@ -1113,6 +1113,19 @@ function redeConectar(i) {
 		});
 	}).catch(sem);
 }
+// Veio de "Impressoras na sua rede": o modelo sai do que a própria impressora anuncia (nome, código ou número de série),
+// sem o cliente escolher na lista. Se não der para saber com certeza, a lista continua na tela.
+function modeloSozinho(a) {
+	if (!a.daRede || !a.ip || a.passo != "modelos") return;
+	var livres = a.modelos.filter(function (x) { return x.disponivel; });
+	var md = modeloDaRede(livres, a.daRede.modelo || a.daRede.nome);
+	var seguir = function (m) { if (!m || estado.assist !== a || a.passo != "modelos") return; a.modelo = m; a.comp = null; a.prog = null; a.erro = ""; a.passo = "complemento"; desenhar(); };
+	if (md || a.marca.id != "bambu") return seguir(md);
+	Filuna.nativo("dispositivos.descobertas").then(function (rd) {
+		var d = ((rd && rd.impressoras) || []).filter(function (x) { return x.ip == a.ip; })[0] || {};
+		seguir(modeloDaRede(livres, d.modelo_nome) || modeloDaRede(livres, modeloBambu(d.modelo, d.dev_id)));
+	}).catch(function () {});
+}
 // Nome que a impressora disse na rede ("Centauri Carbon", "A1 mini") contra os modelos liberados; só aceita um.
 // Código de modelo que a Bambu anuncia na rede (DevModel) e o começo do número de série → nome do modelo.
 var BAMBU_CODIGO = { "n2s": "A1", "n1": "A1 mini", "c11": "P1P", "c12": "P1S", "bl-p001": "X1 Carbon", "bl-p002": "X1", "c13": "X1E", "o1d": "H2D" };
@@ -1161,7 +1174,7 @@ function assistente(app) {
 		}).join("") + "</div>" + (a.erro ? '<div class="erro">' + E(a.erro) + "</div>" : "");
 	} else if (a.passo == "modelos") {
 		html += '<div class="h1">' + E(a.marca.nome) + '</div><div class="sub">Toque no modelo da sua impressora.</div></div>';
-		if (!a.modelos.length) { html += '<div class="carregando"><span class="spin"></span>Carregando modelos…</div>'; Filuna.nativo("dispositivos.modelos", { fabricante: a.marca.id }).then(function (r) { a.modelos = r.modelos || []; a.modelos.forEach(function (m) { if (m.foto) fotos[m.nome] = m.foto; }); desenhar(); }).catch(function (e) { a.erro = e.message; desenhar(); }); }
+		if (!a.modelos.length) { html += '<div class="carregando"><span class="spin"></span>Carregando modelos…</div>'; Filuna.nativo("dispositivos.modelos", { fabricante: a.marca.id }).then(function (r) { a.modelos = r.modelos || []; a.modelos.forEach(function (m) { if (m.foto) fotos[m.nome] = m.foto; }); desenhar(); modeloSozinho(a); }).catch(function (e) { a.erro = e.message; desenhar(); }); }
 		else html += '<div class="modelos">' + a.modelos.map(function (m) {
 			return '<div data-ajuda="dispositivo.escolher_modelo" class="modelo' + (m.disponivel ? "" : " off") + '" data-md="' + E(m.nome) + '"><div class="ft">' + (m.foto ? '<img src="' + E(m.foto) + '" alt="">' : ilustracao(160)) + '</div><div class="nm">' + E(m.nome) + '</div>' + (m.disponivel ? '<div class="ct" style="font-size:12.5px;color:var(--ink2)">Bicos: ' + E((m.bicos || []).join(", ")) + '</div>' : '<div class="ms">' + E(m.mensagem) + '</div>') + '</div>';
 		}).join("") + "</div>" + (a.erro ? '<div class="erro">' + E(a.erro) + "</div>" : "");
