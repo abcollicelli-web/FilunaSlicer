@@ -73,7 +73,7 @@
 				el = document.createElement("video"); el.muted = true; el.playsInline = true; el.crossOrigin = "anonymous";
 				caixa.appendChild(el); document.body.appendChild(caixa);
 				try {
-					tocador = mpegts.createPlayer({ type: "flv", isLive: true, url: v.camera_flv }, { enableStashBuffer: false, lazyLoad: false });
+					tocador = mpegts.createPlayer({ type: "flv", isLive: true, hasAudio: false, hasVideo: true, url: v.camera_flv }, { enableStashBuffer: false, lazyLoad: false });
 					tocador.on(mpegts.Events.ERROR, function () { terminar(null); });
 					tocador.attachMediaElement(el); tocador.load(); var p = tocador.play(); if (p && p.catch) p.catch(function () {});
 				} catch (e) { return terminar(null); }

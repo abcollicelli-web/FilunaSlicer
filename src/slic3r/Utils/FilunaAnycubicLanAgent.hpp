@@ -78,7 +78,9 @@ public:
     static int            id_real_da_unidade(const nlohmann::json& estado, int unidade);
     // Começo da resposta do vídeo (cabeçalho e primeiros bytes): é vídeo FLV de verdade? Aceita 200 e 206.
     static bool           resposta_e_flv(const std::string& inicio);
-    static bool           video_responde(const std::string& ip, unsigned short porta = 18088);
+    static bool           video_responde(const std::string& ip, unsigned short porta = 18088, std::string* como = nullptr);
+    // "diz ter áudio: sim, vídeo: H.264" — o que o começo do FLV anuncia (para o registro da câmera)
+    static std::string    descrever_flv(const std::string& inicio);
     static std::string    info_to_discovery_json(const nlohmann::json& info, const std::string& ip);
 
     struct Sessao

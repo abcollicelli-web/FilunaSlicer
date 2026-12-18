@@ -425,8 +425,34 @@ bool FilunaAnycubicLanAgent::resposta_e_flv(const std::string& inicio)
     return cab.find("video/x-flv") != std::string::npos;
 }
 
+// 18/12/2026 (Joel, Kobra X: câmera preta): o cabeçalho FLV diz se há áudio e vídeo; o 1º pacote de vídeo, o codec.
+std::string FilunaAnycubicLanAgent::descrever_flv(const std::string& inicio)
+{
+    const auto fim = inicio.find("\r\n\r\n");
+    const std::string c = fim == std::string::npos ? std::string() : inicio.substr(fim + 4);
+    if (c.size() < 9 || c.compare(0, 3, "FLV") != 0)
+        return "sem cabeçalho FLV";
+    const unsigned char flags = static_cast<unsigned char>(c[4]);
+    std::string r = std::string("diz ter áudio: ") + ((flags & 4) ? "sim" : "não") + ", vídeo: " + ((flags & 1) ? "sim" : "não");
+    // pacotes depois do cabeçalho (9 bytes) e do tamanho anterior (4): tipo, 3 de tamanho, 7 de tempo/stream, dados
+    for (std::size_t pos = 13; pos + 12 <= c.size();) {
+        const unsigned char tipo = static_cast<unsigned char>(c[pos]);
+        const std::size_t   tam  = (std::size_t(static_cast<unsigned char>(c[pos + 1])) << 16) |
+                                (std::size_t(static_cast<unsigned char>(c[pos + 2])) << 8) | static_cast<unsigned char>(c[pos + 3]);
+        if (tipo == 9) {
+            const unsigned char b = static_cast<unsigned char>(c[pos + 11]);
+            const int codec = (b & 0x80) ? -1 : (b & 0x0F); // bit alto: FLV "estendido" (HEVC/AV1 com FourCC)
+            r += codec == 7 ? ", codec H.264" : codec == 12 ? ", codec H.265" : codec < 0 ? ", codec estendido (" + c.substr(pos + 12, 4) + ")"
+                                                                                        : ", codec " + std::to_string(codec);
+            break;
+        }
+        pos += 11 + tam + 4;
+    }
+    return r;
+}
+
 // Pede http://<ip>:<porta>/flv e lê só o começo (o vídeo não termina): é FLV?
-bool FilunaAnycubicLanAgent::video_responde(const std::string& ip, unsigned short porta)
+bool FilunaAnycubicLanAgent::video_responde(const std::string& ip, unsigned short porta, std::string* como)
 {
     try {
         net::io_context        ioc;
@@ -448,6 +474,8 @@ bool FilunaAnycubicLanAgent::video_responde(const std::string& ip, unsigned shor
         }
         beast::error_code ec;
         s.socket().shutdown(net::ip::tcp::socket::shutdown_both, ec);
+        if (como)
+            *como = descrever_flv(inicio);
         return resposta_e_flv(inicio);
     } catch (const std::exception&) {
         return false;
@@ -463,9 +491,11 @@ void FilunaAnycubicLanAgent::sondar_camera(std::string ip, std::string serie)
             std::this_thread::sleep_for(std::chrono::milliseconds(500));
         if (m_sonda_parar)
             return;
-        if (video_responde(ip)) {
+        std::string como;
+        if (video_responde(ip, 18088, &como)) {
             if (!m_video_ok)
-                BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: vídeo FLV respondeu em " << ip << ":18088 (tentativa " << t << ")";
+                BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: vídeo FLV respondeu em " << ip << ":18088 (tentativa " << t
+                                        << "; " << como << ")";
             m_video_ok = true;
             Filuna::set_camera_url(serie, "http://" + ip + ":18088/flv");
             return;

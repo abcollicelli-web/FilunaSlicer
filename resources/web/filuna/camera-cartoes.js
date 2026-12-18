@@ -92,7 +92,7 @@
 		};
 		c.abortar = function () { c.cancelado = true; acabar(false); };
 		try {
-			tc = mpegts.createPlayer({ type: "flv", isLive: true, url: c.url }, { enableStashBuffer: false, lazyLoad: false, enableWorker: false });
+			tc = mpegts.createPlayer({ type: "flv", isLive: true, hasAudio: false, hasVideo: true, url: c.url }, { enableStashBuffer: false, lazyLoad: false, enableWorker: false });
 			tc.on(mpegts.Events.ERROR, function () { acabar(false); });
 			tc.attachMediaElement(vd);
 			tc.load();

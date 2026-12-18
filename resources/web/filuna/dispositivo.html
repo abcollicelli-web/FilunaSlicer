@@ -530,8 +530,19 @@ function unidade(app, u) {
 		if (window.flvTocador) { try { window.flvTocador.destroy(); } catch (e) {} window.flvTocador = null; }
 		if (camNova && camNova.tagName == "VIDEO") {
 			try {
-				var tc = mpegts.createPlayer({ type: "flv", isLive: true, url: camNova.getAttribute("data-src") }, { enableStashBuffer: false, liveBufferLatencyChasing: true, lazyLoad: false });
+				// 18/12/2026 (Joel, Kobra X): câmera preta sem erro. Câmeras de impressora não têm som, mas há vídeo FLV cujo
+				// cabeçalho diz "tem áudio": o tocador fica esperando o áudio e não mostra nenhum quadro. Só vídeo, sempre.
+				var tc = mpegts.createPlayer({ type: "flv", isLive: true, hasAudio: false, hasVideo: true, url: camNova.getAttribute("data-src") }, { enableStashBuffer: false, liveBufferLatencyChasing: true, lazyLoad: false });
 				tc.on(mpegts.Events.ERROR, function (t, d) { Filuna.nativo("diagnostico.enviar", { etapa: "camera.flv", mensagem: "tocador de vídeo: " + t + " / " + d }).catch(function () {}); });
+				var flvInfo = "";
+				tc.on(mpegts.Events.MEDIA_INFO, function (m) { flvInfo = (m && (m.videoCodec || "?") + " " + m.width + "x" + m.height) || ""; });
+				(function (video, tocador) { // sem nenhum quadro em 12 s: manda ao servidor o que o tocador recebeu (codec, tamanho)
+					setTimeout(function () {
+						if (window.flvTocador !== tocador || video.videoWidth) return;
+						Filuna.nativo("diagnostico.enviar", { etapa: "camera.flv", mensagem: "câmera sem imagem em 12 s",
+							contexto: { codec: flvInfo || "nenhuma informação de vídeo", prontidao: video.readyState, tempo: video.currentTime } }).catch(function () {});
+					}, 12000);
+				})(camNova, tc);
 				tc.attachMediaElement(camNova); tc.load(); var pl = tc.play(); if (pl && pl.catch) pl.catch(function () {});
 				window.flvTocador = tc;
 			} catch (e) { Filuna.nativo("diagnostico.enviar", { etapa: "camera.flv", mensagem: "tocador de vídeo: " + e.message }).catch(function () {}); }

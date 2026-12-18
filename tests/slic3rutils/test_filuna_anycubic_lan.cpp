@@ -106,6 +106,18 @@ TEST_CASE("Filuna Anycubic LAN: video FLV com 200 (Kobra 3) e 206 (Kobra X)", "[
     REQUIRE_FALSE(FilunaAnycubicLanAgent::resposta_e_flv("lixo"));
 }
 
+TEST_CASE("Filuna Anycubic LAN: descreve o comeco do FLV (audio anunciado e codec)", "[filuna][anycubic]")
+{
+    const std::string cab = "HTTP/1.1 206 Partial Content\r\nContent-Type: video/x-flv\r\n\r\n";
+    // cabecalho FLV com audio+video (5), tamanho anterior 0, pacote de video (9) com 5 bytes: 0x17 = quadro-chave H.264
+    const std::string flv = std::string("FLV\x01\x05\x00\x00\x00\x09", 9) + std::string(4, '\0') +
+                            std::string("\x09\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x17\x00\x00\x00\x00", 16);
+    REQUIRE(FilunaAnycubicLanAgent::descrever_flv(cab + flv) == "diz ter áudio: sim, vídeo: sim, codec H.264");
+    std::string hevc = flv; hevc[13 + 11] = '\x1c';
+    REQUIRE(FilunaAnycubicLanAgent::descrever_flv(cab + hevc) == "diz ter áudio: sim, vídeo: sim, codec H.265");
+    REQUIRE(FilunaAnycubicLanAgent::descrever_flv(cab) == "sem cabeçalho FLV");
+}
+
 TEST_CASE("Filuna Anycubic LAN: sonda da camera pela rede (206 da Kobra X)", "[filuna][anycubic]")
 {
     namespace net = boost::asio;
