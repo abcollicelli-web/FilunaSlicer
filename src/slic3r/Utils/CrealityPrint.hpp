@@ -2,6 +2,7 @@
 #define slic3r_CrealityPrint_hpp_
 
 #include <chrono>
+#include <nlohmann/json.hpp>
 #include <map>
 #include <string>
 #include <vector>
