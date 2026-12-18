@@ -309,7 +309,7 @@ void abrir_busca(wxWindow* dono)
         {"Início", TAB_ID_HOME}, {"Design", TAB_ID_DESIGN}, {"Preparar", TAB_ID_PREPARE}, {"Visualizar", TAB_ID_PREVIEW},
         {"Dispositivo", TAB_ID_FILUNA_DEVICE}, {"Projeto", TAB_ID_PROJECT}, {"Calibração", TAB_ID_FILUNA_CALIB},
         {"Meu espaço", TAB_ID_FILUNA_SPACE}, {"Farm", TAB_ID_FILUNA_FARM}, {"Paramétricos e ferramentas", TAB_ID_FILUNA_PARAM},
-        {"Modelos 3D", TAB_ID_FILUNA_MODELOS}, {"MakerWorld", TAB_ID_FILUNA_MAKERWORLD}, {"Minha loja", TAB_ID_FILUNA_STORE},
+        {"Modelos 3D", TAB_ID_FILUNA_MODELOS}, {"Biblioteca 3D", TAB_ID_FILUNA_MAKERWORLD}, {"Minha loja", TAB_ID_FILUNA_STORE},
         {"Novidades", "novidades"}};
     auto* caixa  = new Caixinha(dono);
     auto* coluna = new wxBoxSizer(wxVERTICAL);

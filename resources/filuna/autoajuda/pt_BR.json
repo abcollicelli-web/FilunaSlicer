@@ -3563,8 +3563,8 @@
 "efeito": "Escolha um e mande para a mesa."
 },
 "menu:makerworld": {
-"titulo": "MakerWorld",
-"oque": "Abre o site MakerWorld para achar modelos da comunidade.",
+"titulo": "Biblioteca 3D",
+"oque": "Abre os sites de modelos mais conhecidos (MakerWorld, Printables e Thingiverse) para achar modelos da comunidade.",
 "efeito": "O modelo baixado pode ir direto para a Preparação."
 },
 "menu:parametricos": {

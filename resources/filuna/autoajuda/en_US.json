@@ -3555,8 +3555,8 @@
   "efeito": "Pick one and send it to the plate."
  },
  "menu:makerworld": {
-  "titulo": "MakerWorld",
-  "oque": "Opens the MakerWorld site to find community models.",
+  "titulo": "3D Library",
+  "oque": "Opens the best-known model sites (MakerWorld, Printables and Thingiverse) to find community models.",
   "efeito": "A downloaded model can go straight to Prepare."
  },
  "menu:parametricos": {

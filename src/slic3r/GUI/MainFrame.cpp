@@ -1982,7 +1982,7 @@ void MainFrame::init_tabpanel() {
     m_filuna_makerworld_page = new LazyPage<FilunaMakerWorld>(m_tabpanel, TAB_ID_FILUNA_MAKERWORLD, 26,
                                                               [](wxWindow* parent) { return new FilunaMakerWorld(parent); });
     m_lazy_pages.push_back(m_filuna_makerworld_page);
-    m_tabpanel->AddPage(TAB_ID_FILUNA_MAKERWORLD, m_filuna_makerworld_page, wxString::FromUTF8("MakerWorld"), "tab_auxiliary_active");
+    m_tabpanel->AddPage(TAB_ID_FILUNA_MAKERWORLD, m_filuna_makerworld_page, wxString::FromUTF8(Filuna::tr("Biblioteca 3D")), "tab_auxiliary_active");
 
     m_monitor_page = new LazyPage<MonitorPanel>(m_tabpanel, TAB_ID_MONITOR, 20);
     m_lazy_pages.push_back(m_monitor_page);

@@ -1,6 +1,7 @@
 {
  "_leia": "Diccionario pt -> es de las pantallas Filuna y del C++ de Filuna (Dicionário pt -> es; TRADUÇÃO AUTOMÁTICA, falta revisão de um falante nativo: veja FILUNA/revisao-espanhol.md). frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Mesmas chaves do en.json.",
  "frases": {
+  "Biblioteca 3D": "Biblioteca 3D",
   "Estúdio fotográfico: a peça como se já estivesse impressa, com a sua logo": "Estudio fotográfico: la pieza como si ya estuviera impresa, con tu logo",
   "Veja a peça como se já estivesse impressa, num cenário com a sua logo, e baixe as fotos prontas para as redes sociais.": "Mira la pieza como si ya estuviera impresa, en un escenario con tu logo, y descarga fotos listas para las redes sociales.",
   "valor total": "valor total",

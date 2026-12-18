@@ -1,5 +1,8 @@
 #include "FilunaMakerWorld.hpp"
 
+#include <string>
+#include <vector>
+
 #include <memory>
 #include "FilunaIdioma.hpp"
 
@@ -143,6 +146,7 @@ class BarraNavegador : public wxPanel
 {
 public:
     enum { VOLTAR, AVANCAR, RECARREGAR, INICIO_MW, NAVEGADOR, SITE, NADA };
+    static constexpr int ABA0 = 100; // abas dos sites: ABA0 + k (2.5.116: os três sites ficam à vista, não num menu)
     std::function<void(int)> ao_clicar;
 
     explicit BarraNavegador(wxWindow* pai) : wxPanel(pai, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE)
@@ -178,6 +182,11 @@ public:
         m_dica = dica;
         Refresh();
     }
+    void definir_abas(const std::vector<std::string>& nomes)
+    {
+        m_abas = nomes;
+        Refresh();
+    }
 
 private:
     wxRect area(int i) const
@@ -190,10 +199,23 @@ private:
         const int w = FromDIP(m_navegador ? 150 : 160);
         return wxRect(GetClientSize().x - w - FromDIP(12), y, w, l);
     }
+    wxRect area_aba(int k) const
+    {
+        const int l = FromDIP(30), y = (GetClientSize().y - l) / 2;
+        int       x = area(INICIO_MW).GetRight() + FromDIP(14);
+        wxClientDC dc(const_cast<BarraNavegador*>(this));
+        dc.SetFont(FilunaLateral::pintura::fonte(this, 10., true));
+        for (int j = 0; j < k; ++j)
+            x += dc.GetTextExtent(wxString::FromUTF8(m_abas[j])).x + FromDIP(28) + FromDIP(6);
+        return wxRect(x, y, dc.GetTextExtent(wxString::FromUTF8(m_abas[k])).x + FromDIP(28), l);
+    }
     int sob(const wxPoint& p) const
     {
+        for (int k = 0; k < int(m_abas.size()); ++k)
+            if (area_aba(k).Contains(p))
+                return ABA0 + k;
         for (int i = VOLTAR; i <= SITE; ++i)
-            if (area(i).Contains(p))
+            if (i != SITE && area(i).Contains(p))
                 return i;
         return NADA;
     }
@@ -239,15 +261,24 @@ private:
                 gc->StrokePath(p);
             }
         }
-        // nome do site
-        const int x = area(INICIO_MW).GetRight() + FromDIP(14);
-        gc->SetFont(fonte(this, 10., true), m_sobre == SITE ? MAGENTA : TINTA);
-        double tw = 0, th = 0;
-        const wxString nome = wxString::FromUTF8(m_site + "  \u25BE");
-        gc->GetTextExtent(nome, &tw, &th);
-        gc->DrawText(nome, x, (s.y - th) / 2.);
+        // os sites, lado a lado: o escolhido em rosa (antes ficavam escondidos num menu com setinha)
+        int fim_abas = area(INICIO_MW).GetRight() + FromDIP(14);
+        for (int k = 0; k < int(m_abas.size()); ++k) {
+            const wxRect r     = area_aba(k);
+            const bool   este  = m_abas[k] == m_site;
+            const bool   sobre = m_sobre == ABA0 + k;
+            gc->SetPen(wxPen(este ? MAGENTA : (sobre ? MAGENTA : AREIA_BORDA), FromDIP(1)));
+            gc->SetBrush(wxBrush(este ? MAGENTA : (sobre ? ROSA_CLARO : BRANCO)));
+            gc->DrawRoundedRectangle(r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1, r.height / 2.);
+            gc->SetFont(fonte(this, 10., true), este ? BRANCO : (sobre ? MAGENTA : TINTA));
+            double tw = 0, th = 0;
+            const wxString nome = wxString::FromUTF8(m_abas[k]);
+            gc->GetTextExtent(nome, &tw, &th);
+            gc->DrawText(nome, r.x + (r.width - tw) / 2., r.y + (r.height - th) / 2.);
+            fim_abas = r.GetRight();
+        }
         gc->SetFont(fonte(this, 8., false), CINZA);
-        const int x2 = std::max(x + int(tw), area(SITE).GetRight()) + FromDIP(10), livre = area(NAVEGADOR).x - x2 - FromDIP(10);
+        const int x2 = fim_abas + FromDIP(12), livre = area(NAVEGADOR).x - x2 - FromDIP(10);
         gc->DrawText(caber(this, Filuna::trw(m_dica), fonte(this, 8., false), livre), x2, (s.y - FromDIP(14)) / 2.);
         FilunaLateral::Botao b{Filuna::trw(m_navegador ? "Navegador: ligado" : "Usar meu navegador")};
         b.destaque = m_navegador;
@@ -256,6 +287,7 @@ private:
 
     int         m_sobre{NADA};
     bool        m_navegador{false};
+    std::vector<std::string> m_abas;
     std::string m_site{"MakerWorld"};
     std::string m_dica{"site oficial · entre com a sua conta Bambu · \"Open in Bambu Studio\" abre aqui na Preparação"};
 };
@@ -280,6 +312,12 @@ FilunaMakerWorld::FilunaMakerWorld(wxWindow* parent) : wxPanel(parent, wxID_ANY)
 {
     SetBackgroundColour(*wxWHITE);
     auto* topo = new BarraNavegador(this);
+    {
+        std::vector<std::string> nomes;
+        for (const Comunidade& c : COMUNIDADES)
+            nomes.push_back(c.nome);
+        topo->definir_abas(nomes);
+    }
     topo->definir_navegador(wxGetApp().app_config->get("filuna_makerworld_navegador") == "1");
     // Filuna (09/12/2026, "sumiu o login e a barra"): o WebView nasce com a marca BBL-Slicer e a 1ª página já saía com
     // ela, então o MakerWorld escondia o próprio cabeçalho. Agora nasce em branco; quando o motor fica pronto, troca a
@@ -313,12 +351,8 @@ FilunaMakerWorld::FilunaMakerWorld(wxWindow* parent) : wxPanel(parent, wxID_ANY)
             m_browser->GoForward();
         else if (i == BarraNavegador::INICIO_MW)
             m_browser->LoadURL(wxString::FromUTF8(m_inicio));
-        else if (i == BarraNavegador::SITE) {
-            wxMenu menu;
-            for (int k = 0; k < int(std::size(COMUNIDADES)); ++k)
-                menu.Append(wxID_HIGHEST + 700 + k, wxString::FromUTF8(COMUNIDADES[k].nome));
-            const int escolha = topo->GetPopupMenuSelectionFromUser(menu);
-            const int k       = escolha - (wxID_HIGHEST + 700);
+        else if (i >= BarraNavegador::ABA0) {
+            const int k = i - BarraNavegador::ABA0;
             if (k >= 0 && k < int(std::size(COMUNIDADES))) {
                 m_inicio = COMUNIDADES[k].url;
                 topo->definir_site(COMUNIDADES[k].nome, COMUNIDADES[k].dica);

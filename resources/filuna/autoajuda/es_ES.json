@@ -3555,8 +3555,8 @@
   "efeito": "Elige uno y mándalo a la cama."
  },
  "menu:makerworld": {
-  "titulo": "MakerWorld",
-  "oque": "Abre el sitio MakerWorld para buscar modelos de la comunidad.",
+  "titulo": "Biblioteca 3D",
+  "oque": "Abre los sitios de modelos más conocidos (MakerWorld, Printables y Thingiverse) para buscar modelos de la comunidad.",
   "efeito": "El modelo descargado puede ir directo a Preparar."
  },
  "menu:parametricos": {
