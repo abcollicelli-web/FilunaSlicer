@@ -145,6 +145,8 @@ function publicar() {
 	if (!Filuna.temToken() || !st.analise) return;
 	var e = { impressora: st.analise.impressora, mesa_mm: st.analise.mesa_mm, pecas: st.analise.pecas, processo: st.analise.processo,
 		com_suporte: st.analise.com_suporte, com_aba: st.analise.com_aba, fatiado: !!st.estado.fatiado,
+		// 2.5.116: o servidor só manda à Filuna os comandos que este programa sabe fazer (lista do próprio programa)
+		acoes: st.analise.ferramentas || [], mesas: st.analise.mesas || null,
 		filamento: st.filamento ? { material: st.filamento.material, nome: st.filamento.filamento || st.filamento.nome } : null };
 	if (st.resumo && st.resumo.fatiado) e.fatiamento = { tempo: tempo(st.resumo.tempo_s), tempo_s: st.resumo.tempo_s, gramas: Math.round(st.resumo.gramas_estimadas),
 		volumes_mm3: st.resumo.volumes, trocas_filamento: st.resumo.trocas_filamento, avisos: st.avisos.map(function (a) { return a.texto; }) };
