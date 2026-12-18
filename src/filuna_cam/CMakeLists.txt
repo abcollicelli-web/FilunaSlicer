@@ -16,8 +16,9 @@ endif()
 
 set(FILUNA_DEPS ${CMAKE_CURRENT_SOURCE_DIR}/../../deps_src)
 find_package(PNG REQUIRED)
-# O Clipper2 do fatiador usa o alocador do TBB (o fatiador já depende dele).
-find_package(TBB REQUIRED COMPONENTS tbbmalloc)
+# O Clipper2 do fatiador usa o alocador do TBB (o fatiador já depende dele). Sem o TBB instalado (por
+# exemplo num servidor só para testes), usa o substituto de compat/, que chama o malloc comum.
+find_package(TBB QUIET COMPONENTS tbbmalloc)
 
 # Bibliotecas abertas que já estão no repositório do fatiador.
 add_library(filuna_cam_clipper2 STATIC
@@ -25,7 +26,12 @@ add_library(filuna_cam_clipper2 STATIC
   ${FILUNA_DEPS}/clipper2/Clipper2Lib/src/clipper.offset.cpp
   ${FILUNA_DEPS}/clipper2/Clipper2Lib/src/clipper.rectclip.cpp)
 target_include_directories(filuna_cam_clipper2 PUBLIC ${FILUNA_DEPS}/clipper2/Clipper2Lib/include)
-target_link_libraries(filuna_cam_clipper2 PRIVATE TBB::tbbmalloc)
+if(TBB_FOUND)
+  target_link_libraries(filuna_cam_clipper2 PRIVATE TBB::tbbmalloc)
+else()
+  message(STATUS "Filuna CAM: TBB não encontrado, usando compat/oneapi/tbb/scalable_allocator.h")
+  target_include_directories(filuna_cam_clipper2 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/compat)
+endif()
 
 add_library(filuna_cam_core STATIC
   src/profiles.cpp src/svg_import.cpp src/shapes.cpp src/image.cpp

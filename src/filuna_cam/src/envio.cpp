@@ -449,6 +449,7 @@ private:
         avisar({{"evento", "conectado"}, {"conexao", t_.descricao()}, {"maquina", r_.maquina}});
         if (!conferir_grbl()) return false;
         if (o_.so_conferir) return true;
+        if (o_.ensaio) return ensaio_grbl();
 
         struct NoAr { size_t idx; int bytes; };
         std::deque<NoAr> no_ar;
@@ -556,6 +557,105 @@ private:
         }
     }
 
+    // Ensaio: o controlador lê e confere cada linha como num trabalho de verdade (mesmo
+    // interpretador, mesmos limites da mesa), mas não move os motores nem liga o laser ou a fresa.
+    // No GRBL 1.1, grblHAL e FluidNC isso é o "$C". Para sair, o controlador reinicia sozinho.
+    bool ensaio_grbl()
+    {
+        json erros = json::array();
+        r_.ensaio = {{"linhas", 0}, {"erros", erros}, {"alarme", nullptr}};
+        escrever("$C\n");
+        std::vector<std::string> ls;
+        std::string err;
+        if (!esperar_ok(3, &ls, &err))
+            return falhar("ensaio", "A máquina não entrou no modo de ensaio ($C)" + (err.empty() || err == "sem_resposta" ? std::string(".") : ": " + err + "."));
+        avisar({{"evento", "ensaio"}, {"texto", "A máquina está em modo de ensaio: confere cada linha sem mover nem acender."}});
+        struct NoAr { size_t idx; int bytes; };
+        std::deque<NoAr> no_ar;
+        int usados = 0;
+        size_t prox = 0;
+        double ultimo_progresso = -1e9;
+        ler_.marcar();
+        std::string l;
+        bool parar = false;
+        while (!(prox == linhas_.size() && no_ar.empty())) {
+            while (!parar && prox < linhas_.size()) {
+                std::string txt = fator_s_ != 1 ? reescalar_s(linhas_[prox].texto, fator_s_) : linhas_[prox].texto;
+                int bytes = int(txt.size()) + 1;
+                if (usados + bytes > rx_) break;
+                escrever(txt + "\n");
+                no_ar.push_back({prox, bytes});
+                usados += bytes;
+                ++prox;
+            }
+            if (o_.comando && o_.comando() == "parar") parar = true;
+            if (parar && no_ar.empty()) break;
+            if (!ler_.linha(0.05, l)) {
+                if (t_.agora_s() - ler_.ultima_resposta() > o_.sem_resposta_s)
+                    return falhar("sem_resposta", "A máquina parou de responder no meio do ensaio. Confira o cabo, a rede e a energia.");
+                continue;
+            }
+            bool e_ok = l == "ok" || comeca(l, "ok ");
+            if (e_ok || comeca(l, "error:")) {
+                if (no_ar.empty()) continue;
+                const Linha &ln = linhas_[no_ar.front().idx];
+                usados -= no_ar.front().bytes;
+                no_ar.pop_front();
+                ++r_.linhas_confirmadas;
+                if (!e_ok) {
+                    int n = std::atoi(l.c_str() + 6);
+                    erros.push_back({{"linha", ln.numero}, {"texto", ln.texto}, {"codigo", n}, {"explicacao", explicar_erro_grbl(n)}});
+                    avisar({{"evento", "aviso"}, {"texto", "Ensaio: a máquina recusaria a linha " + std::to_string(ln.numero) + " (" + ln.texto +
+                                                               "): " + explicar_erro_grbl(n)}});
+                }
+                double agora = t_.agora_s();
+                if (agora - ultimo_progresso >= 0.5 || (prox == linhas_.size() && no_ar.empty())) {
+                    ultimo_progresso = agora;
+                    avisar({{"evento", "progresso"}, {"ensaio", true}, {"linha", r_.linhas_confirmadas}, {"total", r_.total_linhas},
+                            {"pct", r_.total_linhas ? std::round(1000.0 * r_.linhas_confirmadas / r_.total_linhas) / 10 : 100},
+                            {"estado", "Check"}, {"tempo_s", std::round(agora - inicio_)}});
+                }
+            } else if (comeca(l, "ALARM:")) {
+                // Ex.: o desenho passa do limite da mesa. A máquina reinicia e trava.
+                int n = std::atoi(l.c_str() + 6);
+                r_.linha = no_ar.empty() ? (prox ? linhas_[prox - 1].numero : 0) : linhas_[no_ar.front().idx].numero;
+                r_.ensaio["alarme"] = {{"codigo", n}, {"linha", r_.linha}, {"explicacao", explicar_alarme_grbl(n)}};
+                r_.ensaio["erros"] = erros;
+                r_.ensaio["linhas"] = r_.linhas_confirmadas;
+                return falhar("ensaio_alarme", "No ensaio, a máquina daria alarme na linha " + std::to_string(r_.linha) + ": " +
+                                                   explicar_alarme_grbl(n) + " Nada se moveu.");
+            } else if (l[0] == '<') {
+                estado_ = ler_estado(l);
+            } else if (l.find("Grbl") != std::string::npos) {
+                return falhar("reiniciou", "A máquina reiniciou sozinha no meio do ensaio (falta de energia, cabo ou interferência).");
+            } else {
+                tratar_mensagem(l);
+            }
+        }
+        // Sai do modo de ensaio: o controlador avisa, responde ok e reinicia (sem travar).
+        escrever("$C\n");
+        bool saiu = false, reiniciou = false;
+        double fim = t_.agora_s() + 5;
+        while (t_.agora_s() < fim && !(saiu && reiniciou) && ler_.linha(fim - t_.agora_s(), l)) {
+            if (l == "ok" || l.find("Disabled") != std::string::npos) saiu = true;
+            if (l.find("Grbl") != std::string::npos) reiniciou = true;
+        }
+        r_.ensaio["erros"] = erros;
+        r_.ensaio["linhas"] = r_.linhas_confirmadas;
+        r_.ensaio["saiu_do_modo"] = saiu && reiniciou;
+        if (parar) {
+            r_.linha = prox ? linhas_[prox - 1].numero : 0;
+            return falhar("parado", "Você parou o ensaio na linha " + std::to_string(r_.linha) + ".");
+        }
+        if (!(saiu && reiniciou))
+            return falhar("ensaio", "O ensaio terminou, mas a máquina não confirmou a saída do modo de ensaio. Desligue e ligue a máquina antes do trabalho.");
+        if (!erros.empty())
+            return falhar("ensaio_erros", "O ensaio achou " + std::to_string(erros.size()) + " linha(s) que a máquina recusaria. A primeira é a " +
+                                              std::to_string(erros[0]["linha"].get<int>()) + ": " + erros[0]["explicacao"].get<std::string>());
+        r_.mensagem = "Ensaio sem nenhum problema: a máquina aceitou as " + std::to_string(r_.linhas_confirmadas) + " linhas.";
+        return true;
+    }
+
     // ------------------------------------------------------------------ Marlin
     std::string com_soma(long n, const std::string &cmd)
     {
@@ -586,6 +686,9 @@ private:
                 if (comeca(x, "FIRMWARE_NAME:")) r_.maquina["versao"] = x.substr(14);
         avisar({{"evento", "conectado"}, {"conexao", t_.descricao()}, {"maquina", r_.maquina}});
         if (o_.so_conferir) return true;
+        if (o_.ensaio)
+            return falhar("sem_ensaio", "Esta placa (Marlin) não tem modo de ensaio: ela moveria a cabeça de verdade. "
+                                        "A conferência do Filuna no computador já foi feita; para ensaiar, use o envio com a potência zerada.");
         // Uma linha por vez. Cada uma vai com número e soma de conferência; se chegar com
         // defeito a máquina pede "Resend" e mandamos de novo.
         struct Pendente { long n = 0; std::string txt; long idx = -1; } pend;

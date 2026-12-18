@@ -117,7 +117,7 @@ double MaquinaVirtual::teto(int eixo) const
 
 void MaquinaVirtual::falar(const std::string &linha) { saida_ += linha + "\r\n"; }
 
-void MaquinaVirtual::boas_vindas()
+void MaquinaVirtual::boas_vindas(bool pode_travar)
 {
     if (cfg_.dialeto == "marlin") {
         falar("start");
@@ -127,7 +127,7 @@ void MaquinaVirtual::boas_vindas()
     if (cfg_.dialeto == "grblhal") falar("GrblHAL 1.1f ['$' or '$HELP' for help]");
     else if (cfg_.dialeto == "fluidnc") falar("Grbl 3.7 [FluidNC v3.7 (máquina virtual Filuna) '$' for help]");
     else falar("Grbl 1.1h ['$' for help]");
-    if (cfg_.ajustes[22] != 0) {
+    if (pode_travar && cfg_.ajustes[22] != 0) {
         falar("[MSG:'$H'|'$X' to unlock]");
         travada_ = true;
         estado_ = "Alarm";
@@ -223,7 +223,11 @@ void MaquinaVirtual::executar_linha(const std::string &linha)
     else linha_grbl(linha);
 }
 
-void MaquinaVirtual::erro(int n) { falar("error:" + std::to_string(n)); }
+void MaquinaVirtual::erro(int n)
+{
+    if (conferindo_) ++erros_ensaio_;
+    falar("error:" + std::to_string(n));
+}
 
 void MaquinaVirtual::alarme(int n, const std::string &texto)
 {
@@ -235,6 +239,7 @@ void MaquinaVirtual::alarme(int n, const std::string &texto)
     rx_.clear();
     travada_ = true;
     segurando_ = false;
+    conferindo_ = false; // alarme também tira do modo de ensaio (o controlador reinicia)
     estado_ = "Alarm";
     modo_fuso_ = 5;
 }
@@ -326,7 +331,35 @@ void MaquinaVirtual::comando_dolar(const std::string &l)
         falar("ok");
         return;
     }
-    if (l == "$C" || l == "$SLP") { falar("ok"); return; }
+    if (l == "$C") {
+        // Como no GRBL 1.1h, grblHAL e FluidNC: liga só com a máquina parada e sem alarme; ao
+        // desligar, avisa, responde ok e reinicia (sem travar e sem perder a posição).
+        if (conferindo_) {
+            conferindo_ = false;
+            falar("[MSG:Disabled]");
+            falar("ok");
+            eventos_.push_back({t_, "aviso", "Ensaio ($C) terminado: " + std::to_string(linhas_ensaio_) + " linhas conferidas, " +
+                                                  std::to_string(erros_ensaio_) + " recusada(s)."});
+            rx_.clear();
+            modo_fuso_ = 5;
+            ar_ = false;
+            absoluto_ = true;
+            polegadas_ = false;
+            movimento_ = 0;
+            estado_ = "Idle";
+            boas_vindas(false);
+            return;
+        }
+        if (travada_ || estado_ != "Idle" || !blocos_.empty()) { erro(8); return; }
+        conferindo_ = true;
+        linhas_ensaio_ = erros_ensaio_ = 0;
+        estado_ = "Check";
+        falar("[MSG:Enabled]");
+        falar("ok");
+        eventos_.push_back({t_, "aviso", "Ensaio ($C) ligado: a máquina confere cada linha sem mover nem acender."});
+        return;
+    }
+    if (l == "$SLP") { falar("ok"); return; }
     erro(3);
 }
 
@@ -338,6 +371,7 @@ void MaquinaVirtual::linha_grbl(const std::string &bruta)
     if (l.empty()) { falar("ok"); return; }
     if (l[0] == '$') { comando_dolar(l); return; }
     if (travada_) { erro(9); return; }
+    if (conferindo_) ++linhas_ensaio_;
 
     std::vector<std::pair<char, double>> w;
     int ce = 0;
@@ -405,6 +439,7 @@ void MaquinaVirtual::linha_grbl(const std::string &bruta)
     }
 
     auto enfileirar = [&](const double para[3], bool rapido, double vel_mm_min) {
+        if (conferindo_) { for (int e = 0; e < 3; ++e) p_[e] = para[e]; return; } // ensaio: não move
         Bloco b{};
         for (int e = 0; e < 3; ++e) { b.de[e] = p_[e]; b.para[e] = para[e]; }
         b.rapido = rapido;
@@ -433,6 +468,7 @@ void MaquinaVirtual::linha_grbl(const std::string &bruta)
                     alarme(2, "O desenho passa do limite da mesa (limite por software).");
                     return;
                 }
+                if (conferindo_) continue; // no ensaio nada se move: só o limite por software vale
                 if (cfg_.ajustes[21] != 0) {
                     alarme(1, "A cabeça bateu no fim de curso.");
                     return;
@@ -464,7 +500,7 @@ void MaquinaVirtual::linha_grbl(const std::string &bruta)
                 enfileirar(q, false, std::min(avanco_mm_min_, cfg_.ajustes[110]));
             }
         }
-    } else if (cfg_.laser == false && (std::find(ms.begin(), ms.end(), 3) != ms.end() || std::find(ms.begin(), ms.end(), 4) != ms.end() ||
+    } else if (!conferindo_ && cfg_.laser == false && (std::find(ms.begin(), ms.end(), 3) != ms.end() || std::find(ms.begin(), ms.end(), 4) != ms.end() ||
                                          std::find(ms.begin(), ms.end(), 5) != ms.end())) {
         // CNC: ligar/desligar o motor espera o que está na fila (bloco vazio).
         double para[3] = {p_[0], p_[1], p_[2]};
@@ -472,6 +508,8 @@ void MaquinaVirtual::linha_grbl(const std::string &bruta)
     }
     if (dwell) {
         if (!tem_p) { erro(2); return; }
+    }
+    if (dwell && !conferindo_) {
         Bloco b{};
         for (int e = 0; e < 3; ++e) b.de[e] = b.para[e] = p_[e];
         b.espera_s = P;
@@ -480,7 +518,9 @@ void MaquinaVirtual::linha_grbl(const std::string &bruta)
         b.modo_fuso = modo_fuso_;
         blocos_.push_back(b);
     }
-    if (pausa || fim) {
+    if ((pausa || fim) && conferindo_) {
+        if (fim) { modo_fuso_ = 5; ar_ = false; absoluto_ = true; }
+    } else if (pausa || fim) {
         Bloco b{};
         for (int e = 0; e < 3; ++e) b.de[e] = b.para[e] = p_[e];
         b.pausa = pausa;
@@ -821,7 +861,8 @@ json resumo_virtual(const MaquinaVirtual &m)
     for (auto &e : m.eventos()) ev.push_back({{"t_s", std::round(e.t_s * 10) / 10}, {"tipo", e.tipo}, {"texto", e.texto}});
     return {{"dialeto", m.config().dialeto}, {"tempo_s", std::round(m.tempo_s() * 10) / 10},
             {"comprimento_trabalho_mm", std::round(trabalho * 10) / 10}, {"linhas_recebidas", m.linhas_recebidas()},
-            {"estouros_buffer", m.estouros_buffer()}, {"estado_final", m.estado()}, {"eventos", ev}};
+            {"estouros_buffer", m.estouros_buffer()}, {"estado_final", m.estado()}, {"eventos", ev},
+            {"ensaio", {{"linhas", m.linhas_ensaio()}, {"recusadas", m.erros_ensaio()}}}};
 }
 
 void aplicar_ajustes_virtuais(ConfigVirtual &c, const std::string &lista)

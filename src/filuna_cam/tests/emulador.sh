@@ -43,4 +43,21 @@ for _ in $(seq 50); do grep -q pronta "$OUT/tcp.txt" 2>/dev/null && break; sleep
 wait $EMU
 grep -q '"comprimento_trabalho_mm":120' "$OUT/tcp.txt" || falha "a máquina no Wi-Fi não queimou os 120 mm: $(tail -1 "$OUT/tcp.txt")"
 grep -q '"buffer_rx": 1024' "$OUT/tcp-envio.json" || falha "não leu o buffer de 1024 do grblHAL"
-echo "ok: porta serial e Wi-Fi"
+
+# 3) Ensaio na máquina ($C): confere cada linha sem mover nem acender, e acha a linha errada.
+sed 's/^G1 X40 Y40$/G1 X40 Y40 Q3/' "$OUT/quadrado.gcode" > "$OUT/quadrado-errado.gcode"
+for caso in quadrado quadrado-errado; do
+  "$CAM" emulador --maquina laser-diodo-10w --pty --uma-vez --velocidade 4 --perfis "$P" > "$OUT/ensaio-$caso.txt" &
+  EMU=$!
+  for _ in $(seq 50); do grep -q /dev/ "$OUT/ensaio-$caso.txt" 2>/dev/null && break; sleep 0.1; done
+  PORTA=$(grep -o '/dev/[^ ]*' "$OUT/ensaio-$caso.txt")
+  "$CAM" enviar "$OUT/$caso.gcode" --maquina laser-diodo-10w --conexao "usb:$PORTA" --perfis "$P" --ensaio \
+    --relatorio "$OUT/ensaio-$caso.json" 2>/dev/null || true
+  wait $EMU
+  grep -q '"comprimento_trabalho_mm":0' "$OUT/ensaio-$caso.txt" || falha "no ensaio a máquina não podia queimar nada"
+done
+grep -q '"codigo": "ok"' "$OUT/ensaio-quadrado.json" || falha "ensaio do quadrado: $(cat "$OUT/ensaio-quadrado.json")"
+grep -q '"saiu_do_modo": true' "$OUT/ensaio-quadrado.json" || falha "a máquina não saiu do modo de ensaio"
+grep -q '"codigo": "ensaio_erros"' "$OUT/ensaio-quadrado-errado.json" || falha "o ensaio não achou a linha errada"
+grep -q '"texto": "G1 X40 Y40 Q3"' "$OUT/ensaio-quadrado-errado.json" || falha "o ensaio não apontou a linha errada"
+echo "ok: porta serial, Wi-Fi e ensaio na máquina"

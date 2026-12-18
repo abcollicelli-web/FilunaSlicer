@@ -5,6 +5,10 @@ Os números vêm de um envio de verdade para a máquina virtual do Filuna CAM e 
 Isto é só esboço para aprovação: não está ligado ao programa.
 
 Uso: gerar_telas.py <pasta-de-saída> <vista.svg> <relatorio-envio.json> <evento-progresso.json>
+                      [<resultado da máquina virtual.json> [<resultado da placa GRBL oficial.json>]]
+
+Os dois últimos são opcionais: com eles sai também a tela 3, "Testes simulados"
+(tests/maquinas_simuladas.py e tests/simulador_oficial.py).
 """
 import html
 import json
@@ -15,6 +19,8 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 PERFIS = os.path.join(AQUI, '..', 'profiles')
 
 saida, vista_svg, rel_path, prog_path = sys.argv[1:5]
+sim_path = sys.argv[5] if len(sys.argv) > 5 else None
+oficial_path = sys.argv[6] if len(sys.argv) > 6 else None
 rel = json.load(open(rel_path))
 prog = json.load(open(prog_path))
 cat = json.load(open(os.path.join(PERFIS, 'catalogo-maquinas.json')))
@@ -144,8 +150,21 @@ svg.ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;str
 .cartao .tags{display:flex;gap:5px;margin-top:9px;flex-wrap:wrap}
 .tag{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:7px;padding:2px 7px;color:var(--ink2)}
 .cartao .st{position:absolute;left:14px;bottom:12px}
-.cartao .preco{position:absolute;right:14px;bottom:14px;font-size:12.5px;font-weight:650}
-.cartao .preco small{color:var(--muted);font-weight:500}
+.cartao .teste{position:absolute;right:14px;bottom:15px;font-size:11.5px;font-weight:650;color:var(--good)}
+/* testes simulados */
+.tabela{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tabela .ln{display:grid;grid-template-columns:236px 66px 128px 80px minmax(0,1.55fr) minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:10px;
+ padding:0 14px;height:34px;border-bottom:1px solid var(--line);font-size:12.5px}
+.tabela .ln:last-child{border-bottom:none}
+.tabela .ln.cab{height:34px;background:#FCFAF7;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.tabela .ln.escolhida{background:#FFF7FA}
+.tabela .nm{max-width:236px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:13px}
+.tabela .nm small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:-1px}
+.tabela .cel{white-space:nowrap;overflow:hidden;display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:11.5px}
+.tabela .pill{font-size:11px;padding:3px 9px}
+.resumo{display:flex;gap:12px;margin:8px 0 14px}
+.resumo>div{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.resumo .valor{font-size:24px}
 .busca{border:1px solid #E3D8CC;border-radius:10px;height:38px;display:flex;align-items:center;gap:9px;padding:0 12px;color:var(--muted);
  font-size:13.5px;background:#fff;width:360px}
 """
@@ -276,7 +295,8 @@ direita = f"""
 
 corpo1 = (topo(f'<div class="btn">{ic("baixar")} Salvar G-code</div><div class="btn primario apagado">{ic("enviar", '#ffffff')} Enviar</div>')
           + f'<div class="corpo">{lado}{meio}{direita}</div>'
-          + '<div class="base"><span class="on">Enviar</span><span>Máquinas</span><span>Teste de material</span><span>Histórico</span>'
+          + '<div class="base"><span class="on">Enviar</span><span>Máquinas</span><span>Testes simulados</span>'
+            '<span>Teste de material</span><span>Histórico</span>'
             '<span class="fim">O Filuna confere a máquina antes de ligar o laser.</span></div>')
 open(os.path.join(saida, 'laser-cnc-enviando.html'), 'w').write(pagina(
     'Enviando', corpo1,
@@ -299,15 +319,20 @@ def status(m):
     return '<span class="pill">Ainda não</span>', 3
 
 
-def preco(m):
-    p = m.get('preco_aprox') or {}
-    if p.get('brl'):
-        return f'≈ R$ {num(p["brl"])}'
-    if p.get('eur'):
-        return f'≈ € {num(p["eur"])}'
-    if p.get('usd'):
-        return f'≈ US$ {num(p["usd"])}'
-    return '<small>preço não conferido</small>'
+# Resultado dos testes simulados (opcional): marca no cartão as máquinas que passaram em tudo.
+sim = json.load(open(sim_path)) if sim_path else None
+oficial = json.load(open(oficial_path)) if oficial_path else None
+sim_por_id = {m['id']: m for m in (sim or {}).get('maquinas', [])}
+oficial_por_id = {m['id']: m for m in (oficial or {}).get('maquinas', [])}
+
+
+def passou_tudo(pid):
+    m = sim_por_id.get(pid)
+    return bool(m) and all(r.get('passou') for r in m['rodadas'])
+
+
+def marca_teste(m):
+    return '✓ Teste simulado' if passou_tudo(m['id']) else ''
 
 
 def tags(m):
@@ -331,7 +356,7 @@ def detalhe(m):
     return f'Fresadora CNC · {area}'
 
 
-# Só máquinas de uso caseiro dentro do orçamento (até uns € 2.000 / R$ 5.000), lasers primeiro.
+# Só máquinas de uso caseiro (o preço da pesquisa só serve para separar as profissionais; não aparece na tela).
 def no_orcamento(m):
     p = m.get('preco_aprox') or {}
     return not ((p.get('brl') or 0) > 5500 or (p.get('eur') or 0) > 2200 or (p.get('usd') or 0) > 2400)
@@ -349,7 +374,7 @@ for m in ordem[:12]:
     mod = m['modelo'].split(' (')[0]
     cartoes += (f'<div class="cartao{esc}"><div class="fab">{e(m["fabricante"])}</div><div class="mod">{e(mod)}</div>'
                 f'<div class="det">{e(detalhe(m))}</div><div class="tags">{tags(m)}</div>'
-                f'<div class="st">{st}</div><div class="preco">{preco(m)}</div></div>')
+                f'<div class="st">{st}</div><div class="teste">{marca_teste(m)}</div></div>')
 
 cont = {k: 0 for k in range(4)}
 for m in lasers:
@@ -382,7 +407,7 @@ meio2 = f"""
 <div class="meio" style="padding-right:24px">
  <div class="cab">
   <div><div class="lbl">Laser e CNC</div><div class="h1">Escolha sua máquina</div>
-   <div class="sub">Máquinas de uso caseiro até uns € 2.000 ou R$ 5.000. Preço de referência, conferido nas lojas.</div></div>
+   <div class="sub">Máquinas de uso caseiro, pesquisadas em manuais, lojas, GitHub e fóruns.</div></div>
   <div class="busca">{ic('lupa')} Procurar marca ou modelo</div>
  </div>
  <div class="grade">{cartoes}</div>
@@ -390,11 +415,127 @@ meio2 = f"""
 
 corpo2 = (topo(f'<div class="btn">{ic("wifi")} Procurar na rede</div><div class="btn primario">Usar esta máquina</div>')
           + f'<div class="corpo">{lado2}{meio2}</div>'
-          + '<div class="base"><span>Enviar</span><span class="on">Máquinas</span><span>Teste de material</span><span>Histórico</span>'
-            f'<span class="fim">{len(ms) + len(fora)} máquinas pesquisadas em manuais, lojas, GitHub e fóruns · {len(fora)} acima do orçamento não aparecem</span></div>')
+          + '<div class="base"><span>Enviar</span><span class="on">Máquinas</span><span>Testes simulados</span>'
+            '<span>Teste de material</span><span>Histórico</span>'
+            f'<span class="fim">{len(ms) + len(fora)} máquinas pesquisadas · {len(fora)} de uso profissional ficam de fora</span></div>')
 open(os.path.join(saida, 'laser-cnc-maquinas.html'), 'w').write(pagina(
     'Máquinas', corpo2,
     '02 / Laser e CNC · escolher a máquina',
     'Dados do catálogo pesquisado (profiles/catalogo-maquinas.json)',
     'Esboço · não ligado ao programa · aguardando aprovação do Anderson'))
+# ---------------- Tela 3: testes simulados ----------------
+NOMES_PROGRAMA = {'grbl': 'GRBL 1.1', 'grblhal': 'grblHAL', 'fluidnc': 'FluidNC', 'marlin': 'Marlin'}
+
+
+def celula(pill, texto=''):
+    return f'<div class="cel">{pill}<span>{texto}</span></div>'
+
+
+def linha_teste(m):
+    pid = m['id']
+    perfil_m = json.load(open(os.path.join(PERFIS, 'maquinas', pid + '.json')))
+    fab = perfil_m.get('fabricante') or 'genérico'
+    fab = 'Genérico' if fab == 'genérico' else fab.split(' (')[0]
+    mod = m['nome'].split(' (')[0]
+    if fab != 'Genérico' and mod.lower().startswith(fab.lower() + ' '):
+        mod = mod[len(fab) + 1:]  # a marca já aparece em cima
+    prog_nome = NOMES_PROGRAMA.get(m['dialeto'], m['dialeto'])
+    lig = ''.join(f'<span class="tag">{"Cabo USB" if c == "usb" else "Wi-Fi"}</span>' for c in m['caminhos'])
+    rods = m['rodadas']
+    ens = next((r for r in rods if r.get('ensaio')), None)
+    tudo = [r for r in rods if not r.get('ensaio') and not r.get('parar')]
+    par = next((r for r in rods if r.get('parar')), None)
+    if ens is None:
+        c_ens = celula('<span class="pill">Não rodou</span>')
+    elif ens['codigo'] == 'sem_ensaio':
+        c_ens = celula('<span class="pill alerta">Não existe</span>')
+    elif ens.get('passou'):
+        c_ens = celula('<span class="pill ok">Passou</span>')
+    else:
+        c_ens = celula('<span class="pill alerta">Falhou</span>', e(ens['codigo']))
+    if tudo and all(r.get('passou') for r in tudo):
+        r = tudo[0]
+        extra = f' · {num(r["feito_mm"])} mm' if m['tipo'] == 'laser' else f' · {num(r["tempo_maquina_s"] / 60)} min'
+        c_tudo = celula('<span class="pill ok">Passou</span>', f'{num(r["linhas"])} linhas{extra}')
+    else:
+        ruim = next((r for r in tudo if not r.get('passou')), None)
+        c_tudo = celula('<span class="pill alerta">Falhou</span>', e(ruim['codigo']) if ruim else '')
+    if par and par.get('passou'):
+        c_par = celula('<span class="pill ok">Parou</span>', f'linha {num(par["linhas"])}')
+    else:
+        c_par = celula('<span class="pill alerta">Falhou</span>' if par else '<span class="pill">Não rodou</span>')
+    of = oficial_por_id.get(pid)
+    if not oficial:
+        c_of = celula('<span class="pill">Não rodou</span>')
+    elif not of or of.get('pulado'):
+        c_of = celula('<span class="pill">Não serve</span>')
+    elif all(r.get('passou') for r in of['rodadas']):
+        t = next((r for r in of['rodadas'] if r['modo'] == 'tudo'), None)
+        txt = f'{num(t["queimado_mm"])} mm' if t and m['tipo'] == 'laser' else ''
+        c_of = celula('<span class="pill ok">Passou</span>', txt)
+    else:
+        ruim = next(r for r in of['rodadas'] if not r.get('passou'))
+        c_of = celula('<span class="pill alerta">Falhou</span>', e(ruim['modo']))
+    esc = ' escolhida' if pid == 'creality-falcon2-22w' else ''
+    return (f'<div class="ln{esc}"><div class="nm"><small>{e(fab)}</small>{e(mod)}</div><div class="cel">{e(prog_nome)}</div>'
+            f'<div class="cel">{lig}</div>{c_ens}{c_tudo}{c_par}{c_of}</div>')
+
+
+if sim:
+    sims = sorted(sim['maquinas'], key=lambda m: (m['tipo'] != 'laser', m['nome'].lower()))
+    envios = sum(len(m['rodadas']) for m in sims)
+    falhas_sim = sum(1 for m in sims for r in m['rodadas'] if not r.get('passou'))
+    of_rodadas = [r for m in (oficial or {}).get('maquinas', []) if not m.get('pulado') for r in m['rodadas']]
+    of_maq = sum(1 for m in (oficial or {}).get('maquinas', []) if not m.get('pulado'))
+    of_falhas = sum(1 for r in of_rodadas if not r.get('passou'))
+    linhas_html = ''.join(linha_teste(m) for m in sims)
+    cab3 = ('<div class="ln cab"><div>Máquina</div><div>Programa</div><div>Ligação</div><div>Ensaio</div>'
+            '<div>Trabalho inteiro</div><div>Parar no meio</div><div>GRBL oficial</div></div>')
+    if oficial:
+        caixa_of = (f'<div class="lbl">Na placa GRBL oficial</div><div class="valor">{len(of_rodadas)}<small>envios</small></div>'
+                    f'<div class="pequeno">{of_maq} {"máquina" if of_maq == 1 else "máquinas"} · {"nenhuma falha" if not of_falhas else str(of_falhas) + " falha(s)"}</div>')
+    else:
+        caixa_of = '<div class="lbl">Na placa GRBL oficial</div><div class="pequeno">Ainda não rodou.</div>'
+    lado3 = f"""
+<div class="lado">
+ <div class="lbl">Resumo</div>
+ <div class="dupla" style="margin:8px 0 12px">
+  <div><div class="valor">{len(sims)}<small>máquinas</small></div><div class="pequeno">laser e fresadora</div></div>
+  <div><div class="valor">{envios}<small>envios</small></div>
+   <div class="pequeno">{"nenhuma falha" if not falhas_sim else str(falhas_sim) + " falha(s)"}</div></div>
+ </div>
+ {caixa_of}
+ <div class="linhafina"></div>
+ <div class="lbl" style="margin-bottom:6px">Como cada teste funciona</div>
+ <div class="check"><i>✓</i><div><b>Ensaio</b><small>A máquina lê o trabalho inteiro no modo de conferir ($C):
+  aponta linha errada e não liga laser nem motor.</small></div></div>
+ <div class="check"><i>✓</i><div><b>Trabalho inteiro</b><small>Todas as linhas, do começo ao fim, pelo cabo e pelo Wi-Fi.
+  No laser, confere quantos milímetros de linha o laser fez.</small></div></div>
+ <div class="check"><i>✓</i><div><b>Parar no meio</b><small>Aperta Parar na metade: a máquina para na hora e desliga o
+  laser.</small></div></div>
+ <div class="check"><i>✓</i><div><b>GRBL oficial</b><small>O programa aberto do GRBL 1.1h roda no computador, no lugar
+  da placa, e recebe o mesmo trabalho.</small></div></div>
+ <div class="linhafina"></div>
+ <div class="log">Placa <b>Marlin</b> não tem modo de conferir: o Filuna confere o arquivo no computador antes de mandar.</div>
+</div>"""
+    meio3 = f"""
+<div class="meio" style="padding-right:24px">
+ <div class="cab">
+  <div><div class="lbl">Laser e CNC</div><div class="h1">Testes simulados</div>
+   <div class="sub">Cada máquina recebe um trabalho de verdade, do começo ao fim, sem laser aceso nem motor girando.</div></div>
+  <span class="pill {"ok" if not falhas_sim and not of_falhas else "alerta"}">{"Tudo passou" if not falhas_sim and not of_falhas else "Tem falha"}</span>
+ </div>
+ <div class="tabela">{cab3}{linhas_html}</div>
+</div>"""
+    corpo3 = (topo(f'<div class="btn">{ic("tela")} Ver a conversa</div><div class="btn primario">Rodar os testes de novo</div>')
+              + f'<div class="corpo">{lado3}{meio3}</div>'
+              + '<div class="base"><span>Enviar</span><span>Máquinas</span><span class="on">Testes simulados</span>'
+                '<span>Teste de material</span><span>Histórico</span>'
+                '<span class="fim">Nenhuma máquina de verdade foi ligada nestes testes.</span></div>')
+    open(os.path.join(saida, 'laser-cnc-testes.html'), 'w').write(pagina(
+        'Testes simulados', corpo3,
+        '03 / Laser e CNC · testes simulados',
+        'Dados de tests/maquinas_simuladas.py e tests/simulador_oficial.py',
+        'Esboço · não ligado ao programa · aguardando aprovação do Anderson'))
+
 print('ok')

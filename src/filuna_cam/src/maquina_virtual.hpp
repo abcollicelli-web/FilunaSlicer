@@ -61,6 +61,9 @@ public:
     const std::vector<EventoMaquina> &eventos() const { return eventos_; }
     int estouros_buffer() const { return estouros_; }
     int linhas_recebidas() const { return linhas_; }
+    // Ensaio ($C): linhas conferidas e recusadas enquanto a máquina estava no modo de ensaio.
+    int linhas_ensaio() const { return linhas_ensaio_; }
+    int erros_ensaio() const { return erros_ensaio_; }
     double pos(int eixo) const { return pos_atual(eixo); }
     const ConfigVirtual &config() const { return cfg_; }
     // Desenho do que foi feito (SVG), para comparar com a prévia do trabalho.
@@ -79,7 +82,7 @@ private:
         bool calculado = false;
     };
     void falar(const std::string &linha);
-    void boas_vindas();
+    void boas_vindas(bool pode_travar = true);
     void reiniciar(bool por_comando);
     void processar_rx();
     void executar_linha(const std::string &linha);
@@ -119,6 +122,8 @@ private:
     long marlin_ultima_ = 0;          // última linha numerada aceita (Marlin)
     bool marlin_parada_ = false;      // M112
     double ultimo_ocupado_ = 0;
+    bool conferindo_ = false;         // modo de ensaio ($C): confere sem mover nem acender
+    int linhas_ensaio_ = 0, erros_ensaio_ = 0;
 };
 
 // Resumo do que a máquina virtual fez (para o relatório e os testes).

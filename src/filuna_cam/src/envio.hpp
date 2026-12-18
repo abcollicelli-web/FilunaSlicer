@@ -15,6 +15,10 @@ struct OpcoesEnvio {
     bool referenciar = false;    // manda $H (vai aos fins de curso) se a máquina estiver travada
     bool continuar_pausa_sozinho = false; // M0: continua sem esperar a pessoa (só para testes)
     bool so_conferir = false;    // conecta, lê os ajustes e confere, mas não manda o trabalho
+    // Ensaio na própria máquina: liga o modo de conferência do controlador ($C no GRBL, grblHAL e
+    // FluidNC), manda o trabalho inteiro sem mover nem acender nada, anota cada linha recusada e
+    // desliga o modo no fim. O Marlin não tem esse modo.
+    bool ensaio = false;
     double intervalo_estado_s = 0.25;
     double espera_boas_vindas_s = 2.5;
     double sem_resposta_s = 10;  // sem nenhuma resposta por este tempo = conexão perdida
@@ -36,6 +40,7 @@ struct ResultadoEnvio {
     std::vector<std::string> avisos;
     int linhas_confirmadas = 0, total_linhas = 0;
     double tempo_s = 0;
+    json ensaio = nullptr;       // só no ensaio: {"linhas", "erros": [{linha, texto, codigo, explicacao}], "alarme"}
 };
 
 ResultadoEnvio enviar_gcode(Transporte &t, const std::string &gcode, const Machine &m, const OpcoesEnvio &o);

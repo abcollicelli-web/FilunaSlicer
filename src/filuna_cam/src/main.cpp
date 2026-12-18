@@ -48,7 +48,7 @@ static const char *kUso =
     "  filuna-cam validar-perfis [--perfis pasta]\n"
     "  filuna-cam listar maquinas|materiais|ferramentas [--perfis pasta]\n"
     "  filuna-cam enviar <arquivo.gcode> --maquina <id> --conexao virtual|usb:PORTA|wifi:IP[:porta]\n"
-    "             [--json] [--controle] [--destravar|--referenciar] [--conferir] [--relatorio r.json]\n"
+    "             [--json] [--controle] [--destravar|--referenciar] [--conferir] [--ensaio] [--relatorio r.json]\n"
     "             [--resultado feito.svg] [--ajuste-virtual 32=0,22=1]   (resultado e ajuste: só máquina virtual)\n"
     "  filuna-cam emulador --maquina <id> --tcp PORTA|--pty [--velocidade N] [--uma-vez] [--ajuste-virtual ...]\n"
     "             [--resultado feito.svg] [--relatorio r.json]   (máquina virtual para testar outros programas)\n"
@@ -217,7 +217,7 @@ static json resultado_json(const ResultadoEnvio &r)
 {
     return {{"ok", r.ok}, {"codigo", r.codigo}, {"mensagem", r.mensagem}, {"linha", r.linha}, {"texto_linha", r.texto_linha},
             {"maquina", r.maquina}, {"avisos", r.avisos}, {"linhas_confirmadas", r.linhas_confirmadas},
-            {"total_linhas", r.total_linhas}, {"tempo_s", std::round(r.tempo_s * 10) / 10}};
+            {"total_linhas", r.total_linhas}, {"tempo_s", std::round(r.tempo_s * 10) / 10}, {"ensaio", r.ensaio}};
 }
 
 static int cmd_enviar(const ProfileStore &store, const std::vector<std::string> &pos, std::map<std::string, std::string> &opt,
@@ -235,6 +235,7 @@ static int cmd_enviar(const ProfileStore &store, const std::vector<std::string> 
     o.destravar = flags.count("--destravar");
     o.referenciar = flags.count("--referenciar");
     o.so_conferir = flags.count("--conferir");
+    o.ensaio = flags.count("--ensaio");
     o.avisar = [&](const json &e) { mostrar_evento(e, como_json); };
     if (controle) o.comando = [&] { return controle->proximo(); };
 
@@ -411,7 +412,7 @@ int main(int argc, char **argv) {
     for (int i = 2; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--forcar" || a == "--separar-ferramentas" || a == "--json" || a == "--controle" || a == "--destravar" ||
-            a == "--referenciar" || a == "--conferir" || a == "--uma-vez" || a == "--pty")
+            a == "--referenciar" || a == "--conferir" || a == "--ensaio" || a == "--uma-vez" || a == "--pty")
             flags.insert(a);
         else if (a.rfind("--", 0) == 0 || a == "-o") {
             if (i + 1 >= argc) { std::cerr << "Falta o valor de " << a << "\n"; return 1; }
