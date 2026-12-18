@@ -1142,7 +1142,7 @@ void guardar_projeto(const std::string& trabalho, const json& ficha)
     const std::string tk  = cfg != nullptr ? cfg->get("filuna_token") : std::string();
     Plater*           pl  = wxGetApp().plater();
     if (tk.empty() || pl == nullptr || pl->model().objects.empty() || (cfg != nullptr && cfg->get("filuna_guardar_projetos") == "0") ||
-        modelo_protegido())
+        FilunaImpressao::modelo_protegido())
         return;
     boost::system::error_code ec;
     const boost::filesystem::path dir = boost::filesystem::path(data_dir()) / "filuna" / "projetos-impressos";
