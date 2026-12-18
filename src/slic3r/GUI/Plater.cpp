@@ -1,4 +1,5 @@
 #include "Plater.hpp"
+#include "FilunaTresMF.hpp"
 #include "FilunaPanel.hpp"
 #include "FilunaAdmin.hpp"
 #include "FilunaAutoajuda.hpp"
@@ -11054,6 +11055,7 @@ std::vector<size_t> Plater::priv::load_files(const std::vector<fs::path>& input_
                             }
                         }
 
+                        std::string filuna_tresmf_ajustar;   // Filuna: impressora do cliente escolhida para ajustar o 3MF
                         auto choise = wxGetApp().app_config->get("no_warn_when_modified_gcodes");
                         if (!published_config.published && (choise.empty() || choise != "true")) {
                             // BBS: first validate the printer
@@ -11079,12 +11081,19 @@ std::vector<size_t> Plater::priv::load_files(const std::vector<fs::path>& input_
                                 for (std::set<std::string>::iterator it=modified_gcodes.begin(); it!=modified_gcodes.end(); ++it)
                                     warning_message += "-" + *it + "\n";
                                 warning_message += "\n";
+                                // Filuna (18/12/2026, desenho aprovado): em vez do aviso técnico, a pergunta simples
+                                // "ajustar para a minha impressora" ou "abrir assim mesmo" (FilunaTresMF.cpp). Sem
+                                // impressora do cliente para oferecer, fica o aviso de sempre.
+                                filuna_tresmf_ajustar = FilunaTresMF::perguntar(q, filename.string(),
+                                                                                std::vector<std::string>(modified_gcodes.begin(), modified_gcodes.end()));
+                                if (filuna_tresmf_ajustar.empty() && FilunaTresMF::acao("tresmf.dados", {})->value("modo", std::string()) != "perguntar") {
                                 //show_info(q, _L("The 3MF has the following customized filament or printer presets:") + warning_message + _L("Please confirm that the G-code within these presets is safe to prevent any damage to the machine!"), _L("Customized Preset"));
                                 MessageDialog dlg(q, _L("The 3MF has the following customized filament or printer presets:") + from_u8(warning_message)+ _L("Please confirm that the G-code within these presets is safe to prevent any damage to the machine!"), _L("Customized Preset"));
                                 dlg.show_dsa_button();
                                 auto  res = dlg.ShowModal();
                                 if (dlg.get_checkbox_state())
                                     wxGetApp().app_config->set("no_warn_when_modified_gcodes", "true");
+                                }
                             }
                         }
 
@@ -11109,6 +11118,15 @@ std::vector<size_t> Plater::priv::load_files(const std::vector<fs::path>& input_
                             preset_bundle->load_config_model(filename.string(), std::move(config), file_version, &published_config);
                             if (config_loaded_out != nullptr)
                                 *config_loaded_out = true;
+                            // Filuna: depois que o projeto termina de abrir, troca para a impressora do cliente e ajusta
+                            if (!filuna_tresmf_ajustar.empty())
+                                wxGetApp().CallAfter([imp = filuna_tresmf_ajustar] {
+                                    try {
+                                        FilunaTresMF::ajustar(imp);
+                                    } catch (const std::exception& e) {
+                                        BOOST_LOG_TRIVIAL(error) << "Filuna 3MF: " << e.what();
+                                    }
+                                });
 
                             // Mixed-filament definitions that collided with one of the
                             // receiver's real slots were relocated during the preset load.

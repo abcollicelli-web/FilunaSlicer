@@ -1747,6 +1747,30 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "titulo": "Ligar a sua IA",
   "texto": "Abre no navegador a página de conectores da sua IA para adicionar a Filuna."
  },
+ "tresmf.ajustar": {
+  "titulo": "Ajustar para a minha impressora",
+  "texto": "O Filuna troca o que não serve na sua impressora e mantém as cores e as peças do arquivo."
+ },
+ "tresmf.impressora": {
+  "titulo": "Sua impressora",
+  "texto": "Escolhe para qual das suas impressoras o arquivo vai ser ajustado."
+ },
+ "tresmf.abrir": {
+  "titulo": "Abrir assim mesmo",
+  "texto": "Abre com os perfis da outra impressora. Dá para ver a peça, mas não para imprimir com eles."
+ },
+ "tresmf.cancelar": {
+  "titulo": "Cancelar",
+  "texto": "Fecha esta pergunta e abre o arquivo como ele veio."
+ },
+ "tresmf.continuar": {
+  "titulo": "Continuar",
+  "texto": "Segue com a opção marcada."
+ },
+ "tresmf.fatiar": {
+  "titulo": "Fatiar agora",
+  "texto": "Fatia a mesa com os ajustes da sua impressora."
+ },
  "primeira_abertura.busca": {
   "titulo": "Procurar país",
   "texto": "Digite o nome do seu país para achar mais rápido na lista."

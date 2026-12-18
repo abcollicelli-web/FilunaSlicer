@@ -528,6 +528,8 @@ set(SLIC3R_GUI_SOURCES
     GUI/FilunaTerminal.cpp
     GUI/FilunaNovidades.cpp
     GUI/FilunaPrimeiraAbertura.cpp
+    GUI/FilunaTresMF.cpp
+    GUI/FilunaTresMF.hpp
     GUI/FilunaPrimeiraAbertura.hpp
     GUI/FilunaAutoverificacao.cpp
     GUI/FilunaAutoverificacao.hpp

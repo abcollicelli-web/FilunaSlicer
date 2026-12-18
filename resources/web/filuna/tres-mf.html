@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR" translate="no">
+<head>
+<meta charset="utf-8">
+<title>Filuna</title>
+<!-- 3MF feito para outra impressora (desenho aprovado pelo dono em 18/12/2026; FilunaTresMF.cpp). Duas telas:
+     "perguntar" (ajustar para a minha impressora / abrir assim mesmo) e "pronto" (uma frase com o que mudou).
+     Textos próprios em pt, es e en, no idioma do programa. -->
+<style>
+:root{--magenta:#FF2E8A;--deep:#C2185B;--ink:#1D1A24;--ink2:#6B6577;--muted:#8A8396;--line:#ECE8F2;--pill:#F7F5FA}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#EDEBF2;font-family:'Inter','Segoe UI',system-ui,sans-serif;color:var(--ink);font-size:14px}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.j{margin:16px;background:#fff;border-radius:20px;padding:22px;box-shadow:0 18px 50px rgba(40,20,70,.12);min-height:calc(100% - 32px);display:flex;flex-direction:column}
+.top{display:flex;gap:14px;align-items:center}
+.top img{width:50px;height:50px;border-radius:50%;flex:none}
+.top h1{font-size:19px;font-weight:800;line-height:1.25}.top p{font-size:13.5px;color:var(--ink2);margin-top:3px;line-height:1.45}
+.arq{margin:16px 0 4px;display:flex;align-items:center;gap:12px;background:var(--pill);border-radius:14px;padding:12px}
+.arq .ic{width:40px;height:40px;border-radius:10px;background:#E9E4F2;display:grid;place-items:center;font-size:19px;flex:none}
+.arq b{font-size:14px;word-break:break-all}.arq small{display:block;font-size:12.5px;color:var(--muted)}
+.op{width:100%;text-align:left;border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:10px;display:flex;gap:12px;align-items:flex-start;background:#fff}
+.op.on{border-color:var(--magenta);background:#FFF6FA}
+.op .r{width:20px;height:20px;border-radius:50%;border:2px solid #D7D1E0;flex:none;margin-top:2px}
+.op.on .r{border:6px solid var(--magenta)}
+.op b{font-size:15px}.op small{display:block;font-size:13px;color:var(--ink2);margin-top:3px;line-height:1.4}
+.tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:#2E8B57;background:#E7F6EE;border-radius:999px;padding:2px 8px;vertical-align:2px}
+.imps{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.imp{flex:1 1 120px;border:1.5px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;font-size:12.5px;font-weight:600;background:#fff}
+.imp.on{border-color:var(--magenta);color:var(--deep)}
+.imp .f{font-size:24px;margin-bottom:4px}
+.rod{display:flex;justify-content:flex-end;gap:10px;margin-top:auto;padding-top:18px}
+.b{border-radius:12px;padding:12px 22px;font-weight:700;font-size:14.5px}
+.b1{background:linear-gradient(90deg,#FF2E8A,#FF6B1A);color:#fff}.b2{border:1.5px solid #E4E0EB}
+.ok{text-align:center;justify-content:center}
+.ok .big{width:72px;height:72px;border-radius:50%;background:#E7F6EE;color:#2E8B57;font-size:36px;display:grid;place-items:center;margin:0 auto 14px}
+.ok h1{font-size:22px;font-weight:800}.ok p{font-size:14px;color:var(--ink2);margin-top:6px}
+.lst{text-align:left;margin-top:16px;background:var(--pill);border-radius:14px;padding:12px 16px;font-size:13.5px;line-height:1.9}
+.lst span{color:var(--muted)}
+</style>
+</head>
+<body class="sem-traducao">
+<div class="j" id="app"></div>
+<script src="ponte.js"></script>
+<script>
+(function () {
+	"use strict";
+	var T = {
+		pt: { titulo: "Oi! Esse arquivo foi feito para outra impressora", veio: "Ele veio pronto para {i}. O que você quer fazer?", veioSem: "Ele veio com perfis que não estão neste computador. O que você quer fazer?",
+			feito: "Feito para {i}", ajustar: "Ajustar para a minha impressora", rec: "recomendado", ajustarTxt: "O Filuna arruma sozinho tudo o que não serve na sua. Cores e peças continuam iguais.",
+			abrir: "Abrir assim mesmo", abrirTxt: "Dá para ver a peça, mas não dá para imprimir com o perfil da outra impressora.", cancelar: "Cancelar", continuar: "Continuar",
+			pronto: "Pronto! Ajustei {n} coisas para a sua {i}", pronto1: "Pronto! Ajustei 1 coisa para a sua {i}", prontoSub: "A peça está na mesa, do jeito que o criador fez.", fatiar: "Fatiar agora", fechar: "Fechar",
+			impressora: "Mesa e bico da {m}", impressoraAntes: " (era {a})", filamentos1: "Filamento do mesmo material, compatível com ela", filamentos: "{n} filamentos do mesmo material, compatíveis com ela",
+			criador: "Camada, paredes, preenchimento, suporte e aba como o criador fez", temperaturas: "Temperaturas e velocidades da sua impressora e do seu filamento" },
+		es: { titulo: "¡Hola! Este archivo se hizo para otra impresora", veio: "Vino listo para {i}. ¿Qué quieres hacer?", veioSem: "Vino con perfiles que no están en esta computadora. ¿Qué quieres hacer?",
+			feito: "Hecho para {i}", ajustar: "Ajustar para mi impresora", rec: "recomendado", ajustarTxt: "Filuna arregla solo lo que no sirve en la tuya. Los colores y las piezas siguen iguales.",
+			abrir: "Abrir así", abrirTxt: "Puedes ver la pieza, pero no se puede imprimir con el perfil de la otra impresora.", cancelar: "Cancelar", continuar: "Continuar",
+			pronto: "¡Listo! Ajusté {n} cosas para tu {i}", pronto1: "¡Listo! Ajusté 1 cosa para tu {i}", prontoSub: "La pieza está en la placa, como la hizo el creador.", fatiar: "Rebanar ahora", fechar: "Cerrar",
+			impressora: "Placa y boquilla de la {m}", impressoraAntes: " (era {a})", filamentos1: "Filamento del mismo material, compatible con ella", filamentos: "{n} filamentos del mismo material, compatibles con ella",
+			criador: "Capa, paredes, relleno, soporte y borde como lo hizo el creador", temperaturas: "Temperaturas y velocidades de tu impresora y tu filamento" },
+		en: { titulo: "Hi! This file was made for another printer", veio: "It came ready for {i}. What would you like to do?", veioSem: "It came with profiles that aren't on this computer. What would you like to do?",
+			feito: "Made for {i}", ajustar: "Adjust for my printer", rec: "recommended", ajustarTxt: "Filuna fixes everything that doesn't fit yours. Colors and parts stay the same.",
+			abrir: "Open as is", abrirTxt: "You can see the part, but you can't print with the other printer's profile.", cancelar: "Cancel", continuar: "Continue",
+			pronto: "Done! I adjusted {n} things for your {i}", pronto1: "Done! I adjusted 1 thing for your {i}", prontoSub: "The part is on the plate, just as the creator made it.", fatiar: "Slice now", fechar: "Close",
+			impressora: "Plate and nozzle of the {m}", impressoraAntes: " (was {a})", filamentos1: "Filament of the same material, compatible with it", filamentos: "{n} filaments of the same material, compatible with them",
+			criador: "Layer, walls, infill, support and brim as the creator made them", temperaturas: "Temperatures and speeds of your printer and filament" }
+	};
+	var F = window.Filuna, d = {}, escolha = { acao: "ajustar", impressora: "" };
+	var lg = (window.FILUNA_IDIOMA || "pt").slice(0, 2), t = T[lg] || T.pt;
+	function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+	function P(m, v) { return m.replace(/\{(\w)\}/g, function (_, k) { return v[k] == null ? "" : v[k]; }); }
+	function nomeCurto(n) { return String(n || "").replace(/\s*\(\d+(\.\d+)? ?nozzle\)/i, "").replace(/\s+\d(\.\d+)? nozzle$/i, ""); }
+	function perguntar() {
+		var imps = d.impressoras || [], de = nomeCurto(d.impressora_do_arquivo);
+		if (!escolha.impressora && imps.length) escolha.impressora = imps[0].nome;
+		var h = '<div class="top"><img src="filuna-rosto.png" alt=""><div><h1>' + E(t.titulo) + "</h1><p>" + E(de ? P(t.veio, { i: de }) : t.veioSem) + "</p></div></div>" +
+			'<div class="arq"><span class="ic">📦</span><div><b>' + E(d.arquivo) + "</b>" + (de ? "<small>" + E(P(t.feito, { i: de })) + "</small>" : "") + "</div></div>" +
+			'<button class="op' + (escolha.acao == "ajustar" ? " on" : "") + '" data-acao="ajustar" data-ajuda="tresmf.ajustar"><span class="r"></span><div><b>' + E(t.ajustar) + '<span class="tag">' + E(t.rec) + "</span></b><small>" + E(t.ajustarTxt) + "</small>" +
+			(escolha.acao == "ajustar" ? '<div class="imps">' + imps.map(function (i) {
+				return '<span class="imp' + (i.nome == escolha.impressora ? " on" : "") + '" data-imp="' + E(i.nome) + '" data-ajuda="tresmf.impressora"><div class="f">🖨️</div>' + E(nomeCurto(i.modelo)) + "</span>"; }).join("") + "</div>" : "") +
+			"</div></button>" +
+			'<button class="op' + (escolha.acao == "abrir" ? " on" : "") + '" data-acao="abrir" data-ajuda="tresmf.abrir"><span class="r"></span><div><b>' + E(t.abrir) + "</b><small>" + E(t.abrirTxt) + "</small></div></button>" +
+			'<div class="rod"><button class="b b2" id="cancelar" data-ajuda="tresmf.cancelar">' + E(t.cancelar) + '</button><button class="b b1" id="continuar" data-ajuda="tresmf.continuar">' + E(t.continuar) + "</button></div>";
+		document.getElementById("app").innerHTML = h;
+	}
+	function pronto() {
+		var m = d.mudancas || [], n = m.length;
+		var linhas = m.map(function (x) {
+			if (x.cod == "impressora") return "✓ " + E(P(t.impressora, { m: nomeCurto(x.modelo) })) + (x.antes ? "<span>" + E(P(t.impressoraAntes, { a: nomeCurto(x.antes) })) + "</span>" : "");
+			if (x.cod == "filamentos") return "✓ " + E(x.n == 1 ? t.filamentos1 : P(t.filamentos, { n: x.n }));
+			if (x.cod == "criador") return "✓ " + E(t.criador);
+			return "✓ " + E(t.temperaturas);
+		}).join("<br>");
+		var app = document.getElementById("app");
+		app.className = "j ok";
+		app.innerHTML = '<div class="big">✓</div><h1>' + E(P(n == 1 ? t.pronto1 : t.pronto, { n: n, i: nomeCurto(d.impressora) })) + "</h1><p>" + E(t.prontoSub) + '</p><div class="lst">' + linhas + "</div>" +
+			'<div class="rod" style="justify-content:center"><button class="b b2" id="fechar" data-ajuda="geral.fechar">' + E(t.fechar) + '</button><button class="b b1" id="fatiar" data-ajuda="tresmf.fatiar">' + E(t.fatiar) + "</button></div>";
+	}
+	document.addEventListener("click", function (e) {
+		var b = e.target.closest ? e.target.closest("[data-imp],[data-acao],button") : null;
+		if (!b) return;
+		if (b.dataset.imp) { escolha.impressora = b.dataset.imp; escolha.acao = "ajustar"; e.stopPropagation(); return perguntar(); }
+		if (b.dataset.acao) { escolha.acao = b.dataset.acao; return perguntar(); }
+		if (b.id == "continuar") F.nativo("tresmf.escolher", escolha);
+		else if (b.id == "cancelar") F.nativo("tresmf.escolher", { acao: "abrir" });
+		else if (b.id == "fechar") F.nativo("tresmf.escolher", {});
+		else if (b.id == "fatiar") F.nativo("tresmf.fatiar", {});
+	});
+	F.iniciar().then(function () { return F.nativo("tresmf.dados"); }).then(function (r) {
+		d = r || {};
+		if (d.modo == "pronto") pronto(); else perguntar();
+	}, function () {
+		// fora do Filuna: demonstração
+		d = { arquivo: "vaso-espiral.3mf", impressora_do_arquivo: "Prusa MK4", impressoras: [{ nome: "Bambu Lab A1 0.4 nozzle", modelo: "Bambu Lab A1" }, { nome: "Creality Ender-3 V3 KE", modelo: "Creality Ender-3 V3 KE" }] };
+		perguntar();
+	});
+})();
+</script>
+</body>
+</html>

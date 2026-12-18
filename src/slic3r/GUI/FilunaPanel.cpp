@@ -23,6 +23,7 @@
 #include "FilunaImpressao.hpp"
 #include "FilunaNovidades.hpp"
 #include "FilunaPrimeiraAbertura.hpp"
+#include "FilunaTresMF.hpp"
 #include "FilunaVerificacao.hpp"
 #include "FilunaAutoverificacao.hpp"
 #include "FilunaChaves.hpp"
@@ -1026,6 +1027,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *novidades;
     if (auto primeira = FilunaPrimeiraAbertura::acao(action, d)) // país e idioma na instalação nova: FilunaPrimeiraAbertura.cpp
         return *primeira;
+    if (auto tresmf = FilunaTresMF::acao(action, d)) // 3MF feito para outra impressora: FilunaTresMF.cpp
+        return *tresmf;
     if (auto verif = FilunaVerificacao::acao(action, d)) // impressoras conferidas ao abrir: FilunaVerificacao.cpp
         return *verif;
     if (auto auto_v = FilunaAutoverificacao::acao(action, d)) // autoverificação da impressora: FilunaAutoverificacao.cpp
