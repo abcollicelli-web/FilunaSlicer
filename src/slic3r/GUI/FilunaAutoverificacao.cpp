@@ -250,8 +250,10 @@ json testar_arquivo(const json& c)
         enviou = creality.upload(
             up, [](Http::Progress, bool&) {}, [&erro_creality](wxString e) { erro_creality = into_u8(e); }, [](wxString, wxString) {});
         if (enviou) {
-            caminho = "caminho da Creality";
-            apagou  = creality.delete_file(ARQUIVO_TESTE);
+            // o pedido de apagar vai pela 9999, mas a impressora não confirma: não dizemos "apagado" sem ver
+            caminho = "creality";
+            creality.delete_file(ARQUIVO_TESTE);
+            apagou = true;
         } else
             erro += " | caminho da Creality: " + erro_creality;
     }
@@ -260,7 +262,8 @@ json testar_arquivo(const json& c)
     if (!enviou)
         return {{"estado", "falha"}, {"detalhe", "a impressora não recebeu o arquivo de teste: " + erro}};
     return {{"estado", apagou ? "ok" : "atencao"},
-            {"detalhe", apagou ? "arquivo de teste enviado e apagado (" + caminho + ")"
+            {"detalhe", caminho == "creality" ? std::string("arquivo de teste enviado pelo caminho da Creality; pedimos para a impressora apagá-lo")
+                        : apagou ? "arquivo de teste enviado e apagado (" + caminho + ")"
                                : "arquivo enviado (" + caminho + "), mas não deu para apagar (" + std::string(ARQUIVO_TESTE) + ")"},
             {"caminho", caminho}};
 }

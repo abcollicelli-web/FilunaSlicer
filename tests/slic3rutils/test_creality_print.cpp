@@ -608,3 +608,56 @@ TEST_CASE("A printer without CFS support gets the plain start command", "[Creali
     CHECK(params["opGcodeFile"] == "printprt:" + gcode_path);
     CHECK_FALSE(params.contains("enableSelfTest"));
 }
+
+// Filuna: factory-firmware boards (Ender-3 V3 KE) without Moonraker take commands over the port-9999 WebSocket.
+TEST_CASE("Heater G-code becomes the WebSocket temperature controls", "[CrealityPrint]")
+{
+    using nlohmann::json;
+    CHECK(CrealityPrint::set_params_for_gcode("SET_HEATER_TEMPERATURE HEATER=extruder TARGET=120\n") == json{{"nozzleTempControl", 120}});
+    CHECK(CrealityPrint::set_params_for_gcode("SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=50") ==
+          json{{"bedTempControl", {{"num", 0}, {"val", 50}}}});
+    CHECK(CrealityPrint::set_params_for_gcode("SET_HEATER_TEMPERATURE HEATER=extruder TARGET=0") == json{{"nozzleTempControl", 0}});
+    CHECK(CrealityPrint::set_params_for_gcode("M104 S210") == json{{"nozzleTempControl", 210}});
+    CHECK(CrealityPrint::set_params_for_gcode("M140 S60") == json{{"bedTempControl", {{"num", 0}, {"val", 60}}}});
+    // Anything else, a tool-indexed heater or several lines goes unchanged as gcodeCmd
+    CHECK(CrealityPrint::set_params_for_gcode("M106 P0 S255") == json{{"gcodeCmd", "M106 P0 S255"}});
+    CHECK(CrealityPrint::set_params_for_gcode("M104 T1 S200") == json{{"gcodeCmd", "M104 T1 S200"}});
+    CHECK(CrealityPrint::set_params_for_gcode("G28\nM104 S200") == json{{"gcodeCmd", "G28\nM104 S200"}});
+}
+
+TEST_CASE("A set command reaches the printer as one text frame", "[CrealityPrint]")
+{
+    FakeCrealityPrinter printer(Behavior::Answers, "F005");
+    auto                host = make_host(printer, 5s);
+    std::string         error;
+    bool                ok = false;
+    CHECK(finishes_within(printer, 8s, [&] { ok = host->send_set_command(nlohmann::json{{"nozzleTempControl", 120}}, &error); }));
+    CHECK(ok);
+    CHECK(error.empty());
+    const auto messages = printer.messages();
+    REQUIRE(messages.size() >= 1);
+    CHECK(messages.front().text);
+    CHECK(nlohmann::json::parse(messages.front().payload) == nlohmann::json{{"method", "set"}, {"params", {{"nozzleTempControl", 120}}}});
+}
+
+TEST_CASE("A set command to a printer that hangs up reports the failure", "[CrealityPrint]")
+{
+    FakeCrealityPrinter printer(Behavior::HangsUp, "F005");
+    auto                host = make_host(printer, 2s);
+    std::string         error;
+    bool                ok = true;
+    CHECK(finishes_within(printer, 8s, [&] { ok = host->send_set_command(nlohmann::json{{"bedTempControl", {{"num", 0}, {"val", 50}}}}, &error); }));
+    CHECK_FALSE(ok);
+    CHECK_FALSE(error.empty());
+}
+
+TEST_CASE("The KE test file delete goes to /usr/data", "[CrealityPrint]")
+{
+    FakeCrealityPrinter printer(Behavior::Answers, "F005");
+    auto                host = make_host(printer, 5s);
+    CHECK(finishes_within(printer, 8s, [&] { host->delete_file("filuna-autoverificacao.gcode"); }));
+    const auto messages = printer.messages();
+    REQUIRE(messages.size() >= 1);
+    CHECK(nlohmann::json::parse(messages.front().payload) ==
+          nlohmann::json{{"method", "set"}, {"params", {{"opGcodeFile", "deleteprt:/usr/data/printer_data/gcodes/filuna-autoverificacao.gcode"}}}});
+}
