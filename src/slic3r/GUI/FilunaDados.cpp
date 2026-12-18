@@ -1,5 +1,6 @@
 #include "FilunaDados.hpp"
 #include "FilunaDispositivos.hpp"
+#include "FilunaEstudio.hpp"
 #include "DeviceManager.hpp"
 #include "DeviceCore/DevManager.h"
 
@@ -1044,6 +1045,8 @@ double metros(double gramas, double densidade, double diametro_mm)
     return gramas / densidade * 1000. / area_mm2 / 1000.;
 }
 
+void pedir_video(const std::string& trabalho, const json& ficha);
+
 void guardar(const std::string& trabalho, const std::string& dev_id, const std::vector<FilamentoUsado>& usados,
              const std::vector<std::string>& bobina_por_uso, std::optional<std::int64_t> tempo_s)
 {
@@ -1117,10 +1120,54 @@ void guardar(const std::string& trabalho, const std::string& dev_id, const std::
             r["miniatura"] = true;
         }
     }
-    std::lock_guard<std::mutex> l(mtx());
-    json j      = ler();
-    j[trabalho] = r;
-    gravar(j);
+    {
+        std::lock_guard<std::mutex> l(mtx());
+        json j      = ler();
+        j[trabalho] = r;
+        gravar(j);
+    }
+    pedir_video(trabalho, r);
+}
+
+// Timelapse do Filuna (2.5.114): a mesa vai para o servidor montar o vídeo do estúdio desta impressão (a peça
+// nascendo camada por camada, com a logo da empresa como letreiro). Só com conta; o cliente desliga na preferência
+// "filuna_timelapse" = 0. Roda em segundo plano: nunca segura o envio para a impressora.
+void pedir_video(const std::string& trabalho, const json& ficha)
+{
+    AppConfig*        cfg = wxGetApp().app_config;
+    const std::string tk  = cfg != nullptr ? cfg->get("filuna_token") : std::string();
+    if (tk.empty() || (cfg != nullptr && cfg->get("filuna_timelapse") == "0"))
+        return;
+    json peca;
+    try {
+        if (auto p = FilunaEstudio::acao("estudio.peca", json::object()))
+            peca = *p;
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(info) << "Filuna timelapse: sem a peça da mesa (" << e.what() << ")";
+        return;
+    }
+    if (!peca.is_object() || !peca.contains("stl"))
+        return;
+    double gramas = 0.;
+    for (const auto& f : ficha.value("filamentos", json::array()))
+        gramas += f.value("gramas", 0.);
+    peca["trabalho_id"] = trabalho;
+    peca["gramas"]      = gramas;
+    peca["tempo_s"]     = ficha.value("tempo_previsto_s", 0);
+    peca["impressora"]  = ficha.value("impressora_modelo", std::string());
+    std::thread([tk, corpo = peca.dump()] {
+        Http::post(filuna_site_base() + "/api/slicer/v1/timelapses")
+            .header("Authorization", "Bearer " + tk)
+            .header("Content-Type", "application/json")
+            .set_post_body(corpo)
+            .timeout_connect(10)
+            .timeout_max(180)
+            .on_complete([](std::string, unsigned st) { BOOST_LOG_TRIVIAL(info) << "Filuna timelapse: pedido do vídeo enviado (" << st << ")"; })
+            .on_error([](std::string b, std::string e, unsigned st) {
+                BOOST_LOG_TRIVIAL(warning) << "Filuna timelapse: o servidor não recebeu o pedido do vídeo: " << e << " (" << st << ")";
+            })
+            .perform_sync();
+    }).detach();
 }
 
 json miniatura_json(const std::string& trabalho)
