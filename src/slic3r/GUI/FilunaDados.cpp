@@ -186,6 +186,18 @@ std::optional<json> filuna_dados_acao(const std::string& acao, const json& d)
         wxGetApp().CallAfter([] { filuna_sync_avisar(); });
 
     if (acao == "estoque.listar") {
+        // Kobra X (ACE Gen2 com id -1, até 18/12/2026): as bobinas ficaram ligadas às entradas -3, -2, -1 e 0. A
+        // unidade agora é a 0 e as entradas são 1 a 4: a mesma bobina passa para a entrada certa (N + 4).
+        for (const auto& b : db.bobinas()) {
+            const auto p = b.local.rfind(":slot:");
+            if (b.local.rfind("impressora:", 0) != 0 || p == std::string::npos)
+                continue;
+            try {
+                const int n = std::stoi(b.local.substr(p + 6));
+                if (n >= -3 && n <= 0)
+                    db.definir_local(b.id, b.local.substr(0, p + 6) + std::to_string(n + 4));
+            } catch (...) {}
+        }
         const auto tipos = mapa_tipos(db);
         json       lista = json::array();
         for (const auto& b : db.bobinas(d.value("incluir_arquivadas", false)))

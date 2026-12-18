@@ -690,6 +690,17 @@ void imprimir(int plate_idx)
     }
     if (rc == BAMBU_NETWORK_SUCCESS) {
         envio_marcar(o->get_dev_id(), o->get_dev_ip(), p.task_name.empty() ? nome : p.task_name); // origem: IA, site ou o botão
+        // Estoque com baixa automática (18/12/2026): esta janela do Filuna não registrava o envio (só a janela de
+        // envio do Orca registrava), então nenhum trabalho abria e a baixa no fim da impressão nunca acontecia.
+        // Filamento do projeto -> entrada 1.. (a mesma conta da tela Dispositivo: entrada global + 1).
+        if (!so_envio) {
+            std::map<int, int> entradas;
+            for (std::size_t i = 0; i < mapa.size(); ++i)
+                if (mapa[i].is_number_integer() && mapa[i].get<int>() >= 0)
+                    entradas[int(i)] = mapa[i].get<int>() + 1;
+            const std::string dev = o->get_dev_id();
+            wxGetApp().CallAfter([dev, entradas] { filuna_estoque_envio(dev, entradas); });
+        }
         if (!so_envio)
 #ifdef _WIN32
             analise_comecar(o->get_dev_id(), boost::nowide::narrow(origem.wstring()), nome, o->get_dev_name());
