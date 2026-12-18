@@ -1,4 +1,4 @@
-html.fl-noite:root{--mag:#ff2d87;--mag2:#ff2d87;--tinta:#eef1f8}
+html.fl-noite:root{--mag:#ff2d87;--mag2:#ff2d87;--tinta:#eef1f8;--creme:#121829;--linha:#263049;--cinza:#9aa5bd}
 html.fl-noite #sino .num{background:#121829}
 html.fl-noite #sino:hover{background:#ff2d87}
 html.fl-noite .lua{background:#372f15}
