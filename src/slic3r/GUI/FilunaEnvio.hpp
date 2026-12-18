@@ -75,6 +75,7 @@ struct ItemFilamento
     int         indice{0};       // 0 = primeiro filamento do projeto
     std::string tipo, cor_hex;   // "PLA", "#E0186B"
     double      gramas{0.};
+    int         sugerida{-1};    // índice em entradas que o Filuna sugere (cor e material mais parecidos); -1 = padrão
 };
 
 // Uma entrada de filamento da impressora (carretel, slot do sistema de cores).

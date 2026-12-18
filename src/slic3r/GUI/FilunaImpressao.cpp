@@ -28,6 +28,7 @@
 #include "libslic3r/PresetBundle.hpp"
 #include "slic3r/Utils/NetworkAgent.hpp"
 #include "slic3r/Utils/FilunaCameraUrls.hpp"
+#include "slic3r/Utils/FilunaGcodeFerramentas.hpp"
 #include <ctime>
 #include "slic3r/Utils/bambu_networking.hpp"
 #include "slic3r/Utils/Http.hpp"
@@ -531,36 +532,27 @@ void imprimir(int plate_idx)
     const std::vector<Filamento> fila = filamentos_da_mesa(mesa);
     const std::string            nome = nome_arquivo();
 
-    // Protocolos que não remapeiam: o filamento N do projeto sai da entrada N do sistema de cores. A impressora
-    // ignora outro mapeamento e imprimiria pela entrada errada (até vazia). Confere antes de enviar.
+    // Anycubic (modo LAN): a impressora imprime o filamento N pela entrada N e não segue a escolha mandada junto.
+    // Até 18/12/2026 a escolha ficava travada e o envio parava se a entrada N estivesse vazia (caso Caio, Kobra X com a
+    // entrada 1 vazia). Agora o cliente escolhe a entrada e o Filuna grava a escolha no arquivo (troca T0, T1... pelas
+    // entradas escolhidas, FilunaGcodeFerramentas), então a peça sai da entrada certa seja qual for o firmware.
     const bool fixa = entrada_fixa(agente) && !es.empty();
-    if (fixa) {
-        for (const Filamento& f : fila) {
-            const Entrada* e = nullptr;
-            for (const Entrada& x : es)
-                if (x.global == f.indice)
-                    e = &x;
-            const std::string n = std::to_string(f.indice + 1);
-            if (e == nullptr) {
-                FilunaManutencao::diagnostico("impressao", "entrada " + n + " vazia para o filamento " + n + " do projeto", json{{"agente", agente}});
-                avisar(Filuna::trw_valores("O filamento {0} do projeto sai da Entrada {1} da impressora, e ela está vazia.\n\nColoque o filamento na Entrada {2}, ou abra o cartão da impressora no Dispositivo e clique em \"Usar no projeto\" para alinhar os filamentos do projeto com as entradas.", {n, n, n}),
-                       wxOK | wxICON_WARNING);
-                return;
-            }
-            if (!f.tipo.empty() && !e->tipo.empty() && !boost::iequals(f.tipo, e->tipo)) {
-                MessageDialog dlg(wxGetApp().mainframe,
-                                  Filuna::trw_valores("O filamento {0} do projeto é {1}, mas a Entrada {2} da impressora tem {3}.\n\nImprimir assim mesmo?", {n, f.tipo, n, e->tipo}),
-                                  Filuna::trw("Material diferente"), wxYES_NO | wxICON_WARNING);
-                if (dlg.ShowModal() != wxID_YES)
-                    return;
-            }
-        }
-    }
 
     // Primeira tela: conferir arquivo, tempo, peso, custo, mesa e para qual entrada vai cada filamento.
     std::vector<ItemFilamento> itens_fil;
-    for (const Filamento& f : fila)
-        itens_fil.push_back({f.indice, f.tipo, "#" + f.cor, 0.});
+    for (const Filamento& f : fila) {
+        ItemFilamento it{f.indice, f.tipo, "#" + f.cor, 0.};
+        // entrada N com o mesmo material e cor parecida continua sendo a sugerida (o que já funcionava); se não,
+        // a de cor e material mais parecidos
+        int mesma = -1;
+        for (std::size_t q = 0; q < es.size(); ++q)
+            if (es[q].global == f.indice)
+                mesma = int(q);
+        const bool mesma_serve = mesma >= 0 && (f.tipo.empty() || es[mesma].tipo.empty() || boost::iequals(f.tipo, es[mesma].tipo)) &&
+                                 distancia(f.cor, es[mesma].cor) <= 3 * 60 * 60;
+        it.sugerida = mesma_serve ? mesma : melhor_entrada(f, es);
+        itens_fil.push_back(it);
+    }
     std::vector<ItemEntrada> itens_ent;
     for (const Entrada& e : es)
         itens_ent.push_back({e.global, e.tipo, "#" + e.cor});
@@ -575,6 +567,19 @@ void imprimir(int plate_idx)
     esc.entrada           = confirmar.entradas_escolhidas();
     const bool so_envio   = resposta == wxID_APPLY;
     wxGetApp().app_config->set("filuna_imprimir_nivelar", esc.nivelar ? "1" : "0");
+    for (std::size_t k = 0; k < fila.size() && k < esc.entrada.size(); ++k) {
+        const int s = esc.entrada[k];
+        if (s < 0 || s >= int(es.size()))
+            continue;
+        if (!fila[k].tipo.empty() && !es[s].tipo.empty() && !boost::iequals(fila[k].tipo, es[s].tipo)) {
+            MessageDialog dlg(wxGetApp().mainframe,
+                              Filuna::trw_valores("O filamento {0} do projeto é {1}, mas a Entrada {2} da impressora tem {3}.\n\nImprimir assim mesmo?",
+                                                  {std::to_string(fila[k].indice + 1), fila[k].tipo, std::to_string(es[s].global + 1), es[s].tipo}),
+                              Filuna::trw("Material diferente"), wxYES_NO | wxICON_WARNING);
+            if (dlg.ShowModal() != wxID_YES)
+                return;
+        }
+    }
 
     // cópia com o nome que a impressora vai mostrar (o arquivo da mesa é temporário e tem nome interno)
     const fs::path pasta = fs::temp_directory_path(ec) / "filuna-envio";
@@ -601,6 +606,48 @@ void imprimir(int plate_idx)
         }
     }
 
+    // Anycubic: grava a entrada escolhida no próprio arquivo e manda o mapa já na entrada (ferramenta = entrada).
+    json mapa_envio = mapa;
+    if (fixa && mapa.is_array()) {
+        std::map<int, int>                  troca;
+        std::vector<Filuna::PinturaEntrada> pinturas;
+        bool                                muda = false;
+        for (std::size_t k = 0; k < fila.size() && k < esc.entrada.size(); ++k) {
+            const int s = esc.entrada[k];
+            if (s < 0 || s >= int(es.size()))
+                continue;
+            troca[fila[k].indice] = es[s].global;
+            pinturas.push_back({es[s].global, fila[k].tipo.empty() ? es[s].tipo : fila[k].tipo, fila[k].cor});
+            muda = muda || es[s].global != fila[k].indice;
+        }
+        if (muda) {
+            const fs::path trocado = pasta / ("t-" + nome);
+            std::string    erro_t;
+            int            n_trocas = 0;
+            const bool     gravou   = Filuna::remapear_ferramentas(envio.string(), trocado.string(), troca, pinturas, erro_t, &n_trocas);
+            if (gravou)
+                fs::rename(trocado, envio, ec);
+            if (!gravou || ec) {
+                FilunaManutencao::diagnostico("impressao", "não gravou as entradas no G-code: " + (gravou ? ec.message() : erro_t),
+                                              json{{"agente", agente}});
+                avisar(Filuna::trw("Não foi possível gravar no arquivo as entradas escolhidas. Nada foi enviado. Tente de novo."), wxOK | wxICON_ERROR);
+                fs::remove(trocado, ec);
+                fs::remove(envio, ec);
+                return;
+            }
+            // agora a ferramenta T já é a entrada: o mapa vai "entrada -> ela mesma"
+            int maior = -1;
+            for (const auto& te : troca)
+                maior = std::max(maior, te.second);
+            mapa_envio = json::array();
+            for (int q = 0; q <= maior; ++q)
+                mapa_envio.push_back(-1);
+            for (const auto& te : troca)
+                mapa_envio[te.second] = te.second;
+            BOOST_LOG_TRIVIAL(info) << "Filuna: entradas gravadas no G-code (" << n_trocas << " trocas de ferramenta), mapa " << mapa_envio.dump();
+        }
+    }
+
     PrintParams p;
     p.dev_id                      = o->get_dev_id();
     p.dev_ip                      = o->get_dev_ip();
@@ -611,7 +658,7 @@ void imprimir(int plate_idx)
     p.project_name                = envio.stem().string();
     p.task_name                   = p.project_name;
     p.plate_index                 = 1;
-    p.ams_mapping                 = mapa.empty() ? std::string() : mapa.dump();
+    p.ams_mapping                 = mapa_envio.empty() ? std::string() : mapa_envio.dump();
     p.use_ssl_for_ftp             = false;
     p.use_ssl_for_mqtt            = false;
     p.task_bed_leveling           = esc.nivelar;
@@ -620,7 +667,7 @@ void imprimir(int plate_idx)
     p.task_layer_inspect          = false;
     p.task_record_timelapse       = false;
     p.task_timelapse_use_internal = false;
-    p.task_use_ams                = !mapa.empty();
+    p.task_use_ams                = !mapa_envio.empty();
     p.task_ext_change_assist      = false;
     p.try_emmc_print              = false;
 

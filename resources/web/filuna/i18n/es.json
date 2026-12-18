@@ -1819,6 +1819,8 @@
   "Nenhuma venda recente.": "Ninguna venta reciente.",
   "Nervura": "Nervio",
   "Nesta impressora o filamento 1 do projeto sai da Entrada 1, o 2 da Entrada 2, e assim por diante.": "En esta impresora el filamento 1 del proyecto sale de la Entrada 1, el 2 de la Entrada 2, y así sucesivamente.",
+  "Escolha de qual entrada sai cada filamento. O Filuna grava essa escolha no arquivo antes de enviar.": "Elige de qué entrada sale cada filamento. Filuna guarda esta elección en el archivo antes de enviarlo.",
+  "Não foi possível gravar no arquivo as entradas escolhidas. Nada foi enviado. Tente de novo.": "No se pudieron guardar en el archivo las entradas elegidas. No se envió nada. Inténtalo de nuevo.",
   "Nesta impressora o filamento 1 do projeto sai da Entrada 1, o 2 da Entrada 2, e assim por diante. Para mudar, use \"Usar no projeto\" no cartão da impressora.": "En esta impresora el filamento 1 del proyecto sale de la Entrada 1, el 2 de la Entrada 2, y así sucesivamente. Para cambiarlo, usa \"Usar en el proyecto\" en la tarjeta de la impresora.",
   "Neste ponto a peça tem": "En este punto la pieza tiene",
   "Nivelar a mesa antes": "Nivelar la cama antes",

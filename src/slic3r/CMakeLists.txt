@@ -890,6 +890,8 @@ set(SLIC3R_GUI_SOURCES
     Utils/FilunaElegooCC2Agent.cpp
     Utils/FilunaAnycubicLanAgent.cpp
     Utils/FilunaAnycubicLanAgent.hpp
+    Utils/FilunaGcodeFerramentas.cpp
+    Utils/FilunaGcodeFerramentas.hpp
     Utils/FilunaCameraUrls.hpp
     Utils/FilunaCameraRelay.hpp
     Utils/FilunaElegooCC2Agent.hpp

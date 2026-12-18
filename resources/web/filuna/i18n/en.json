@@ -1819,6 +1819,8 @@
   "Nenhuma venda recente.": "No recent sales.",
   "Nervura": "Rib",
   "Nesta impressora o filamento 1 do projeto sai da Entrada 1, o 2 da Entrada 2, e assim por diante.": "On this printer, project filament 1 comes from Slot 1, filament 2 from Slot 2, and so on.",
+  "Escolha de qual entrada sai cada filamento. O Filuna grava essa escolha no arquivo antes de enviar.": "Choose which slot each filament comes from. Filuna writes this choice into the file before sending it.",
+  "Não foi possível gravar no arquivo as entradas escolhidas. Nada foi enviado. Tente de novo.": "Could not write the chosen slots into the file. Nothing was sent. Please try again.",
   "Nesta impressora o filamento 1 do projeto sai da Entrada 1, o 2 da Entrada 2, e assim por diante. Para mudar, use \"Usar no projeto\" no cartão da impressora.": "On this printer, project filament 1 comes from Slot 1, filament 2 from Slot 2, and so on. To change this, use \"Use in project\" on the printer card.",
   "Neste ponto a peça tem": "At this point the part has",
   "Nivelar a mesa antes": "Level the bed first",

@@ -621,9 +621,12 @@ JanelaConfirmar::JanelaConfirmar(wxWindow* pai, const wxString& impressora, cons
             int k = 0;
             for (std::size_t q = 0; q < entradas.size(); ++q)
                 if (entradas[q].global == f.indice) k = int(q);
+            if (f.sugerida >= 0 && f.sugerida < int(entradas.size()))
+                k = f.sugerida;
+            // 18/12/2026 (caso Caio, Kobra X): a escolha ficava travada nas Anycubic. Agora o cliente escolhe e o
+            // Filuna grava a entrada escolhida no próprio arquivo (FilunaGcodeFerramentas), então vale em qualquer firmware.
             auto* escolha = new wxChoice(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, nomes);
             escolha->SetSelection(k);
-            if (entrada_fixa) escolha->Disable();
             g->Add(escolha, 0, wxALIGN_CENTER_VERTICAL);
             m_escolhas.push_back(escolha);
 
@@ -641,7 +644,7 @@ JanelaConfirmar::JanelaConfirmar(wxWindow* pai, const wxString& impressora, cons
 
         if (entrada_fixa) {
             auto* n = new wxStaticText(this, wxID_ANY,
-                                       Filuna::trw("Nesta impressora o filamento 1 do projeto sai da Entrada 1, o 2 da Entrada 2, e assim por diante."));
+                                       Filuna::trw("Escolha de qual entrada sai cada filamento. O Filuna grava essa escolha no arquivo antes de enviar."));
             n->SetFont(fonte(this, 8.5, false));
             n->SetForegroundColour(CINZA);
             v->Add(n, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(18));
