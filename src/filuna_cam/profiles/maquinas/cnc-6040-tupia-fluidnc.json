@@ -1,0 +1,5 @@
+{"id": "cnc-6040-tupia-fluidnc", "herda": "_cnc-base", "nome": "CNC 600 x 400 com tupia de mão (FluidNC)", "fabricante": "genérico",
+ "area_mm": {"x": 600, "y": 400, "z": 80},
+ "controlador": {"dialeto": "fluidnc"},
+ "movimento": {"aceleracao_mm_s2": 500, "velocidade_max_mm_min": 5000, "velocidade_deslocamento_mm_min": 6000},
+ "cnc": {"rpm_min": 10000, "rpm_max": 30000, "rpm_controlado": false, "mergulho_max_mm_min": 600}}

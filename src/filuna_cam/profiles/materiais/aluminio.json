@@ -1,0 +1,4 @@
+{"id": "aluminio", "nome": "Alumínio (6061 ou 5052)",
+ "nota": "Use fresa de 1 corte, passadas rasas e lubrifique. Máquina fraca (3018) só faz alumínio com muita paciência.",
+ "cnc": {"carga_cavaco": [{"diametro_mm": 3.175, "carga_mm": 0.013}, {"diametro_mm": 6.35, "carga_mm": 0.025}],
+         "velocidade_corte_m_min": 150, "passada_fator": 0.15, "sobreposicao_pct": 30}}

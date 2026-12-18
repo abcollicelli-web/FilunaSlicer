@@ -1,0 +1,4 @@
+{"id": "_cnc-base", "abstrato": true, "tipo": "cnc",
+ "controlador": {"dialeto": "grbl"},
+ "movimento": {"aceleracao_mm_s2": 300, "velocidade_max_mm_min": 1500, "velocidade_deslocamento_mm_min": 1500},
+ "cnc": {"z_seguro_mm": 5, "mergulho_max_mm_min": 300, "rpm_controlado": true, "espera_fuso_s": 3}}

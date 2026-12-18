@@ -1,0 +1,8 @@
+{
+  "titulo": "Foto no compensado (laser)",
+  "maquina": "laser-diodo-10w",
+  "camadas": [
+    {"nome": "Foto", "operacao": "imagem", "imagem": "gradiente.png", "material": "compensado-3mm", "acao": "imagem",
+     "x_mm": 20, "y_mm": 20, "largura_mm": 40, "dpi": 127, "pontilhado": "jarvis"}
+  ]
+}
