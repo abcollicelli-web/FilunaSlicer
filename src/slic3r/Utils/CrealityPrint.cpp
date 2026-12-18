@@ -1,6 +1,8 @@
 #include "CrealityPrint.hpp"
 
 #include <algorithm>
+#include <cctype>
+#include <cmath>
 #include <boost/asio/io_context.hpp>
 #include <boost/beast/websocket/stream.hpp>
 #include <boost/beast/core/tcp_stream.hpp>
@@ -562,6 +564,71 @@ bool CrealityPrint::start_print(wxString &msg, const std::string &filename, cons
             msg = wxString::FromUTF8(e.what());
         return false;
     }
+}
+
+
+nlohmann::json CrealityPrint::set_params_for_gcode(const std::string& gcode)
+{
+    std::string g = gcode;
+    while (!g.empty() && (g.back() == '\n' || g.back() == '\r' || g.back() == ' '))
+        g.pop_back();
+    std::string up = g;
+    std::transform(up.begin(), up.end(), up.begin(), [](unsigned char ch) { return (char) std::toupper(ch); });
+    auto numero = [&up](const std::string& chave) -> int {
+        const auto p = up.find(chave);
+        if (p == std::string::npos)
+            return -1;
+        try {
+            return (int) std::lround(std::stod(up.substr(p + chave.size())));
+        } catch (...) {
+            return -1;
+        }
+    };
+    const bool uma_linha = g.find('\n') == std::string::npos;
+    if (uma_linha && up.rfind("SET_HEATER_TEMPERATURE", 0) == 0) {
+        const int alvo = numero("TARGET=");
+        if (alvo >= 0 && up.find("HEATER=HEATER_BED") != std::string::npos)
+            return {{"bedTempControl", {{"num", 0}, {"val", alvo}}}};
+        if (alvo >= 0 && up.find("HEATER=EXTRUDER") != std::string::npos)
+            return {{"nozzleTempControl", alvo}};
+    }
+    if (uma_linha && (up.rfind("M104", 0) == 0 || up.rfind("M109", 0) == 0) && up.find(" T") == std::string::npos) {
+        if (const int alvo = numero(" S"); alvo >= 0)
+            return {{"nozzleTempControl", alvo}};
+    }
+    if (uma_linha && (up.rfind("M140", 0) == 0 || up.rfind("M190", 0) == 0)) {
+        if (const int alvo = numero(" S"); alvo >= 0)
+            return {{"bedTempControl", {{"num", 0}, {"val", alvo}}}};
+    }
+    return {{"gcodeCmd", g}};
+}
+
+bool CrealityPrint::send_set_command(const nlohmann::json& params, std::string* error) const
+{
+    try {
+        net::io_context                      ioc;
+        websocket::stream<beast::tcp_stream> ws{ioc};
+        ws_connect(ioc, ws, m_host, ws_settings.port, ws_settings.connect);
+        beast::get_lowest_layer(ws).expires_after(ws_settings.reply);
+        ws_send(ioc, ws, json{{"method", "set"}, {"params", params}});
+        // Same as a plain start: read best-effort so the close frame does not follow the command in the same burst.
+        beast::flat_buffer buffer;
+        ws_read(ioc, ws, buffer);
+        ws_close(ioc, ws, ws_settings.close);
+        return true;
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(error) << "CrealityPrint: set command failed: " << e.what();
+        if (error != nullptr)
+            *error = e.what();
+        return false;
+    }
+}
+
+bool CrealityPrint::delete_file(const std::string& filename, std::string* error) const
+{
+    supports_multi_color_print(); // fills m_model, which decides the folder
+    const std::string data_root = gcodes_under_usr_data(m_model) ? "/usr/data" : "/mnt/UDISK";
+    return send_set_command(json{{"opGcodeFile", "deleteprt:" + data_root + "/printer_data/gcodes/" + safe_filename(filename)}}, error);
 }
 
 }

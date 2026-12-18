@@ -1,4 +1,6 @@
 #include "CrealityPrintAgent.hpp"
+
+#include <thread>
 #include "CrealityPrint.hpp"
 #include "PrintHost.hpp"
 #include "Http.hpp"
@@ -456,6 +458,35 @@ bool CrealityPrintAgent::print_uploaded_file(const PrintParams& params, const st
     if (m_sent_over_lan_transport)
         return true;
     return MoonrakerPrinterAgent::print_uploaded_file(params, filename);
+}
+
+void CrealityPrintAgent::send_gcode_async(const std::string& dev_id, const std::string& gcode,
+                                          std::function<void(bool)> on_result) const
+{
+    const std::string ip      = device_info.dev_ip;
+    const std::string api_key = device_info.api_key;
+    MoonrakerPrinterAgent::send_gcode_async(dev_id, gcode, [ip, api_key, gcode, on_result](bool ok) {
+        if (ok || ip.empty()) {
+            if (on_result)
+                on_result(ok);
+            return;
+        }
+        // Moonraker did not take it: the vendor channel, off this callback's thread since it blocks for a few seconds
+        std::thread([ip, api_key, gcode, on_result]() {
+            DynamicPrintConfig cfg;
+            cfg.set_key_value("print_host", new ConfigOptionString(ip));
+            cfg.set_key_value("print_host_webui", new ConfigOptionString(std::string()));
+            cfg.set_key_value("printhost_cafile", new ConfigOptionString(std::string()));
+            cfg.set_key_value("printhost_port", new ConfigOptionString(std::string()));
+            cfg.set_key_value("printhost_apikey", new ConfigOptionString(api_key));
+            cfg.set_key_value("printhost_ssl_ignore_revoke", new ConfigOptionBool(false));
+            std::string erro;
+            const bool  enviado = CrealityPrint(&cfg).send_set_command(CrealityPrint::set_params_for_gcode(gcode), &erro);
+            BOOST_LOG_TRIVIAL(info) << "CrealityPrintAgent: G-code over the port-9999 WebSocket " << (enviado ? "sent" : "failed: " + erro);
+            if (on_result)
+                on_result(enviado);
+        }).detach();
+    });
 }
 
 } // namespace Slic3r

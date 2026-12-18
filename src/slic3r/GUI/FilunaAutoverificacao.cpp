@@ -8,7 +8,11 @@
 #include "libslic3r/AppConfig.hpp"
 #include "libslic3r/Utils.hpp"
 #include "libslic3r_version.h"
+#include "GUI.hpp"
+#include "libslic3r/PrintConfig.hpp"
+#include "slic3r/Utils/CrealityPrint.hpp"
 #include "slic3r/Utils/FilunaCameraUrls.hpp"
+#include "slic3r/Utils/PrintHost.hpp"
 #include "slic3r/Utils/Http.hpp"
 
 #include <algorithm>
@@ -171,6 +175,10 @@ json testar_camera(const std::string& dev_id, const json& c)
     }
     if (tentou.empty())
         return {{"estado", "pulado"}, {"detalhe", "sem endereço de rede para procurar a câmera"}};
+    if (ag == "crealityprint")   // na linha Ender-3 V3 a câmera é um acessório vendido à parte (porta 8080)
+        return {{"estado", "pulado"},
+                {"detalhe", "nenhuma câmera respondeu: na Creality a câmera é um acessório à parte (" + std::to_string(tentou.size()) +
+                                " endereços tentados)"}};
     return {{"estado", c.value("camera", false) ? "falha" : "pulado"},
             {"detalhe", (c.value("camera", false) ? "a impressora diz que tem câmera, mas nenhuma porta respondeu: "
                                                   : "nenhuma câmera respondeu (talvez a impressora não tenha): ") +
@@ -183,24 +191,38 @@ json testar_arquivo(const json& c)
     const std::string ag = c.value("agente", std::string());
     if (!moonraker(ag))
         return {{"estado", "pulado"}, {"detalhe", "nesta marca o arquivo vai junto com o pedido de impressão; o teste fica para a primeira impressão"}};
-    std::string host = c.value("ip", std::string());
-    if (host.find(':') == std::string::npos)
-        host += ":7125";
+    const std::string ip = c.value("ip", std::string());
     namespace fs = boost::filesystem;
     const fs::path arq = fs::temp_directory_path() / ARQUIVO_TESTE;
     {
         fs::ofstream f(arq);
         f << "; Filuna: arquivo de teste da autoverificacao. Nao imprime nada e e apagado em seguida.\n";
     }
+    // Moonraker: na porta 7125 e na porta da página da impressora (80), do mesmo jeito que a conexão procura
+    std::vector<std::string> hosts;
+    if (ip.find(':') != std::string::npos)
+        hosts.push_back(ip);
+    else
+        hosts = {ip + ":7125", ip};
     bool        enviou = false, apagou = false;
-    std::string erro;
-    Http::post("http://" + host + "/server/files/upload")
-        .form_add_file("file", arq, ARQUIVO_TESTE)
-        .timeout_connect(4)
-        .timeout_max(20)
-        .on_complete([&](std::string, unsigned st) { enviou = st == 200 || st == 201; })
-        .on_error([&](std::string, std::string e, unsigned st) { erro = e + " (" + std::to_string(st) + ")"; })
-        .perform_sync();
+    std::string erro, host;
+    for (const auto& h : hosts) {
+        Http::post("http://" + h + "/server/files/upload")
+            .form_add_file("file", arq, ARQUIVO_TESTE)
+            .timeout_connect(4)
+            .timeout_max(20)
+            .on_complete([&](std::string, unsigned st) { enviou = st == 200 || st == 201; })
+            .on_error([&](std::string, std::string e, unsigned st) {
+                if (!erro.empty())
+                    erro += " | ";
+                erro += e + " (" + std::to_string(st) + ")";
+            })
+            .perform_sync();
+        if (enviou) {
+            host = h;
+            break;
+        }
+    }
     if (enviou)
         Http::del("http://" + host + "/server/files/gcodes/" + ARQUIVO_TESTE)
             .timeout_connect(4)
@@ -208,12 +230,39 @@ json testar_arquivo(const json& c)
             .on_complete([&](std::string, unsigned st) { apagou = st == 200; })
             .on_error([&](std::string, std::string, unsigned) { apagou = false; })
             .perform_sync();
+    std::string caminho = "Moonraker";
+    if (!enviou && ag == "crealityprint" && !ip.empty()) {
+        // Placa de fábrica da Creality (KE e irmãs) sem Moonraker: o caminho da marca, o mesmo da impressão,
+        // só que sem mandar começar
+        DynamicPrintConfig cfg;
+        cfg.set_key_value("print_host", new ConfigOptionString(so_ip(ip)));
+        cfg.set_key_value("print_host_webui", new ConfigOptionString(std::string()));
+        cfg.set_key_value("printhost_cafile", new ConfigOptionString(std::string()));
+        cfg.set_key_value("printhost_port", new ConfigOptionString(std::string()));
+        cfg.set_key_value("printhost_apikey", new ConfigOptionString(std::string()));
+        cfg.set_key_value("printhost_ssl_ignore_revoke", new ConfigOptionBool(false));
+        CrealityPrint   creality(&cfg);
+        PrintHostUpload up;
+        up.source_path = arq;
+        up.upload_path = ARQUIVO_TESTE;
+        up.post_action = PrintHostPostUploadAction::None;
+        std::string erro_creality;
+        enviou = creality.upload(
+            up, [](Http::Progress, bool&) {}, [&erro_creality](wxString e) { erro_creality = into_u8(e); }, [](wxString, wxString) {});
+        if (enviou) {
+            caminho = "caminho da Creality";
+            apagou  = creality.delete_file(ARQUIVO_TESTE);
+        } else
+            erro += " | caminho da Creality: " + erro_creality;
+    }
     boost::system::error_code ec;
     fs::remove(arq, ec);
     if (!enviou)
         return {{"estado", "falha"}, {"detalhe", "a impressora não recebeu o arquivo de teste: " + erro}};
     return {{"estado", apagou ? "ok" : "atencao"},
-            {"detalhe", apagou ? "arquivo de teste enviado e apagado" : "arquivo enviado, mas não deu para apagar (" + std::string(ARQUIVO_TESTE) + ")"}};
+            {"detalhe", apagou ? "arquivo de teste enviado e apagado (" + caminho + ")"
+                               : "arquivo enviado (" + caminho + "), mas não deu para apagar (" + std::string(ARQUIVO_TESTE) + ")"},
+            {"caminho", caminho}};
 }
 
 std::string token()

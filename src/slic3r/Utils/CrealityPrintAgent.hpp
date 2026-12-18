@@ -71,6 +71,10 @@ protected:
                       const std::string& base_url, const std::string& api_key,
                       OnUpdateStatusFn update_fn, WasCancelledFn cancel_fn) override;
     bool print_uploaded_file(const PrintParams& params, const std::string& filename) override;
+    // Factory firmware without Moonraker: when /printer/gcode/script fails, the same line goes over the
+    // port-9999 WebSocket (heater targets as nozzleTempControl / bedTempControl, the rest as gcodeCmd).
+    void send_gcode_async(const std::string& dev_id, const std::string& gcode,
+                          std::function<void(bool)> on_result = {}) const override;
 
 private:
     // Set by upload_gcode when the vendor transport sent the file, which also starts the print.

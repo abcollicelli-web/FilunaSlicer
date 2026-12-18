@@ -124,6 +124,10 @@ protected:
     virtual std::string ams_unit_name(int /*ams_id*/) const { return {}; }
     // Filuna: câmera da marca quando o Moonraker não lista nenhuma (/server/webcams/list vazio), ou vazio
     virtual std::string camera_padrao(const std::string& /*base_url*/) const { return {}; }
+    // Sends G-code through /printer/gcode/script. Filuna: virtual so a brand whose factory firmware has no
+    // Moonraker (Creality KE) can fall back to its own channel when this one fails.
+    virtual void send_gcode_async(const std::string& dev_id, const std::string& gcode,
+                                  std::function<void(bool)> on_result = {}) const;
 
     // Methods that derived classes may need to override or access
     virtual bool init_device_info(const std::string& dev_id, const std::string& dev_ip, const std::string& username, const std::string& password, bool use_ssl, const std::string& port);
@@ -182,8 +186,6 @@ private:
                               nlohmann::json&              status,
                               std::string&                 error,
                               const std::function<bool()>& cancelled) const;
-    void send_gcode_async(const std::string& dev_id, const std::string& gcode,
-                          std::function<void(bool)> on_result = {}) const;
 
     void announce_printhost_device();
     void dispatch_local_connect(int state, const std::string& dev_id, const std::string& msg);

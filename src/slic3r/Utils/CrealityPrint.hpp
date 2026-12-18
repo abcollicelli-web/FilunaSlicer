@@ -56,6 +56,13 @@ public:
     std::string model_name() const;
     // The WebSocket commands that start gcode_path, built from the send dialog's
     // extended_info (enableSelfTest and the colorMatch_<n> slot mapping).
+    // Filuna: what the printer's own WebSocket (port 9999) accepts for a G-code line, as the {"method":"set"}
+    // params: heater targets become nozzleTempControl / bedTempControl, anything else goes as gcodeCmd.
+    static nlohmann::json set_params_for_gcode(const std::string& gcode);
+    // Filuna: sends one {"method":"set","params":params} over port 9999; false (with *error) when it cannot.
+    bool send_set_command(const nlohmann::json& params, std::string* error = nullptr) const;
+    // Filuna: removes a file this program uploaded (test file); false when the firmware has no such command.
+    bool delete_file(const std::string& filename, std::string* error = nullptr) const;
     static std::vector<std::string> start_print_commands(bool                                      multi_color,
                                                          const std::string&                        gcode_path,
                                                          const std::map<std::string, std::string>& extended_info);
