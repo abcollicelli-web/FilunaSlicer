@@ -204,7 +204,7 @@ private:
         const int l = FromDIP(30), y = (GetClientSize().y - l) / 2;
         int       x = area(INICIO_MW).GetRight() + FromDIP(14);
         wxClientDC dc(const_cast<BarraNavegador*>(this));
-        dc.SetFont(FilunaLateral::pintura::fonte(this, 10., true));
+        dc.SetFont(FilunaLateral::pintura::fonte(const_cast<BarraNavegador*>(this), 10., true));
         for (int j = 0; j < k; ++j)
             x += dc.GetTextExtent(wxString::FromUTF8(m_abas[j])).x + FromDIP(28) + FromDIP(6);
         return wxRect(x, y, dc.GetTextExtent(wxString::FromUTF8(m_abas[k])).x + FromDIP(28), l);
