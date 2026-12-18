@@ -103,6 +103,18 @@ table.l th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spa
 .bob-viva:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--magenta-deep)}
 .bob-viva::after{content:attr(data-dica);position:absolute;left:0;bottom:calc(100% + 2px);background:var(--ink);color:#fff;font-size:12px;font-weight:600;line-height:1.3;padding:6px 9px;border-radius:8px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:5}
 .bob-viva:hover::after,.bob-viva:focus-visible::after,.bob-viva.aberta::after{opacity:1}
+.apps-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:22px}
+.app-c{position:relative;border:1px solid var(--line);border-radius:20px;background:#fff;padding:20px 20px 18px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.app-c::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--cor)}
+.app-topo{display:flex;align-items:center;gap:12px}.app-topo b{display:block;font-size:17px}.app-topo span{font-size:12.5px;color:var(--ink2)}
+.app-ic svg{width:46px;height:46px;display:block;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.app-pronto{margin-left:auto;align-self:flex-start;background:#E7F7EE;color:#137A43!important;font-weight:800;font-size:11.5px!important;border-radius:999px;padding:4px 10px}
+.app-c p{margin:0;font-size:13.5px;line-height:1.55;color:var(--ink)}
+.app-c ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}.app-c li{font-size:13px;color:var(--ink2);padding-left:20px;position:relative}
+.app-c li::before{content:"";position:absolute;left:2px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--cor);opacity:.85}
+.app-ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.app-como{background:var(--bg);border-radius:12px;padding:10px 14px}.app-como ol{margin:0;padding-left:18px;font-size:13px;line-height:1.6}.app-como li{padding-left:0;color:var(--ink)}.app-como li::before{display:none}
+.app-pe{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding:14px 18px;border:1px dashed var(--line);border-radius:16px;font-size:13px;color:var(--ink2)}
 .egrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:20px}
 .egrupo{cursor:pointer;position:relative;box-shadow:4px 4px 0 -1px #fff,4px 4px 0 0 var(--line),8px 8px 0 -1px #fff,8px 8px 0 0 var(--line);transition:transform .15s}
 .egrupo:hover,.egrupo:focus-visible{transform:translateY(-2px);outline:none;border-color:var(--magenta)}
@@ -219,7 +231,7 @@ var E = Filuna.esc;
 // Seis grupos no menu (antes eram 13 itens soltos); dentro de cada grupo, abas. SECOES continua sendo a lista de
 // seções que o Post nas redes (midia-espaco.js) completa com "marca" e "posts" quando a conta tem a ferramenta.
 var SECOES = [["impressoes", "Minhas impressões"], ["portfolio", "Meu portfólio"], ["vitrine", "Vitrine"], ["visao", "Início"], ["modelos", "Projetos"], ["historico", "Histórico"], ["perfis", "Perfis salvos"], ["reparacao", "Reparar modelo"],
-	["estoque", "Estoque"], ["oficina", "Assistência técnica"], ["fila", "Fila da Farm"], ["painel", "Números"], ["financeiro", "Financeiro"], ["ofertas", "Ofertas"], ["loja", "Minha loja"], ["ia", "IA Filuna"], ["memoria", "O que a Filuna lembra"]];
+	["estoque", "Estoque"], ["oficina", "Assistência técnica"], ["fila", "Fila da Farm"], ["painel", "Números"], ["financeiro", "Financeiro"], ["ofertas", "Ofertas"], ["loja", "Minha loja"], ["ia", "IA Filuna"], ["memoria", "O que a Filuna lembra"], ["apps", "Meus plugins & Apps"]];
 var GRUPOS = [
 	{ id: "inicio", nome: "Início", icone: "casa", abas: ["visao"] },
 	{ id: "impressoes", nome: "Minhas impressões", icone: "filme", abas: ["impressoes"], destaque: true },
@@ -227,7 +239,8 @@ var GRUPOS = [
 	{ id: "filamentos", nome: "Filamentos", icone: "bobina", abas: ["estoque"] },
 	{ id: "impressoras", nome: "Impressoras", icone: "impressora", abas: ["oficina", "fila"] },
 	{ id: "negocio", nome: "Negócio", icone: "grafico", abas: ["painel", "financeiro", "ofertas", "loja", "portfolio", "vitrine", "marca", "posts"] },
-	{ id: "ia", nome: "IA Filuna", icone: "faisca", abas: ["ia", "memoria"] }
+	{ id: "ia", nome: "IA Filuna", icone: "faisca", abas: ["ia", "memoria"] },
+	{ id: "apps", nome: "Plugins & Apps", icone: "apps", abas: ["apps"] }
 ];
 var FERRAMENTAS = []; // compatibilidade: o menu antigo tinha um segundo bloco
 function nomeSecao(id) { var x = SECOES.filter(function (s) { return s[0] == id; })[0]; return x ? x[1].replace(/^✦ /, "") : id; }
@@ -319,7 +332,7 @@ function desenhar() {
 	if (st.secao == "loja") { location.href = "loja.html"; return; }
 	menu();
 	({ impressoes: window.minhasImpressoes, visao: visao, estoque: estoque, historico: historico, painel: painel, perfis: perfis, fila: fila, modelos: modelos, reparacao: reparacao, ofertas: ofertas, ia: ia, memoria: memoria, financeiro: financeiro,
-		oficina: oficina, portfolio: portfolio, vitrine: vitrine, marca: window.midiaMarca, posts: window.midiaPosts }[st.secao] || visao)();
+		oficina: oficina, portfolio: portfolio, vitrine: vitrine, marca: window.midiaMarca, posts: window.midiaPosts, apps: apps }[st.secao] || visao)();
 	// abas do grupo no alto da tela (Projetos › Projetos | Histórico | Perfis salvos | Reparar modelo...)
 	var abas = abasDoGrupo(grupoDe(st.secao));
 	if (abas.length > 1) {
@@ -331,6 +344,7 @@ function desenhar() {
 }
 
 var ICONE = {
+	apps: '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 13.5v7M13.5 17h7"/></svg>',
 	caixa: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>',
 	relogio: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
 	pasta: '<svg class="ic" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>',
@@ -1288,6 +1302,55 @@ function ofertas() {
 		el().querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { Filuna.abrirLink(l[+b.dataset.k].url); }; });
 		var lg = document.getElementById("lig"); if (lg) lg.onclick = function () { Filuna.nativo("preferencias.abrir"); };
 	}, function (e) { document.getElementById("r").innerHTML = '<div class="erro">' + E(e.erro) + "</div>"; });
+}
+
+// Meus plugins & Apps (2.5.116, pedido do dono): só o que já está pronto para o cliente usar.
+var APPS = [
+	{ id: "chrome", nome: "Filuna Anunciar", onde: "Plugin do Google Chrome", cor: "#FF2E8A",
+		icone: '<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#FF2E8A"/><path d="M15 17h6a3.2 3.2 0 1 1 6 0h6v6a3.2 3.2 0 1 0 0 6v6h-6a3.2 3.2 0 1 1-6 0h-6v-6a3.2 3.2 0 1 0 0-6z" fill="#fff"/></svg>',
+		texto: "Cadastra o seu produto no Mercado Livre, na Shopee, na Etsy e no eBay: preenche título, descrição, preço, fotos e medidas no idioma e na moeda de cada loja. Calcula o lucro com a taxa real da loja. Quem publica é você.",
+		pontos: ["Mercado Livre e Shopee (Brasil)", "Etsy e eBay (Europa e Estados Unidos)", "Preço sugerido pelo lucro que você quer"],
+		botoes: [["Como instalar", "como:chrome"], ["Baixar o plugin", "https://filuna3d.com/download/filuna-anunciar.zip"]] },
+	{ id: "chatgpt", nome: "Filuna para ChatGPT", onde: "Plugin do ChatGPT", cor: "#10A37F",
+		icone: '<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#10A37F"/><path d="M24 11.5a7 7 0 0 1 6.9 5.8 7 7 0 0 1 4.2 11.3 7 7 0 0 1-6.6 9.3 7 7 0 0 1-11.6-.7 7 7 0 0 1-4.3-11.4 7 7 0 0 1 6.5-9.2A7 7 0 0 1 24 11.5z" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="24" cy="24" r="3.4" fill="#fff"/></svg>',
+		texto: "Converse com o ChatGPT sobre as suas impressoras, o estoque e as suas peças. Ele mexe no Filuna Slicer com você e sempre pede o seu sim antes de imprimir.",
+		pontos: ["Usa o seu próprio ChatGPT", "Impressoras, estoque e erros", "Nada é impresso sem o seu sim"],
+		botoes: [["Conectar", "https://filuna3d.com/download#plugins-ia"]] },
+	{ id: "claude", nome: "Filuna para Claude", onde: "Plugin do Claude", cor: "#D97757",
+		icone: '<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#D97757"/><path d="M24 10v28M10 24h28M14.1 14.1l19.8 19.8M33.9 14.1 14.1 33.9" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>',
+		texto: "O Claude vira o seu ajudante do Filuna: prepara, fatia e manda imprimir, explica erros da impressora e cria peças no Filuna CAD, sempre pedindo o seu sim.",
+		pontos: ["Prepara e fatia a peça aberta", "Explica erros em palavras simples", "Cria peças no Filuna CAD"],
+		botoes: [["Baixar o plugin", "https://filuna3d.com/download/filuna-claude.zip"], ["Como conectar", "https://filuna3d.com/download#plugins-ia"]] },
+	{ id: "muse", nome: "Filuna para Muse", onde: "Conector do Muse (Meta)", cor: "#0866FF",
+		icone: '<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#0866FF"/><path d="M13 33V16l11 11 11-11v17" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+		texto: "Use o Muse, a IA da Meta, com o Filuna: o mesmo conector do Claude e do ChatGPT. No Muse, adicione um conector personalizado com o endereço do Filuna.",
+		pontos: ["Endereço: filuna3d.com/api/ia/mcp", "Funciona no app e na web do Muse", "Você escolhe as permissões"],
+		botoes: [["Como conectar", "como:muse"]] }
+];
+var COMO = {
+	chrome: ["Baixe o plugin e descompacte a pasta “filuna-anunciar” nos seus Downloads.", "No Chrome, abra chrome://extensions e ligue o “Modo do desenvolvedor”, no canto de cima.", "Clique em “Carregar sem compactação” e escolha a pasta “filuna-anunciar”.", "Fixe o Filuna no ícone de quebra-cabeça e entre com o código de ligação do Filuna (Farm › Slicer)."],
+	muse: ["No Muse, abra Configurações › Conectores › Adicionar conector personalizado.", "Cole o endereço https://filuna3d.com/api/ia/mcp e confirme.", "Entre na sua conta Filuna e escolha o que o Muse pode fazer.", "Pronto: peça “liste minhas impressoras” para testar."]
+};
+function apps() {
+	el().innerHTML = titulo("Meu espaço", "Meus plugins & Apps", "O Filuna onde você já trabalha: no navegador e nas IAs que você usa. Tudo conectado à sua conta Filuna.") +
+		'<div class="apps-g">' + APPS.map(function (a) {
+			return '<div class="app-c" style="--cor:' + a.cor + '"><div class="app-topo"><span class="app-ic">' + a.icone + '</span><div><b>' + E(a.nome) + '</b><span>' + E(a.onde) + '</span></div><span class="app-pronto">Pronto</span></div>' +
+				'<p>' + E(a.texto) + '</p><ul>' + a.pontos.map(function (x) { return "<li>" + E(x) + "</li>"; }).join("") + "</ul>" +
+				'<div class="app-ac">' + a.botoes.map(function (b, k) { return '<button class="btn' + (k == 0 ? " primario" : "") + '" data-app="' + E(b[1]) + '" data-ajuda="espaco.apps.' + a.id + '">' + E(b[0]) + "</button>"; }).join("") + "</div>" +
+				'<div class="app-como" id="como-' + a.id + '" hidden></div></div>';
+		}).join("") + "</div>" +
+		'<div class="app-pe"><span>As IAs só fazem o que você permitir, e você desliga quando quiser.</span><button class="btn" data-app="https://filuna3d.com/conta/assistentes" data-ajuda="espaco.apps.conexoes">Ver minhas conexões</button></div>';
+	el().querySelectorAll("[data-app]").forEach(function (b) {
+		b.onclick = function () {
+			var v = b.dataset.app, m = /^como:(.*)$/.exec(v);
+			if (!m) { Filuna.abrirLink(v); return; }
+			var c = document.getElementById("como-" + m[1]);
+			if (!c) return;
+			if (!c.hidden) { c.hidden = true; return; }
+			c.innerHTML = "<ol>" + COMO[m[1]].map(function (x) { return "<li>" + E(x) + "</li>"; }).join("") + "</ol>";
+			c.hidden = false;
+		};
+	});
 }
 
 function ia() {

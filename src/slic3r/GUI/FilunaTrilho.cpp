@@ -53,6 +53,7 @@ const std::vector<Item>& itens()
         {"ferramentas", "Ferramentas", TAB_ID_FILUNA_PARAM, "ferramentas"},
         {"loja", "Loja", TAB_ID_FILUNA_STORE, ""},
         {"conta", "Meu espaço", TAB_ID_FILUNA_SPACE, ""},
+        {"apps", "Plugins & Apps", TAB_ID_FILUNA_SPACE, "apps"}, // 2.5.116: os plugins e apps prontos do Filuna
     };
     return lista;
 }

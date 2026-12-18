@@ -116,3 +116,10 @@ html.fl-noite .nav.on{background:#1b2440;color:#c7d0ff}
 html.fl-noite .fl-voltar{background:#121829!important;border-color:#222a40!important;color:#eef1f8!important}
 html.fl-noite .login .btn.primario{background:#ff2d87;color:#fff}
 html.fl-noite ::-webkit-scrollbar-thumb{background:#2a3350;border-color:#0b1020}
+
+/* Meus plugins & Apps (2.5.116) */
+html.fl-noite .app-c{background:#121829;border-color:#222a40}
+html.fl-noite .app-c p{color:#eef1f8}
+html.fl-noite .app-como{background:#0f1525}
+html.fl-noite .app-pronto{background:#123323;color:#7ee2a8!important}
+html.fl-noite .app-pe{border-color:#2a3350}

@@ -3579,6 +3579,11 @@
   "oque": "Your account: plan, orders, details and preferences.",
   "efeito": "Everything that is yours in Filuna is here."
  },
+ "menu:apps": {
+  "titulo": "Plugins & Apps",
+  "oque": "Shows Filuna's ready plugins and apps: the Chrome plugin for listings and the Claude, ChatGPT and Muse AIs.",
+  "efeito": "Each one has a button to download it or connect it to your Filuna account."
+ },
  "botao:servidor": {
   "titulo": "Server terminal",
   "oque": "Opens the Server screen, a terminal that connects this computer to the Filuna server.",

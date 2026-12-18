@@ -3587,6 +3587,11 @@
 "oque": "Sua conta: plano, pedidos, dados e preferências.",
 "efeito": "Tudo o que é seu no Filuna fica aqui."
 },
+"menu:apps": {
+"titulo": "Plugins & Apps",
+"oque": "Mostra os plugins e apps prontos do Filuna: o plugin do Chrome para anunciar e as IAs Claude, ChatGPT e Muse.",
+"efeito": "Cada um tem o botão para baixar ou conectar à sua conta Filuna."
+},
 "botao:servidor": {
 "titulo": "Terminal do servidor",
 "oque": "Abre a tela Servidor, um terminal que liga este computador ao servidor do Filuna.",

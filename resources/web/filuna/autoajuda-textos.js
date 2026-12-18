@@ -2194,5 +2194,25 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "rodape.estudio": {
   "titulo": "Estúdio fotográfico",
   "texto": "Veja a peça como se já estivesse impressa, num cenário com a sua logo, e baixe as fotos prontas para as redes sociais."
+ },
+ "espaco.apps.chrome": {
+  "titulo": "Filuna Anunciar",
+  "texto": "Baixa o plugin do Chrome ou mostra como instalar, para cadastrar seus produtos nas lojas."
+ },
+ "espaco.apps.chatgpt": {
+  "titulo": "Filuna para ChatGPT",
+  "texto": "Abre a página que conecta o seu ChatGPT à sua conta Filuna."
+ },
+ "espaco.apps.claude": {
+  "titulo": "Filuna para Claude",
+  "texto": "Baixa o plugin do Claude ou abre a página que ensina a conectar."
+ },
+ "espaco.apps.muse": {
+  "titulo": "Filuna para Muse",
+  "texto": "Mostra como adicionar o Filuna no Muse, a IA da Meta."
+ },
+ "espaco.apps.conexoes": {
+  "titulo": "Ver minhas conexões",
+  "texto": "Abre no site a lista das IAs ligadas à sua conta, para ver o que cada uma pode fazer ou desligar."
  }
 }/*FIM*/;

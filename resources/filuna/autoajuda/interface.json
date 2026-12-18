@@ -274,7 +274,7 @@
   {
    "chave": "menu:makerworld",
    "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
-   "trecho": "{\"makerworld\", \"MakerWorld\""
+   "trecho": "{\"makerworld\", \"Biblioteca 3D\""
   },
   {
    "chave": "menu:parametricos",
@@ -295,6 +295,11 @@
    "chave": "menu:conta",
    "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
    "trecho": "{\"conta\", \"Meu espaço\""
+  },
+  {
+   "chave": "menu:apps",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"apps\", \"Plugins & Apps\""
   }
  ]
 }
