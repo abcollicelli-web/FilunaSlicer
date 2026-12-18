@@ -1328,6 +1328,12 @@ function assistente(app) {
 		if (estado.vista != "assistente" || a.passo != "procurar") return;
 		daMarca(a).then(function (r) {
 			var achadas = (r.impressoras || []);
+			// Veio de "Impressoras na sua rede" com um IP: só vale a impressora desse IP. Se a busca da marca ainda não a
+			// achou, o cliente conecta por esse IP (na Bambu, com o código), e não por outra impressora que apareceu.
+			if (a.daRede && a.ip) {
+				achadas = achadas.filter(function (d) { return d.ip == a.ip; });
+				if (!achadas.length && a.tentativas >= 2) { a.ipsScan = [a.ip]; if (a.marca && a.marca.id == "bambu" && !a.codigo) a.pedirCodigo = true; desenhar(); return; }
+			}
 			if (achadas.length) { a.achadas = achadas; if (achadas.length == 1 && !a.escolhida) { a.escolhida = achadas[0]; if (achadas[0].precisa_codigo && a.marca && a.marca.id == "bambu" && !a.codigo) a.pedirCodigo = true; } desenhar(); return; }
 			a.tentativas++;
 			if (a.tentativas == 3) porScan();
