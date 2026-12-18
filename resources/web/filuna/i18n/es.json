@@ -1,6 +1,8 @@
 {
  "_leia": "Diccionario pt -> es de las pantallas Filuna y del C++ de Filuna (Dicionário pt -> es; TRADUÇÃO AUTOMÁTICA, falta revisão de um falante nativo: veja FILUNA/revisao-espanhol.md). frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Mesmas chaves do en.json.",
  "frases": {
+  "Toca um som curto e suave quando uma impressão termina.": "Reproduce un sonido corto y suave cuando termina una impresión.",
+  "Som no fim da impressão": "Sonido al terminar la impresión",
   "Pronto: peça “liste minhas impressoras” para testar.": "Listo: pide “lista mis impresoras” para probar.",
   "Entre na sua conta Filuna e escolha o que o Muse pode fazer.": "Entra en tu cuenta Filuna y elige qué puede hacer Muse.",
   "Cole o endereço https://filuna3d.com/api/ia/mcp e confirme.": "Pega la dirección https://filuna3d.com/api/ia/mcp y confirma.",

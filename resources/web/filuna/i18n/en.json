@@ -1,6 +1,8 @@
 {
  "_leia": "Dicionário pt -> en das telas Filuna e do C++ da Filuna. frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Para achar o que falta: python3 scripts/filuna-i18n/extrair.py --faltando",
  "frases": {
+  "Toca um som curto e suave quando uma impressão termina.": "Plays a short, soft sound when a print finishes.",
+  "Som no fim da impressão": "Sound when a print finishes",
   "Pronto: peça “liste minhas impressoras” para testar.": "Done: ask “list my printers” to test.",
   "Entre na sua conta Filuna e escolha o que o Muse pode fazer.": "Sign in to your Filuna account and choose what Muse can do.",
   "Cole o endereço https://filuna3d.com/api/ia/mcp e confirme.": "Paste the address https://filuna3d.com/api/ia/mcp and confirm.",

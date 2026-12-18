@@ -3629,6 +3629,11 @@
   "oque": "Activa o desactiva el aviso de cuando una cama de la Farm necesita más filamento del que queda en la bobina de la impresora.",
   "efeito": "Oculta el aviso de la lista. La cama sin filamento suficiente sigue detenida hasta que la bobina tenga filamento suficiente."
  },
+ "pref:filuna_pref_som_fim": {
+  "titulo": "Sonido al terminar la impresión",
+  "oque": "Activa o desactiva el sonido corto y suave que suena cuando termina una impresión.",
+  "efeito": "Desactivado, la impresión termina solo con el aviso en pantalla."
+ },
  "pref:filuna_pref_calculo_margem": {
   "titulo": "Margen de ganancia",
   "oque": "Parte del precio de venta que queda como ganancia, de 0 a 0,95 (0,40 significa 40%).",

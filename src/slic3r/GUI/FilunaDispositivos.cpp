@@ -1,5 +1,7 @@
 #include <boost/asio.hpp> // no Windows o boost precisa vir antes dos cabeçalhos do wxWidgets
 #include "FilunaDispositivos.hpp"
+
+#include <wx/sound.h>
 #include <regex>
 #include <nlohmann/json.hpp>
 #include <string>
@@ -600,6 +602,23 @@ bool moonraker_responde(const std::string& host, std::string& nome)
         })
         .perform_sync();
     return ok;
+}
+
+// Som do fim da impressão (resources/filuna/sons/fim-impressao.wav, feito para o Filuna). Toca sem travar a tela.
+void tocar_som_fim()
+{
+#if wxUSE_SOUND
+    if (AppConfig* c = wxGetApp().app_config)
+        if (c->get("filuna_pref_som_fim") == "false")
+            return;
+    static wxSound som;
+    if (!som.IsOk()) {
+        const boost::filesystem::path arq = boost::filesystem::path(resources_dir()) / "filuna" / "sons" / "fim-impressao.wav";
+        if (!boost::filesystem::exists(arq) || !som.Create(wxString::FromUTF8(arq.string())))
+            return;
+    }
+    som.Play(wxSOUND_ASYNC);
+#endif
 }
 
 // Resultado da última busca Klipper, para o diagnóstico da tela ("busca terminou sem achar").
@@ -2247,6 +2266,10 @@ void monitor_iniciar()
                         nm->push_notification(std::string(texto.ToUTF8().data()));
                 wxNotificationMessage aviso(Filuna::trw("Filuna Slicer"), texto, wxGetApp().mainframe);
                 aviso.Show();
+                // 2.5.116 (pedido do dono): som curto e elegante no fim da impressão, como a Bambu faz na impressora.
+                // Só quando terminou de verdade (não quando foi cancelada); desliga nas Preferências.
+                if (est == "concluida" || i.value("progresso", 0.0) >= 98.0)
+                    tocar_som_fim();
             }
             {
                 // Troca de filamento (qualquer marca): a entrada passou a ter um carretel, ou mudou de material/cor,

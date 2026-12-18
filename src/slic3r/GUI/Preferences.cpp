@@ -1775,7 +1775,7 @@ void PreferencesDialog::create_items()
              {"filuna_pref_interface_autoajuda", "true"}, {"filuna_pref_estoque_alerta_baixo", "true"},
              {"filuna_pref_estoque_limite_baixo_g", "150"}, {"filuna_pref_farm_avisar_limpar_mesa", "true"},
              {"filuna_pref_farm_avisar_filamento", "true"}, {"filuna_pref_ofertas_ativas", "true"},
-             {"filuna_pref_inicio_tendencias", "true"}})
+             {"filuna_pref_inicio_tendencias", "true"}, {"filuna_pref_som_fim", "true"}})
         if (app_config->get(key).empty())
             app_config->set(key, value);
 
@@ -1818,6 +1818,10 @@ void PreferencesDialog::create_items()
                                       // Filuna (rodada 3 da autoajuda): diz o que a opção faz de verdade; a fila não muda.
                                       Filuna::trw("Esconde o aviso da lista. A fila continua esperando você confirmar que a mesa está limpa."),
                                       "filuna_pref_farm_avisar_limpar_mesa"), "pref:filuna_pref_farm_avisar_limpar_mesa"));
+    // 2.5.116: som curto no fim de cada impressão (FilunaDispositivos.cpp, tocar_som_fim)
+    g_sizer->Add(filuna_cartao_pref(create_item_checkbox(Filuna::trw("Som no fim da impressão"),
+                                      Filuna::trw("Toca um som curto e suave quando uma impressão termina."),
+                                      "filuna_pref_som_fim"), "pref:filuna_pref_som_fim"));
     g_sizer->Add(filuna_cartao_pref(create_item_checkbox(_L("Warn about insufficient filament"),
                                       Filuna::trw("Esconde o aviso da lista. A mesa sem filamento suficiente continua parada até você resolver a bobina."),
                                       "filuna_pref_farm_avisar_filamento"), "pref:filuna_pref_farm_avisar_filamento"));

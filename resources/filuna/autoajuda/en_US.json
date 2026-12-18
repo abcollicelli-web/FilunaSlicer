@@ -3629,6 +3629,11 @@
   "oque": "Turns on or off the warning for when a Farm plate needs more filament than is left on the printer spool.",
   "efeito": "Hides the warning from the list. The plate without enough filament stays on hold until the spool has enough filament."
  },
+ "pref:filuna_pref_som_fim": {
+  "titulo": "Sound when a print finishes",
+  "oque": "Turns on or off the short, soft sound that plays when a print finishes.",
+  "efeito": "When off, the print finishes with only the on-screen notice."
+ },
  "pref:filuna_pref_calculo_margem": {
   "titulo": "Profit margin",
   "oque": "Share of the sale price that is profit, from 0 to 0.95 (0.40 means 40%).",

@@ -3637,6 +3637,11 @@
 "oque": "Liga ou desliga o aviso de quando uma mesa da Farm precisa de mais filamento do que resta na bobina da impressora.",
 "efeito": "Esconde o aviso da lista. A mesa sem filamento suficiente continua parada até a bobina ter filamento suficiente."
 },
+"pref:filuna_pref_som_fim": {
+"titulo": "Som no fim da impressão",
+"oque": "Liga ou desliga o som curto e suave que toca quando uma impressão termina.",
+"efeito": "Desligado, a impressão termina só com o aviso na tela."
+},
 "pref:filuna_pref_calculo_margem": {
 "titulo": "Margem de lucro",
 "oque": "Parte do preço de venda que fica de lucro, de 0 a 0,95 (0,40 quer dizer 40%).",
