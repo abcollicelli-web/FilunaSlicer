@@ -1,6 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
+#include <thread>
+
+#include <boost/asio.hpp>
 
 #include <nlohmann/json.hpp>
 
@@ -101,6 +104,30 @@ TEST_CASE("Filuna Anycubic LAN: vídeo FLV com 200 (Kobra 3) e 206 (Kobra X)", "
     REQUIRE_FALSE(FilunaAnycubicLanAgent::resposta_e_flv("HTTP/1.1 404 Not Found\r\n\r\nnada"));
     REQUIRE_FALSE(FilunaAnycubicLanAgent::resposta_e_flv("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<html>"));
     REQUIRE_FALSE(FilunaAnycubicLanAgent::resposta_e_flv("lixo"));
+}
+
+TEST_CASE("Filuna Anycubic LAN: sonda da câmera pela rede (206 da Kobra X)", "[filuna][anycubic]")
+{
+    namespace net = boost::asio;
+    auto servidor = [](const std::string& resposta) {
+        auto ioc = std::make_shared<net::io_context>();
+        auto ac  = std::make_shared<net::ip::tcp::acceptor>(*ioc, net::ip::tcp::endpoint(net::ip::make_address("127.0.0.1"), 0));
+        const unsigned short porta = ac->local_endpoint().port();
+        std::thread t([ioc, ac, resposta] {
+            net::ip::tcp::socket c(*ioc);
+            ac->accept(c);
+            char buf[1024];
+            boost::system::error_code ec;
+            c.read_some(net::buffer(buf), ec);
+            net::write(c, net::buffer(resposta), ec);
+            std::this_thread::sleep_for(std::chrono::milliseconds(200)); // o vídeo "continua": não fecha logo
+        });
+        t.detach();
+        return porta;
+    };
+    REQUIRE(FilunaAnycubicLanAgent::video_responde("127.0.0.1",
+                                                   servidor("HTTP/1.1 206 Partial Content\r\nContent-Type: video/x-flv\r\n\r\nFLV\x01\x05\x00")));
+    REQUIRE_FALSE(FilunaAnycubicLanAgent::video_responde("127.0.0.1", servidor("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")));
 }
 
 TEST_CASE("Filuna Anycubic LAN: resposta do info vira descoberta", "[filuna][anycubic]")

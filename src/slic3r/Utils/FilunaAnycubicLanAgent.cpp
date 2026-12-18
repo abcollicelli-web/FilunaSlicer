@@ -425,18 +425,17 @@ bool FilunaAnycubicLanAgent::resposta_e_flv(const std::string& inicio)
     return cab.find("video/x-flv") != std::string::npos;
 }
 
-namespace {
-// Pede http://<ip>:18088/flv e lê só o começo (o vídeo não termina): é FLV?
-bool flv_no_ar(const std::string& ip)
+// Pede http://<ip>:<porta>/flv e lê só o começo (o vídeo não termina): é FLV?
+bool FilunaAnycubicLanAgent::video_responde(const std::string& ip, unsigned short porta)
 {
     try {
         net::io_context        ioc;
         net::ip::tcp::resolver res(ioc);
         beast::tcp_stream      s(ioc);
         s.expires_after(std::chrono::seconds(2));
-        s.connect(res.resolve(ip, "18088"));
+        s.connect(res.resolve(ip, std::to_string(porta)));
         s.expires_after(std::chrono::seconds(4));
-        const std::string get = "GET /flv HTTP/1.1\r\nHost: " + ip + ":18088\r\nAccept: */*\r\nConnection: close\r\n\r\n";
+        const std::string get = "GET /flv HTTP/1.1\r\nHost: " + ip + ":" + std::to_string(porta) + "\r\nAccept: */*\r\nConnection: close\r\n\r\n";
         net::write(s, net::buffer(get));
         std::string inicio;
         char        buf[4096];
@@ -449,12 +448,11 @@ bool flv_no_ar(const std::string& ip)
         }
         beast::error_code ec;
         s.socket().shutdown(net::ip::tcp::socket::shutdown_both, ec);
-        return FilunaAnycubicLanAgent::resposta_e_flv(inicio);
+        return resposta_e_flv(inicio);
     } catch (const std::exception&) {
         return false;
     }
 }
-} // namespace
 
 void FilunaAnycubicLanAgent::sondar_camera(std::string ip, std::string serie)
 {
@@ -465,7 +463,7 @@ void FilunaAnycubicLanAgent::sondar_camera(std::string ip, std::string serie)
             std::this_thread::sleep_for(std::chrono::milliseconds(500));
         if (m_sonda_parar)
             return;
-        if (flv_no_ar(ip)) {
+        if (video_responde(ip)) {
             if (!m_video_ok)
                 BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: vídeo FLV respondeu em " << ip << ":18088 (tentativa " << t << ")";
             m_video_ok = true;

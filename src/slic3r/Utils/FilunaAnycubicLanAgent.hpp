@@ -78,6 +78,7 @@ public:
     static int            id_real_da_unidade(const nlohmann::json& estado, int unidade);
     // Começo da resposta do vídeo (cabeçalho e primeiros bytes): é vídeo FLV de verdade? Aceita 200 e 206.
     static bool           resposta_e_flv(const std::string& inicio);
+    static bool           video_responde(const std::string& ip, unsigned short porta = 18088);
     static std::string    info_to_discovery_json(const nlohmann::json& info, const std::string& ip);
 
     struct Sessao
