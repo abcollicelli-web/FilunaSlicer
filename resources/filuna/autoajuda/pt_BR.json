@@ -3642,6 +3642,11 @@
 "oque": "Liga ou desliga o som curto e suave que toca quando uma impressão termina.",
 "efeito": "Desligado, a impressão termina só com o aviso na tela."
 },
+"pref:filuna_guardar_projetos": {
+"titulo": "Guardar os projetos que eu imprimo",
+"oque": "Liga ou desliga a cópia de cada projeto enviado para imprimir na sua conta Filuna. A cópia fica cifrada e só o Filuna abre.",
+"efeito": "Desligado, o projeto só fica no seu computador; se você não salvar, não dá para reimprimir pela tela Minhas impressões."
+},
 "pref:filuna_pref_calculo_margem": {
 "titulo": "Margem de lucro",
 "oque": "Parte do preço de venda que fica de lucro, de 0 a 0,95 (0,40 quer dizer 40%).",

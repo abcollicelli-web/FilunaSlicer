@@ -241,8 +241,17 @@
 		if (vid) { if (vid.readyState >= 1) capa(); else vid.addEventListener("loadedmetadata", capa); }
 		alvo.querySelectorAll("[data-va]").forEach(function (b) { b.onclick = function () { ui.aba = b.dataset.va; desenharFicha(); }; });
 		var aviso = function (txt, ruim) { var a = document.getElementById("miAviso"); a.textContent = txt; a.style.color = ruim ? "var(--warn)" : "var(--ink2)"; };
+		// 2.5.116: sem o arquivo neste computador, abre a cópia guardada no cofre do Filuna (servidor)
+		var doCofre = function (senao) {
+			aviso("Buscando o projeto guardado na sua conta…");
+			return Filuna.nativo("impressoes.do_cofre", { trabalho: t.id }).then(function (r) {
+				if (r && r.aberto) { aviso("Abrindo no fatiador…"); return Filuna.nativo("aba.abrir", { aba: "prepare" }); }
+				return senao();
+			}, function () { return senao(); });
+		};
 		document.getElementById("miReimprimir").onclick = function () {
-			if (!t.arquivo || !t.produto_id) return aviso("O Filuna não guardou o arquivo desta impressão. Abra o projeto pela aba Projetos.", true);
+			if (!t.arquivo || !t.produto_id)
+				return doCofre(function () { aviso("O Filuna não guardou o arquivo desta impressão. Abra o projeto pela aba Projetos.", true); });
 			if (t.arquivo.situacao != "aqui") {
 				aviso("Procurando o arquivo…");
 				return Filuna.nativo("arquivo.localizar", { produto_id: t.produto_id }).then(function (r) { if (r && r.aberto) Filuna.nativo("aba.abrir", { aba: "prepare" }); else aviso("Escolha onde está o arquivo para reimprimir.", true); }, function (e) { aviso(e.erro || e.message, true); });

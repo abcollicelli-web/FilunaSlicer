@@ -3634,6 +3634,11 @@
   "oque": "Turns on or off the short, soft sound that plays when a print finishes.",
   "efeito": "When off, the print finishes with only the on-screen notice."
  },
+ "pref:filuna_guardar_projetos": {
+  "titulo": "Keep the projects I print",
+  "oque": "Turns on or off the copy of every project sent to print in your Filuna account. The copy is encrypted and only Filuna opens it.",
+  "efeito": "When off, the project stays only on your computer; if you don't save it, you can't reprint it from My prints."
+ },
  "pref:filuna_pref_calculo_margem": {
   "titulo": "Profit margin",
   "oque": "Share of the sale price that is profit, from 0 to 0.95 (0.40 means 40%).",

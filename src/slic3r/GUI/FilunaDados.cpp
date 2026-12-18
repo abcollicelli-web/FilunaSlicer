@@ -5,6 +5,7 @@
 #include "DeviceCore/DevManager.h"
 
 #include "FilunaIdioma.hpp"
+#include "FilunaImpressao.hpp"
 #include "FilunaPanel.hpp"
 #include "FilunaPerfilBobina.hpp"
 #include "FilunaPerfisFabricante.hpp"
@@ -1046,6 +1047,7 @@ double metros(double gramas, double densidade, double diametro_mm)
 }
 
 void pedir_video(const std::string& trabalho, const json& ficha);
+void guardar_projeto(const std::string& trabalho, const json& ficha);
 
 void guardar(const std::string& trabalho, const std::string& dev_id, const std::vector<FilamentoUsado>& usados,
              const std::vector<std::string>& bobina_por_uso, std::optional<std::int64_t> tempo_s)
@@ -1127,6 +1129,55 @@ void guardar(const std::string& trabalho, const std::string& dev_id, const std::
         gravar(j);
     }
     pedir_video(trabalho, r);
+    guardar_projeto(trabalho, r);
+}
+
+// Projetos impressos guardados (2.5.116, pedido do dono depois do caso da Luara: imprimiu e não salvou o projeto).
+// O projeto da Preparação vira um 3MF e vai ao servidor Filuna, que guarda cifrado (Cloudflare R2 e cópia na nuvem do
+// cliente) e só devolve ao Filuna Slicer da mesma conta. Só com conta; o cliente desliga na preferência
+// "filuna_guardar_projetos" = 0. Modelos do catálogo Filuna não vão (já estão no catálogo). Nunca segura o envio.
+void guardar_projeto(const std::string& trabalho, const json& ficha)
+{
+    AppConfig*        cfg = wxGetApp().app_config;
+    const std::string tk  = cfg != nullptr ? cfg->get("filuna_token") : std::string();
+    Plater*           pl  = wxGetApp().plater();
+    if (tk.empty() || pl == nullptr || pl->model().objects.empty() || (cfg != nullptr && cfg->get("filuna_guardar_projetos") == "0") ||
+        modelo_protegido())
+        return;
+    boost::system::error_code ec;
+    const boost::filesystem::path dir = boost::filesystem::path(data_dir()) / "filuna" / "projetos-impressos";
+    boost::filesystem::create_directories(dir, ec);
+    const boost::filesystem::path arq = dir / ((trabalho.empty() ? std::string("projeto") : trabalho) + ".3mf");
+    try {
+        if (pl->export_3mf(arq, SaveStrategy::Silence) < 0 || !boost::filesystem::exists(arq, ec))
+            return;
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(warning) << "Filuna projetos: não foi possível gerar o 3MF (" << e.what() << ")";
+        return;
+    }
+    std::string nome = std::string(pl->get_project_name().ToUTF8().data());
+    if (nome.empty())
+        nome = "Projeto";
+    std::thread([tk, arq, nome, trabalho, impressora = ficha.value("impressora_modelo", std::string())] {
+        Http::post(filuna_site_base() + "/api/slicer/v1/projetos-impressos")
+            .header("Authorization", "Bearer " + tk)
+            .header("Content-Type", "application/octet-stream")
+            .header("X-Filuna-Nome", Http::url_encode(nome))
+            .header("X-Filuna-Impressora", Http::url_encode(impressora))
+            .header("X-Filuna-Trabalho", trabalho)
+            .set_post_body(arq)
+            .timeout_connect(10)
+            .timeout_max(600)
+            .on_complete([arq](std::string, unsigned st) {
+                BOOST_LOG_TRIVIAL(info) << "Filuna projetos: projeto impresso guardado (" << st << ")";
+                boost::system::error_code e2;
+                boost::filesystem::remove(arq, e2);
+            })
+            .on_error([](std::string, std::string e, unsigned st) {
+                BOOST_LOG_TRIVIAL(warning) << "Filuna projetos: o servidor não recebeu o projeto: " << e << " (" << st << ")";
+            })
+            .perform_sync();
+    }).detach();
 }
 
 // Timelapse do Filuna (2.5.114): a mesa vai para o servidor montar o vídeo do estúdio desta impressão (a peça
@@ -1222,6 +1273,54 @@ json acao(const std::string& nome, const json& d)
             l.push_back(x);
         }
         return json{{"impressoes", l}};
+    }
+    if (nome == "impressoes.do_cofre") {
+        // 2.5.116: reimprimir quando o arquivo não está neste computador — o projeto guardado no servidor Filuna
+        // (cifrado; só o programa desta conta recebe) é baixado e aberto na Preparação.
+        AppConfig*        cfg      = wxGetApp().app_config;
+        const std::string tk       = cfg != nullptr ? cfg->get("filuna_token") : std::string();
+        const std::string trabalho = d.value("trabalho", std::string());
+        if (tk.empty())
+            throw std::runtime_error("Entre na sua conta Filuna para abrir o projeto guardado.");
+        std::string lista_corpo;
+        unsigned    st = 0;
+        Http::get(filuna_site_base() + "/api/slicer/v1/projetos-impressos")
+            .header("Authorization", "Bearer " + tk)
+            .timeout_connect(10)
+            .timeout_max(30)
+            .on_complete([&](std::string b, unsigned s) { lista_corpo = std::move(b); st = s; })
+            .on_error([&](std::string, std::string, unsigned s) { st = s; })
+            .perform_sync();
+        std::string pid;
+        const json  lista = st == 200 ? json::parse(lista_corpo, nullptr, false) : json();
+        if (lista.is_object())
+            for (const auto& p : lista.value("projetos", json::array()))
+                if (p.value("trabalho_id", std::string()) == trabalho) {
+                    pid = p.value("id", std::string());
+                    break;
+                }
+        if (pid.empty() || pid.find_first_not_of("0123456789abcdef") != std::string::npos)
+            return json{{"aberto", false}, {"situacao", "sem_copia"}};
+        boost::system::error_code ec;
+        const boost::filesystem::path arq = boost::filesystem::path(data_dir()) / "filuna" / "projetos-impressos" / (pid + ".3mf");
+        boost::filesystem::create_directories(arq.parent_path(), ec);
+        bool ok = false;
+        Http::get(filuna_site_base() + "/api/slicer/v1/projetos-impressos/" + pid)
+            .header("Authorization", "Bearer " + tk)
+            .timeout_connect(10)
+            .timeout_max(300)
+            .on_complete([&](std::string b, unsigned s) {
+                if (s != 200 || b.size() < 4 || b.compare(0, 2, "PK") != 0)
+                    return;
+                boost::nowide::ofstream o(arq.string(), std::ios::binary | std::ios::trunc);
+                o.write(b.data(), std::streamsize(b.size()));
+                ok = bool(o);
+            })
+            .perform_sync();
+        if (!ok)
+            return json{{"aberto", false}, {"situacao", "falhou"}};
+        wxGetApp().CallAfter([caminho = arq.string()] { wxGetApp().plater()->load_project(from_u8(caminho)); });
+        return json{{"aberto", true}};
     }
     throw std::runtime_error("Ação desconhecida: " + nome);
 }

@@ -1,6 +1,9 @@
 {
  "_leia": "Diccionario pt -> es de las pantallas Filuna y del C++ de Filuna (Dicionário pt -> es; TRADUÇÃO AUTOMÁTICA, falta revisão de um falante nativo: veja FILUNA/revisao-espanhol.md). frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Mesmas chaves do en.json.",
  "frases": {
+  "Buscando o projeto guardado na sua conta…": "Buscando el proyecto guardado en tu cuenta…",
+  "Cada projeto enviado para imprimir fica guardado na sua conta Filuna, cifrado, para reimprimir depois.": "Cada proyecto enviado a imprimir queda guardado en tu cuenta Filuna, cifrado, para reimprimirlo después.",
+  "Guardar os projetos que eu imprimo": "Guardar los proyectos que imprimo",
   "Toca um som curto e suave quando uma impressão termina.": "Reproduce un sonido corto y suave cuando termina una impresión.",
   "Som no fim da impressão": "Sonido al terminar la impresión",
   "Pronto: peça “liste minhas impressoras” para testar.": "Listo: pide “lista mis impresoras” para probar.",

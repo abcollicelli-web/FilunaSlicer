@@ -1,6 +1,9 @@
 {
  "_leia": "Dicionário pt -> en das telas Filuna e do C++ da Filuna. frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Para achar o que falta: python3 scripts/filuna-i18n/extrair.py --faltando",
  "frases": {
+  "Buscando o projeto guardado na sua conta…": "Getting the project kept in your account…",
+  "Cada projeto enviado para imprimir fica guardado na sua conta Filuna, cifrado, para reimprimir depois.": "Every project sent to print is kept in your Filuna account, encrypted, so you can reprint it later.",
+  "Guardar os projetos que eu imprimo": "Keep the projects I print",
   "Toca um som curto e suave quando uma impressão termina.": "Plays a short, soft sound when a print finishes.",
   "Som no fim da impressão": "Sound when a print finishes",
   "Pronto: peça “liste minhas impressoras” para testar.": "Done: ask “list my printers” to test.",
