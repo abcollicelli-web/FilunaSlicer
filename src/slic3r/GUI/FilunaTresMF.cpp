@@ -60,17 +60,18 @@ std::string modelo_do_perfil(const Preset& p)
     return p.name;
 }
 
-// Impressoras do cliente: os perfis de impressora visíveis neste computador, a de agora primeiro (no máximo 6).
+// Impressoras do cliente: os perfis de impressora visíveis neste computador, a de agora primeiro, uma por modelo (no máximo 4).
 json impressoras_do_cliente(const std::string& do_arquivo)
 {
     PresetBundle& pb    = *wxGetApp().preset_bundle;
     json          lista = json::array();
-    std::set<std::string> vistos;
-    const std::string atual = wxGetApp().app_config->get("presets", "printer");
+    std::set<std::string> vistos;   // um por modelo (perfis de bicos diferentes da mesma impressora apareciam repetidos)
+    const std::string atual = pb.printers.get_selected_preset_name();
     auto por = [&](const Preset& p) {
-        if (lista.size() >= 6 || vistos.count(p.name) || p.name == do_arquivo)
+        const std::string m = modelo_do_perfil(p);
+        if (lista.size() >= 4 || vistos.count(m) || p.name == do_arquivo)
             return;
-        vistos.insert(p.name);
+        vistos.insert(m);
         lista.push_back({{"nome", p.name}, {"modelo", modelo_do_perfil(p)}, {"atual", p.name == atual}});
     };
     if (const Preset* p = pb.printers.find_preset(atual, false); p != nullptr && p->is_visible && !p->is_default)
@@ -85,7 +86,7 @@ class Janela : public wxDialog
 {
 public:
     explicit Janela(wxWindow* pai)
-        : wxDialog(pai, wxID_ANY, "Filuna", wxDefaultPosition, pai->FromDIP(wxSize(620, 640)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER)
+        : wxDialog(pai, wxID_ANY, "Filuna", wxDefaultPosition, pai->FromDIP(wxSize(640, 700)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER)
     {
         SetBackgroundColour(wxColour(0xED, 0xEB, 0xF2));
         auto* sizer = new wxBoxSizer(wxVERTICAL);

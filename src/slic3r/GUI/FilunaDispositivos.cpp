@@ -2307,7 +2307,9 @@ void monitor_iniciar()
                     if (entrada > 0 && filuna_entrada_tem_mesma_bobina(dev, entrada, sig.substr(0, sig.find('|')), sig.substr(sig.find('|') + 1)))
                         continue;
                     trocados()[dev].insert(k);
-                    novas += (novas.empty() ? "" : ", ") + std::to_string(n) + " (" + sig.substr(0, sig.find('|')) + ")";
+                    // sem material informado pela bandeja ficava "entrada 1 ()": só o número
+                    const std::string material = sig.substr(0, sig.find('|'));
+                    novas += (novas.empty() ? "" : ", ") + std::to_string(n) + (material.empty() ? std::string() : " (" + material + ")");
                 }
                 if (!novas.empty()) {
                     FilunaCasaAvisos::evento("filamento", {{"impressora", i.value("nome", std::string())},

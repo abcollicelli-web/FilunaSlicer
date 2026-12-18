@@ -68,7 +68,8 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 	var lg = (window.FILUNA_IDIOMA || "pt").slice(0, 2), t = T[lg] || T.pt;
 	function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 	function P(m, v) { return m.replace(/\{(\w)\}/g, function (_, k) { return v[k] == null ? "" : v[k]; }); }
-	function nomeCurto(n) { return String(n || "").replace(/\s*\(\d+(\.\d+)? ?nozzle\)/i, "").replace(/\s+\d(\.\d+)? nozzle$/i, ""); }
+	// "Elegoo Centauri Carbon 2 0.4 nozzle(cc2.3mf)" -> "Elegoo Centauri Carbon 2": sem o bico e sem o nome do arquivo
+	function nomeCurto(n) { return String(n || "").replace(/\s*\([^)]*\.3mf\)\s*$/i, "").replace(/\s*\(?\d+(\.\d+)? ?nozzle\)?\s*$/i, "").trim(); }
 	function perguntar() {
 		var imps = d.impressoras || [], de = nomeCurto(d.impressora_do_arquivo);
 		if (!escolha.impressora && imps.length) escolha.impressora = imps[0].nome;
