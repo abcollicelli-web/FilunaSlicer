@@ -200,8 +200,20 @@ std::optional<json> acao(const std::string& nome, const json& d)
     }
     if (nome == "estudio.peca")
         return dados_da_peca();
-    if (nome == "estudio.salvar")
-        return salvar(d);
+    if (nome == "estudio.salvar") {
+        // A janela de escolher pasta não pode abrir dentro da resposta à página (o WebKit cai): abre logo depois e a
+        // página recebe o resultado pelo aviso "estudio.salvo".
+        wxGetApp().CallAfter([d] {
+            json r;
+            try {
+                r = salvar(d);
+            } catch (const std::exception& e) {
+                r = {{"ok", false}, {"erro", e.what()}};
+            }
+            FilunaPanel::broadcast("estudio.salvo", r);
+        });
+        return json{{"pendente", true}};
+    }
     if (nome == "estudio.copiar") {
         if (wxTheClipboard->Open()) {
             wxTheClipboard->SetData(new wxTextDataObject(wxString::FromUTF8(d.value("texto", std::string()))));

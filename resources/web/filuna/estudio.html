@@ -181,10 +181,12 @@ textarea{flex:1;min-height:110px;width:100%;border:0;resize:none;font:inherit;fo
 	};
 	$("baixar").onclick = function () {
 		guardarTexto();
-		F.nativo("estudio.salvar", { fotos: st.fotos, texto: $("texto").value, nome: st.peca.nome }).then(function (r) {
-			if (r && r.ok) $("ok").textContent = r.fotos == 1 ? "1 foto salva na pasta escolhida." : r.fotos + " fotos salvas na pasta escolhida, com o texto.";
-		}, function (e) { $("ok").textContent = e.erro || e.message; });
+		F.nativo("estudio.salvar", { fotos: st.fotos, texto: $("texto").value, nome: st.peca.nome }).catch(function (e) { $("ok").textContent = e.erro || e.message; });
 	};
+	F.ouvir("estudio.salvo", function (r) {
+		if (r && r.ok) $("ok").textContent = r.fotos == 1 ? "1 foto salva na pasta escolhida." : r.fotos + " fotos salvas na pasta escolhida, com o texto.";
+		else if (r && r.erro) $("ok").textContent = r.erro;
+	});
 
 	desenharFormatos(); desenharEstilos();
 	F.iniciar().then(function () {
