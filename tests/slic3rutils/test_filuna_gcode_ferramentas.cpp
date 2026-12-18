@@ -71,6 +71,7 @@ TEST_CASE("arquivo inteiro: ferramentas e cabecalho trocados, o resto igual", "[
         "G1 X20 E2\n"
         "T2\n"
         "; end of layer_num: 1, T: 2\n"
+        "; paint_info = [{\"material_type\":\"PLA\",\"paint_color\":[0,0,0],\"paint_index\":0}]\n"
         "M84";
     gravar(pasta / "a.gcode", original);
     std::string erro;
@@ -94,6 +95,9 @@ TEST_CASE("arquivo inteiro: ferramentas e cabecalho trocados, o resto igual", "[
           "G1 X20 E2\n"
           "T2\n"
           "; end of layer_num: 1, T: 2\n"
+          "; paint_info = [{\"material_type\":\"PLA\",\"paint_color\":[0,0,0],\"paint_index\":3},"
+          "{\"material_type\":\"PLA\",\"paint_color\":[232,213,176],\"paint_index\":1},"
+          "{\"material_type\":\"PLA\",\"paint_color\":[139,90,43],\"paint_index\":2}]\n"
           "M84");
 
     // G-code do Filuna (sem paint_info): a linha entra no fim do cabeçalho; finais de linha do Windows ficam

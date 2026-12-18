@@ -105,8 +105,10 @@ bool remapear_ferramentas(const std::string& origem, const std::string& destino,
                 paint_feito = true;
             }
         }
-        if (no_cabecalho && !paint_feito && sem.rfind("; paint_info = ", 0) == 0) {
-            out << paint << nl;
+        if (sem.rfind("; paint_info = ", 0) == 0) { // o Anycubic Slicer repete a linha no fim do arquivo: troca todas
+            out << paint;
+            if (!in.eof())
+                out << nl;
             paint_feito = true;
             continue;
         }
