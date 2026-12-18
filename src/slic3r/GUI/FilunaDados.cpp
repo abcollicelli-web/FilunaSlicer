@@ -34,7 +34,9 @@
 #include <boost/filesystem/path.hpp>
 #include <boost/log/trivial.hpp>
 #include <boost/nowide/fstream.hpp>
+#include <miniz.h>
 
+#include <wx/base64.h>
 #include <wx/button.h>
 #include <wx/choice.h>
 #include <wx/dialog.h>
@@ -172,12 +174,16 @@ json arquivo_json(F::FilunaDb& db, const std::string& produto_id)
 
 } // namespace
 
+namespace impressoes { json acao(const std::string& nome, const json& d); }
+
 std::optional<json> filuna_dados_acao(const std::string& acao, const json& d)
 {
-    static const char* const PREFIXOS[] = {"estoque.", "bobina.", "historico.", "trabalho.", "produto.", "painel.", "previsao.", "manutencao.", "sync.", "arquivo.", "versoes."};
+    static const char* const PREFIXOS[] = {"estoque.", "bobina.", "historico.", "trabalho.", "produto.", "painel.", "previsao.", "manutencao.", "sync.", "arquivo.", "versoes.", "impressoes."};
     if (std::none_of(std::begin(PREFIXOS), std::end(PREFIXOS), [&acao](const char* p) { return acao.rfind(p, 0) == 0; }))
         return std::nullopt;
 
+    if (acao.rfind("impressoes.", 0) == 0)
+        return impressoes::acao(acao, d);
     F::FilunaDb& db = filuna_db();
     // Ações que gravam no banco: a sincronização sobe em 5 segundos (03-SERVIDOR §4).
     static const char* const GRAVAM[] = {"estoque.criar", "estoque.editar", "estoque.pesar", "estoque.arquivar", "estoque.abrir", "estoque.local",
@@ -970,6 +976,211 @@ void terminou(const std::string& trabalho, bool concluida)
 
 } // namespace homolog
 
+// Minhas impressões (2.5.114): o que cada envio levou — perfis, filamentos com metros e custo, a miniatura da mesa —
+// num arquivo deste computador ao lado do banco (sem mudar o esquema). A lista junta isto com o trabalho do banco.
+namespace impressoes {
+
+std::mutex& mtx()
+{
+    static std::mutex m;
+    return m;
+}
+
+boost::filesystem::path pasta() { return boost::filesystem::path(data_dir()) / "filuna" / "impressoes"; }
+boost::filesystem::path arquivo() { return pasta() / "impressoes.json"; }
+boost::filesystem::path miniatura(const std::string& trabalho) { return pasta() / (trabalho + ".png"); }
+
+json ler()
+{
+    boost::nowide::ifstream f(arquivo().string());
+    if (!f)
+        return json::object();
+    const json j = json::parse(f, nullptr, false);
+    return j.is_object() ? j : json::object();
+}
+
+void gravar(json j)
+{
+    // guarda as 500 mais novas (o id do trabalho começa pela data, então a ordem do nome é a ordem do tempo)
+    if (j.size() > 500) {
+        std::vector<std::string> ids;
+        for (auto it = j.begin(); it != j.end(); ++it)
+            ids.push_back(it.key());
+        std::sort(ids.begin(), ids.end(), [&j](const std::string& a, const std::string& b) {
+            return j[a].value("criado_em", std::string()) < j[b].value("criado_em", std::string());
+        });
+        for (std::size_t i = 0; i + 500 < ids.size(); ++i) {
+            boost::system::error_code ec;
+            boost::filesystem::remove(miniatura(ids[i]), ec);
+            j.erase(ids[i]);
+        }
+    }
+    boost::system::error_code ec;
+    boost::filesystem::create_directories(pasta(), ec);
+    const auto tmp = arquivo().string() + ".tmp";
+    {
+        boost::nowide::ofstream f(tmp);
+        if (!f)
+            return;
+        f << j.dump();
+    }
+    boost::filesystem::rename(tmp, arquivo(), ec);
+}
+
+std::string agora_iso()
+{
+    std::time_t t = std::time(nullptr);
+    char        b[32];
+    std::strftime(b, sizeof(b), "%Y-%m-%dT%H:%M:%SZ", std::gmtime(&t));
+    return b;
+}
+
+// Metros de filamento de um peso: volume = g / densidade; comprimento = volume / área do fio.
+double metros(double gramas, double densidade, double diametro_mm)
+{
+    if (gramas <= 0. || densidade <= 0. || diametro_mm <= 0.)
+        return 0.;
+    const double area_mm2 = 3.14159265358979 * diametro_mm * diametro_mm / 4.;
+    return gramas / densidade * 1000. / area_mm2 / 1000.;
+}
+
+void guardar(const std::string& trabalho, const std::string& dev_id, const std::vector<FilamentoUsado>& usados,
+             const std::vector<std::string>& bobina_por_uso, std::optional<std::int64_t> tempo_s)
+{
+    PresetBundle* bundle = wxGetApp().preset_bundle;
+    Plater*       plater = wxGetApp().plater();
+    if (bundle == nullptr || plater == nullptr)
+        return;
+    F::FilunaDb& db = filuna_db();
+    json         r  = json::object();
+    r["criado_em"]  = agora_iso();
+    r["dev_id"]     = dev_id;
+    const Preset& imp = bundle->printers.get_edited_preset();
+    r["impressora_modelo"] = imp.config.has("printer_model") ? imp.config.opt_string("printer_model") : std::string();
+    const Preset& proc = bundle->prints.get_edited_preset();
+    r["perfis"] = {{"impressora", imp.name}, {"processo", proc.name}};
+    if (proc.config.has("layer_height"))
+        r["altura_camada"] = proc.config.opt_float("layer_height");
+    if (tempo_s)
+        r["tempo_previsto_s"] = *tempo_s;
+    json         fil   = json::array();
+    std::int64_t total = 0;
+    bool         custo_conhecido = false;
+    for (std::size_t i = 0; i < usados.size(); ++i) {
+        const FilamentoUsado& u = usados[i];
+        double densidade = 1.24, diametro = 1.75, custo_kg = 0.;
+        if (const Preset* p = bundle->filaments.find_preset(u.preset)) {
+            if (const auto* o = p->config.option<ConfigOptionFloats>("filament_density"); o && !o->values.empty() && o->values.front() > 0.)
+                densidade = o->values.front();
+            if (const auto* o = p->config.option<ConfigOptionFloats>("filament_diameter"); o && !o->values.empty() && o->values.front() > 0.)
+                diametro = o->values.front();
+            if (const auto* o = p->config.option<ConfigOptionFloats>("filament_cost"); o && !o->values.empty())
+                custo_kg = o->values.front();
+        }
+        json f = {{"indice", u.indice_filamento}, {"preset", u.preset}, {"material", u.material}, {"cor_hex", u.cor_hex},
+                  {"gramas", std::round(u.gramas * 10.) / 10.}, {"purga_g", std::round(u.purga_g * 10.) / 10.},
+                  {"metros", std::round(metros(u.gramas, densidade, diametro) * 100.) / 100.}};
+        // custo: o preço da bobina ligada (o que o cliente pagou); sem bobina, o custo por kg do perfil do filamento
+        std::optional<std::int64_t> custo;
+        const std::string bid = i < bobina_por_uso.size() ? bobina_por_uso[i] : std::string();
+        if (!bid.empty()) {
+            f["bobina_id"] = bid;
+            if (const auto b = db.bobina(bid); b && b->preco_centavos > 0 && b->capacidade_g > 0.) {
+                custo       = std::llround(u.gramas * double(b->preco_centavos) / b->capacidade_g);
+                f["custo_de"] = "bobina";
+            }
+        }
+        if (!custo && custo_kg > 0.) {
+            custo         = std::llround(u.gramas / 1000. * custo_kg * 100.);
+            f["custo_de"] = "perfil";
+        }
+        if (custo) {
+            f["custo_centavos"] = *custo;
+            total += *custo;
+            custo_conhecido = true;
+        }
+        fil.push_back(f);
+    }
+    r["filamentos"] = fil;
+    if (custo_conhecido)
+        r["custo_centavos"] = total;
+    // miniatura: a imagem que o próprio fatiamento gerou para a mesa (não desenha nada novo)
+    if (PartPlate* plate = plater->get_partplate_list().get_curr_plate(); plate != nullptr && plate->thumbnail_data.is_valid()) {
+        const ThumbnailData& t    = plate->thumbnail_data;
+        size_t               size = 0;
+        if (void* png = tdefl_write_image_to_png_file_in_memory_ex(t.pixels.data(), t.width, t.height, 4, &size, MZ_DEFAULT_LEVEL, 1)) {
+            boost::system::error_code ec;
+            boost::filesystem::create_directories(pasta(), ec);
+            boost::nowide::ofstream o(miniatura(trabalho).string(), std::ios::binary | std::ios::trunc);
+            o.write(static_cast<const char*>(png), std::streamsize(size));
+            mz_free(png);
+            r["miniatura"] = true;
+        }
+    }
+    std::lock_guard<std::mutex> l(mtx());
+    json j      = ler();
+    j[trabalho] = r;
+    gravar(j);
+}
+
+json miniatura_json(const std::string& trabalho)
+{
+    const std::string caminho = miniatura(trabalho).string();
+    boost::nowide::ifstream f(caminho, std::ios::binary);
+    if (!f)
+        return json{{"imagem", nullptr}};
+    std::string png((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    if (png.empty() || png.size() > 4 * 1024 * 1024)
+        return json{{"imagem", nullptr}};
+    return json{{"imagem", "data:image/png;base64," + std::string(wxBase64Encode(png.data(), png.size()).ToUTF8())}};
+}
+
+// Ações da tela Minhas impressões.
+json acao(const std::string& nome, const json& d)
+{
+    F::FilunaDb& db = filuna_db();
+    if (nome == "impressoes.miniatura")
+        return miniatura_json(d.value("id", std::string()));
+    if (nome == "impressoes.listar") {
+        json detalhes;
+        {
+            std::lock_guard<std::mutex> l(mtx());
+            detalhes = ler();
+        }
+        const auto tipos = mapa_tipos(db);
+        std::map<std::string, json> bobinas;
+        for (const auto& b : db.bobinas(true))
+            bobinas[b.id] = bobina_json(b, tipos);
+        json l = json::array();
+        for (const auto& t : db.trabalhos(d.value("limite", 100))) {
+            json x = {{"id", t.id},
+                      {"produto_id", t.produto_id},
+                      {"produto", t.produto_nome},
+                      {"impressora", t.impressora_nome},
+                      {"estado", t.estado},
+                      {"criado_em", t.criado_em},
+                      {"terminado_em", t.terminado_em},
+                      {"tempo_previsto_s", t.tempo_previsto_s ? json(*t.tempo_previsto_s) : json()},
+                      {"tempo_real_s", t.tempo_real_s ? json(*t.tempo_real_s) : json()},
+                      {"previsto_g", t.previsto_g},
+                      {"real_g", t.real_g},
+                      {"estimado", t.estimado},
+                      {"arquivo", arquivo_json(db, t.produto_id)}};
+            json bl = json::array();
+            for (const auto& id : t.bobinas)
+                bl.push_back(!id.empty() && bobinas.count(id) ? bobinas[id] : json());
+            x["bobinas"] = bl;
+            if (detalhes.contains(t.id))
+                x["detalhe"] = detalhes[t.id];
+            l.push_back(x);
+        }
+        return json{{"impressoes", l}};
+    }
+    throw std::runtime_error("Ação desconhecida: " + nome);
+}
+
+} // namespace impressoes
+
 void filuna_estoque_envio(const std::string& dev_id, const std::map<int, int>& entrada_por_filamento)
 {
     try {
@@ -1004,7 +1215,8 @@ void filuna_estoque_envio(const std::string& dev_id, const std::map<int, int>& e
         }
         resumo.tempo_previsto_s = tempo_s;
         const std::string trabalho = db.criar_trabalho(produto, cad, resumo);
-        int ligadas = 0;
+        int                      ligadas = 0;
+        std::vector<std::string> bobina_por_uso(usados.size());
         for (std::size_t i = 0; i < usados.size(); ++i) {
             const auto e = entrada_por_filamento.find(usados[i].indice_filamento);
             if (e == entrada_por_filamento.end())
@@ -1013,10 +1225,16 @@ void filuna_estoque_envio(const std::string& dev_id, const std::map<int, int>& e
             if (b == bobina_da_entrada.end())
                 continue;
             db.confirmar_bobina(trabalho, static_cast<int>(i), b->second);
+            bobina_por_uso[i] = b->second;
             ++ligadas;
         }
         db.marcar_estado(trabalho, "enviado");
         homolog::guardar(trabalho, dev_id, usados);
+        try {
+            impressoes::guardar(trabalho, dev_id, usados, bobina_por_uso, tempo_s);
+        } catch (const std::exception& e) {
+            BOOST_LOG_TRIVIAL(error) << "Filuna impressões: guardar o envio: " << e.what(); // não atrapalha a baixa do estoque
+        }
         BOOST_LOG_TRIVIAL(info) << "Filuna estoque: envio registrado (" << usados.size() << " filamento(s), " << ligadas
                                 << " com bobina) na impressora " << cad;
         avisar_telas();
