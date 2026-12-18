@@ -26,6 +26,7 @@
 #include <cctype>
 #include <map>
 #include <set>
+#include <tuple>
 #include <utility>
 #include <vector>
 #include <cmath>
@@ -496,17 +497,22 @@ std::optional<json> procurar(const std::string& marca, const std::string& materi
     const std::string           linha = material + " " + produto;
     const std::set<std::string> quer  = acabamentos(linha);
     const bool                  rapido = velocidade(linha);
-    const json                  cat    = catalogo();
+    const json                  itens  = catalogo().value("itens", json::array()); // guardado: o achado aponta para dentro dele
     const json*                 achado = nullptr;
-    std::pair<int, size_t>      nota_achado;
-    for (const json& i : cat.value("itens", json::array())) {
+    std::tuple<int, int, size_t> nota_achado;
+    for (const json& i : itens) {
         if (marca_oficial(i.value("marca", std::string())) != m || i.value("material", std::string()) != base)
             continue;
         const std::string p = i.value("produto", std::string());
-        // o mesmo acabamento, nem mais nem menos ("PLA Speed+" é o PLA+ da marca e bate com o PLA+ do estoque)
-        if (acabamentos(p) != quer)
+        // o mesmo acabamento, nem mais nem menos ("PLA Speed+" é o PLA+ da marca e bate com o PLA+ do estoque). O "+" só
+        // desempata: o Silk PLA+ da SUNLU é o Silk dela, e o PLA comum fica com o PLA, não com o PLA+.
+        std::set<std::string> tem = acabamentos(p), sem_mais = quer;
+        const bool mais_igual = tem.count("PLUS") == quer.count("PLUS");
+        tem.erase("PLUS");
+        sem_mais.erase("PLUS");
+        if (tem != sem_mais)
             continue;
-        const std::pair<int, size_t> nota{velocidade(p) == rapido ? 0 : 1, p.size()};
+        const std::tuple<int, int, size_t> nota{mais_igual ? 0 : 1, velocidade(p) == rapido ? 0 : 1, p.size()};
         if (achado == nullptr || nota < nota_achado) {
             achado      = &i;
             nota_achado = nota;
