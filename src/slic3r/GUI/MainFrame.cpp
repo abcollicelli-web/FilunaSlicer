@@ -187,6 +187,9 @@ using json = nlohmann::json;
 namespace Slic3r {
 namespace GUI {
 
+// Filuna (18/12/2026): esconde do menu os itens do Orca que o Filuna não usa ou que repetem o menu lateral.
+static constexpr bool FILUNA_MENU_ENXUTO = true;
+
 wxDEFINE_EVENT(EVT_SELECT_TAB, wxCommandEvent);
 wxDEFINE_EVENT(EVT_HTTP_ERROR, wxCommandEvent);
 wxDEFINE_EVENT(EVT_USER_LOGIN, wxCommandEvent);
@@ -3802,9 +3805,11 @@ void MainFrame::init_menubar_as_editor()
         auto publish_handler = [this](wxCommandEvent&) { publish_project(); };
 
 #ifndef __APPLE__
+        if (!FILUNA_MENU_ENXUTO) { // Filuna: menu enxuto (pedido do dono, 18/12/2026): item do Orca que o Filuna não usa
         append_shortcut_item(fileMenu, Shortcut::Publish3mf, true, _L("Publish 3MF") + dots, _L("Export a 3MF file with the selected settings embedded"),
             publish_handler, "menu_publish", nullptr,
             [this](){return can_export_model(); }, this);
+        }
 #else
         append_shortcut_item(fileMenu, Shortcut::Publish3mf, true, _L("Publish 3MF") + dots, _L("Export a 3MF file with the selected settings embedded"),
             publish_handler, "", nullptr,
@@ -4201,6 +4206,7 @@ void MainFrame::init_menubar_as_editor()
         // change adds true toolhead model support (cf. printer bed models) this same toggle
         // governs that. Only relevant on Preview, and only meaningful when the active
         // printer is IDEX/IQEX — gated to keep the menu uncluttered for everyone else.
+        if (!FILUNA_MENU_ENXUTO) { // Filuna: menu enxuto (pedido do dono, 18/12/2026): item do Orca que o Filuna não usa
         append_menu_check_item(viewMenu, wxID_ANY, _L("Show IDEX/IQEX Toolhead"),
             _L("Show the IDEX/IQEX toolhead representation around each active nozzle in the G-code preview."),
             [this](wxCommandEvent&) {
@@ -4219,6 +4225,7 @@ void MainFrame::init_menubar_as_editor()
             },
             []() { return wxGetApp().app_config->get("show_imex_toolhead_boxes") != "false"; },
             this);
+        }
 
         append_menu_item(
             viewMenu, wxID_ANY, _L("Reset Window Layout"), _L("Reset to default window layout"),
@@ -4233,6 +4240,7 @@ void MainFrame::init_menubar_as_editor()
             this);
 
         viewMenu->AppendSeparator();
+        if (!FILUNA_MENU_ENXUTO) { // Filuna: menu enxuto (pedido do dono, 18/12/2026): item do Orca que o Filuna não usa
         wxMenuItem* mouse3d_settings = append_menu_check_item(viewMenu, wxID_ANY, shortcut_label(_L("Show 3Dconnexion Settings"), Shortcut::Mouse3DSettings, true),
             _L("Show/Hide 3Dconnexion devices settings dialog"),
             [this](wxCommandEvent&) {
@@ -4243,6 +4251,7 @@ void MainFrame::init_menubar_as_editor()
             this, [this]() { return is_prepare_or_preview_tab() && m_plater->get_mouse3d_controller().can_show_settings_dialog(); },
             [this]() { return m_plater->get_mouse3d_controller().is_settings_dialog_shown(); }, this);
         m_shortcut_menu_items.push_back({ mouse3d_settings, Shortcut::Mouse3DSettings, _L("Show 3Dconnexion Settings"), true });
+        }
 
         viewMenu->AppendSeparator();
         wxMenuItem* show_labels = append_menu_check_item(viewMenu, wxID_ANY, shortcut_label(_L("Show &Labels"), Shortcut::ShowLabels, true), _L("Show object labels in 3D scene."),
@@ -4250,6 +4259,7 @@ void MainFrame::init_menubar_as_editor()
             [this]() { return m_plater->is_view3D_shown(); }, [this]() { return m_plater->are_view3D_labels_shown(); }, this);
         m_shortcut_menu_items.push_back({ show_labels, Shortcut::ShowLabels, _L("Show &Labels"), true });
 
+        if (!FILUNA_MENU_ENXUTO) { // Filuna: menu enxuto (pedido do dono, 18/12/2026): item do Orca que o Filuna não usa
         wxMenuItem* show_collision_volumes = append_menu_check_item(
             viewMenu, wxID_ANY, shortcut_label(_L("Show all collision volumes"), Shortcut::ShowCollisionVolumes, true),
             _L("Show the full height of every configured collision volume, including on an empty bed."),
@@ -4257,6 +4267,7 @@ void MainFrame::init_menubar_as_editor()
             [this]() { return m_plater->is_view3D_shown() && m_plater->printer_technology() == ptFFF; },
             [this]() { return m_plater->are_collision_volumes_shown(); }, this);
         m_shortcut_menu_items.push_back({ show_collision_volumes, Shortcut::ShowCollisionVolumes, _L("Show all collision volumes"), true });
+        }
 
         append_menu_check_item(viewMenu, wxID_ANY, _L("Show &Overhang"), _L("Show object overhang highlight in 3D scene."),
             [this](wxCommandEvent &) {
@@ -4265,6 +4276,7 @@ void MainFrame::init_menubar_as_editor()
             },
             this, [this]() { return m_plater->is_view3D_shown(); }, [this]() { return m_plater->is_view3D_overhang_shown(); }, this);
 
+        if (!FILUNA_MENU_ENXUTO) { // Filuna: menu enxuto (pedido do dono, 18/12/2026): item do Orca que o Filuna não usa
         append_menu_check_item(
             viewMenu, wxID_ANY, _L("Show Selected Outline (beta)"), _L("Show outline around selected object in 3D scene."),
             [this](wxCommandEvent&) {
@@ -4273,6 +4285,7 @@ void MainFrame::init_menubar_as_editor()
             },
             this, [this]() { return m_tabpanel->GetSelectedPageName() == TAB_ID_PREPARE; },
             []() { return wxGetApp().show_outline(); }, this);
+        }
 
         /*viewMenu->AppendSeparator();
         append_menu_check_item(viewMenu, wxID_ANY, _L("Show &Wireframe") + "\t" + ctrl + shift + _L("Enter"), _L("Show wireframes in 3D scene."),
@@ -4330,10 +4343,8 @@ void MainFrame::init_menubar_as_editor()
     m_topbar->GetTopMenu()->AppendSeparator();
     // (o terceiro texto é a chave do cartão da Autoajuda de cada item)
     struct FilunaTela { const char* nome; const char* aba; const char* cartao; };
-    for (const FilunaTela& tela : {FilunaTela{"Dispositivo", TAB_ID_FILUNA_DEVICE, "barra:tela_dispositivo"},
-                                   FilunaTela{"Projeto", TAB_ID_PROJECT, "barra:tela_projeto"},
-                                   FilunaTela{"Calibração", TAB_ID_FILUNA_CALIB, "barra:tela_calibracao"},
-                                   FilunaTela{"Meu espaço", TAB_ID_FILUNA_SPACE, "barra:tela_meu_espaco"}}) {
+    // Dispositivo, Projeto e Meu espaço saíram daqui (18/12/2026): já estão no menu lateral e ficavam repetidos
+    for (const FilunaTela& tela : {FilunaTela{"Calibração", TAB_ID_FILUNA_CALIB, "barra:tela_calibracao"}}) {
         const std::string aba = tela.aba;
         FilunaAutoajuda::marcar_item(append_menu_item(m_topbar->GetTopMenu(), wxID_ANY, Filuna::trw(tela.nome), "",
                                                       [aba](wxCommandEvent&) { FilunaPanel::open_tab(aba); }, "", nullptr,
@@ -4365,6 +4376,7 @@ void MainFrame::init_menubar_as_editor()
         "", nullptr, []() { return true; }, this);
     top_menu->AppendSeparator();
 
+    if (!FILUNA_MENU_ENXUTO) { // Filuna: pacote de predefinições, sincronizar com a nuvem do Orca e plugins do Orca (o Filuna baixa os módulos sozinho)
     append_menu_item(
         top_menu, wxID_ANY, _L("Preset Bundle") + "\t", "",
         [this](wxCommandEvent &) {
@@ -4399,6 +4411,7 @@ void MainFrame::init_menubar_as_editor()
             wxGetApp().open_plugins_dialog();
         },
         "", nullptr, []() { return true; }, this);
+    }
 
     //m_topbar->AddDropDownMenuItem(preference_item);
     //m_topbar->AddDropDownMenuItem(printer_item);
