@@ -325,7 +325,33 @@ function preencherDaMesa() {
 	Filuna.nativo("fatiamento.resumo").then(function (r) { if (r.fatiado) valoresAutomaticos(); }).catch(function () {});
 }
 
-Filuna.iniciar().then(function () { carregar(); });
+// Vindo de Minhas impressões (meu-espaco.html › Vender no Mercado Livre): o produto novo já sai com o nome, o peso, o
+// tempo, o custo, as cores e a foto da mesa daquela impressão. O cliente confere e publica por aqui mesmo.
+function daImpressao() {
+	var m = /impressao=([^&]+)/.exec(location.hash || ""); if (!m) return;
+	var id = decodeURIComponent(m[1]);
+	try { history.replaceState(null, "", location.pathname); } catch (e) {}
+	Filuna.nativo("impressoes.listar", { limite: 200 }).then(function (r) {
+		var t = (r.impressoes || []).filter(function (x) { return x.id == id; })[0]; if (!t) return;
+		var d = t.detalhe || {}, fs = d.filamentos || [];
+		var p = novo();
+		p.nome = t.produto || "";
+		p.peso_g = Math.round((t.real_g || t.previsto_g || 0) * 10) / 10;
+		p.tempo_s = t.tempo_real_s != null ? t.tempo_real_s : t.tempo_previsto_s || d.tempo_previsto_s || 0;
+		p.custo = d.custo_centavos != null ? d.custo_centavos / 100 : 0;
+		if (fs.length && fs[0].material) p.material = String(fs[0].material).toUpperCase();
+		fs.forEach(function (f, i) {
+			var b = (t.bobinas || [])[i], tipo = (b && b.tipo) || {}, hex = tipo.cor_hex || f.cor_hex;
+			if (hex && !p.cores.some(function (c) { return c.hex == hex; })) p.cores.push({ nome: tipo.cor_nome || "Cor " + (p.cores.length + 1), hex: hex, material: tipo.material || f.material || p.material });
+		});
+		st.p = p; st.sel = null; st.sujo = true; st.atributos = null; st.erro = "";
+		st.msg = "Dados da impressão aplicados. Confira o preço, adicione fotos da peça pronta e publique.";
+		desenhar();
+		if (d.miniatura) Filuna.nativo("impressoes.miniatura", { id: id }).then(function (x) { if (x.imagem && st.p === p) addImagens([x.imagem]); }, function () {});
+	}, function () {});
+}
+
+Filuna.iniciar().then(function () { carregar(); daImpressao(); });
 Filuna.ouvir("mostrar", function () { if (!st.sujo) carregar(); });
 </script>
 </body>

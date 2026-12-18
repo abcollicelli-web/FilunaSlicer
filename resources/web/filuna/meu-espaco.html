@@ -154,6 +154,8 @@ table.l th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spa
 .bq .bt.pri{background:#E0186B;color:#fff;border-color:#E0186B;box-shadow:0 6px 14px rgba(224,24,107,.3)}
 /* Menu em grupos e abas do grupo (redesenho 2.5.88) */
 .nav-g{display:flex;align-items:center;gap:12px}.nav-g .ic{width:19px;height:19px;flex:none;opacity:.8}.nav-g.on .ic{opacity:1}
+.nav-destaque{background:linear-gradient(135deg,#FFF1F7,#FFF6EE);border:1px solid #F7D3E2;margin:4px 0}.nav-destaque.on{background:var(--rose)}.nav-destaque .ic{color:var(--magenta-deep);opacity:1}
+.nav-novas{background:var(--magenta-deep)}
 .nav-n{margin-left:auto;font-style:normal;background:var(--warn);color:#fff;border-radius:999px;font-size:11.5px;font-weight:800;padding:1px 8px}
 .abas-g{display:flex;gap:4px;margin:-4px 0 22px;border-bottom:1px solid var(--line);overflow-x:auto}
 .abas-g button{border:0;background:none;padding:10px 16px;font-weight:700;font-size:14px;color:var(--ink2);border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer}
@@ -207,10 +209,11 @@ var E = Filuna.esc;
 // Configurações não ficam aqui: estão na engrenagem da barra (Configurações do programa › Filuna).
 // Seis grupos no menu (antes eram 13 itens soltos); dentro de cada grupo, abas. SECOES continua sendo a lista de
 // seções que o Post nas redes (midia-espaco.js) completa com "marca" e "posts" quando a conta tem a ferramenta.
-var SECOES = [["portfolio", "Meu portfólio"], ["vitrine", "Vitrine"], ["visao", "Início"], ["modelos", "Projetos"], ["historico", "Histórico"], ["perfis", "Perfis salvos"], ["reparacao", "Reparar modelo"],
+var SECOES = [["impressoes", "Minhas impressões"], ["portfolio", "Meu portfólio"], ["vitrine", "Vitrine"], ["visao", "Início"], ["modelos", "Projetos"], ["historico", "Histórico"], ["perfis", "Perfis salvos"], ["reparacao", "Reparar modelo"],
 	["estoque", "Estoque"], ["oficina", "Assistência técnica"], ["fila", "Fila da Farm"], ["painel", "Números"], ["financeiro", "Financeiro"], ["ofertas", "Ofertas"], ["loja", "Minha loja"], ["ia", "IA Filuna"], ["memoria", "O que a Filuna lembra"]];
 var GRUPOS = [
 	{ id: "inicio", nome: "Início", icone: "casa", abas: ["visao"] },
+	{ id: "impressoes", nome: "Minhas impressões", icone: "filme", abas: ["impressoes"], destaque: true },
 	{ id: "projetos", nome: "Projetos", icone: "pasta", abas: ["modelos", "historico", "perfis", "reparacao"] },
 	{ id: "filamentos", nome: "Filamentos", icone: "bobina", abas: ["estoque"] },
 	{ id: "impressoras", nome: "Impressoras", icone: "impressora", abas: ["oficina", "fila"] },
@@ -231,8 +234,8 @@ function menu() {
 	var atual = grupoDe(st.secao);
 	document.getElementById("menu").innerHTML = GRUPOS.map(function (g) {
 		var abas = abasDoGrupo(g);
-		return '<button class="nav nav-g' + (g == atual ? " on" : "") + '" data-g="' + g.id + '" data-ajuda="espaco.menu_grupo">' + (ICONE[g.icone] || "") + "<span>" + E(g.nome) + "</span>" +
-			(g.id == "impressoras" && st.atencao ? '<em class="nav-n">' + st.atencao + "</em>" : "") + (abas.length > 1 && g == atual ? "" : "") + "</button>";
+		return '<button class="nav nav-g' + (g == atual ? " on" : "") + (g.destaque ? " nav-destaque" : "") + '" data-g="' + g.id + '" data-ajuda="' + (g.destaque ? "espaco.menu_impressoes" : "espaco.menu_grupo") + '">' + (ICONE[g.icone] || "") + "<span>" + E(g.nome) + "</span>" +
+			(g.id == "impressoras" && st.atencao ? '<em class="nav-n">' + st.atencao + "</em>" : "") + (g.id == "impressoes" && st.impNovas ? '<em class="nav-n nav-novas">' + st.impNovas + (st.impNovas == 1 ? " nova" : " novas") + "</em>" : "") + (abas.length > 1 && g == atual ? "" : "") + "</button>";
 	}).join("");
 	document.querySelectorAll("#menu [data-g]").forEach(function (b) {
 		b.onclick = function () { var g = GRUPOS.filter(function (x) { return x.id == b.dataset.g; })[0]; abrirSecao(abasDoGrupo(g)[0]); };
@@ -264,7 +267,8 @@ function abrirSecao(id) {
 function iniciais() {
 	return Promise.all([
 		Filuna.nativo("impressora.atual").then(function (r) { st.local = r; }).catch(function () {}),
-		Filuna.nativo("perfis.salvos").then(function (r) { st.perfis = r.perfis || []; st.perfilAtual = r.em_uso || ""; }).catch(function () { st.perfis = []; })
+		Filuna.nativo("perfis.salvos").then(function (r) { st.perfis = r.perfis || []; st.perfilAtual = r.em_uso || ""; }).catch(function () { st.perfis = []; }),
+		window.contarImpressoesNovas ? window.contarImpressoesNovas().then(function (n) { st.impNovas = st.secao == "impressoes" ? 0 : n; }) : Promise.resolve()
 	]);
 }
 
@@ -305,7 +309,7 @@ function prefs() {
 function desenhar() {
 	if (st.secao == "loja") { location.href = "loja.html"; return; }
 	menu();
-	({ visao: visao, estoque: estoque, historico: historico, painel: painel, perfis: perfis, fila: fila, modelos: modelos, reparacao: reparacao, ofertas: ofertas, ia: ia, memoria: memoria, financeiro: financeiro,
+	({ impressoes: window.minhasImpressoes, visao: visao, estoque: estoque, historico: historico, painel: painel, perfis: perfis, fila: fila, modelos: modelos, reparacao: reparacao, ofertas: ofertas, ia: ia, memoria: memoria, financeiro: financeiro,
 		oficina: oficina, portfolio: portfolio, vitrine: vitrine, marca: window.midiaMarca, posts: window.midiaPosts }[st.secao] || visao)();
 	// abas do grupo no alto da tela (Projetos › Projetos | Histórico | Perfis salvos | Reparar modelo...)
 	var abas = abasDoGrupo(grupoDe(st.secao));
@@ -332,6 +336,7 @@ var ICONE = {
 	casa: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></svg>',
 	impressora: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 20V5.5h14V20M3.5 20h17M8 9h8M12 9v4M10 13h4v2h-4z"/></svg>',
 	grafico: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 20h16M6.5 16v-4M11 16V8M15.5 16v-6M20 16V5"/></svg>',
+	filme: '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="13" height="13" rx="3"/><path d="m16.5 10 4-2.5v9l-4-2.5"/><path d="M8 9.5v5l4-2.5z"/></svg>',
 	faisca: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9zM18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>'
 };
 var CORES_ATV = ["#7B4BFF", "#C2185B", "#2F6FE4", "#FF6B1A"];
@@ -1276,5 +1281,6 @@ Filuna.ouvir("estoque", function () { if (st.secao == "estoque" || st.secao == "
 Filuna.ouvir("mostrar", function () { iniciais().then(function () { if (st.secao == "visao" || st.secao == "perfis") desenhar(); else menu(); }); });
 </script>
 <script src="midia-espaco.js"></script>
+<script src="impressoes.js"></script>
 </body>
 </html>

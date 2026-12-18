@@ -123,9 +123,21 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "titulo": "Usar ou abrir",
   "texto": "Escolhe esta IA. Se ela já está escolhida, abre a IA aqui no painel."
  },
+ "assistente.estudio": {
+  "titulo": "Estúdio fotográfico",
+  "texto": "Mostra a peça como se já estivesse impressa, num cenário com a sua logo, em fotos prontas para as redes."
+ },
  "assistente.ia_direto": {
   "titulo": "Minha IA mexe direto no fatiador",
   "texto": "Liga ou desliga: a IA muda o fatiador na hora, ou o pedido dela espera a sua aprovação em Etapas."
+ },
+ "assistente.ia_externa": {
+  "titulo": "Usar com a sua IA",
+  "texto": "Mostra como usar o Filuna pelo seu ChatGPT ou Claude, no app deles, sem entrar em nada aqui."
+ },
+ "assistente.ia_ligar": {
+  "titulo": "Ligar a sua IA",
+  "texto": "Abre no navegador a página de conectores da sua IA para adicionar a Filuna."
  },
  "assistente.ia_navegador": {
   "titulo": "Abrir no seu navegador",
@@ -735,38 +747,6 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "titulo": "Adicionar filamento",
   "texto": "Cadastre uma ou várias bobinas iguais no seu estoque."
  },
- "assistente.estudio": {
-  "titulo": "Estúdio fotográfico",
-  "texto": "Mostra a peça como se já estivesse impressa, num cenário com a sua logo, em fotos prontas para as redes."
- },
- "estudio.cena": {
-  "titulo": "Cenário",
-  "texto": "Escolha onde a peça aparece na foto. A Filuna monta a foto de novo no cenário escolhido."
- },
- "estudio.formato": {
-  "titulo": "Formato da foto",
-  "texto": "Feed, Retrato, Stories ou Facebook: o mesmo cenário no tamanho certo de cada rede."
- },
- "estudio.logo": {
-  "titulo": "Sua logo",
-  "texto": "A logo da sua empresa aparece num cartãozinho na foto. É a mesma dos Projetos."
- },
- "estudio.estilo": {
-  "titulo": "Estilo do texto",
-  "texto": "Três jeitos de anunciar a peça: para vender, elegante ou divertido. Você pode editar."
- },
- "estudio.copiar": {
-  "titulo": "Copiar texto",
-  "texto": "Copia o texto do anúncio para você colar no Instagram, no Facebook ou no WhatsApp."
- },
- "estudio.baixar": {
-  "titulo": "Baixar fotos",
-  "texto": "Salva as fotos nos quatro formatos e o texto numa pasta do seu computador."
- },
- "espaco.estoque.validado": {
-  "titulo": "Perfil validado",
-  "texto": "Esta linha de filamento tem a temperatura do bico e da mesa publicada pelo fabricante. A Filuna imprime com esses números, sem chute."
- },
  "espaco.estoque.pesar": {
   "titulo": "Pesar",
   "texto": "Informe o peso da bobina na balança e o Filuna atualiza quanto filamento resta."
@@ -778,6 +758,10 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "espaco.estoque.sincronizar": {
   "titulo": "Sincronizar agora",
   "texto": "Sincroniza agora o estoque com a cópia no filuna3d.com e no app do celular."
+ },
+ "espaco.estoque.validado": {
+  "titulo": "Perfil validado",
+  "texto": "Esta linha de filamento tem a temperatura do bico e da mesa publicada pelo fabricante. A Filuna imprime com esses números, sem chute."
  },
  "espaco.estoque.variacao": {
   "titulo": "Tipo do material",
@@ -842,6 +826,46 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "espaco.ia.perguntar": {
   "titulo": "Perguntar",
   "texto": "Manda a sua pergunta para a IA, junto com o que está na Preparação."
+ },
+ "espaco.impressoes.abrir": {
+  "titulo": "Ver esta impressão",
+  "texto": "Mostra a ficha desta impressão: o vídeo, o tempo, o filamento gasto, o custo e os perfis usados."
+ },
+ "espaco.impressoes.baixar_video": {
+  "titulo": "Baixar vídeo",
+  "texto": "Salva o vídeo no seu computador. O vídeo fica guardado por 24 horas; baixe antes de ele expirar."
+ },
+ "espaco.impressoes.busca": {
+  "titulo": "Procurar impressão",
+  "texto": "Procura pelo nome da peça ou da impressora."
+ },
+ "espaco.impressoes.filtro": {
+  "titulo": "Filtrar impressões",
+  "texto": "Mostra só as impressões que terminaram, as que estão imprimindo ou as que pararam antes do fim."
+ },
+ "espaco.impressoes.postar": {
+  "titulo": "Postar nas redes",
+  "texto": "Leva o vídeo para o Post nas redes sociais, para publicar no Instagram ou no Facebook."
+ },
+ "espaco.impressoes.preparar": {
+  "titulo": "Preparar uma impressão",
+  "texto": "Abre a tela Preparar para você colocar uma peça na mesa e mandar imprimir."
+ },
+ "espaco.impressoes.reimprimir": {
+  "titulo": "Reimprimir no fatiador",
+  "texto": "Abre o arquivo desta impressão no fatiador, com as mesmas configurações, pronto para imprimir de novo."
+ },
+ "espaco.impressoes.vender": {
+  "titulo": "Vender no Mercado Livre",
+  "texto": "Cria um produto no seu catálogo com o nome, o peso, o tempo, o custo, as cores e a imagem desta impressão. Você confere o preço e publica no Mercado Livre."
+ },
+ "espaco.impressoes.video_camera": {
+  "titulo": "Vídeo da câmera",
+  "texto": "Mostra o vídeo feito com as fotos da câmera da impressora durante a impressão."
+ },
+ "espaco.impressoes.video_estudio": {
+  "titulo": "Vídeo do estúdio",
+  "texto": "Mostra a peça nascendo camada por camada, num cenário com a sua logo. É montado pelo fatiamento, sem precisar de câmera."
  },
  "espaco.impressora_atual": {
   "titulo": "Impressora",
@@ -918,6 +942,10 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "espaco.menu_grupo": {
   "titulo": "Grupo do menu",
   "texto": "Abre este grupo; as partes dele aparecem em abas no alto da tela."
+ },
+ "espaco.menu_impressoes": {
+  "titulo": "Minhas impressões",
+  "texto": "Abre a lista de tudo o que você imprimiu pelo Filuna, com o vídeo, o filamento, o custo e os perfis de cada peça. O número rosa mostra quantas impressões novas chegaram."
  },
  "espaco.menu_secao": {
   "titulo": "Seção",
@@ -1022,6 +1050,30 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "espaco.vitrine.whatsapp": {
   "titulo": "Mandar pelo WhatsApp",
   "texto": "Abre o WhatsApp com o link de avaliação para mandar ao cliente."
+ },
+ "estudio.baixar": {
+  "titulo": "Baixar fotos",
+  "texto": "Salva as fotos nos quatro formatos e o texto numa pasta do seu computador."
+ },
+ "estudio.cena": {
+  "titulo": "Cenário",
+  "texto": "Escolha onde a peça aparece na foto. A Filuna monta a foto de novo no cenário escolhido."
+ },
+ "estudio.copiar": {
+  "titulo": "Copiar texto",
+  "texto": "Copia o texto do anúncio para você colar no Instagram, no Facebook ou no WhatsApp."
+ },
+ "estudio.estilo": {
+  "titulo": "Estilo do texto",
+  "texto": "Três jeitos de anunciar a peça: para vender, elegante ou divertido. Você pode editar."
+ },
+ "estudio.formato": {
+  "titulo": "Formato da foto",
+  "texto": "Feed, Retrato, Stories ou Facebook: o mesmo cenário no tamanho certo de cada rede."
+ },
+ "estudio.logo": {
+  "titulo": "Sua logo",
+  "texto": "A logo da sua empresa aparece num cartãozinho na foto. É a mesma dos Projetos."
  },
  "fabricantes.fonte": {
   "titulo": "Ver a fonte",
@@ -1763,6 +1815,10 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "titulo": "Paramétricos ou Ferramentas",
   "texto": "Troca a lista entre os modelos paramétricos e as ferramentas da Filuna."
  },
+ "primeira_abertura.busca": {
+  "titulo": "Procurar país",
+  "texto": "Digite o nome do seu país para achar mais rápido na lista."
+ },
  "primeira_abertura.continuar": {
   "titulo": "Continuar",
   "texto": "Guarda o país e o idioma e abre o Filuna. Dá para trocar depois em Configurações."
@@ -1770,42 +1826,6 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "primeira_abertura.idioma": {
   "titulo": "Idioma",
   "texto": "Escolhe o idioma das telas do Filuna."
- },
- "assistente.ia_externa": {
-  "titulo": "Usar com a sua IA",
-  "texto": "Mostra como usar o Filuna pelo seu ChatGPT ou Claude, no app deles, sem entrar em nada aqui."
- },
- "assistente.ia_ligar": {
-  "titulo": "Ligar a sua IA",
-  "texto": "Abre no navegador a página de conectores da sua IA para adicionar a Filuna."
- },
- "tresmf.ajustar": {
-  "titulo": "Ajustar para a minha impressora",
-  "texto": "O Filuna troca o que não serve na sua impressora e mantém as cores e as peças do arquivo."
- },
- "tresmf.impressora": {
-  "titulo": "Sua impressora",
-  "texto": "Escolhe para qual das suas impressoras o arquivo vai ser ajustado."
- },
- "tresmf.abrir": {
-  "titulo": "Abrir assim mesmo",
-  "texto": "Abre com os perfis da outra impressora. Dá para ver a peça, mas não para imprimir com eles."
- },
- "tresmf.cancelar": {
-  "titulo": "Cancelar",
-  "texto": "Fecha esta pergunta e abre o arquivo como ele veio."
- },
- "tresmf.continuar": {
-  "titulo": "Continuar",
-  "texto": "Segue com a opção marcada."
- },
- "tresmf.fatiar": {
-  "titulo": "Fatiar agora",
-  "texto": "Fatia a mesa com os ajustes da sua impressora."
- },
- "primeira_abertura.busca": {
-  "titulo": "Procurar país",
-  "texto": "Digite o nome do seu país para achar mais rápido na lista."
  },
  "primeira_abertura.pais": {
   "titulo": "País",
@@ -2114,6 +2134,30 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "servidor.sugestao": {
   "titulo": "Sugestão de comando",
   "texto": "Coloca este comando na caixa de digitação. Ele só roda quando você aperta Enter."
+ },
+ "tresmf.abrir": {
+  "titulo": "Abrir assim mesmo",
+  "texto": "Abre com os perfis da outra impressora. Dá para ver a peça, mas não para imprimir com eles."
+ },
+ "tresmf.ajustar": {
+  "titulo": "Ajustar para a minha impressora",
+  "texto": "O Filuna troca o que não serve na sua impressora e mantém as cores e as peças do arquivo."
+ },
+ "tresmf.cancelar": {
+  "titulo": "Cancelar",
+  "texto": "Fecha esta pergunta e abre o arquivo como ele veio."
+ },
+ "tresmf.continuar": {
+  "titulo": "Continuar",
+  "texto": "Segue com a opção marcada."
+ },
+ "tresmf.fatiar": {
+  "titulo": "Fatiar agora",
+  "texto": "Fatia a mesa com os ajustes da sua impressora."
+ },
+ "tresmf.impressora": {
+  "titulo": "Sua impressora",
+  "texto": "Escolhe para qual das suas impressoras o arquivo vai ser ajustado."
  },
  "verificacao.agora_nao": {
   "titulo": "Agora não",
