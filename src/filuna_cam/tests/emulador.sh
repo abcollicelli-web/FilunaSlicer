@@ -25,7 +25,7 @@ falha() { echo "FALHOU: $*"; exit 1; }
 # 1) Porta serial (pseudoterminal): a máquina reinicia quando a porta abre, como uma placa com Arduino.
 "$CAM" emulador --maquina laser-diodo-10w --pty --uma-vez --velocidade 4 --perfis "$P" --relatorio "$OUT/pty-maquina.json" > "$OUT/pty.txt" &
 EMU=$!
-for i in $(seq 50); do grep -q /dev/ "$OUT/pty.txt" 2>/dev/null && break; sleep 0.1; done
+for _ in $(seq 50); do grep -q /dev/ "$OUT/pty.txt" 2>/dev/null && break; sleep 0.1; done
 PORTA=$(grep -o '/dev/[^ ]*' "$OUT/pty.txt")
 "$CAM" enviar "$OUT/quadrado.gcode" --maquina laser-diodo-10w --conexao "usb:$PORTA" --perfis "$P" --relatorio "$OUT/pty-envio.json" 2>/dev/null \
   || falha "envio pela porta serial: $(cat "$OUT/pty-envio.json")"
@@ -37,7 +37,7 @@ grep -q 'Grbl 1.1h' "$OUT/pty-envio.json" || falha "não leu as boas-vindas pela
 PT=$((20000 + RANDOM % 20000))
 "$CAM" emulador --maquina ortur-laser-master-3 --tcp $PT --uma-vez --velocidade 4 --perfis "$P" > "$OUT/tcp.txt" &
 EMU=$!
-for i in $(seq 50); do grep -q pronta "$OUT/tcp.txt" 2>/dev/null && break; sleep 0.1; done
+for _ in $(seq 50); do grep -q pronta "$OUT/tcp.txt" 2>/dev/null && break; sleep 0.1; done
 "$CAM" enviar "$OUT/quadrado.gcode" --maquina ortur-laser-master-3 --conexao "wifi:127.0.0.1:$PT" --perfis "$P" --relatorio "$OUT/tcp-envio.json" 2>/dev/null \
   || falha "envio pelo Wi-Fi: $(cat "$OUT/tcp-envio.json")"
 wait $EMU
