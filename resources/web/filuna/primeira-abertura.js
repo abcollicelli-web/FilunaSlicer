@@ -11,31 +11,37 @@
 	"use strict";
 	var TEXTOS = {
 		pt: {
-			titulo: "Bem-vindo ao Filuna", sub: "Dois passos e está pronto",
-			pais: "Em que país você está?", idioma: "Em que idioma quer usar o Filuna?",
-			moeda: "Moeda: {m}. Filamento, ofertas e preços em {s}",
-			exemplo: "1 kg de PLA, por exemplo: {v}", exemploNota: "Só um exemplo para mostrar o formato. Não é preço de loja.",
-			depois: "Dá para trocar depois em Configurações", continuar: "Continuar", salvando: "Salvando…",
+			titulo: "Bem-vindo ao Filuna", sub: "Escolha onde você está. A moeda vem sozinha.",
+			pais: "País", idioma: "Idioma do programa", tMoeda: "Moeda", busca: "Procurar país", nada: "Nenhum país com esse nome.",
+			notaIdioma: "O idioma é livre: dá para morar em qualquer país e usar o Filuna em português.",
+			moedaTexto: "Preços, orçamentos e ofertas em {m}", auto: "✓ Escolhida pelo país",
+			resumo: "COMO FICA", programa: "Programa em {i}",
+			exemplo: "1 kg de PLA, por exemplo: {v}",
+			depois: "Dá para trocar depois em Configurações", continuar: "Começar", salvando: "Salvando…",
 			erro: "Não deu para salvar agora. Tente de novo.",
 			demo: "Modo demonstração: a tela está aberta fora do Filuna e nada é salvo.",
 			demoFeito: "Modo demonstração: o Filuna guardaria o país {p} (moeda {m}) e o idioma {i}."
 		},
 		es: {
-			titulo: "Bienvenido a Filuna", sub: "Dos pasos y listo",
-			pais: "¿En qué país estás?", idioma: "¿En qué idioma quieres usar Filuna?",
-			moeda: "Moneda: {m}. Filamento, ofertas y precios en {s}",
-			exemplo: "1 kg de PLA, por ejemplo: {v}", exemploNota: "Solo un ejemplo para mostrar el formato. No es un precio de tienda.",
-			depois: "Puedes cambiarlo después en Configuración", continuar: "Continuar", salvando: "Guardando…",
+			titulo: "Bienvenido a Filuna", sub: "Elige dónde estás. La moneda viene sola.",
+			pais: "País", idioma: "Idioma del programa", tMoeda: "Moneda", busca: "Buscar país", nada: "Ningún país con ese nombre.",
+			notaIdioma: "El idioma es libre: puedes vivir en cualquier país y usar Filuna en español.",
+			moedaTexto: "Precios, presupuestos y ofertas en {m}", auto: "✓ Elegida por el país",
+			resumo: "CÓMO QUEDA", programa: "Programa en {i}",
+			exemplo: "1 kg de PLA, por ejemplo: {v}",
+			depois: "Puedes cambiarlo después en Configuración", continuar: "Empezar", salvando: "Guardando…",
 			erro: "No se pudo guardar ahora. Inténtalo otra vez.",
 			demo: "Modo demostración: la pantalla está abierta fuera de Filuna y no se guarda nada.",
 			demoFeito: "Modo demostración: Filuna guardaría el país {p} (moneda {m}) y el idioma {i}."
 		},
 		en: {
-			titulo: "Welcome to Filuna", sub: "Two steps and you're ready",
-			pais: "Which country are you in?", idioma: "Which language do you want to use Filuna in?",
-			moeda: "Currency: {m}. Filament, deals and prices in {s}",
-			exemplo: "1 kg of PLA, for example: {v}", exemploNota: "Just an example to show the format. Not a store price.",
-			depois: "You can change this later in Settings", continuar: "Continue", salvando: "Saving…",
+			titulo: "Welcome to Filuna", sub: "Choose where you are. The currency comes with it.",
+			pais: "Country", idioma: "Program language", tMoeda: "Currency", busca: "Search country", nada: "No country with that name.",
+			notaIdioma: "The language is free: you can live in any country and use Filuna in English.",
+			moedaTexto: "Prices, quotes and deals in {m}", auto: "✓ Set by the country",
+			resumo: "HOW IT LOOKS", programa: "Program in {i}",
+			exemplo: "1 kg of PLA, for example: {v}",
+			depois: "You can change this later in Settings", continuar: "Start", salvando: "Saving…",
 			erro: "Couldn't save right now. Please try again.",
 			demo: "Demo mode: this screen is open outside Filuna and nothing is saved.",
 			demoFeito: "Demo mode: Filuna would save the country {p} (currency {m}) and the language {i}."
@@ -63,6 +69,23 @@
 	}
 	function idiomaValido(l) { l = String(l || "").slice(0, 2).toLowerCase(); return TEXTOS[l] ? l : "pt"; }
 
+	function semAcento(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+	function bandeira(c) {
+		return '<img src="https://flagcdn.com/w40/' + esc(c.toLowerCase()) + '.png" alt="" onerror="this.outerHTML=\'<span class=sem>' + esc(c) + '</span>\'">';
+	}
+	// Nome da moeda no idioma da tela ("Euro", "Real brasileño"); sem o recurso do navegador, o código.
+	function nomeMoeda(m) {
+		try { var n = new Intl.DisplayNames([estado.idioma == "pt" ? "pt-BR" : estado.idioma], { type: "currency" }).of(m); return n.charAt(0).toUpperCase() + n.slice(1); }
+		catch (e) { return m; }
+	}
+	function pintarPaises() {
+		var t = T(), q = semAcento($("busca").value);
+		var lista = PAISES.filter(function (x) { return !q || semAcento(x[estado.idioma] || x.pt).indexOf(q) >= 0 || semAcento(x.pt).indexOf(q) >= 0 || x.codigo.toLowerCase() == q; });
+		$("paises").innerHTML = lista.length ? lista.map(function (x) {
+			return '<button type="button" class="pais" data-ajuda="primeira_abertura.pais" data-pais="' + esc(x.codigo) + '" aria-pressed="' + (x.codigo == estado.pais) + '">' +
+				bandeira(x.codigo) + "<span>" + esc(x[estado.idioma] || x.pt) + "</span><small>" + esc(x.moeda) + "</small></button>";
+		}).join("") : '<div class="vazio">' + esc(t.nada) + "</div>";
+	}
 	function desenhar() {
 		var t = T(), p = achar(estado.pais) || PAISES[0];
 		document.documentElement.lang = estado.idioma == "pt" ? "pt-BR" : estado.idioma;
@@ -71,20 +94,26 @@
 		$("sub").textContent = t.sub;
 		$("tPais").textContent = t.pais;
 		$("tIdioma").textContent = t.idioma;
+		$("tMoeda").textContent = t.tMoeda;
+		$("busca").placeholder = t.busca;
+		$("notaIdioma").textContent = t.notaIdioma;
 		$("depois").textContent = t.depois;
 		$("continuar").textContent = estado.salvando ? t.salvando : t.continuar;
 		$("continuar").disabled = estado.salvando;
-		$("paises").innerHTML = PAISES.map(function (x) {
-			return '<button type="button" class="pais" data-ajuda="primeira_abertura.pais" data-pais="' + esc(x.codigo) + '" aria-pressed="' + (x.codigo == estado.pais) + '">' +
-				"<span>" + esc(x[estado.idioma] || x.pt) + "</span><small>" + esc(x.moeda) + "</small></button>";
-		}).join("");
+		pintarPaises();
 		$("idiomas").innerHTML = IDIOMAS.map(function (x) {
 			return '<button type="button" class="idioma" data-ajuda="primeira_abertura.idioma" data-idioma="' + x[0] + '" lang="' + x[0] + '" aria-pressed="' + (x[0] == estado.idioma) + '">' + x[1] + "</button>";
 		}).join("");
 		if (p && F) {
-			$("moeda").innerHTML = esc(preencher(t.moeda, { m: "\u0001", s: F.simboloDe(p.moeda, p.codigo) })).replace("\u0001", "<b>" + esc(p.moeda) + "</b>");
-			$("exemplo").textContent = preencher(t.exemplo, { v: F.formatarMoeda(F.precoExemploKg(p.moeda), p.moeda, p.codigo) });
-			$("exemploNota").textContent = t.exemploNota;
+			var nome = nomeMoeda(p.moeda);
+			$("simbolo").textContent = F.simboloDe(p.moeda, p.codigo);
+			$("moedaNome").textContent = nome;
+			$("moedaTexto").textContent = preencher(t.moedaTexto, { m: nome });
+			$("moedaAuto").textContent = t.auto;
+			$("resumo").innerHTML = '<span class="t">' + esc(t.resumo) + "</span>" +
+				"<span>" + bandeira(p.codigo).replace("<img ", '<img style="width:20px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px" ') + "<b>" + esc(p[estado.idioma] || p.pt) + "</b></span>" +
+				"<span>" + esc(preencher(t.programa, { i: "\u0001" })).replace("\u0001", "<b>" + esc(nomeIdioma(estado.idioma)) + "</b>") + "</span>" +
+				"<span>" + esc(preencher(t.exemplo, { v: "\u0001" })).replace("\u0001", "<b>" + esc(F.formatarMoeda(F.precoExemploKg(p.moeda), p.moeda, p.codigo)) + "</b>") + "</span>";
 		}
 		var aviso = $("aviso");
 		aviso.hidden = !estado.demo && !estado.erro;
@@ -130,6 +159,9 @@
 		else if (b.id == "continuar") continuar();
 	});
 	document.addEventListener("keydown", function (e) { if (e.key == "Enter" && document.activeElement == document.body) continuar(); });
+	document.addEventListener("input", function (e) { if (e.target && e.target.id == "busca") pintarPaises(); });
+	// O país escolhido aparece na lista sem o cliente rolar.
+	function mostrarEscolhido() { var b = document.querySelector('.pais[aria-pressed="true"]'); if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest" }); }
 
 	// Começa com o idioma atual do programa e o país da região do Windows; sem a ponte, pelo navegador (demonstração).
 	function comecar(d) {
@@ -139,6 +171,7 @@
 		estado.idiomaEscolhido = true;
 		estado.pais = achar(d.pais_sugerido) ? d.pais_sugerido : sugerirPais(d.regiao_windows, estado.idioma);
 		desenhar();
+		mostrarEscolhido();
 	}
 	if (!F || !F.nativo || !PAISES.length) {
 		// Sem ponte.js nem a tabela de países não há o que mostrar.

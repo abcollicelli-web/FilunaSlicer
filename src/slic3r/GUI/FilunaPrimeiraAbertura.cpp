@@ -69,7 +69,7 @@ class Janela : public wxDialog
 public:
     Janela()
         : wxDialog(wxGetApp().mainframe, wxID_ANY, wxString::FromUTF8(titulo(Filuna::idioma())), wxDefaultPosition,
-                   wxGetApp().mainframe->FromDIP(wxSize(760, 780)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER)
+                   wxGetApp().mainframe->FromDIP(wxSize(960, 680)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER)
     {
         SetBackgroundColour(wxColour(0xED, 0xEB, 0xE7));
         auto* sizer = new wxBoxSizer(wxVERTICAL);

@@ -1739,6 +1739,10 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "titulo": "Idioma",
   "texto": "Escolhe o idioma das telas do Filuna."
  },
+ "primeira_abertura.busca": {
+  "titulo": "Procurar país",
+  "texto": "Digite o nome do seu país para achar mais rápido na lista."
+ },
  "primeira_abertura.pais": {
   "titulo": "País",
   "texto": "Escolhe o seu país. Ele define a moeda de preços, filamento e ofertas."
