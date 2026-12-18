@@ -502,7 +502,8 @@ bool plugin_pedido(const json& receita, const json& campos, const json& aviso, s
         return false;
     }
     Http http = metodo == "GET" ? Http::get(url) : metodo == "PUT" ? Http::put(url) : Http::post(url);
-    for (const auto& [k, x] : receita.value("cabecalhos", json::object()).items())
+    const json cabecalhos = receita.value("cabecalhos", json::object()); // items() de um temporário apontaria para memória solta
+    for (const auto& [k, x] : cabecalhos.items())
         http.header(k, preencher(x.is_string() ? x.get<std::string>() : x.dump(), v));
     if (metodo != "GET" && receita.contains("corpo")) {
         const json corpo = preencher_json(receita["corpo"], v, aviso);

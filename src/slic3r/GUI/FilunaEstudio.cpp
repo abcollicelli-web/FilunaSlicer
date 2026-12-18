@@ -144,7 +144,8 @@ json salvar(const json& d)
     const fs::path    pasta = fs::path(into_u8(dlg.GetPath()));
     const std::string base  = nome_de_arquivo(d.value("nome", std::string()));
     int               n     = 0;
-    for (const auto& [formato, url] : d.value("fotos", json::object()).items()) {
+    const json fotos = d.value("fotos", json::object()); // guardado: items() de um temporário aponta para memória já solta
+    for (const auto& [formato, url] : fotos.items()) {
         if (!url.is_string())
             continue;
         const std::string bytes = bytes_de(url.get<std::string>());
