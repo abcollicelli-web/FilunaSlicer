@@ -1739,6 +1739,14 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "titulo": "Idioma",
   "texto": "Escolhe o idioma das telas do Filuna."
  },
+ "assistente.ia_externa": {
+  "titulo": "Usar com a sua IA",
+  "texto": "Mostra como usar o Filuna pelo seu ChatGPT ou Claude, no app deles, sem entrar em nada aqui."
+ },
+ "assistente.ia_ligar": {
+  "titulo": "Ligar a sua IA",
+  "texto": "Abre no navegador a página de conectores da sua IA para adicionar a Filuna."
+ },
  "primeira_abertura.busca": {
   "titulo": "Procurar país",
   "texto": "Digite o nome do seu país para achar mais rápido na lista."
