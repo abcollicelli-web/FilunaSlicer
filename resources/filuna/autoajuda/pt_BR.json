@@ -3592,6 +3592,11 @@
 "oque": "Mostra os plugins e apps prontos do Filuna: o plugin do Chrome para anunciar e as IAs Claude, ChatGPT e Muse.",
 "efeito": "Cada um tem o botão para baixar ou conectar à sua conta Filuna."
 },
+"menu:papelaria": {
+"titulo": "Gráfica e Papelaria",
+"oque": "Abre a Gráfica e Papelaria: suas artes (trazidas, do Canva ou feitas pela sua IA) e a folha com várias cópias, sangria e marca de corte.",
+"efeito": "Imprime a folha no tamanho real, a 100%."
+},
 "botao:servidor": {
 "titulo": "Terminal do servidor",
 "oque": "Abre a tela Servidor, um terminal que liga este computador ao servidor do Filuna.",

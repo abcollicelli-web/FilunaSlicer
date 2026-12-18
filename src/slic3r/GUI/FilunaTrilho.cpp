@@ -51,6 +51,7 @@ const std::vector<Item>& itens()
         {"makerworld", "Biblioteca 3D", TAB_ID_FILUNA_MAKERWORLD, ""}, // 2.5.116: MakerWorld, Printables e Thingiverse
         {"parametricos", "Paramétricos", TAB_ID_FILUNA_PARAM, "parametricos"},
         {"ferramentas", "Ferramentas", TAB_ID_FILUNA_PARAM, "ferramentas"},
+        {"papelaria", "Gráfica e Papelaria", TAB_ID_FILUNA_SPACE, "papelaria"}, // 2.5.116: fase 1 do módulo (estudo na gaveta)
         {"loja", "Loja", TAB_ID_FILUNA_STORE, ""},
         {"conta", "Meu espaço", TAB_ID_FILUNA_SPACE, ""},
         {"apps", "Plugins & Apps", TAB_ID_FILUNA_SPACE, "apps"}, // 2.5.116: os plugins e apps prontos do Filuna

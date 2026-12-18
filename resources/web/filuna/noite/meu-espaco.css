@@ -123,3 +123,11 @@ html.fl-noite .app-c p{color:#eef1f8}
 html.fl-noite .app-como{background:#0f1525}
 html.fl-noite .app-pronto{background:#123323;color:#7ee2a8!important}
 html.fl-noite .app-pe{border-color:#2a3350}
+/* Gráfica e Papelaria (2.5.116) */
+html.fl-noite .pp-acao,html.fl-noite .pp-arte,html.fl-noite .pp-lado,html.fl-noite .pp-medida,html.fl-noite .pp-como{background:#121829;border-color:#222a40;color:#eef1f8}
+html.fl-noite .pp-medida{border-color:#ff2d87}
+html.fl-noite .pp-ic{background:#2a1530}
+html.fl-noite .pp-mini{background-color:#1b2236}
+html.fl-noite .pp-prev{background:#0b1020}
+html.fl-noite .pp-vazio{border-color:#263049;color:#9aa5bd}
+html.fl-noite .pp-ok{color:#5fd38d}

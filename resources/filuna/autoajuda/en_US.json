@@ -3584,6 +3584,11 @@
   "oque": "Shows Filuna's ready plugins and apps: the Chrome plugin for listings and the Claude, ChatGPT and Muse AIs.",
   "efeito": "Each one has a button to download it or connect it to your Filuna account."
  },
+ "menu:papelaria": {
+  "titulo": "Print & Stationery",
+  "oque": "Opens Print & Stationery: your designs (brought in, from Canva or made by your AI) and the sheet with many copies, bleed and crop marks.",
+  "efeito": "Prints the sheet at actual size, at 100%."
+ },
  "botao:servidor": {
   "titulo": "Server terminal",
   "oque": "Opens the Server screen, a terminal that connects this computer to the Filuna server.",

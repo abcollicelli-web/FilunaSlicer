@@ -300,6 +300,11 @@
    "chave": "menu:apps",
    "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
    "trecho": "{\"apps\", \"Plugins & Apps\""
+  },
+  {
+   "chave": "menu:papelaria",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"papelaria\", \"Gráfica e Papelaria\""
   }
  ]
 }

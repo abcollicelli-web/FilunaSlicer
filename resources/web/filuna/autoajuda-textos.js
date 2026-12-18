@@ -2214,5 +2214,57 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "espaco.apps.conexoes": {
   "titulo": "Ver minhas conexões",
   "texto": "Abre no site a lista das IAs ligadas à sua conta, para ver o que cada uma pode fazer ou desligar."
+ },
+ "espaco.papelaria.trazer": {
+  "titulo": "Trazer uma arte",
+  "texto": "Escolha um PNG, JPG ou SVG do computador. Do Canva, baixe em PNG. Depois diga a largura da peça impressa."
+ },
+ "espaco.papelaria.canva": {
+  "titulo": "Criar no Canva",
+  "texto": "Abre o Canva. Crie com Tamanho personalizado em milímetros e baixe em PNG para trazer aqui."
+ },
+ "espaco.papelaria.ia": {
+  "titulo": "Pedir à sua IA",
+  "texto": "Mostra como pedir uma arte ao Claude, ChatGPT ou Muse ligados ao Filuna. Ela salva a arte aqui sozinha."
+ },
+ "espaco.papelaria.arte": {
+  "titulo": "Arte",
+  "texto": "Abre esta arte para montar a folha de impressão."
+ },
+ "espaco.papelaria.folha": {
+  "titulo": "Folha",
+  "texto": "Tamanho do papel. O Filuna escolhe sozinho a folha em pé ou deitada para caber mais peças."
+ },
+ "espaco.papelaria.largura": {
+  "titulo": "Largura da peça",
+  "texto": "Largura da peça já impressa, em milímetros. A altura acompanha a proporção da arte."
+ },
+ "espaco.papelaria.sangria": {
+  "titulo": "Sangria",
+  "texto": "Quanto a arte passa da linha de corte, para não sobrar fio branco se o corte desviar um pouco."
+ },
+ "espaco.papelaria.marcas": {
+  "titulo": "Marcas de corte",
+  "texto": "Liga ou desliga os risquinhos nos cantos que mostram onde cortar."
+ },
+ "espaco.papelaria.imprimir": {
+  "titulo": "Imprimir a 100%",
+  "texto": "Abre a janela da impressora com a folha no tamanho real. Deixe a escala em 100%."
+ },
+ "espaco.papelaria.apagar": {
+  "titulo": "Apagar esta arte",
+  "texto": "Tira a arte da sua conta. Toque duas vezes para confirmar."
+ },
+ "espaco.papelaria.atualizar": {
+  "titulo": "Atualizar",
+  "texto": "Busca de novo as artes da sua conta, como as que a sua IA acabou de salvar."
+ },
+ "espaco.papelaria.guardar": {
+  "titulo": "Guardar a arte",
+  "texto": "Guarda a arte na sua conta com a largura que você escolheu."
+ },
+ "espaco.papelaria.cancelar": {
+  "titulo": "Cancelar",
+  "texto": "Desiste de guardar esta arte."
  }
 }/*FIM*/;
