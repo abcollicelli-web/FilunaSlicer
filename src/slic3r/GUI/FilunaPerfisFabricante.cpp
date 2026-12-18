@@ -23,6 +23,10 @@
 #include <boost/nowide/fstream.hpp>
 
 #include <atomic>
+#include <cctype>
+#include <map>
+#include <set>
+#include <vector>
 #include <cmath>
 #include <mutex>
 #include <sstream>
@@ -181,36 +185,11 @@ std::string faixa_txt(const json& f)
     return a.empty() ? "até " + b : (a == b ? a : a + "–" + b);
 }
 
-json usar(const std::string& id)
+// Números do fabricante no perfil e a nota que diz de onde vieram (o que é do fabricante e o que ficou genérico).
+void preencher(DynamicPrintConfig& cfg, const json& item, const std::string& titulo)
 {
-    if (!FilunaChaves::ligada("perfis_fabricante"))
-        throw std::runtime_error(Filuna::tr("Função ainda não liberada."));
-    const json  cat = catalogo();
-    const json* it  = item_por_id(cat, id);
-    if (it == nullptr)
-        throw std::runtime_error(Filuna::tr("Perfil não encontrado."));
-    GUI_App&          app = wxGetApp();
-    PresetBundle&     pb  = *app.preset_bundle;
-    PresetCollection& col = pb.filaments;
-    Tab*              tab = app.get_tab(Preset::TYPE_FILAMENT);
-    const int         k   = g_entrada;
-    if (tab == nullptr || k < 0 || k >= int(pb.filament_presets.size()))
-        throw std::runtime_error(Filuna::tr("Escolha a entrada de filamento de novo."));
-    if (col.current_is_dirty())
-        throw std::runtime_error(Filuna::tr("O perfil de filamento aberto tem mudanças não salvas. Salve ou descarte e tente de novo."));
-    const std::string material = it->value("material", std::string());
-    const Preset*     base     = base_do_material(material);
-    if (base == nullptr)
-        throw std::runtime_error(Filuna::tr_valores("Esta impressora não tem perfil de {0} para servir de base.", {material}));
+    const json* it = &item;
     const std::string marca = it->value("marca", std::string()), produto = it->value("produto", std::string());
-    const std::string alvo  = marca + " " + produto + " (fabricante) @" + pb.printers.get_selected_preset_base().name;
-    const std::string nome_base = base->name;
-    const std::vector<std::string> antes = pb.filament_presets;
-
-    // parte do genérico do material (o perfil novo herda dele: o Orca guarda só o que muda)
-    if (!app.sidebar().filuna_aplicar_filamento(k, nome_base, std::string()) || !FilunaFilamento::editar_entrada(k))
-        throw std::runtime_error(Filuna::tr("Não consegui trocar o filamento na Preparação."));
-    DynamicPrintConfig cfg = *tab->get_config();
     std::vector<std::string> do_fabricante, genericos;
     const json bico = it->value("bico", json());
     if (bico.is_object() && bico.value("valor", json()).is_number()) {
@@ -241,9 +220,11 @@ json usar(const std::string& id)
     } else
         genericos.push_back("ventoinha");
     genericos.push_back("fluxo, retração e velocidade máxima");
+    if (it->value("densidade", json()).is_number())
+        por_float(cfg, "filament_density", (*it)["densidade"].get<double>());
     if (marca != "Generic")
         cfg.option<ConfigOptionStrings>("filament_vendor", true)->values = {marca};
-    std::string nota = "Perfil do fabricante (Filuna): " + marca + " " + produto + ". Fonte: " + it->value("fonte", std::string()) +
+    std::string nota = titulo + marca + " " + produto + ". Fonte: " + it->value("fonte", std::string()) +
                        ". Do fabricante: ";
     for (size_t i = 0; i < do_fabricante.size(); ++i)
         nota += (i ? ", " : "") + do_fabricante[i];
@@ -258,6 +239,39 @@ json usar(const std::string& id)
             for (std::string& x : n->values)
                 x = nota;
     }
+}
+
+json usar(const std::string& id)
+{
+    if (!FilunaChaves::ligada("perfis_fabricante"))
+        throw std::runtime_error(Filuna::tr("Função ainda não liberada."));
+    const json  cat = catalogo();
+    const json* it  = item_por_id(cat, id);
+    if (it == nullptr)
+        throw std::runtime_error(Filuna::tr("Perfil não encontrado."));
+    GUI_App&          app = wxGetApp();
+    PresetBundle&     pb  = *app.preset_bundle;
+    PresetCollection& col = pb.filaments;
+    Tab*              tab = app.get_tab(Preset::TYPE_FILAMENT);
+    const int         k   = g_entrada;
+    if (tab == nullptr || k < 0 || k >= int(pb.filament_presets.size()))
+        throw std::runtime_error(Filuna::tr("Escolha a entrada de filamento de novo."));
+    if (col.current_is_dirty())
+        throw std::runtime_error(Filuna::tr("O perfil de filamento aberto tem mudanças não salvas. Salve ou descarte e tente de novo."));
+    const std::string material = it->value("material", std::string());
+    const Preset*     base     = base_do_material(material);
+    if (base == nullptr)
+        throw std::runtime_error(Filuna::tr_valores("Esta impressora não tem perfil de {0} para servir de base.", {material}));
+    const std::string marca = it->value("marca", std::string()), produto = it->value("produto", std::string());
+    const std::string alvo  = marca + " " + produto + " (fabricante) @" + pb.printers.get_selected_preset_base().name;
+    const std::string nome_base = base->name;
+    const std::vector<std::string> antes = pb.filament_presets;
+
+    // parte do genérico do material (o perfil novo herda dele: o Orca guarda só o que muda)
+    if (!app.sidebar().filuna_aplicar_filamento(k, nome_base, std::string()) || !FilunaFilamento::editar_entrada(k))
+        throw std::runtime_error(Filuna::tr("Não consegui trocar o filamento na Preparação."));
+    DynamicPrintConfig cfg = *tab->get_config();
+    preencher(cfg, *it, "Perfil do fabricante (Filuna): ");
     tab->load_config(cfg);
     if (!tab->save_preset(alvo))
         throw std::runtime_error(Filuna::tr("Não consegui salvar o perfil do filamento."));
@@ -379,6 +393,149 @@ std::optional<json> acao(const std::string& nome, const json& d)
         return json{{"ok", true}};
     }
     return std::nullopt;
+}
+
+namespace {
+
+// Só as letras acentuadas do português e do espanhol (o resto passa igual).
+std::string sem_acento(const std::string& texto)
+{
+    static const std::vector<std::pair<std::string, char>> TROCA = {
+        {"á", 'a'}, {"à", 'a'}, {"â", 'a'}, {"ã", 'a'}, {"é", 'e'}, {"ê", 'e'}, {"í", 'i'}, {"ó", 'o'}, {"ô", 'o'}, {"õ", 'o'}, {"ú", 'u'},
+        {"ü", 'u'}, {"ç", 'c'}, {"ñ", 'n'}, {"Á", 'A'}, {"À", 'A'}, {"Â", 'A'}, {"Ã", 'A'}, {"É", 'E'}, {"Ê", 'E'}, {"Í", 'I'}, {"Ó", 'O'},
+        {"Ô", 'O'}, {"Õ", 'O'}, {"Ú", 'U'}, {"Ç", 'C'}, {"Ñ", 'N'}};
+    std::string r = texto;
+    for (const auto& [de, para] : TROCA)
+        for (size_t p = r.find(de); p != std::string::npos; p = r.find(de, p + 1))
+            r.replace(p, de.size(), 1, para);
+    return r;
+}
+
+// Letras e números em maiúsculas, sem acento ("Voolt 3D" e "voolt3d" viram VOOLT3D).
+std::string chave(const std::string& texto)
+{
+    std::string r;
+    const std::string s = sem_acento(texto);
+    for (unsigned char c : s)
+        if (std::isalnum(c))
+            r += char(std::toupper(c));
+        else if (c == '+')
+            r += '+';
+    return r;
+}
+
+std::string marca_oficial(const std::string& marca)
+{
+    static const std::map<std::string, std::string> APELIDOS = {
+        {"VOOLT", "VOOLT3D"}, {"VOLT", "VOOLT3D"}, {"VOLTZ", "VOOLT3D"}, {"VOOLT3D", "VOOLT3D"}, {"GTMAX", "GTMAX3D"}, {"NATIONAL", "NATIONAL3D"},
+        {"3DLAB", "3DLAB"}, {"3DFILA", "3DFILA"}, {"ESUN3D", "ESUN"}, {"BAMBU", "BAMBULAB"}, {"SUNLU", "SUNLU"}};
+    std::string k = chave(marca);
+    while (!k.empty() && k.back() == '+')
+        k.pop_back();
+    const auto a = APELIDOS.find(k);
+    return a != APELIDOS.end() ? a->second : k;
+}
+
+std::string maiusculas(const std::string& texto)
+{
+    std::string s = " " + sem_acento(texto) + " ";
+    for (char& c : s)
+        c = std::isalnum(static_cast<unsigned char>(c)) || c == '+' ? char(std::toupper(static_cast<unsigned char>(c))) : ' ';
+    return s;
+}
+
+// Acabamento da linha: o que muda o perfil. Velocidade ("High Speed", "Hyper", "Fast") não conta: as marcas usam o
+// nome no PLA comum delas.
+std::set<std::string> acabamentos(const std::string& texto)
+{
+    static const std::vector<std::pair<std::string, std::vector<std::string>>> SINAIS = {
+        {"SILK", {" SILK ", " VSILK ", " V SILK ", " SEDA "}}, {"MATTE", {" MATTE ", " FOSCO ", " VELVET ", " MACARON "}},
+        {"MARBLE", {" MARBLE ", " MARMORE ", " ROCK "}},    {"CETIM", {" CETIM ", " ACETINADO "}},
+        {"PLUS", {"+", " PLUS "}},                          {"HF", {" HF ", " HIGH FLUIDITY "}},
+        {"TRITAN", {" TRITAN "}},                           {"HT", {" HT "}},
+        {"EVO", {" EVO "}},                                 {"DUO", {" DUO ", " DUAL ", " TRI "}},
+        {"XT", {" XT "}},                                   {"WP", {" WP "}},
+        {"CF", {" CF ", " CARBON ", " CARBONO "}},          {"WOOD", {" WOOD ", " MADEIRA "}},
+        {"METAL", {" METAL "}},                             {"BRILHO", {" LUMINOUS ", " GLOW "}},
+        {"RAINBOW", {" RAINBOW ", " ARCO "}},               {"TRANSL", {" TRANSL", " TRANSPARENT"}}};
+    const std::string    s = maiusculas(texto);
+    std::set<std::string> r;
+    for (const auto& [nome, sinais] : SINAIS)
+        for (const std::string& x : sinais)
+            if (s.find(x) != std::string::npos)
+                r.insert(nome);
+    return r;
+}
+
+std::string material_base(const std::string& material)
+{
+    const std::string s = maiusculas(material);
+    for (const char* m : {"PETG", "PCTG", "PLA", "ABS", "ASA", "TPU", "PA", "PC", "HIPS", "PVA"})
+        if (s.find(std::string(" ") + m) != std::string::npos)
+            return m;
+    return {};
+}
+
+bool velocidade(const std::string& texto)
+{
+    const std::string s = maiusculas(texto);
+    for (const char* x : {" SPEED ", " HYPER ", " FAST ", " RAPID ", " HS "})
+        if (s.find(x) != std::string::npos)
+            return true;
+    return false;
+}
+
+} // namespace
+
+std::optional<json> procurar(const std::string& marca, const std::string& material, const std::string& produto)
+{
+    const std::string m = marca_oficial(marca), base = material_base(material);
+    if (m.empty() || base.empty())
+        return std::nullopt;
+    const std::string           linha = material + " " + produto;
+    const std::set<std::string> quer  = acabamentos(linha);
+    const bool                  rapido = velocidade(linha);
+    const json                  cat    = catalogo();
+    const json*                 achado = nullptr;
+    std::pair<int, size_t>      nota_achado;
+    for (const json& i : cat.value("itens", json::array())) {
+        if (marca_oficial(i.value("marca", std::string())) != m || i.value("material", std::string()) != base)
+            continue;
+        const std::string p = i.value("produto", std::string());
+        // o mesmo acabamento, nem mais nem menos ("PLA Speed+" é o PLA+ da marca e bate com o PLA+ do estoque)
+        if (acabamentos(p) != quer)
+            continue;
+        const std::pair<int, size_t> nota{velocidade(p) == rapido ? 0 : 1, p.size()};
+        if (achado == nullptr || nota < nota_achado) {
+            achado      = &i;
+            nota_achado = nota;
+        }
+    }
+    if (achado == nullptr)
+        return std::nullopt;
+    return *achado;
+}
+
+json resumo(const json& item)
+{
+    auto valor = [&item](const char* campo) -> json {
+        const json v = item.value(campo, json());
+        return v.is_object() && v.value("valor", json()).is_number() ? v["valor"] : json();
+    };
+    return {{"id", item.value("id", std::string())},       {"marca", item.value("marca", std::string())},
+            {"produto", item.value("produto", std::string())}, {"bico", valor("bico")},
+            {"mesa", valor("mesa")},                         {"fonte", item.value("fonte", std::string())}};
+}
+
+void aplicar(DynamicPrintConfig& cfg, const json& item) { preencher(cfg, item, "Perfil validado Filuna: "); }
+
+bool validado(const DynamicPrintConfig& cfg)
+{
+    if (const auto* n = cfg.option<ConfigOptionStrings>("filament_notes"))
+        for (const std::string& x : n->values)
+            if (x.rfind("Perfil validado Filuna: ", 0) == 0 || x.rfind("Perfil do fabricante (Filuna): ", 0) == 0)
+                return true;
+    return false;
 }
 
 }}} // namespace Slic3r::GUI::FilunaPerfisFabricante

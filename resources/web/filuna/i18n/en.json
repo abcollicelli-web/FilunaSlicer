@@ -1,6 +1,9 @@
 {
  "_leia": "Dicionário pt -> en das telas Filuna e do C++ da Filuna. frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Para achar o que falta: python3 scripts/filuna-i18n/extrair.py --faltando",
  "frases": {
+  "Esta linha de filamento tem a temperatura do bico e da mesa publicada pelo fabricante. A Filuna imprime com esses números, sem chute.": "This filament line has the nozzle and bed temperatures published by the manufacturer. Filuna prints with those numbers, no guessing.",
+  "Perfil validado": "Validated profile",
+  "A Filuna imprime esta linha com a temperatura que o fabricante publica.": "Filuna prints this line at the temperature the manufacturer publishes.",
   "Ajustar para a minha impressora": "Adjust for my printer",
   "O Filuna troca o que não serve na sua impressora e mantém as cores e as peças do arquivo.": "Filuna changes what doesn't fit your printer and keeps the file's colors and parts.",
   "Sua impressora": "Your printer",
@@ -4223,6 +4226,7 @@
   "Encerra todas as entradas desta pessoa no site e desliga do Filuna Slicer todos os aparelhos ligados à conta. Para voltar, ela precisa entrar de novo. A conta continua ativa. Pede confirmação antes.": "Ends all of this person's sign-ins on the website and disconnects every Filuna Slicer device linked to the account. To come back, they need to sign in again. The account stays active. Asks for confirmation first."
  },
  "padroes": {
+  "Perfil validado: {0}. Bico {1} °C e mesa {2} °C, como o fabricante publica.": "Validated profile: {0}. Nozzle {1} °C and bed {2} °C, as the manufacturer publishes.",
   "{0} para limpar": "{0} to clean",
   "\"{0}\" não é um endereço da sua rede (exemplo: 192.168.0.50). Ele aparece na tela da impressora, em Configurações › Rede (WLAN) › IP — não confunda com a versão do firmware.": "\"{0}\" isn't an address on your network (example: 192.168.0.50). It's shown on the printer screen under Settings › Network (WLAN) › IP — don't confuse it with the firmware version.",
   "\"{0}\" não é um endereço de rede local (exemplo: 192.168.0.50).": "\"{0}\" isn't a local network address (example: 192.168.0.50).",

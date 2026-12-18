@@ -791,7 +791,7 @@ function estoqueIdentificar(v) {
 				} else if (tela == "pergunta" && cand.length && ver < cand.length) {
 					var b = cand[ver];
 					h = cabecalho(c) + '<div class="perg">' + (ver == 0 ? "É esta aqui?" : "E esta?") + "</div>" +
-						'<div class="cand"><span class="bola" style="background:' + corCss((b.tipo || {}).cor_hex) + '"></span><div><b>' + E(nomeBobina(b)) + "</b><small>" + detalhe(b) + "</small></div></div>" +
+						'<div class="cand"><span class="bola" style="background:' + corCss((b.tipo || {}).cor_hex) + '"></span><div><b>' + E(nomeBobina(b)) + "</b>" + Filuna.seloValidado((b.tipo || {}).validado) + "<small>" + detalhe(b) + "</small></div></div>" +
 						(erro ? '<div class="er">' + E(erro) + "</div>" : "") +
 						'<div class="acoes"><button data-ajuda="dispositivo.bobina_sim" class="bt pri" id="bSim">Sim, é essa</button><button data-ajuda="dispositivo.bobina_nao" class="bt" id="bNao">Não, é outra</button></div>' +
 						'<div class="pe"><span>' + (total > 1 ? (n + 1) + " de " + total : "") + '</span><a data-ajuda="dispositivo.bobina_agora_nao" id="bDepois">Agora não</a></div></div>';

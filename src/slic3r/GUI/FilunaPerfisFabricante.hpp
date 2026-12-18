@@ -19,7 +19,9 @@
 
 #include <nlohmann/json.hpp>
 
-namespace Slic3r { namespace GUI { namespace FilunaPerfisFabricante {
+namespace Slic3r {
+class DynamicPrintConfig;
+namespace GUI { namespace FilunaPerfisFabricante {
 
 // Catálogo em uso (o do servidor, se assinado e mais novo; senão o do programa).
 nlohmann::json catalogo();
@@ -29,6 +31,18 @@ void atualizar();
 
 // Janela "Perfis dos fabricantes" para a entrada de filamento. true quando o cliente usou um perfil.
 bool abrir(int entrada);
+
+// Perfil validado (pedido do Anderson, 18/12/2026): o item do catálogo para a bobina do estoque, pela marca (com os
+// apelidos: Voolt = Voolt3D, GTMax = GTMax3D…), o material base e o acabamento da linha (Silk, Matte/Velvet, Marble,
+// Cetim, PLA+, HF, Tritan…). Só a linha exata: uma bobina Silk nunca pega o perfil do PLA comum da marca. nullopt quando
+// o fabricante não publicou números para essa linha.
+std::optional<nlohmann::json> procurar(const std::string& marca, const std::string& material, const std::string& produto = {});
+// Resumo para as telas (o selo "Perfil validado"): produto, bico, mesa e o link da fonte.
+nlohmann::json resumo(const nlohmann::json& item);
+// Põe no perfil os números publicados (bico, mesa, ventoinha), a marca e a nota "Perfil validado Filuna" com a fonte.
+void aplicar(DynamicPrintConfig& cfg, const nlohmann::json& item);
+// O perfil tem a nota do perfil validado (criado por aplicar ou pela janela dos fabricantes).
+bool validado(const DynamicPrintConfig& cfg);
 
 // Ações da tela ("fabricante.*"). Nada quando a ação não é daqui.
 std::optional<nlohmann::json> acao(const std::string& nome, const nlohmann::json& dados);

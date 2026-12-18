@@ -249,6 +249,17 @@ json filament_info()
     r["filament_max_volumetric_speed"] = first_value<ConfigOptionFloats>(f, "filament_max_volumetric_speed");
     r["filament_density"]              = first_value<ConfigOptionFloats>(f, "filament_density");
     r["retraction_length"] = first_value<ConfigOptionFloats>(bundle->printers.get_edited_preset().config, "retraction_length");
+    // selo "Perfil validado": o perfil saiu com os números publicados pelo fabricante da linha
+    if (FilunaPerfisFabricante::validado(f)) {
+        int mesa = 0;
+        for (const char* c : {"textured_plate_temp", "hot_plate_temp", "eng_plate_temp"})
+            if (const auto* o = f.option<ConfigOptionInts>(c); o != nullptr && !o->values.empty() && o->values.front() > 0) {
+                mesa = o->values.front();
+                break;
+            }
+        r["validado"] = {{"marca", first_string(f, "filament_vendor")}, {"produto", filament.label(false)},
+                         {"bico", r["nozzle_temperature"]}, {"mesa", mesa > 0 ? json(mesa) : json()}};
+    }
     return r;
 }
 

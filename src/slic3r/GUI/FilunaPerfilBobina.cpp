@@ -1,4 +1,5 @@
 #include "FilunaPerfilBobina.hpp"
+#include "FilunaPerfisFabricante.hpp"
 
 #include "FilunaDados.hpp"
 #include "FilunaDispositivos.hpp"
@@ -260,7 +261,9 @@ Resolucao resolver(const F::FilunaDb::TipoCadastrado& t)
 
 // Perfil do usuário com o nome da bobina, herdando do semelhante (o Orca guarda só o que difere dele), com a marca da
 // bobina e só para esta impressora (como o Orca faz ao salvar um perfil de sistema).
-const Preset* criar_derivado(const std::string& nome, const Preset& base, const std::string& marca)
+// Com o item do catálogo dos fabricantes (a linha exata da bobina), o perfil sai com os números publicados e a nota
+// "Perfil validado Filuna" (o selo nas telas).
+const Preset* criar_derivado(const std::string& nome, const Preset& base, const std::string& marca, const std::optional<nlohmann::json>& item = std::nullopt)
 {
     GUI_App&          app = wxGetApp();
     PresetBundle&     pb  = *app.preset_bundle;
@@ -276,6 +279,8 @@ const Preset* criar_derivado(const std::string& nome, const Preset& base, const 
     copia.config.option<ConfigOptionStrings>("compatible_printers", true)->values = {impressora_base()};
     if (auto* cond = copia.config.option<ConfigOptionString>("compatible_printers_condition"))
         cond->value.clear();
+    if (item)
+        FilunaPerfisFabricante::aplicar(copia.config, *item);
     const std::string antes = col.get_selected_preset_name();
     try {
         col.save_current_preset(nome, false, false, &copia);
@@ -294,7 +299,8 @@ const Preset* criar_derivado(const std::string& nome, const Preset& base, const 
     pb.update_compatible(PresetSelectCompatibleType::Never);
     if (Tab* tab = app.get_tab(Preset::TYPE_FILAMENT))
         tab->update_tab_ui();
-    BOOST_LOG_TRIVIAL(info) << "Filuna perfil da bobina: criado " << nome << " herdando de " << nome_base;
+    BOOST_LOG_TRIVIAL(info) << "Filuna perfil da bobina: criado " << nome << " herdando de " << nome_base
+                            << (item ? " (perfil validado: " + item->value("id", std::string()) + ")" : std::string());
     const Preset* p = col.find_preset(nome, false);
     return p != nullptr && p->name == nome ? p : nullptr;
 }
@@ -327,7 +333,7 @@ Escolhido resolver_nome(const F::FilunaDb::TipoCadastrado& t, bool criar)
     if (r.base == nullptr)
         return {};
     if (criar)
-        if (const Preset* p = criar_derivado(r.nome_novo, *r.base, t.marca))
+        if (const Preset* p = criar_derivado(r.nome_novo, *r.base, t.marca, FilunaPerfisFabricante::procurar(t.marca, t.material, t.nome_produto)))
             return {p->name, false};
     tornar_visivel(r.base->name); // sem criar (ou não deu agora): o semelhante, que já diz o tipo
     return {r.base->name, true};

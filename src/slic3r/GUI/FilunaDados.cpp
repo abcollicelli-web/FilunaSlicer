@@ -6,6 +6,7 @@
 #include "FilunaIdioma.hpp"
 #include "FilunaPanel.hpp"
 #include "FilunaPerfilBobina.hpp"
+#include "FilunaPerfisFabricante.hpp"
 #include "FilunaSync.hpp"
 #include "GUI.hpp"
 #include "GUI_App.hpp"
@@ -119,8 +120,12 @@ json bobina_json(const F::FilunaDb::Bobina& b, const std::map<std::string, json>
 std::map<std::string, json> mapa_tipos(const F::FilunaDb& db)
 {
     std::map<std::string, json> m;
-    for (const auto& t : db.tipos())
+    for (const auto& t : db.tipos()) {
         m[t.id] = tipo_json(t);
+        // selo "Perfil validado": a linha exata da bobina tem os números publicados pelo fabricante
+        if (const auto item = FilunaPerfisFabricante::procurar(t.marca, t.material, t.nome_produto))
+            m[t.id]["validado"] = FilunaPerfisFabricante::resumo(*item);
+    }
     return m;
 }
 

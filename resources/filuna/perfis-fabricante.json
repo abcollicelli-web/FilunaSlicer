@@ -1,7 +1,7 @@
 {
  "tipo": "perfis_fabricante",
- "versao": "1.0.0",
- "atualizado": "2026-12-12",
+ "versao": "1.1.0",
+ "atualizado": "2026-12-18",
  "nota": "Só números publicados pelo fabricante no site oficial. 'faixa' = meio da faixa publicada; 'faixa_maximo' = fabricante diz 'sem aquecer até X', vale X; 'generico' = o fabricante não publica, fica o valor do perfil genérico do material.",
  "itens": [
   {
@@ -1040,6 +1040,1250 @@
     ]
    },
    "secagem": null
+  },
+  {
+   "id": "3dfila-pla",
+   "marca": "3D Fila",
+   "produto": "PLA",
+   "material": "PLA",
+   "fonte": "https://3dfila.com.br/wp-content/uploads/tdfa-fichas/213067/ficha-tecnica-filamento-pla-preto-175mm.pdf",
+   "bico": {
+    "faixa": [
+     190,
+     220
+    ],
+    "valor": 205,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     25,
+     65
+    ],
+    "valor": 45,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     100,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     50,
+     300
+    ]
+   },
+   "densidade": 1.23
+  },
+  {
+   "id": "3dfila-petg-xt",
+   "marca": "3D Fila",
+   "produto": "PETG XT",
+   "material": "PETG",
+   "fonte": "https://3dfila.com.br/wp-content/uploads/tdfa-fichas/215565/ficha-tecnica-filamento-petg-xt-azul-blue-metal-175mm.pdf",
+   "bico": {
+    "faixa": [
+     225,
+     255
+    ],
+    "valor": 240,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     80,
+     90
+    ],
+    "valor": 85,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     45,
+     60
+    ]
+   },
+   "densidade": 1.27
+  },
+  {
+   "id": "3dfila-petg-high-speed",
+   "marca": "3D Fila",
+   "produto": "PETG High Speed",
+   "material": "PETG",
+   "fonte": "https://3dfila.com.br/wp-content/uploads/tdfa-fichas/310677/ficha-tecnica-filamento-petg-high-speed-branco-175mm.pdf",
+   "bico": {
+    "faixa": [
+     220,
+     260
+    ],
+    "valor": 240,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     70,
+     80
+    ],
+    "valor": 75,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     100,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     50,
+     500
+    ]
+   },
+   "densidade": 1.27
+  },
+  {
+   "id": "3dfila-asa-wp",
+   "marca": "3D Fila",
+   "produto": "ASA WP",
+   "material": "ASA",
+   "fonte": "https://3dfila.com.br/wp-content/uploads/tdfa-fichas/23468/ficha-tecnica-filamento-asa-wp.pdf",
+   "bico": {
+    "faixa": [
+     235,
+     270
+    ],
+    "valor": 252,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     95,
+     120
+    ],
+    "valor": 108,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     0,
+     10
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     50,
+     250
+    ]
+   },
+   "densidade": 1.07
+  },
+  {
+   "id": "3dfila-tritan-ht",
+   "marca": "3D Fila",
+   "produto": "Tritan HT",
+   "material": "PETG",
+   "fonte": "https://3dfila.com.br/wp-content/uploads/tdfa-fichas/209280/ficha-tecnica-filamento-tritan-ht-branco-white-milk-175mm.pdf",
+   "bico": {
+    "faixa": [
+     260,
+     300
+    ],
+    "valor": 280,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     100,
+     120
+    ],
+    "valor": 110,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     0,
+     10
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     30,
+     150
+    ]
+   },
+   "densidade": 1.18
+  },
+  {
+   "id": "3dlab-pla-premium",
+   "marca": "3D Lab",
+   "produto": "PLA Premium",
+   "material": "PLA",
+   "fonte": "https://3dlab.com.br/produto/filamento-pla-preto/",
+   "bico": {
+    "faixa": [
+     200,
+     215
+    ],
+    "valor": 215,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     65,
+     65
+    ],
+    "valor": 65,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "id": "3dlab-pla-cetim",
+   "marca": "3D Lab",
+   "produto": "PLA Cetim",
+   "material": "PLA",
+   "fonte": "https://3dlab.com.br/produto/filamento-pla-premium-preto-acetinado/",
+   "bico": {
+    "faixa": [
+     200,
+     215
+    ],
+    "valor": 215,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     65,
+     65
+    ],
+    "valor": 65,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "id": "3dlab-pla-silk",
+   "marca": "3D Lab",
+   "produto": "PLA Silk",
+   "material": "PLA",
+   "fonte": "https://3dlab.com.br/produto/filamento-pla-silk-azul/",
+   "bico": {
+    "faixa": [
+     190,
+     220
+    ],
+    "valor": 210,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     50,
+     60
+    ],
+    "valor": 55,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "id": "3dlab-pla-hyper",
+   "marca": "3D Lab",
+   "produto": "PLA Hyper Speed",
+   "material": "PLA",
+   "fonte": "https://3dlab.com.br/produto/filamento-pla-hyper-speed-azul/",
+   "bico": {
+    "faixa": [
+     195,
+     220
+    ],
+    "valor": 208,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     55,
+     70
+    ],
+    "valor": 62,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "id": "3dlab-pla-ht-impact",
+   "marca": "3D Lab",
+   "produto": "PLA HT Impact",
+   "material": "PLA",
+   "fonte": "https://3dlab.com.br/produto/filamento-pla-ht-impact-preto/",
+   "bico": {
+    "faixa": [
+     190,
+     220
+    ],
+    "valor": 215,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     60,
+     60
+    ],
+    "valor": 60,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": [
+     100,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "id": "3dlab-petg",
+   "marca": "3D Lab",
+   "produto": "PETG",
+   "material": "PETG",
+   "fonte": "https://3dlab.com.br/produto/filamento-petg-preto/",
+   "bico": {
+    "faixa": [
+     235,
+     255
+    ],
+    "valor": 245,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     85,
+     85
+    ],
+    "valor": 85,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": [
+     100,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "id": "3dlab-abs-premium",
+   "marca": "3D Lab",
+   "produto": "ABS Premium",
+   "material": "ABS",
+   "fonte": "https://3dlab.com.br/produto/filamento-abs-premium-preto/",
+   "bico": {
+    "faixa": [
+     230,
+     250
+    ],
+    "valor": 235,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     115,
+     115
+    ],
+    "valor": 115,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": [
+     0,
+     20
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "id": "3dlab-flex-tpu-98a",
+   "marca": "3D Lab",
+   "produto": "Flex TPU 98A",
+   "material": "TPU",
+   "fonte": "https://3dlab.com.br/produto/filamento-flex-preto/",
+   "bico": {
+    "faixa": [
+     220,
+     240
+    ],
+    "valor": 225,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     60,
+     60
+    ],
+    "valor": 60,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": [
+     100,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     20,
+     50
+    ]
+   }
+  },
+  {
+   "id": "3dlab-pla-flex-65d",
+   "marca": "3D Lab",
+   "produto": "PLA Flex TPU 65D",
+   "material": "TPU",
+   "fonte": "https://3dlab.com.br/produto/filamento-pla-flex-preto/",
+   "bico": {
+    "faixa": [
+     230,
+     245
+    ],
+    "valor": 240,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     60,
+     60
+    ],
+    "valor": 60,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": [
+     100,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     30,
+     80
+    ]
+   }
+  },
+  {
+   "id": "3dlab-tritan",
+   "marca": "3D Lab",
+   "produto": "Tritan",
+   "material": "PETG",
+   "fonte": "https://3dlab.com.br/produto/filamento-tritan-preto/",
+   "bico": {
+    "faixa": [
+     255,
+     285
+    ],
+    "valor": 260,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     100,
+     120
+    ],
+    "valor": 110,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": [
+     30,
+     30
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "id": "voolt3d-pla-solido",
+   "marca": "Voolt3D",
+   "produto": "PLA Premium",
+   "material": "PLA",
+   "fonte": "https://voolt3d.com.br/produtos/filamento-pla-preto-premium/",
+   "bico": {
+    "faixa": [
+     190,
+     230
+    ],
+    "valor": 210,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     50,
+     70
+    ],
+    "valor": 60,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   },
+   "densidade": 1.24
+  },
+  {
+   "id": "voolt3d-pla-evo",
+   "marca": "Voolt3D",
+   "produto": "PLA EVO",
+   "material": "PLA",
+   "fonte": "https://voolt3d.com.br/produtos/filamento-pla-preto-evo-1kg/",
+   "bico": {
+    "faixa": [
+     190,
+     230
+    ],
+    "valor": 210,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     50,
+     70
+    ],
+    "valor": 60,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   },
+   "densidade": 1.24
+  },
+  {
+   "id": "voolt3d-pla-velvet",
+   "marca": "Voolt3D",
+   "produto": "PLA Velvet",
+   "material": "PLA",
+   "fonte": "https://voolt3d.com.br/produtos/filamento-pla-branco-velvet-premium/",
+   "bico": {
+    "faixa": [
+     190,
+     230
+    ],
+    "valor": 210,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     50,
+     70
+    ],
+    "valor": 60,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   },
+   "densidade": 1.24
+  },
+  {
+   "id": "voolt3d-pla-v-silk",
+   "marca": "Voolt3D",
+   "produto": "PLA V-Silk",
+   "material": "PLA",
+   "fonte": "https://voolt3d.com.br/produtos/filamento-pla-dourado-v-silk-premium/",
+   "bico": {
+    "faixa": [
+     190,
+     230
+    ],
+    "valor": 210,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     50,
+     70
+    ],
+    "valor": 60,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   },
+   "densidade": 1.24
+  },
+  {
+   "id": "voolt3d-pla-duo-shadow-silk",
+   "marca": "Voolt3D",
+   "produto": "PLA Duo Color Shadow V-Silk",
+   "material": "PLA",
+   "fonte": "https://voolt3d.com.br/produtos/filamento-pla-duo-color-shadow-azul-com-preto-v-silk-1kg/",
+   "bico": {
+    "faixa": [
+     205,
+     240
+    ],
+    "valor": 222,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     50,
+     70
+    ],
+    "valor": 60,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   },
+   "densidade": 1.24
+  },
+  {
+   "id": "voolt3d-petg-hf",
+   "marca": "Voolt3D",
+   "produto": "PETG HF",
+   "material": "PETG",
+   "fonte": "https://voolt3d.com.br/produtos/filamento-petg-hf-preto-high-fluidity-premium-1kg/",
+   "bico": {
+    "faixa": [
+     220,
+     250
+    ],
+    "valor": 235,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     70,
+     70
+    ],
+    "valor": 70,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   },
+   "densidade": 1.27
+  },
+  {
+   "id": "voolt3d-abs-premium",
+   "marca": "Voolt3D",
+   "produto": "ABS Premium",
+   "material": "ABS",
+   "fonte": "https://voolt3d.com.br/produtos/filamento-abs-azul-premium/",
+   "bico": {
+    "faixa": [
+     230,
+     265
+    ],
+    "valor": 248,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     100,
+     120
+    ],
+    "valor": 110,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   },
+   "densidade": 1.04
+  },
+  {
+   "id": "cliever-pla-premium",
+   "marca": "Cliever",
+   "produto": "PLA Premium",
+   "material": "PLA",
+   "fonte": "https://cliever3d.commercesuite.com.br/filamento/filamento-pla/pla-preto-premium-1-75mm-1-kg-cliever",
+   "bico": {
+    "faixa": [
+     200,
+     225
+    ],
+    "valor": 212,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     60,
+     70
+    ],
+    "valor": 65,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     80,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     40,
+     500
+    ]
+   }
+  },
+  {
+   "id": "cliever-pla-silk",
+   "marca": "Cliever",
+   "produto": "PLA Silk",
+   "material": "PLA",
+   "fonte": "https://cliever3d.commercesuite.com.br/filamento/filamento-pla-silk/pla-silk-gold-1-75mm-1-kg-cliever",
+   "bico": {
+    "faixa": [
+     200,
+     245
+    ],
+    "valor": 222,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     50,
+     70
+    ],
+    "valor": 60,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     60,
+     100
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     30,
+     60
+    ]
+   }
+  },
+  {
+   "id": "cliever-abs-premium",
+   "marca": "Cliever",
+   "produto": "ABS Premium",
+   "material": "ABS",
+   "fonte": "https://cliever3d.commercesuite.com.br/filamento/filamento-abs/abs-preto-1-75mm-1-kg-cliever",
+   "bico": {
+    "faixa": [
+     230,
+     250
+    ],
+    "valor": 240,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     90,
+     110
+    ],
+    "valor": 100,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": [
+     0,
+     0
+    ],
+    "origem": "fabricante"
+   },
+   "velocidade": {
+    "faixa": [
+     40,
+     60
+    ]
+   }
+  },
+  {
+   "id": "gtmax3d-pla-speed-plus",
+   "marca": "GTMax3D",
+   "produto": "PLA Speed+",
+   "material": "PLA",
+   "fonte": "https://www.gtmax3d.com.br/filamento-pla-speed-gtmax3d-175mm-1kg-varias-cores",
+   "bico": {
+    "faixa": [
+     190,
+     220
+    ],
+    "valor": 205,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     0,
+     60
+    ],
+    "valor": 60,
+    "origem": "faixa_maximo"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     80,
+     500
+    ]
+   }
+  },
+  {
+   "id": "gtmax3d-petg",
+   "marca": "GTMax3D",
+   "produto": "PETG",
+   "material": "PETG",
+   "fonte": "https://www.gtmax3d.com.br/filamento-petg-gtmax3d-175mm-1kg-varias-cores",
+   "bico": {
+    "faixa": [
+     225,
+     270
+    ],
+    "valor": 248,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     80,
+     95
+    ],
+    "valor": 88,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "id": "gtmax3d-abs-speed-plus",
+   "marca": "GTMax3D",
+   "produto": "ABS Speed+",
+   "material": "ABS",
+   "fonte": "https://www.gtmax3d.com.br/filamento-abs-speed-175mm-gtmax3d-varias-cores",
+   "bico": {
+    "faixa": [
+     220,
+     250
+    ],
+    "valor": 235,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     100,
+     130
+    ],
+    "valor": 115,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     80,
+     500
+    ]
+   }
+  },
+  {
+   "id": "gtmax3d-abs-hyper",
+   "marca": "GTMax3D",
+   "produto": "ABS Hyper",
+   "material": "ABS",
+   "fonte": "https://www.gtmax3d.com.br/filamento-abs-hyper-gtmax3d-175mm-1kg-varias-cores",
+   "bico": {
+    "faixa": [
+     225,
+     250
+    ],
+    "valor": 238,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     100,
+     130
+    ],
+    "valor": 115,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     60,
+     600
+    ]
+   }
+  },
+  {
+   "id": "gtmax3d-asa",
+   "marca": "GTMax3D",
+   "produto": "ASA",
+   "material": "ASA",
+   "fonte": "https://www.gtmax3d.com.br/filamento-asa-gtmax3d-175mm-1kg-varias-cores",
+   "bico": {
+    "faixa": [
+     240,
+     270
+    ],
+    "valor": 255,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     80,
+     100
+    ],
+    "valor": 90,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     30,
+     70
+    ]
+   }
+  },
+  {
+   "id": "gtmax3d-tritan",
+   "marca": "GTMax3D",
+   "produto": "Tritan",
+   "material": "PETG",
+   "fonte": "https://www.gtmax3d.com.br/filamento-tritan-gtmax3d-175mm-1kg-varias-cores",
+   "bico": {
+    "faixa": [
+     260,
+     280
+    ],
+    "valor": 270,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     100,
+     120
+    ],
+    "valor": 110,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "id": "national3d-pla-max-hs",
+   "marca": "National 3D",
+   "produto": "PLA MAX High Speed",
+   "material": "PLA",
+   "fonte": "https://www.lojanational3d.com.br/filamentoplamaxhighspeedpreto175mm1kg/prod-7405976/",
+   "bico": {
+    "faixa": [
+     185,
+     210
+    ],
+    "valor": 205,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     50,
+     70
+    ],
+    "valor": 60,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   },
+   "densidade": 1.24
+  },
+  {
+   "id": "national3d-petg",
+   "marca": "National 3D",
+   "produto": "PETG",
+   "material": "PETG",
+   "fonte": "https://www.lojanational3d.com.br/filamentopetgpreto175mm1kg/prod-8814683/",
+   "bico": {
+    "faixa": [
+     225,
+     240
+    ],
+    "valor": 232,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     60,
+     70
+    ],
+    "valor": 70,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   },
+   "densidade": 1.27
+  },
+  {
+   "id": "national3d-abs-mg94",
+   "marca": "National 3D",
+   "produto": "ABS Premium MG-94",
+   "material": "ABS",
+   "fonte": "https://www.lojanational3d.com.br/filamentoabspremiummg-94transiodecor175mm1kg/prod-8331854/",
+   "bico": {
+    "faixa": [
+     220,
+     260
+    ],
+    "valor": 232,
+    "origem": "fabricante"
+   },
+   "mesa": {
+    "faixa": [
+     90,
+     110
+    ],
+    "valor": 100,
+    "origem": "fabricante"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     null,
+     null
+    ]
+   },
+   "densidade": 1.04
+  },
+  {
+   "id": "sunlu-silk-pla-plus",
+   "marca": "SUNLU",
+   "produto": "Silk PLA+",
+   "material": "PLA",
+   "fonte": "https://store.sunlu.com/products/over-6kg-of-sunlu-silk-pla-3d-printer-filament-1-75mm-1kg-2-2lbs",
+   "bico": {
+    "faixa": [
+     210,
+     230
+    ],
+    "valor": 220,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     50,
+     60
+    ],
+    "valor": 55,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     50,
+     200
+    ]
+   },
+   "densidade": 1.23
+  },
+  {
+   "id": "sunlu-high-speed-pla-marble",
+   "marca": "SUNLU",
+   "produto": "High Speed PLA Marble",
+   "material": "PLA",
+   "fonte": "https://store.sunlu.com/products/high-speed-pla-marble-3d-printer-filament-1kg",
+   "bico": {
+    "faixa": [
+     210,
+     230
+    ],
+    "valor": 220,
+    "origem": "faixa"
+   },
+   "mesa": {
+    "faixa": [
+     50,
+     60
+    ],
+    "valor": 55,
+    "origem": "faixa"
+   },
+   "ventoinha": {
+    "faixa": null,
+    "origem": "generico"
+   },
+   "velocidade": {
+    "faixa": [
+     60,
+     150
+    ]
+   },
+   "densidade": 1.26
   }
  ]
 }

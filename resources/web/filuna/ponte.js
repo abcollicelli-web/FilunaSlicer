@@ -376,6 +376,17 @@ var Filuna = (function () {
 		return [194, 24, 91];
 	}
 	function misturar(rgb, alvo, t) { return "rgb(" + rgb.map(function (v, i) { return Math.round(v + (alvo[i] - v) * t); }).join(",") + ")"; }
+	// Selo "Perfil validado" (18/12/2026): a linha exata da bobina tem bico e mesa publicados pelo fabricante. v = tipo.validado
+	// do estoque.listar. Estilo próprio no atributo: serve em qualquer tela Filuna.
+	var ESCUDO_OK = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
+	function textoValidado(v) {
+		return "Perfil validado: " + ((v.marca ? v.marca + " " : "") + (v.produto || "")).replace(/\s*@.*$/, "") + ". Bico " + (v.bico == null ? "—" : v.bico) + " °C e mesa " + (v.mesa == null ? "—" : v.mesa) + " °C, como o fabricante publica.";
+	}
+	function seloValidado(v, mini) {
+		if (!v) return "";
+		if (mini) return "<span class='selo-mini' data-ajuda='espaco.estoque.validado' title='" + esc(textoValidado(v)) + "' style='display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1E9E5A;color:#fff;cursor:help'>" + ESCUDO_OK + "</span>";
+		return "<span class='selo-ok' data-ajuda='espaco.estoque.validado' title='" + esc(textoValidado(v)) + "' style='display:inline-flex;align-items:center;gap:4px;margin-left:6px;vertical-align:middle;background:#E7F6EC;color:#13723F;border:1px solid #B5E2C4;font-size:11.5px;font-weight:800;border-radius:7px;padding:2px 8px 2px 6px;cursor:help;white-space:nowrap'>" + ESCUDO_OK + "Perfil validado</span>";
+	}
 	function bobinaSVG(cor, px, nivel) {
 		// Vista 3/4 pela frente-direita: aba de trás (só a borda aparece à esquerda), o filamento enrolado
 		// entre as abas e a aba da frente grande, perfurada, com três janelas que mostram o filamento.
@@ -738,7 +749,7 @@ var Filuna = (function () {
 	return { nativo: nativo, api: api, enviarArquivo: enviarArquivo, imagem: imagem, iniciar: iniciar, plano: plano, prefs: prefs, enviarPrefs: enviarPrefs, lerLocal: lerLocal, guardarLocal: guardarLocal,
 		pendentesLocais: pendentesLocais, conexao: function () { return conexao; }, entrar: entrar, entrarComCodigo: entrarComCodigo, sair: sair, ouvir: ouvir, _resposta: _resposta, _evento: _evento,
 		temToken: function () { return !!token; }, esc: esc, chave: chave,
-		idioma: function () { return window.FilunaI18n ? FilunaI18n.idioma() : "pt"; }, local: local, t: function (s) { return window.FilunaI18n ? FilunaI18n.t(s) : s; }, bobinaSVG: bobinaSVG, corRgb: corRgb, gramas: gramas, tempo: tempo, reais: reais, num: num,
+		idioma: function () { return window.FilunaI18n ? FilunaI18n.idioma() : "pt"; }, local: local, t: function (s) { return window.FilunaI18n ? FilunaI18n.t(s) : s; }, bobinaSVG: bobinaSVG, seloValidado: seloValidado, corRgb: corRgb, gramas: gramas, tempo: tempo, reais: reais, num: num,
 		dinheiro: reais, simbolo: simbolo, valorCampo: valorCampo, lerValor: lerValor, moeda: function () { return moeda; }, abrirLink: abrirLink, abrirModeloPedido: abrirModeloPedido, telaLogin: telaLogin,
 		// expansão: países, moedas e formato por país (primeira abertura, ofertas, Farm)
 		paises: function () { return PAISES.map(function (p) { var c = {}; for (var k in p) c[k] = p[k]; return c; }); },

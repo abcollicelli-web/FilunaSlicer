@@ -735,6 +735,10 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "titulo": "Adicionar filamento",
   "texto": "Cadastre uma ou várias bobinas iguais no seu estoque."
  },
+ "espaco.estoque.validado": {
+  "titulo": "Perfil validado",
+  "texto": "Esta linha de filamento tem a temperatura do bico e da mesa publicada pelo fabricante. A Filuna imprime com esses números, sem chute."
+ },
  "espaco.estoque.pesar": {
   "titulo": "Pesar",
   "texto": "Informe o peso da bobina na balança e o Filuna atualiza quanto filamento resta."

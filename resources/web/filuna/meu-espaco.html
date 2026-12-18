@@ -123,6 +123,8 @@ table.l th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spa
 .emini .ac button{width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink2);display:flex;align-items:center;justify-content:center}
 .emini .ac button:hover{border-color:var(--magenta-deep);color:var(--magenta-deep)}.emini .ac .ic{width:15px;height:15px}
 .etab.epe{margin-top:14px}
+.selo-ok{display:inline-flex;align-items:center;gap:4px;margin-left:6px;vertical-align:middle;background:#E7F6EC;color:#13723F;border:1px solid #B5E2C4;font-size:11.5px;font-weight:800;border-radius:7px;padding:2px 8px 2px 6px;cursor:help;white-space:nowrap}
+.emini .it{position:relative}.emini .selo-mini{position:absolute;top:6px;right:6px}
 .rxchip{display:inline-block;margin-top:6px;border:1px solid #F6B08A;background:#FFF0E6;color:#D9480F;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer}
 .rxjan{position:fixed;inset:0;background:rgba(30,25,20,.45);display:flex;align-items:center;justify-content:center;z-index:60}
 .rxcaixa{background:#fff;border-radius:16px;padding:18px;width:min(620px,92vw);max-height:80vh;overflow:auto}.rxcaixa a{cursor:pointer;color:var(--magenta-deep)}
@@ -648,8 +650,11 @@ function bobinaParaLinha(x) {
 	return { id: x.id, numero: x.codigo, material: t.material || "", cor: t.cor_hex || "#C2185B", cor_nome: t.cor_nome || "", marca: t.marca || "",
 		restante_g: x.restante_g, peso_inicial_g: x.capacidade_g, preco_kg: x.preco_centavos && x.capacidade_g ? x.preco_centavos / 100 / x.capacidade_g * 1000 : null,
 		na_impressora: imp, local: x.local || "", prateleira: /^prateleira:/.test(x.local || "") ? x.local.slice(11) : "", estado: x.estado, estimado: x.estimado, nova: x.estado == "lacrada",
-		preco_centavos: x.preco_centavos || 0, comprada_em: x.comprada_em || "" };
+		preco_centavos: x.preco_centavos || 0, comprada_em: x.comprada_em || "", validado: t.validado || null };
 }
+// Selo "Perfil validado" (Filuna.seloValidado, ponte.js): a linha exata desta bobina tem bico e mesa publicados pelo fabricante.
+var ESCUDO_OK = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
+function seloValidado(v, mini) { return Filuna.seloValidado(v, mini); }
 // Três jeitos de ver o estoque; a escolha fica guardada neste computador.
 var MODOS_ESTOQUE = [
 	["grade", "Grade", '<svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>'],
@@ -832,7 +837,7 @@ function novaBobina() {
 	var mudouLinha = function () {
 		var outra = fLS.value == "__outra" || fMS.value == "__outra"; fL.style.display = outra ? "" : "none";
 		var op = fLS.options[fLS.selectedIndex], tem = op && op.getAttribute("data-perfil") == "1" && !outra;
-		fPerf.innerHTML = fMS.value ? (tem ? "Perfil conferido pela Filuna para esta linha." : '<b style="color:#B76E00">Perfil pendente:</b> a bobina fica cadastrada, mas a Filuna ainda vai pesquisar a temperatura desta linha. Até lá ela não imprime com perfil genérico.') : "";
+		fPerf.innerHTML = fMS.value ? (tem ? "<span class='selo-ok' style='margin-left:0' data-ajuda='espaco.estoque.validado'>" + ESCUDO_OK + "Perfil validado</span> A Filuna imprime esta linha com a temperatura que o fabricante publica." : '<b style="color:#B76E00">Perfil pendente:</b> a bobina fica cadastrada, mas a Filuna ainda vai pesquisar a temperatura desta linha. Até lá ela não imprime com perfil genérico.') : "";
 	};
 	fMS.onchange = function () { fM.style.display = fMS.value == "__outra" ? "" : "none"; linhas(); };
 	fMat0.addEventListener("change", linhas); fLS.onchange = mudouLinha;
@@ -1022,18 +1027,18 @@ function tabelaEstoque() {
 	var aviso = function (x) { return (baixo(x) ? "<span class='baixo'>Estoque baixo<br>&lt; " + E(lim) + " g</span>" : "") + rx(x); };
 	var acoes = function (x, k) { return x.estado == "descartada" ? "" : "<button class='btn peq' data-editar='" + k + "' data-ajuda='geral.editar'>Editar</button> <button class='btn peq' data-pesar='" + k + "' data-ajuda='espaco.estoque.pesar'>Pesar</button> <button class='btn peq' data-etq='" + k + "' data-ajuda='espaco.estoque.etiqueta'>Etiqueta</button> <button class='btn peq' data-arq='" + k + "' data-ajuda='espaco.estoque.arquivar'>Arquivar</button>"; };
 	var linha = function (x, k) {
-		return "<tr><td><div class='fn'>" + bobinaViva(x, 64) + "<div><b>" + E(x.material + " " + x.cor_nome) + "</b><div class='s'>" + descricao(x) + "</div><span class='mat'>" + E(x.material) + "</span></div></div></td>" +
+		return "<tr><td><div class='fn'>" + bobinaViva(x, 64) + "<div><b>" + E(x.material + " " + x.cor_nome) + "</b><div class='s'>" + descricao(x) + "</div><span class='mat'>" + E(x.material) + "</span>" + seloValidado(x.validado) + "</div></div></td>" +
 			"<td class='loc'>" + local(x) + "</td><td class='peso'>" + peso(x) + "</td><td class='custo'>" + preco(x) + "</td><td>" + aviso(x) + "</td>" +
 			"<td style='white-space:nowrap'>" + acoes(x, k) + "</td></tr>";
 	};
 	var cartao = function (x, k) {
 		return "<div class='ecard" + (baixo(x) ? " baixa" : "") + "'><div class='topo'>" + bobinaViva(x, 92) + "<div style='min-width:0'><b>" + E(x.material + " " + x.cor_nome) + "</b><div class='s'>" + descricao(x) +
-			"</div><span class='mat'>" + E(x.material) + "</span></div></div><div class='loc'>" + local(x) + "</div><div class='peso'>" + peso(x) + "</div>" +
+			"</div><span class='mat'>" + E(x.material) + "</span>" + seloValidado(x.validado) + "</div></div><div class='loc'>" + local(x) + "</div><div class='peso'>" + peso(x) + "</div>" +
 			"<div class='rod'><div class='custo'>" + preco(x) + "</div>" + aviso(x) + "</div>" + (x.estado == "descartada" ? "" : "<div class='ac'>" + acoes(x, k) + "</div>") + "</div>";
 	};
 	var mini = function (x, k) {
 		var titulo = x.material + " " + x.cor_nome;
-		return "<div class='it" + (baixo(x) ? " baixa" : "") + "'>" + bobinaViva(x, 60) + "<div class='n' title='" + E(titulo) + "'>" + E(titulo) + "</div><div class='s'>" + Math.round(pctRestante(x)) + "% · " + Filuna.gramas(x.restante_g) + "</div>" + rx(x) +
+		return "<div class='it" + (baixo(x) ? " baixa" : "") + "'>" + seloValidado(x.validado, true) + bobinaViva(x, 60) + "<div class='n' title='" + E(titulo) + "'>" + E(titulo) + "</div><div class='s'>" + Math.round(pctRestante(x)) + "% · " + Filuna.gramas(x.restante_g) + "</div>" + rx(x) +
 			(x.estado == "descartada" ? "" : "<div class='ac'><button data-editar='" + k + "' data-ajuda='geral.editar' title='Editar' aria-label='Editar " + E(x.numero) + "'>" + ICONE_ESTOQUE.lapis + "</button><button data-pesar='" + k + "' data-ajuda='espaco.estoque.pesar' title='Pesar' aria-label='Pesar " + E(x.numero) + "'>" + ICONE_ESTOQUE.pesar + "</button><button data-etq='" + k + "' data-ajuda='espaco.estoque.etiqueta' title='Etiqueta' aria-label='Etiqueta de " + E(x.numero) + "'>" + ICONE_ESTOQUE.etiqueta +
 			"</button><button data-arq='" + k + "' data-ajuda='espaco.estoque.arquivar' title='Arquivar' aria-label='Arquivar " + E(x.numero) + "'>" + ICONE.caixa + "</button></div>") + "</div>";
 	};
