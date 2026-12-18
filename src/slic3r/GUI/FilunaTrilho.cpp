@@ -2,6 +2,7 @@
 
 #include "FilunaAutoajuda.hpp"
 #include "FilunaBarra.hpp"
+#include "FilunaDesenho.hpp"
 #include "FilunaIdioma.hpp"
 #include "FilunaMensagens.hpp"
 #include "FilunaPanel.hpp"
@@ -135,8 +136,12 @@ private:
     bool menu_visivel() const { return !m_recolhe || m_aberto; }
     int  item_em(const wxPoint& p) const
     {
-        if (p.x < faixa())
-            return filuna_alca_botao(this).Contains(p) ? BOTAO : -1;
+        if (p.x < faixa()) {
+            if (filuna_alca_botao(this).Contains(p))
+                return BOTAO;
+            // menu escondido: os ícones da faixa abrem as telas (2.5.116)
+            return menu_visivel() ? -1 : filuna_alca_item_em(this, p.y, GetClientSize().y, int(itens().size()));
+        }
         if (!menu_visivel())
             return -1;
         if (!m_pais.empty() && filuna_menu_regiao(this, wxSize(GetClientSize().x - faixa(), GetClientSize().y), int(itens().size()))
@@ -157,6 +162,8 @@ private:
             SetToolTip(Filuna::trw(m_aberto ? "Esconder o menu" : "Mostrar o menu"));
         else if (i == REGIAO)
             SetToolTip(Filuna::trw("País e moeda: clique para trocar o país, a moeda e o idioma do Filuna"));
+        else if (i >= 0 && !menu_visivel() && i < int(itens().size()))
+            SetToolTip(Filuna::trw(itens()[i].nome));
         else if (GetToolTip() != nullptr)
             UnsetToolTip();
         if (i != m_sobre) {
@@ -236,13 +243,16 @@ private:
         wxAutoBufferedPaintDC dc(this);
         const wxSize          s = GetClientSize();
         const int             f = faixa();
-        if (f > 0)
-            filuna_desenhar_alca(this, dc, wxSize(std::min(f, s.x), s.y), m_aberto, m_sobre == BOTAO);
-        if (!menu_visivel() || s.x - f <= 0 || s.y <= 0)
-            return;
         std::vector<FilunaItemMenu> linhas;
         for (const Item& i : itens())
             linhas.push_back({i.icone, Filuna::trw(i.nome), std::string(i.icone) == "conta" ? FilunaMensagens::total_nao_lidas() : 0});
+        if (f > 0) {
+            filuna_desenhar_alca(this, dc, wxSize(std::min(f, s.x), s.y), m_aberto, m_sobre == BOTAO);
+            if (!m_aberto) // menu escondido: os ícones das telas ficam na faixa (pedido do dono, 2.5.116)
+                filuna_desenhar_alca_icones(this, dc, wxSize(std::min(f, s.x), s.y), linhas, m_escolhido, m_sobre);
+        }
+        if (!menu_visivel() || s.x - f <= 0 || s.y <= 0)
+            return;
         const wxSize m(s.x - f, s.y);
         if (f == 0) {
             filuna_desenhar_menu(this, dc, m, linhas, m_escolhido, m_sobre, m_online, Filuna::trw(m_online ? "Farm Online" : "Farm sem conexão"),

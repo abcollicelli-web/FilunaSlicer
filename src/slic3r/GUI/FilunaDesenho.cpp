@@ -293,8 +293,10 @@ wxBitmap filuna_marca_da_barra(wxWindow* win)
 // ---------------------------------------------------------------- menu lateral
 int filuna_menu_passo(const wxWindow* win, int altura, int itens)
 {
+    // 2.5.116 (pedido do dono): letra maior e espaço menor entre os itens, para todos caberem sem nada escondido.
+    // O passo encolhe até 30 px antes de esconder o quadro do pé (que sai primeiro quando a tela é baixa).
     const int cabe = (altura - win->FromDIP(14 + 96)) / std::max(1, itens);
-    return std::max(win->FromDIP(30), std::min(win->FromDIP(48), cabe));
+    return std::max(win->FromDIP(30), std::min(win->FromDIP(42), cabe));
 }
 
 int filuna_menu_item_em(const wxWindow* win, int y, int altura, int itens)
@@ -332,7 +334,7 @@ void filuna_desenhar_menu(wxWindow* win, wxDC& dc, const wxSize& s, const std::v
         const wxBitmap icone = filuna_icone(win, filuna_do_tema("filuna_trilho_" + itens[i].icone), 24);
         if (icone.IsOk())
             g->DrawBitmap(icone, 26 * k, y + (alt - icone.GetHeight()) / 2.0, icone.GetWidth(), icone.GetHeight());
-        g->SetFont(filuna_fonte(win, 16), cor);
+        g->SetFont(filuna_fonte(win, 18), cor);
         g->GetTextExtent(itens[i].nome, &w, &a);
         g->DrawText(itens[i].nome, 64 * k, y + (alt - a) / 2.0);
         if (itens[i].selo > 0) {
@@ -448,6 +450,14 @@ void filuna_desenhar_bandeira(wxGraphicsContext* g, double x, double y, double w
     else if (pais == "GQ") { horiz({{1. / 3, 0x3E9A00}, {1. / 3, 0xFFFFFF}, {1. / 3, 0xE32118}}); tri(0, 0, .2, .5, 0, 1, 0x0073CE); }
     else if (pais == "GY") { ret(0, 0, 1, 1, 0x009E49); tri(0, 0, 1, .5, 0, 1, 0xFCD116); tri(0, 0, .5, .5, 0, 1, 0xCE1126); }
     else if (pais == "SR") { horiz({{.2, 0x377E3F}, {.1, 0xFFFFFF}, {.4, 0xB40A2D}, {.1, 0xFFFFFF}, {.2, 0x377E3F}}); bola(.5, .5, .25, 0xECC81D); }
+    else if (pais == "IT") vert(0x009246, 0xFFFFFF, 0xCE2B37);
+    else if (pais == "FR") vert(0x0055A4, 0xFFFFFF, 0xEF4135);
+    else if (pais == "IE") vert(0x169B62, 0xFFFFFF, 0xFF883E);
+    else if (pais == "BE") vert(0x000000, 0xFDDA24, 0xEF3340);
+    else if (pais == "DE") horiz({{1. / 3, 0x000000}, {1. / 3, 0xDD0000}, {1. / 3, 0xFFCE00}});
+    else if (pais == "NL") horiz({{1. / 3, 0xAE1C28}, {1. / 3, 0xFFFFFF}, {1. / 3, 0x21468B}});
+    else if (pais == "LU") horiz({{1. / 3, 0xEF3340}, {1. / 3, 0xFFFFFF}, {1. / 3, 0x00A3E0}});
+    else if (pais == "AT") horiz({{1. / 3, 0xC8102E}, {1. / 3, 0xFFFFFF}, {1. / 3, 0xC8102E}});
     else ret(0, 0, 1, 1, 0xCCCCCC);
     g->PopState();
     g->SetPen(wxPen(wxColour(0, 0, 0, 40), 1));
@@ -459,6 +469,42 @@ void filuna_desenhar_bandeira(wxGraphicsContext* g, double x, double y, double w
 int filuna_alca_largura(const wxWindow* win) { return win->FromDIP(56); }
 
 wxRect filuna_alca_botao(const wxWindow* win) { return wxRect(win->FromDIP(8), win->FromDIP(14), win->FromDIP(40), win->FromDIP(40)); }
+
+int filuna_alca_item_em(const wxWindow* win, int y, int altura, int itens)
+{
+    const int topo = win->FromDIP(14 + 40 + 12);
+    const int passo = std::max(win->FromDIP(34), std::min(win->FromDIP(46), (altura - topo - win->FromDIP(10)) / std::max(1, itens)));
+    const int i = (y - topo) / passo;
+    return y >= topo && i < itens ? i : -1;
+}
+
+void filuna_desenhar_alca_icones(wxWindow* win, wxDC& dc, const wxSize& s, const std::vector<FilunaItemMenu>& itens, int escolhido, int sobre)
+{
+    std::unique_ptr<wxGraphicsContext> g(wxGraphicsContext::CreateFromUnknownDC(dc));
+    if (!g)
+        return;
+    const double k     = win->FromDIP(100) / 100.0;
+    const int    n     = int(itens.size());
+    const int    topo  = win->FromDIP(14 + 40 + 12);
+    const int    passo = std::max(win->FromDIP(34), std::min(win->FromDIP(46), (s.y - topo - win->FromDIP(10)) / std::max(1, n)));
+    const bool   noite = FilunaCor::noite();
+    for (int i = 0; i < n; ++i) {
+        const double y = topo + double(i) * passo;
+        if (i == escolhido || i == sobre) {
+            g->SetPen(*wxTRANSPARENT_PEN);
+            g->SetBrush(wxBrush(i == escolhido ? (noite ? wxColour(27, 36, 64) : wxColour(238, 240, 255)) : FilunaCor::grupo()));
+            g->DrawRoundedRectangle(8 * k, y + 1 * k, s.x - 16 * k, passo - 2 * k, 10 * k);
+        }
+        const wxBitmap icone = filuna_icone(win, filuna_do_tema("filuna_trilho_" + itens[i].icone), 22);
+        if (icone.IsOk())
+            g->DrawBitmap(icone, (s.x - icone.GetWidth()) / 2.0, y + (passo - icone.GetHeight()) / 2.0, icone.GetWidth(), icone.GetHeight());
+        if (itens[i].selo > 0) {
+            g->SetPen(*wxTRANSPARENT_PEN);
+            g->SetBrush(wxBrush(FilunaCor::rosa()));
+            g->DrawEllipse(s.x / 2.0 + 7 * k, y + 6 * k, 9 * k, 9 * k);
+        }
+    }
+}
 
 void filuna_desenhar_alca(wxWindow* win, wxDC& dc, const wxSize& s, bool menu_aberto, bool sobre)
 {

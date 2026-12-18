@@ -99,6 +99,9 @@ void filuna_desenhar_bandeira(wxGraphicsContext* g, double x, double y, double w
 int      filuna_alca_largura(const wxWindow* win);
 wxRect   filuna_alca_botao(const wxWindow* win);
 void     filuna_desenhar_alca(wxWindow* win, wxDC& dc, const wxSize& tamanho, bool menu_aberto, bool sobre);
+// Menu escondido (2.5.116): a faixa mostra o ícone de cada tela embaixo do botão; clicar no ícone abre a tela.
+int      filuna_alca_item_em(const wxWindow* win, int y, int altura, int itens);
+void     filuna_desenhar_alca_icones(wxWindow* win, wxDC& dc, const wxSize& tamanho, const std::vector<FilunaItemMenu>& itens, int escolhido, int sobre);
 
 }} // namespace Slic3r::GUI
 
