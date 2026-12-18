@@ -26,6 +26,7 @@
 #include <cctype>
 #include <map>
 #include <set>
+#include <utility>
 #include <vector>
 #include <cmath>
 #include <mutex>
@@ -513,7 +514,7 @@ std::optional<json> procurar(const std::string& marca, const std::string& materi
     }
     if (achado == nullptr)
         return std::nullopt;
-    return *achado;
+    return std::optional<json>(std::in_place, *achado);
 }
 
 json resumo(const json& item)
