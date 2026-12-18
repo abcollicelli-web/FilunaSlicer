@@ -10,8 +10,13 @@ motores e pelo PWM do laser que o próprio firmware gerou, quanto foi queimado.
 
 Nada disso vai no programa do cliente: é só teste. O grbl-sim e o GRBL são GPL e ficam fora do repositório.
 
-Uso: simulador_oficial.py <grbl_sim.exe> <filuna-cam> <pasta profiles> <pasta com <id>.gcode e <id>-envio.json>
-                          <pasta de saída> [--velocidade N] [id ...]
+Também serve para o simulador oficial do grblHAL (github.com/grblHAL/Simulator, mesma interface): com
+--placa grblhal, só as máquinas grblHAL são testadas. Esse simulador não mostra o PWM do laser nos passos,
+então lá o comprimento queimado fica "não medido" e vale o resto (linhas, ensaio, parar).
+
+Uso: simulador_oficial.py <grbl_sim.exe ou grblHAL_sim> <filuna-cam> <pasta profiles>
+                          <pasta com <id>.gcode e <id>-envio.json> <pasta de saída>
+                          [--velocidade N] [--placa grbl|grblhal] [id ...]
 """
 import json
 import math
@@ -28,13 +33,19 @@ import time
 import tty
 
 args = sys.argv[1:]
-NUCLEO = 0
+NUCLEO = int(os.environ.get('FILUNA_NUCLEO', '0'))  # primeiro núcleo a usar (para rodar duas vezes juntas)
 TRAVA = threading.Lock()
 vel = 4.0
 if '--velocidade' in args:
     i = args.index('--velocidade')
     vel = float(args[i + 1])
     del args[i:i + 2]
+PLACA = 'grbl'
+if '--placa' in args:
+    i = args.index('--placa')
+    PLACA = args[i + 1]
+    del args[i:i + 2]
+FIRMWARE = {'grbl': 'GRBL 1.1h (grbl-sim)', 'grblhal': 'grblHAL (Simulator)'}[PLACA]
 SIM, CAM, PERFIS, TRAB, SAIDA = [os.path.abspath(a) for a in args[:5]]
 SO = args[5:]
 os.makedirs(SAIDA, exist_ok=True)
@@ -68,7 +79,8 @@ class Placa:
         with TRAVA:
             nucleo = NUCLEO % (os.cpu_count() or 1)
             NUCLEO += 1
-        self.p = subprocess.Popen(['taskset', '-c', str(nucleo), 'stdbuf', '-i0', '-o0', SIM, '-n', '-t', str(vel), '-r', '0.002', '-s', self.passos, '-b', os.devnull],
+        fixar = ['taskset', '-c', str(nucleo)] if os.environ.get('FILUNA_FIXAR', '1' if PLACA == 'grbl' else '0') == '1' else []
+        self.p = subprocess.Popen(fixar + ['stdbuf', '-i0', '-o0', SIM, '-n', '-t', str(vel), '-r', '0.002', '-s', self.passos, '-b', os.devnull],
                                   cwd=pasta, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
         self.log = open(os.path.join(pasta, 'conversa.txt'), 'wb')
         time.sleep(1.5)  # o simulador espera 1 s antes de ler a entrada
@@ -149,9 +161,11 @@ class Placa:
 
 
 def queimado_mm(passos_arq, spm):
-    """Comprimento percorrido com o PWM do laser ligado, segundo os passos que o firmware deu."""
+    """Comprimento percorrido com o PWM do laser ligado, segundo os passos que o firmware deu.
+    None quando o simulador não mostra o PWM (nenhuma linha com PWM ligado)."""
     tot = 0.0
     ant = None
+    viu_pwm = False
     for l in open(passos_arq, errors='replace'):
         if l.startswith('#'):
             continue
@@ -159,10 +173,11 @@ def queimado_mm(passos_arq, spm):
         if not m:
             continue
         x, y, pwm = int(m.group(2)) / spm[0], int(m.group(3)) / spm[1], int(m.group(5))
+        viu_pwm |= pwm > 0
         if ant and pwm > 0:
             tot += math.hypot(x - ant[0], y - ant[1])
         ant = (x, y)
-    return round(tot, 1)
+    return round(tot, 1) if viu_pwm else None
 
 
 def rodar(pid, caminho, ajustes, modo):
@@ -203,7 +218,7 @@ def rodar(pid, caminho, ajustes, modo):
 def tarefa(pid, saida_lista):
     p = perfil(pid)
     dial = p.get('controlador', {}).get('dialeto', 'grbl')
-    if dial != 'grbl':
+    if dial != PLACA:
         saida_lista.append({'id': pid, 'nome': p.get('nome', pid), 'dialeto': dial, 'pulado': True})
         return
     env_prev = json.load(open(os.path.join(TRAB, pid + '-envio.json')))
@@ -233,12 +248,13 @@ def tarefa(pid, saida_lista):
     item['rodadas'].append(rodar(pid, caminhos[0], aj, 'parar'))
     for r in item['rodadas']:
         if r['modo'] == 'ensaio':
-            r['passou'] = r['ok'] and r['linhas'] == r['total_linhas'] and r['queimado_mm'] == 0
+            r['passou'] = r['ok'] and r['linhas'] == r['total_linhas'] and not r['queimado_mm']
         elif r['modo'] == 'parar':
             r['passou'] = r['codigo'] == 'parado' and r['linhas'] < r['total_linhas']
         else:
             r['passou'] = (r['ok'] and r['linhas'] == r['total_linhas'] and
-                           (esperado is None or abs(r['queimado_mm'] - esperado) <= max(2.0, esperado * 0.01)))
+                           (esperado is None or r['queimado_mm'] is None or
+                            abs(r['queimado_mm'] - esperado) <= max(2.0, esperado * 0.01)))
     saida_lista.append(item)
 
 
@@ -258,15 +274,15 @@ todos.sort(key=lambda m: m['id'])
 falhas = 0
 for m in todos:
     if m.get('pulado'):
-        print(f"--  {m['id']:28} {m['dialeto']}: o simulador oficial do GRBL não serve para esta placa")
+        print(f"--  {m['id']:28} {m['dialeto']}: o simulador de {FIRMWARE} não serve para esta placa")
         continue
     for r in m['rodadas']:
         falhas += not r['passou']
         print(f"{'ok ' if r['passou'] else 'FALHOU'} {m['id']:28} {r['caminho']:4} {r['modo']:6} {r['codigo']:8} "
               f"{r['linhas']}/{r['total_linhas']} queimado {r['queimado_mm']} mm (esperado {m['esperado_mm']}) "
               f"{r['segundos_reais']} s · {r['versao']}")
-json.dump({'firmware': 'GRBL 1.1h (grbl-sim)', 'maquinas': todos, 'falhas': falhas},
+json.dump({'firmware': FIRMWARE, 'placa': PLACA, 'maquinas': todos, 'falhas': falhas},
           open(os.path.join(SAIDA, 'resultado.json'), 'w'), ensure_ascii=False, indent=1)
-print(f"{sum(1 for m in todos if not m.get('pulado'))} máquinas no GRBL de verdade, "
+print(f"{sum(1 for m in todos if not m.get('pulado'))} máquinas no {FIRMWARE}, "
       f"{sum(len(m.get('rodadas', [])) for m in todos)} envios, {falhas} falha(s)")
 sys.exit(1 if falhas else 0)

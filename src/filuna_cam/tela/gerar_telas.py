@@ -5,7 +5,7 @@ Os números vêm de um envio de verdade para a máquina virtual do Filuna CAM e 
 Isto é só esboço para aprovação: não está ligado ao programa.
 
 Uso: gerar_telas.py <pasta-de-saída> <vista.svg> <relatorio-envio.json> <evento-progresso.json>
-                      [<resultado da máquina virtual.json> [<resultado da placa GRBL oficial.json>]]
+                      [<resultado da máquina virtual.json> [<resultado do firmware oficial.json> ...]]
 
 Os dois últimos são opcionais: com eles sai também a tela 3, "Testes simulados"
 (tests/maquinas_simuladas.py e tests/simulador_oficial.py).
@@ -20,7 +20,7 @@ PERFIS = os.path.join(AQUI, '..', 'profiles')
 
 saida, vista_svg, rel_path, prog_path = sys.argv[1:5]
 sim_path = sys.argv[5] if len(sys.argv) > 5 else None
-oficial_path = sys.argv[6] if len(sys.argv) > 6 else None
+oficial_paths = sys.argv[6:]
 rel = json.load(open(rel_path))
 prog = json.load(open(prog_path))
 cat = json.load(open(os.path.join(PERFIS, 'catalogo-maquinas.json')))
@@ -153,7 +153,7 @@ svg.ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;str
 .cartao .teste{position:absolute;right:14px;bottom:15px;font-size:11.5px;font-weight:650;color:var(--good)}
 /* testes simulados */
 .tabela{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.tabela .ln{display:grid;grid-template-columns:236px 66px 128px 80px minmax(0,1.55fr) minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:10px;
+.tabela .ln{display:grid;grid-template-columns:236px 66px 128px 80px minmax(0,1.75fr) minmax(0,1fr) minmax(0,1.08fr);align-items:center;gap:10px;
  padding:0 14px;height:34px;border-bottom:1px solid var(--line);font-size:12.5px}
 .tabela .ln:last-child{border-bottom:none}
 .tabela .ln.cab{height:34px;background:#FCFAF7;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
@@ -321,7 +321,17 @@ def status(m):
 
 # Resultado dos testes simulados (opcional): marca no cartão as máquinas que passaram em tudo.
 sim = json.load(open(sim_path)) if sim_path else None
-oficial = json.load(open(oficial_path)) if oficial_path else None
+# Um ou mais resultados de firmware oficial (GRBL 1.1h, grblHAL): juntos numa lista só.
+oficial = None
+for _p in oficial_paths:
+    _d = json.load(open(_p))
+    for _m in _d['maquinas']:
+        _m['firmware'] = _d['firmware']
+    if oficial is None:
+        oficial = {'maquinas': []}
+    # Só conta a máquina no firmware que ela usa de verdade (uma Ortur grblHAL não vale no GRBL 1.1h).
+    _placa = _d.get('placa', 'grbl')
+    oficial['maquinas'] += [m for m in _d['maquinas'] if not m.get('pulado') and m.get('dialeto', _placa) == _placa]
 sim_por_id = {m['id']: m for m in (sim or {}).get('maquinas', [])}
 oficial_por_id = {m['id']: m for m in (oficial or {}).get('maquinas', [])}
 
@@ -467,12 +477,12 @@ def linha_teste(m):
     of = oficial_por_id.get(pid)
     if not oficial:
         c_of = celula('<span class="pill">Não rodou</span>')
-    elif not of or of.get('pulado'):
-        c_of = celula('<span class="pill">Não serve</span>')
+    elif not of:
+        c_of = celula('<span class="pill">Não existe</span>')
     elif all(r.get('passou') for r in of['rodadas']):
         t = next((r for r in of['rodadas'] if r['modo'] == 'tudo'), None)
-        txt = f'{num(t["queimado_mm"])} mm' if t and m['tipo'] == 'laser' else ''
-        c_of = celula('<span class="pill ok">Passou</span>', txt)
+        nome_fw = 'grblHAL' if 'grblHAL' in of['firmware'] else 'GRBL 1.1h'
+        c_of = celula('<span class="pill ok">Passou</span>', nome_fw)
     else:
         ruim = next(r for r in of['rodadas'] if not r.get('passou'))
         c_of = celula('<span class="pill alerta">Falhou</span>', e(ruim['modo']))
@@ -485,17 +495,17 @@ if sim:
     sims = sorted(sim['maquinas'], key=lambda m: (m['tipo'] != 'laser', m['nome'].lower()))
     envios = sum(len(m['rodadas']) for m in sims)
     falhas_sim = sum(1 for m in sims for r in m['rodadas'] if not r.get('passou'))
-    of_rodadas = [r for m in (oficial or {}).get('maquinas', []) if not m.get('pulado') for r in m['rodadas']]
-    of_maq = sum(1 for m in (oficial or {}).get('maquinas', []) if not m.get('pulado'))
+    of_rodadas = [r for m in (oficial or {}).get('maquinas', []) for r in m['rodadas']]
+    of_maq = len((oficial or {}).get('maquinas', []))
     of_falhas = sum(1 for r in of_rodadas if not r.get('passou'))
     linhas_html = ''.join(linha_teste(m) for m in sims)
     cab3 = ('<div class="ln cab"><div>Máquina</div><div>Programa</div><div>Ligação</div><div>Ensaio</div>'
-            '<div>Trabalho inteiro</div><div>Parar no meio</div><div>GRBL oficial</div></div>')
+            '<div>Trabalho inteiro</div><div>Parar no meio</div><div>Oficial</div></div>')
     if oficial:
-        caixa_of = (f'<div class="lbl">Na placa GRBL oficial</div><div class="valor">{len(of_rodadas)}<small>envios</small></div>'
+        caixa_of = (f'<div class="lbl">No firmware oficial</div><div class="valor">{len(of_rodadas)}<small>envios</small></div>'
                     f'<div class="pequeno">{of_maq} {"máquina" if of_maq == 1 else "máquinas"} · {"nenhuma falha" if not of_falhas else str(of_falhas) + " falha(s)"}</div>')
     else:
-        caixa_of = '<div class="lbl">Na placa GRBL oficial</div><div class="pequeno">Ainda não rodou.</div>'
+        caixa_of = '<div class="lbl">No firmware oficial</div><div class="pequeno">Ainda não rodou.</div>'
     lado3 = f"""
 <div class="lado">
  <div class="lbl">Resumo</div>
@@ -513,10 +523,11 @@ if sim:
   No laser, confere quantos milímetros de linha o laser fez.</small></div></div>
  <div class="check"><i>✓</i><div><b>Parar no meio</b><small>Aperta Parar na metade: a máquina para na hora e desliga o
   laser.</small></div></div>
- <div class="check"><i>✓</i><div><b>GRBL oficial</b><small>O programa aberto do GRBL 1.1h roda no computador, no lugar
-  da placa, e recebe o mesmo trabalho.</small></div></div>
+ <div class="check"><i>✓</i><div><b>Firmware oficial</b><small>O programa aberto da placa (GRBL 1.1h ou grblHAL) roda
+  no computador, no lugar da placa, e recebe o mesmo trabalho.</small></div></div>
  <div class="linhafina"></div>
- <div class="log">Placa <b>Marlin</b> não tem modo de conferir: o Filuna confere o arquivo no computador antes de mandar.</div>
+ <div class="log">Placa <b>Marlin</b> não tem modo de conferir: o Filuna confere o arquivo no computador antes de mandar.
+  <b>FluidNC</b> e <b>Marlin</b> foram testados só na máquina virtual do Filuna, por enquanto.</div>
 </div>"""
     meio3 = f"""
 <div class="meio" style="padding-right:24px">

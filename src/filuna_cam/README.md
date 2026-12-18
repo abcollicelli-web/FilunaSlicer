@@ -25,7 +25,7 @@ mensagens, camadas, arquivos e tempo.
 ## Compilar e testar (Linux)
 
 ```bash
-sudo apt install cmake g++ libpng-dev libtbb-dev
+sudo apt install cmake g++ libpng-dev libtbb-dev   # libtbb-dev é opcional (sem ela usa compat/oneapi)
 cmake -S src/filuna_cam -B build-cam -DFILUNA_CAM_TESTS=ON
 cmake --build build-cam -j8
 cd build-cam && ctest --output-on-failure
@@ -81,6 +81,32 @@ ligado andando parado).
 
 Assim outro programa de envio também pode ser ligado nela para comparar (isso não foi testado).
 
+### Testes simulados (do começo ao fim)
+
+`tests/rodar_testes_simulados.sh` gera o mesmo trabalho para cada máquina do catálogo com perfil
+(chaveiro no laser, porta-copo na CNC) e manda de três jeitos: `ensaio` (a placa só confere,
+`$C`, nada mexe nem queima), `tudo` (o trabalho inteiro) e `parar` (para no meio). Ele roda duas vezes:
+
+1. na máquina virtual do Filuna (`tests/maquinas_simuladas.py`, todas as 16 máquinas);
+2. no firmware oficial compilado para o computador (`tests/simulador_oficial.py`): o
+   [grbl-sim](https://github.com/grbl/grbl-sim) com o GRBL 1.1h de verdade, ou o
+   [grblHAL Simulator](https://github.com/grblHAL/Simulator) (`--placa grblhal`). O Filuna fala
+   com a placa como falaria pelo cabo, e o teste soma o que o laser queimou nos passos do motor.
+
+```bash
+tests/rodar_testes_simulados.sh build-cam/filuna-cam /tmp/saida /caminho/grbl_sim.exe
+python3 tests/simulador_oficial.py /caminho/grblHAL_sim build-cam/filuna-cam profiles \
+    /tmp/saida/matriz /tmp/saida/grblhal --velocidade 2 --placa grblhal ortur-laser-master-3
+```
+
+Cuidados: o grbl-sim roda a placa em duas linhas de execução, então ele fica preso a um núcleo
+(`taskset`, como a placa de verdade, que tem um processador só); o grblHAL não precisa disso
+(`FILUNA_FIXAR=0/1` muda). O simulador do GRBL não passa de uns 30 mil passos por segundo, então
+só no teste a velocidade máxima fica limitada a 20 mil passos por segundo (anotado em
+`velocidade_limitada`). O grblHAL Simulator não grava a potência do laser nos passos, então lá
+o comprimento queimado aparece como "não medido". Marlin não tem modo de conferir: o ensaio dá
+`sem_ensaio` e não conta como falha.
+
 ### Máquinas caseiras
 
 `profiles/catalogo-maquinas.json` tem 31 máquinas pesquisadas em manuais, lojas, GitHub e fóruns
@@ -127,8 +153,14 @@ trabalho grande, o cliente faz a grade de teste.
 - Testado: compilação no Linux (g++), os 33 testes de unidade, validação dos perfis, os 3
   exemplos com G-code de referência, a grade de teste, a conferência visual das prévias, o
   envio para a máquina virtual pelos três caminhos (direto, porta serial de mentira e Wi-Fi
-  local), pausar, continuar e parar, e os 16 perfis de máquina inteiros na máquina virtual.
-- **Não testado:** nenhuma máquina física; nenhuma placa Marlin real; o envio pelo cabo e pelo
+  local), pausar, continuar e parar, e os 16 perfis de máquina inteiros na máquina virtual
+  (51 envios, 0 falhas). No firmware oficial compilado para o computador: 12 máquinas no GRBL
+  1.1h (38 envios: ensaio, trabalho inteiro, Wi-Fi e parar no meio, 0 falhas, com o
+  comprimento queimado batendo com o plano) e 2 no grblHAL (Ortur Laser Master 3 e CNC 3018,
+  7 envios, 0 falhas). A rodada completa também rodou no servidor da Filuna numa pasta isolada,
+  já apagada. Compilação sem a biblioteca TBB (usa `compat/`).
+- **Não testado:** nenhuma máquina física; nenhuma placa Marlin real; FluidNC e Marlin no firmware
+  oficial (só na máquina virtual); no grblHAL o comprimento queimado não é medido; o envio pelo cabo e pelo
   Wi-Fi no Windows (o código existe, mas não foi compilado nem rodado lá); compilação no
   Windows (MSVC); ligação com a tela do fatiador (a tela é só esboço). Os arquivos de
   referência podem mudar um pouco entre compiladores.
@@ -148,4 +180,7 @@ Bibliotecas usadas, todas já presentes em `deps_src` ou no sistema:
 | nlohmann/json | ler perfis e trabalhos | MIT |
 | nanosvg | ler SVG | zlib |
 | libpng | ler PNG | libpng |
-| oneTBB (tbbmalloc) | exigido pelo Clipper2 do Orca | Apache-2.0 |
+| oneTBB (tbbmalloc) | exigido pelo Clipper2 do Orca (opcional: sem ele usa `compat/`) | Apache-2.0 |
+
+Só nos testes simulados (baixados e compilados à parte, nunca dentro do Filuna): grbl-sim e
+GRBL 1.1h (GPL-3.0) e grblHAL Simulator (GPL-3.0).
