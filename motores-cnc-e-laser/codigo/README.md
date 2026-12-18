@@ -7,6 +7,9 @@ máquina pelo cabo USB ou pelo Wi-Fi e traz uma **máquina virtual** para testar
 Ainda **não está ligado** à interface nem à compilação principal do fatiador
 (`src/CMakeLists.txt` não inclui esta pasta). Os esboços da tela estão em `tela/`.
 
+A pesquisa, o catálogo de máquinas, os testes simulados, os resultados e as fotos estão documentados
+na pasta de cima: [`../README.md`](../README.md).
+
 ## O que ele faz
 
 | Parte | Laser | CNC |
@@ -26,7 +29,7 @@ mensagens, camadas, arquivos e tempo.
 
 ```bash
 sudo apt install cmake g++ libpng-dev libtbb-dev   # libtbb-dev é opcional (sem ela usa compat/oneapi)
-cmake -S src/filuna_cam -B build-cam -DFILUNA_CAM_TESTS=ON
+cmake -S motores-cnc-e-laser/codigo -B build-cam -DFILUNA_CAM_TESTS=ON
 cmake --build build-cam -j8
 cd build-cam && ctest --output-on-failure
 ```
@@ -40,8 +43,8 @@ referência depois de uma mudança conferida, rode o script `tests/exemplos.cmak
 ## Usar
 
 ```bash
-P=src/filuna_cam/profiles
-./build-cam/filuna-cam gerar src/filuna_cam/exemplos/chaveiro-laser.json -o chaveiro.gcode \
+P=motores-cnc-e-laser/codigo/profiles
+./build-cam/filuna-cam gerar motores-cnc-e-laser/codigo/exemplos/chaveiro-laser.json -o chaveiro.gcode \
     --perfis $P --previa chaveiro.svg --relatorio chaveiro.json
 ./build-cam/filuna-cam teste-material --perfis $P --maquina laser-diodo-10w -o grade.gcode --previa grade.svg
 ./build-cam/filuna-cam listar maquinas --perfis $P

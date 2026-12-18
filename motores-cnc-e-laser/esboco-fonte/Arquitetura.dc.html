@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Filuna: como laser, CNC e resina encaixam</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EDEBE7}
+</style>
+</helmet>
+<div style="font-family: Inter, sans-serif; color: #2C2A28; background: #EDEBE7; padding: 24px; box-sizing: border-box; min-height: 940px">
+<div style="max-width: 1392px; margin: 0 auto; background: #FFFFFF; border-radius: 22px; padding: 26px 30px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px">
+<div style="font-weight: 800; font-size: 23px; letter-spacing: -0.03em; background: #FFF8F0; padding: 7px 13px; border-radius: 13px"><span style="color: #C2185B">Filuna</span><span style="color: #D9480F; font-size: 15px; margin-left: 3px">3D</span></div>
+<h1 style="margin: 0; font-size: 26px; letter-spacing: -0.02em; text-wrap: balance">Como laser, CNC e resina entram sem mexer no que já funciona</h1>
+</div>
+<p style="margin: 0; font-size: 15px; color: #6B6660; max-width: 900px">Cada tipo de máquina ganha o seu motor, rodando separado, como já é feito com os fatiadores oficiais. O código do Orca não é tocado.</p>
+
+<section aria-label="Camada 1" style="border: 1px solid #ECE8E2; border-radius: 16px; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center">
+<p style="margin: 0; width: 150px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">1. Telas</p>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 10px">
+<span style="background: #FDE3EC; color: #C2185B; border-radius: 10px; padding: 9px 13px; font-size: 14px; font-weight: 600">Filuna Slicer (Orca 2.5 + camada Filuna)</span>
+<span style="background: #F4F0FF; color: #5B2FD9; border-radius: 10px; padding: 9px 13px; font-size: 14px; font-weight: 600">Novo: botão Filamento · Resina · Laser · CNC</span>
+<span style="background: #F4F0FF; color: #5B2FD9; border-radius: 10px; padding: 9px 13px; font-size: 14px; font-weight: 600">Novo: telas de resina, laser e CNC em src/filuna</span>
+</div>
+</section>
+
+<section aria-label="Camada 2" style="border: 1px solid #ECE8E2; border-radius: 16px; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+<p style="margin: 0; width: 150px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">2. Motores, cada um separado</p>
+<div style="flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px">
+<div style="background: #FCFAF7; border-radius: 12px; padding: 12px 14px"><p style="margin: 0; font-weight: 700; font-size: 15px">Filamento</p><p style="margin: 4px 0 0; font-size: 13px; color: #6B6660">Igual a hoje: fatiador oficial de cada fabricante, sem tela. Já funciona.</p></div>
+<div style="background: #FCFAF7; border-radius: 12px; padding: 12px 14px; border-left: 4px solid #7B4BFF"><p style="margin: 0; font-weight: 700; font-size: 15px">Resina</p><p style="margin: 4px 0 0; font-size: 13px; color: #6B6660">Reaproveita o módulo Prusa 2.9.7 já aprovado (ele fatia resina). Depois um conversor Filuna para os arquivos de cada marca.</p></div>
+<div style="background: #FCFAF7; border-radius: 12px; padding: 12px 14px; border-left: 4px solid #FF6B1A"><p style="margin: 0; font-weight: 700; font-size: 15px">Laser e CNC</p><p style="margin: 4px 0 0; font-size: 13px; color: #6B6660">Motor novo da Filuna: caminhos de corte, gravação de foto, ordem de corte, simulação e conferência de segurança.</p></div>
+</div>
+</section>
+
+<section aria-label="Camada 3" style="border: 1px solid #ECE8E2; border-radius: 16px; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center">
+<p style="margin: 0; width: 150px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">3. Perfis</p>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 10px; font-size: 14px">
+<span style="background: #F1EEE9; border-radius: 10px; padding: 9px 13px">Máquina (área, potência, firmware)</span>
+<span style="background: #F1EEE9; border-radius: 10px; padding: 9px 13px">Material (por máquina e espessura)</span>
+<span style="background: #F1EEE9; border-radius: 10px; padding: 9px 13px">Ferramentas (fresas, lentes)</span>
+<span style="background: #F1EEE9; border-radius: 10px; padding: 9px 13px">Resina (dados da luz e da cura)</span>
+<span style="font-size: 13px; color: #6B6660">Arquivos simples, um por fabricante, com herança, como os perfis de hoje.</span>
+</div>
+</section>
+
+<section aria-label="Camada 4" style="border: 1px solid #ECE8E2; border-radius: 16px; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center">
+<p style="margin: 0; width: 150px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">4. Envio à máquina</p>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 10px; font-size: 14px">
+<span style="background: #F1EEE9; border-radius: 10px; padding: 9px 13px">Laser e CNC: GRBL, grblHAL, FluidNC (cabo e rede)</span>
+<span style="background: #F1EEE9; border-radius: 10px; padding: 9px 13px">Laser Ruida por rede</span>
+<span style="background: #F1EEE9; border-radius: 10px; padding: 9px 13px">Resina: Elegoo (Wi-Fi), Anycubic, NanoDLP, Prusa</span>
+<span style="background: #F1EEE9; border-radius: 10px; padding: 9px 13px">Marcas fechadas: salvar arquivo e avisar</span>
+</div>
+</section>
+
+<section aria-label="Camada 5" style="border: 1px solid #ECE8E2; border-radius: 16px; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center">
+<p style="margin: 0; width: 150px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">5. Servidor</p>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 10px; font-size: 14px">
+<span style="background: #F1EEE9; border-radius: 10px; padding: 9px 13px">Catálogo assinado de módulos (o mesmo de hoje)</span>
+<span style="background: #F1EEE9; border-radius: 10px; padding: 9px 13px">Biblioteca de materiais da comunidade</span>
+<span style="background: #F1EEE9; border-radius: 10px; padding: 9px 13px">Farm: uma fila para todas as máquinas</span>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 1 1 380px; background: #FFF8F0; border-radius: 14px; padding: 14px 18px"><p style="margin: 0; font-weight: 700; font-size: 15px">Ordem sugerida</p><p style="margin: 6px 0 0; font-size: 14px; color: #4A4640">1) Resina com o módulo Prusa que já existe. 2) Laser GRBL. 3) CNC. 4) Conversor para outras marcas de resina. Cada etapa num ramo separado, com teste antes de juntar.</p></div>
+<div style="flex: 1 1 380px; background: #FCFAF7; border-radius: 14px; padding: 14px 18px"><p style="margin: 0; font-weight: 700; font-size: 15px">Licenças</p><p style="margin: 6px 0 0; font-size: 14px; color: #4A4640">Só código com licença que combina com a do Filuna (AGPL-3). Programas fechados entram só como ideia, sem copiar código.</p></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

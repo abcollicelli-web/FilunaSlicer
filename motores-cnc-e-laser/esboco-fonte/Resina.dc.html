@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Filuna: modo resina</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EDEBE7}
+a{color:#C2185B}a:hover{color:#8E1243}
+</style>
+</helmet>
+<div style="font-family: Inter, sans-serif; color: #2C2A28; background: #EDEBE7; padding: 24px; box-sizing: border-box; min-height: 940px">
+<div style="max-width: 1392px; margin: 0 auto; background: #FFFFFF; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 40px rgba(60,50,40,.06)">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 22px; border-bottom: 1px solid #ECE8E2">
+<div style="font-weight: 800; font-size: 23px; letter-spacing: -0.03em; background: #FFF8F0; padding: 7px 13px; border-radius: 13px"><span style="color: #C2185B">Filuna</span><span style="color: #D9480F; font-size: 15px; margin-left: 3px">3D</span></div>
+<div role="group" aria-label="Tipo de máquina" style="display: flex; gap: 4px; background: #F1EEE9; border-radius: 12px; padding: 4px">
+<button type="button" style="height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: transparent; font: 500 14px Inter, sans-serif; color: #6B6660">Filamento</button>
+<button type="button" aria-pressed="true" style="height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: #fff; font: 700 14px Inter, sans-serif; color: #5B2FD9">Resina</button>
+<button type="button" style="height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: transparent; font: 500 14px Inter, sans-serif; color: #6B6660">Laser</button>
+<button type="button" style="height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: transparent; font: 500 14px Inter, sans-serif; color: #6B6660">CNC</button>
+</div>
+<nav aria-label="Abas" style="display: flex; gap: 6px; font-size: 15px">
+<a href="#" style="padding: 8px 14px; border-radius: 10px; background: #FDE3EC; color: #C2185B; font-weight: 700; text-decoration: none">Preparação</a>
+<a href="#" style="padding: 8px 14px; border-radius: 10px; color: #6B6660; text-decoration: none">Camadas</a>
+<a href="#" style="padding: 8px 14px; border-radius: 10px; color: #6B6660; text-decoration: none">Dispositivo</a>
+</nav>
+<div style="flex: 1"></div>
+<button type="button" style="height: 44px; padding: 0 18px; border-radius: 11px; border: none; background: #C2185B; color: #fff; font: 600 14px Inter, sans-serif">Fatiar e enviar por Wi-Fi</button>
+</header>
+
+<div style="display: flex; flex-wrap: wrap">
+<aside style="flex: 1 1 300px; max-width: 340px; border-right: 1px solid #ECE8E2; background: #FCFAF7; padding: 20px 18px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">Impressora</p>
+<p style="margin: 0; font-size: 15px; font-weight: 700">Saturn 4 Ultra 12K</p>
+<p style="margin: 0; font-size: 13px; color: #6B6660">Tela 11520 × 5120 · pixel de 19 µm · luz 405 nm · Wi-Fi</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="res" style="font-size: 13px; color: #6B6660">Resina</label>
+<select id="res" style="height: 42px; border: 1px solid #ECE8E2; border-radius: 10px; padding: 0 10px; font: 500 15px Inter, sans-serif; background: #fff; color: #2C2A28"><option>Padrão cinza · 1 kg</option></select>
+<p style="margin: 0; font-size: 13px; color: #6B6660">Exposição de 2,1 s calculada pela resina e pela luz desta tela. Base: 28 s em 4 camadas.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">Peça</p>
+<p style="margin: 0; font-size: 14px">Camada de 0,05 mm · inclinada 35°</p>
+<p style="margin: 0; font-size: 14px">Suportes em árvore, médios, automáticos</p>
+<p style="margin: 0; font-size: 14px">Oca, parede de 2 mm, 2 furos de escoamento</p>
+<p style="margin: 0; font-size: 14px">Subida em 2 velocidades (lenta no começo)</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">Conferência automática</p>
+<p style="margin: 0; font-size: 14px; color: #1A7A51">3 ilhas soltas: suportes colocados</p>
+<p style="margin: 0; font-size: 14px; color: #1A7A51">1 ventosa no oco: furo de ar aberto</p>
+<p style="margin: 0; font-size: 14px; color: #1A7A51">Nenhuma bolsa de resina presa</p>
+<p style="margin: 0; font-size: 13px; color: #6B6660">Tudo resolvido sozinho. Você pode desfazer cada um.</p>
+</div>
+</aside>
+
+<section aria-label="Mesa da impressora de resina" style="flex: 999 1 600px; min-width: 0; background: #1E1E22; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: #F3F0EA">
+<span style="font-size: 15px; font-weight: 700">Mesa 01</span><span style="font-size: 15px; color: #B9B3AA">/ Miniatura da mascote</span>
+<span style="margin-left: auto; font-size: 13px; color: #B9B3AA">Vista de cabeça para baixo, como na impressora</span>
+</div>
+<svg viewBox="0 0 760 470" role="img" aria-label="Mesa de impressão de resina com uma miniatura inclinada presa por suportes em árvore" style="width: 100%; max-height: 520px; border-radius: 14px; background: #2A2A30">
+<path d="M150 70h460l-40 40H190z" fill="#8F8A84"/>
+<path d="M190 110h380v12H190z" fill="#6E6A65"/>
+<g stroke="#B7A6F5" stroke-width="3" fill="none">
+<path d="M300 122v70l30 40M300 192l-20 50"/><path d="M380 122v90l20 30M380 212l-25 45"/><path d="M460 122v60l-20 55M460 182l30 70"/>
+</g>
+<g fill="#9C93A8"><ellipse cx="380" cy="300" rx="95" ry="70"/><circle cx="380" cy="215" r="48"/><circle cx="345" cy="205" r="8" fill="#2A2A30"/><circle cx="412" cy="205" r="8" fill="#2A2A30"/><path d="M300 330l-30 60h50zM460 330l30 60h-50z"/></g>
+<circle cx="350" cy="330" r="7" fill="#FF6B1A"/><circle cx="415" cy="330" r="7" fill="#FF6B1A"/>
+<path d="M120 420h520" stroke="#5B2FD9" stroke-width="6"/>
+<text x="380" y="450" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" fill="#F3F0EA">tanque · laranja: furos de escoamento</text>
+</svg>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<span style="font-size: 13px; color: #F3F0EA; background: #2E2E35; border-radius: 9px; padding: 8px 12px">Força de descolamento calculada por camada</span>
+<span style="font-size: 13px; color: #F3F0EA; background: #2E2E35; border-radius: 9px; padding: 8px 12px">Bordas suaves (anti-serrilhado 4 níveis)</span>
+<span style="font-size: 13px; color: #F3F0EA; background: #2E2E35; border-radius: 9px; padding: 8px 12px">Arquivo aberto GOO: sem trava do fabricante</span>
+</div>
+</section>
+</div>
+
+<footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 30px; padding: 16px 24px; border-top: 1px solid #ECE8E2">
+<div><p style="margin: 0; font-size: 13px; color: #6B6660">Tempo</p><p style="margin: 2px 0 0; font-size: 18px; font-weight: 700">3 h 40 min</p></div>
+<div><p style="margin: 0; font-size: 13px; color: #6B6660">Resina</p><p style="margin: 2px 0 0; font-size: 18px; font-weight: 700">46 ml</p></div>
+<div><p style="margin: 0; font-size: 13px; color: #6B6660">Saída</p><p style="margin: 2px 0 0; font-size: 18px; font-weight: 700">GOO, enviado por Wi-Fi</p></div>
+<p style="margin: 0 0 0 auto; font-size: 13px; color: #6B6660; max-width: 400px">Impressora que só aceita arquivo trancado pelo fabricante: a Filuna avisa antes de você escolher e mostra como contornar com o arquivo aberto.</p>
+</footer>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Filuna 3D. Licença: AGPL-3.0.
 #
 # Este projeto é compilado SOZINHO e não entra na compilação do Filuna Slicer:
-#   cmake -S src/filuna_cam -B build-cam -DCMAKE_BUILD_TYPE=Release
+#   cmake -S motores-cnc-e-laser/codigo -B build-cam -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build-cam -j
 #   ctest --test-dir build-cam --output-on-failure
 cmake_minimum_required(VERSION 3.16)
