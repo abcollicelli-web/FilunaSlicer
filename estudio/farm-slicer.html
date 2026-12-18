@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ligar o Filuna Slicer — Filuna 3D</title>
+<meta name="description" content="O Filuna Slicer e o servidor Filuna juntos: fatiar, controlar estoque e impressoras, orçar e vender o que você imprime.">
+<link rel="canonical" href="https://filuna3d.com/farm/slicer">
+<meta property="og:site_name" content="Filuna 3D">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://filuna3d.com/farm/slicer">
+<meta property="og:title" content="Ligar o Filuna Slicer — Filuna 3D">
+<meta property="og:description" content="O Filuna Slicer e o servidor Filuna juntos: fatiar, controlar estoque e impressoras, orçar e vender o que você imprime.">
+<meta property="og:image" content="https://filuna3d.com/static/img/filuna-compartilhar.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+
+
+<link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/img/email-avatar.png">
+<link rel="stylesheet" href="/static/css/filuna.css?v=a6de978bae">
+<link rel="stylesheet" href="/static/css/visual.css?v=a6de978bae">
+<link rel="stylesheet" href="/static/css/ajuda.css?v=a6de978bae">
+<link rel="stylesheet" href="/static/css/legal.css?v=a6de978bae">
+<link rel="stylesheet" href="/static/css/tema.css?v=a6de978bae">
+<link rel="stylesheet" href="/static/css/dispositivos.css?v=a6de978bae">
+<meta name="theme-color" content="#FFFFFF">
+<script src="/static/js/filuna.js?v=a6de978bae" defer></script>
+<script src="/static/js/ajuda.js?v=a6de978bae" defer></script>
+<script src="/static/js/dispositivos.js?v=a6de978bae" defer></script>
+
+
+
+
+<link rel="stylesheet" href="/static/css/farm.css?v=a6de978bae"><link rel="stylesheet" href="/static/css/farm2.css?v=a6de978bae"><script src="/static/js/pagina-farm.js?v=a6de978bae" defer></script>
+</head>
+<body>
+<div class="painel-app ">
+  <aside class="lateral" aria-label="Menu da conta">
+    <div class="lat-topo">
+      <a class="marca" href="/"><b>Filuna</b><i>3D</i></a>
+      <input type="checkbox" id="menu-aberto" class="menu-chave" aria-label="Abrir menu">
+      <label for="menu-aberto" class="menu-botao" aria-hidden="true"><span></span><span></span></label>
+    </div>
+    <nav class="lat-rol">
+
+<a class="item " href="/conta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</a>
+
+<a class="item " href="/conta/impressoras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 17h8M9 8h6"/></svg>Impressoras</a>
+
+<a class="item " href="/tendencias"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0 5 5L12 19a2.8 2.8 0 0 1-4-4z"/><path d="M15 9 9 15"/></svg>Ferramentas</a>
+
+<a class="item on" href="/farm"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Farm</a>
+
+<a class="item " href="/orcamentos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h4"/></svg>Vender</a>
+
+<a class="item " href="/conta/plano"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-3.5 4-5 7-5s6 1.5 7 5"/></svg>Conta</a>
+
+
+</nav>
+    <div class="pe">
+      <span class="pe-avatar" aria-hidden="true">A</span>
+      <span class="pe-nome">Ana Souza</span>
+      <span class="pe-email">ana@t.com</span>
+      <form method="post" action="/sair"><input type="hidden" name="csrf" value="SvuxB0CjKTpOqt3Gxdwx2iaQn-CzvbLU"><button title="Sair" aria-label="Sair"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg></button></form>
+    </div>
+  </aside>
+  <main class="conteudo">
+<nav class="subnav" aria-label="Farm"><a href="/farm" class="">Fila e pedidos</a><a href="/farm/novo" class="">Imprimir</a><a href="/farm/impressoras" class="">Impressoras</a><a href="/farm/estoque" class="">Estoque</a><a href="/farm/slicer" class="on">Ligar o Slicer</a></nav>
+
+<div class="f2">
+<header class="f2-topo"><div><h1>Ligar o Filuna Slicer</h1><p>O Slicer do seu computador busca as mesas da fila, fatia, imprime e avisa o site quando termina.</p></div><a class="f2-btn" href="/farm">← Farm</a></header>
+<section class="f2-card f2-bloco f2-centro">
+<span class="f2-sq c-mag"><svg class="f2-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><h2>Código de ligação</h2>
+<p class="fm-codigo" aria-label="Código de ligação">K7QM-2XPA</p><p class="f2-vazio">No Filuna, na tela de entrar, toque em “Entrar com código de ligação” e digite este código. Vale por 10 minutos e só pode ser usado uma vez.</p>
+
+<form method="post" class="fm-inline"><input type="hidden" name="csrf" value="SvuxB0CjKTpOqt3Gxdwx2iaQn-CzvbLU"><input type="hidden" name="acao" value="codigo"><button class="f2-btn pri grande">Gerar novo código</button></form>
+</section>
+<section class="f2-sec"><h2>Computadores ligados</h2><div class="f2-grade larga">
+<p class="f2-vazio">Nenhum Filuna Slicer ligado a esta conta.</p>
+</div></section>
+</div>
+</main>
+</div>
+
+
+</body>
+</html>
