@@ -47,7 +47,8 @@ const std::vector<Item>& itens()
         {"dispositivo", "Dispositivo", TAB_ID_FILUNA_DEVICE, ""},
         {"farm", "Farm", TAB_ID_FILUNA_FARM, ""},
         {"estoque", "Estoque", TAB_ID_FILUNA_SPACE, "estoque"},
-        {"modelos", "Modelos 3D", TAB_ID_FILUNA_MODELOS, ""},
+        {"modelos", "Modelos 3D", TAB_ID_FILUNA_MODELOS, "catalogo"},
+        {"comunidade", "Arquivos da comunidade", TAB_ID_FILUNA_MODELOS, "comunidade"}, // 19/12/2026: modelos publicados pelos clientes
         {"makerworld", "Biblioteca 3D", TAB_ID_FILUNA_MAKERWORLD, ""}, // 2.5.116: MakerWorld, Printables e Thingiverse
         {"parametricos", "Paramétricos", TAB_ID_FILUNA_PARAM, "parametricos"},
         {"ferramentas", "Ferramentas", TAB_ID_FILUNA_PARAM, "ferramentas"},

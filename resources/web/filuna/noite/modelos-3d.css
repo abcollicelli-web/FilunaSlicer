@@ -38,3 +38,9 @@ html.fl-noite .nav.on{background:#1b2440;color:#c7d0ff}
 html.fl-noite .fl-voltar{background:#121829!important;border-color:#222a40!important;color:#eef1f8!important}
 html.fl-noite .login .btn.primario{background:#ff2d87;color:#fff}
 html.fl-noite ::-webkit-scrollbar-thumb{background:#2a3350;border-color:#0b1020}
+/* Arquivos da comunidade (19/12/2026) */
+html.fl-noite .meus,html.fl-noite .meus li button,html.fl-noite .janela form{background:#121829;border-color:#263049;color:#eef1f8}
+html.fl-noite .janela input,html.fl-noite .janela select,html.fl-noite .janela textarea,html.fl-noite .janela .ac button{background:#0f1525;border-color:#263049;color:#eef1f8}
+html.fl-noite .janela .ac .pri,html.fl-noite .pub{background:#ff2d87;border-color:#ff2d87;color:#fff}
+html.fl-noite .autor{color:#ff7ab6}
+html.fl-noite .est{background:#1d2539;color:#9aa5bd}html.fl-noite .est.ok{background:#153726;color:#5fd38d}html.fl-noite .est.ruim{background:#3a1717;color:#ff8a80}

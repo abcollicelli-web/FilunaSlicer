@@ -2266,5 +2266,45 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "espaco.papelaria.cancelar": {
   "titulo": "Cancelar",
   "texto": "Desiste de guardar esta arte."
+ },
+ "comunidade.publicar": {
+  "titulo": "Publicar meu projeto",
+  "texto": "Publica o projeto que está na Preparação nos Arquivos da comunidade, com o nome que você escolher."
+ },
+ "comunidade.tirar": {
+  "titulo": "Tirar do ar",
+  "texto": "Tira o seu arquivo da comunidade. Toque duas vezes para confirmar."
+ },
+ "comunidade.nome": {
+  "titulo": "Nome do arquivo",
+  "texto": "O nome que aparece no cartão da comunidade."
+ },
+ "comunidade.categoria": {
+  "titulo": "Categoria",
+  "texto": "Ajuda as pessoas a achar o seu arquivo."
+ },
+ "comunidade.material": {
+  "titulo": "Material",
+  "texto": "O filamento que você indica para imprimir."
+ },
+ "comunidade.descricao": {
+  "titulo": "Descrição",
+  "texto": "Para que serve e dicas de impressão."
+ },
+ "comunidade.autor": {
+  "titulo": "Nome que aparece",
+  "texto": "O seu nome no arquivo publicado. Vazio, vai o nome da sua conta."
+ },
+ "comunidade.licenca": {
+  "titulo": "Posso compartilhar",
+  "texto": "Confirme que o arquivo é seu ou que você tem direito de compartilhar."
+ },
+ "comunidade.cancelar": {
+  "titulo": "Cancelar",
+  "texto": "Fecha sem publicar."
+ },
+ "comunidade.enviar": {
+  "titulo": "Publicar",
+  "texto": "Envia o projeto. O Filuna prepara e ele aparece em alguns minutos."
  }
 }/*FIM*/;

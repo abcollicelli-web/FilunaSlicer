@@ -29,12 +29,32 @@
 .busca button{border:0;background:#F1EEE9;color:#5E5752;border-radius:999px;width:26px;height:26px;cursor:pointer;font-size:14px;display:none}
 .busca.tem button{display:block}
 mark{background:#FFE1EF;color:#C2185B;border-radius:4px;padding:0 2px}
+/* Arquivos da comunidade (19/12/2026) */
+.topo{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.pub{height:44px;padding:0 20px;border:0;border-radius:12px;background:#C2185B;color:#fff;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer}
+.autor{font-size:12.5px;color:#C2185B;font-weight:600;margin-top:3px}
+.meus{margin:18px 0 0;border:1px solid var(--line);border-radius:14px;background:#fff;padding:14px 16px}
+.meus h2{font-size:15px;margin:0 0 10px}.meus ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.meus li{display:flex;align-items:center;gap:10px;font-size:13.5px}.meus li span{color:var(--ink2);font-size:12.5px}
+.meus li button{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:9px;height:30px;padding:0 12px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.est{padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#F1EEE9;color:#5E5752}.est.ok{background:#E3F5E9;color:#1b7a3d}.est.ruim{background:#FDE7E7;color:#B3261E}
+.janela{position:fixed;inset:0;background:rgba(20,16,30,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.janela form{width:min(560px,92vw);background:#fff;border-radius:18px;padding:22px;display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.25);color:var(--ink)}
+.janela h2{margin:0;font-size:19px}.janela p{margin:0;font-size:13px;color:var(--ink2)}
+.janela label{display:grid;gap:5px;font-size:13px;font-weight:600}
+.janela input,.janela select,.janela textarea{font:inherit;font-weight:400;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;color:var(--ink)}
+.janela .chk{display:flex;gap:8px;align-items:flex-start;font-weight:400}.janela .chk input{margin-top:3px;accent-color:#C2185B}
+.janela .ac{display:flex;gap:10px;justify-content:flex-end}.janela .ac button{height:40px;padding:0 18px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.janela .ac .pri{background:#C2185B;color:#fff;border-color:#C2185B}
+.janela .aviso{font-size:13px;color:#B3261E}.janela .aviso.ok{color:#1b7a3d}
 .vazio{padding:40px;text-align:center;color:var(--ink2);border:1px dashed var(--line);border-radius:14px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Modelos 3D</h1><div class="sub">Modelos do catálogo Filuna, com tempo, filamento e preço de venda medidos. Abra um modelo para ver em 3D e imprimir.</div>
+  <div class="topo"><div><h1 id="tit">Modelos 3D</h1><div class="sub" id="sub">Modelos do catálogo Filuna, com tempo, filamento e preço de venda medidos. Abra um modelo para ver em 3D e imprimir.</div></div>
+  <button class="pub" id="pub" hidden data-ajuda="comunidade.publicar">Publicar meu projeto</button></div>
+  <div id="meus"></div>
   <label class="busca" id="buscaCx"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="busca" type="text" placeholder="Buscar modelo por nome ou categoria" autocomplete="off"><button type="button" id="limpar" title="Limpar" data-ajuda="geral.limpar_busca">✕</button></label>
   <div class="chips" id="c"></div>
   <div class="grid" id="g"><div class="vazio">Carregando os modelos…</div></div>
@@ -61,23 +81,103 @@ function desenhar() {
 	itens.forEach(function (i) { if (i.categoria && cats.indexOf(i.categoria) < 0) cats.push(i.categoria); });
 	document.getElementById("c").innerHTML = cats.map(function (c) { return '<button class="chip' + (c == cat ? " on" : "") + '" data-c="' + E(c) + '" data-ajuda="modelos.categoria">' + E(c) + "</button>"; }).join("");
 	document.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { cat = b.dataset.c; desenhar(); }; });
-	var l = itens.filter(function (i) { return (cat == "Todos" || i.categoria == cat) && bate([i.titulo, i.categoria, i.slug]); });
+	var l = itens.filter(function (i) { return (cat == "Todos" || i.categoria == cat) && bate([i.titulo, i.categoria, i.slug, i.autor || ""]); });
 	document.getElementById("g").innerHTML = l.length ? l.map(function (m) {
-		return '<button class="m" data-slug="' + E(m.slug) + '" data-ajuda="modelos.abrir"><div class="thumb"><img src="' + E(m.capa) + '" alt="" loading="lazy"></div><div class="b"><div><div class="n">' + marcar(m.titulo) + '</div><div class="s">' + E(m.categoria || "Modelo") +
+		return '<button class="m" data-slug="' + E(m.slug) + '" data-ajuda="modelos.abrir"><div class="thumb"><img src="' + E(m.capa) + '" alt="" loading="lazy"></div><div class="b"><div><div class="n">' + marcar(m.titulo) + "</div>" + (m.autor ? '<div class="autor">por ' + marcar(m.autor) + "</div>" : "") + '<div class="s">' + E(m.categoria || "Modelo") +
 			(m.tempo_s ? " · " + tempo(m.tempo_s) : "") + (m.gramas ? " · " + m.gramas + " g" : "") + '</div></div><span class="pontos">' + (m.cores || []).slice(0, 5).map(function (c) { return '<i style="--c:' + E(c.hex) + '"></i>'; }).join("") + "</span></div></button>";
 	}).join("") : '<div class="vazio">' + (busca ? "Nada encontrado para “" + E(busca) + "”. Tente outra palavra." : "Nenhum modelo nesta categoria.") + '</div>';
-	document.querySelectorAll("[data-slug]").forEach(function (b) { b.onclick = function () { location.href = "modelo-3d.html?slug=" + encodeURIComponent(b.dataset.slug); }; });
+	document.querySelectorAll("[data-slug]").forEach(function (b) { b.onclick = function () { location.href = "modelo-3d.html?slug=" + encodeURIComponent(b.dataset.slug) + (modo == "comunidade" ? "&comunidade=1" : ""); }; });
 }
-fetch("https://filuna3d.com/api/slicer/v1/modelos3d").then(function (r) { return r.json(); }).then(function (d) { itens = d.modelos || []; desenhar(); })
-	.catch(function () { document.getElementById("g").innerHTML = '<div class="vazio">Sem conexão: os modelos do catálogo aparecem quando o computador estiver na internet.</div>'; });
+// Dois modos na mesma tela (19/12/2026): o catálogo Filuna e os Arquivos da comunidade (publicados pelos clientes, com o nome).
+var modo = /comunidade=1/.test(location.search) ? "comunidade" : "catalogo", meus = [];
+var TEXTOS = {
+	catalogo: ["Modelos 3D", "Modelos do catálogo Filuna, com tempo, filamento e preço de venda medidos. Abra um modelo para ver em 3D e imprimir."],
+	comunidade: ["Arquivos da comunidade", "Projetos publicados por quem usa o Filuna, com o nome de quem fez. Abra para ver em 3D e imprimir no seu Filuna."]
+};
+function rota() { return modo == "comunidade" ? "/comunidade" : "/modelos3d"; }
+function carregar() {
+	document.getElementById("tit").textContent = TEXTOS[modo][0];
+	document.getElementById("sub").textContent = TEXTOS[modo][1];
+	document.getElementById("pub").hidden = modo != "comunidade";
+	document.getElementById("busca").placeholder = modo == "comunidade" ? "Buscar por nome, categoria ou autor" : "Buscar modelo por nome ou categoria";
+	itens = []; meus = []; cat = "Todos"; desenharMeus();
+	document.getElementById("g").innerHTML = '<div class="vazio">Carregando…</div>';
+	var m = modo;
+	fetch("https://filuna3d.com/api/slicer/v1" + rota()).then(function (r) { return r.json(); }).then(function (d) { if (m == modo) { itens = d.modelos || []; desenhar(); } })
+		.catch(function () { document.getElementById("g").innerHTML = '<div class="vazio">Sem conexão: os modelos aparecem quando o computador estiver na internet.</div>'; });
+	comConta();
+}
+function trocar(m) { if (m != modo) { modo = m; carregar(); } }
+var NOME_EST = { preparando: "Preparando", pronto: "No ar", erro: "Não deu certo", fora: "Fora do ar" };
+function desenharMeus() {
+	var alvo = document.getElementById("meus");
+	if (modo != "comunidade" || !meus.length) { alvo.innerHTML = ""; return; }
+	alvo.innerHTML = '<div class="meus"><h2>Meus arquivos publicados</h2><ul>' + meus.map(function (x) {
+		var cls = x.estado == "pronto" ? " ok" : x.estado == "erro" ? " ruim" : "";
+		return "<li><b>" + E(x.titulo) + '</b><span class="est' + cls + '">' + E(NOME_EST[x.estado] || x.estado) + "</span>" +
+			(x.estado == "erro" && x.erro ? "<span>" + E(x.erro) + "</span>" : x.estado == "preparando" && x.passo ? "<span>" + E(x.passo) + "</span>" : "") +
+			(x.no_ar ? '<button data-tirar="' + E(x.slug) + '" data-ajuda="comunidade.tirar">Tirar do ar</button>' : "") + "</li>";
+	}).join("") + "</ul></div>";
+	alvo.querySelectorAll("[data-tirar]").forEach(function (b) {
+		b.onclick = function () {
+			if (b.dataset.certeza != "1") { b.dataset.certeza = "1"; b.textContent = "Toque de novo para tirar"; return; }
+			Filuna.api("DELETE", "/comunidade/" + encodeURIComponent(b.dataset.tirar)).then(carregar, carregar);
+		};
+	});
+	if (meus.some(function (x) { return x.estado == "preparando"; })) { clearTimeout(window.__prep); window.__prep = setTimeout(comConta, 8000); }
+}
+var CATS = ["Casa", "Decoração", "Brinquedos", "Ferramentas", "Organização", "Presentes", "Festa", "Escritório", "Jardim", "Cozinha", "Peças e reparos", "Arte", "Outros"];
+function janelaPublicar() {
+	if (!Filuna.temToken()) { document.getElementById("meus").innerHTML = '<div class="meus">Entre na sua conta Filuna para publicar.</div>'; return; }
+	var j = document.createElement("div");
+	j.className = "janela";
+	j.innerHTML = '<form><h2>Publicar meu projeto</h2><p>Vai o projeto que está na Preparação agora. Fatie antes: a imagem da mesa vira a capa. O arquivo nunca é baixado; quem quiser imprime pelo Filuna.</p>' +
+		'<label>Nome do arquivo<input id="pT" maxlength="80" required placeholder="Ex.: Porta-chaves de gato" data-ajuda="comunidade.nome"></label>' +
+		'<label>Categoria<select id="pC" data-ajuda="comunidade.categoria">' + CATS.map(function (c) { return "<option>" + E(c) + "</option>"; }).join("") + "</select></label>" +
+		'<label>Material<select id="pM" data-ajuda="comunidade.material"><option>PLA</option><option>PETG</option><option>ABS</option><option>ASA</option><option>TPU</option><option>PLA Silk</option></select></label>' +
+		'<label>Descrição<textarea id="pD" rows="3" maxlength="3000" placeholder="Para que serve, dicas de impressão" data-ajuda="comunidade.descricao"></textarea></label>' +
+		'<label>Nome que aparece<input id="pA" maxlength="40" placeholder="Seu nome (ex.: Ana S.)" data-ajuda="comunidade.autor"></label>' +
+		'<label class="chk"><input type="checkbox" id="pL" data-ajuda="comunidade.licenca"><span>O arquivo é meu ou eu posso compartilhar. Ele fica público na comunidade Filuna, com o meu nome.</span></label>' +
+		'<div class="aviso" id="pAv"></div><div class="ac"><button type="button" id="pX" data-ajuda="comunidade.cancelar">Cancelar</button><button type="submit" class="pri" id="pOk" data-ajuda="comunidade.enviar">Publicar</button></div></form>';
+	document.body.appendChild(j);
+	var av = document.getElementById("pAv"), ok = document.getElementById("pOk");
+	document.getElementById("pX").onclick = function () { j.remove(); };
+	j.querySelector("form").onsubmit = function (ev) {
+		ev.preventDefault();
+		av.className = "aviso"; av.textContent = "";
+		var d = { titulo: document.getElementById("pT").value.trim(), categoria: document.getElementById("pC").value, material: document.getElementById("pM").value,
+			descricao: document.getElementById("pD").value.trim(), autor: document.getElementById("pA").value.trim(), licenca: document.getElementById("pL").checked };
+		if (d.titulo.length < 3) { av.textContent = "Escreva o nome do arquivo."; return; }
+		if (!d.licenca) { av.textContent = "Confirme que o arquivo é seu ou que você pode compartilhar."; return; }
+		ok.disabled = true; ok.textContent = "Enviando…";
+		Filuna.nativo("impressoes.comunidade_publicar", d).catch(function (e) { ok.disabled = false; ok.textContent = "Publicar"; av.textContent = (e && (e.erro || e.message)) || "Não foi possível publicar."; });
+	};
+}
+Filuna.ouvir("comunidade.publicado", function (r) {
+	var j = document.querySelector(".janela"), av = document.getElementById("pAv"), ok = document.getElementById("pOk");
+	if (r && r.ok) {
+		if (av) { av.className = "aviso ok"; av.textContent = "Publicado! O Filuna está preparando o arquivo (fatia para medir tempo e filamento). Ele aparece em alguns minutos."; }
+		if (ok) ok.hidden = true;
+		setTimeout(function () { if (j) j.remove(); }, 4000);
+		comConta();
+	} else if (av) { av.textContent = (r && r.erro) || "Não foi possível publicar."; ok.disabled = false; ok.textContent = "Publicar"; }
+});
+document.getElementById("pub").onclick = janelaPublicar;
 ligarBusca();
-// com a conta entrada, a lista vem de novo com o token: aparecem também os modelos feitos só para esta conta
+// com a conta entrada, a lista vem de novo com o token: no catálogo aparecem os modelos feitos só para esta conta; na
+// comunidade, os arquivos que a pessoa publicou e a situação de cada um
 function comConta() {
 	if (!Filuna.temToken()) return;
-	Filuna.api("GET", "/modelos3d").then(function (d) { if (d && d.modelos && !d._offline) { itens = d.modelos; desenhar(); } }).catch(function () {});
+	var m = modo;
+	Filuna.api("GET", rota()).then(function (d) {
+		if (m != modo || !d || d._offline) return;
+		if (d.modelos) { itens = d.modelos; desenhar(); }
+		meus = d.meus || []; desenharMeus();
+	}).catch(function () {});
 }
-Filuna.ouvir("secao", function (d) { if (/^busca:/.test(d.secao || "")) { Filuna.nativo("secao.pendente").catch(function () {}); return buscarPor(d.secao.slice(6)); } if (Filuna.abrirModeloPedido(d.secao)) Filuna.nativo("secao.pendente").catch(function () {}); });
-Filuna.iniciar().then(function () { comConta(); return Filuna.nativo("secao.pendente"); }).then(function (r) { if (/^busca:/.test(r.secao || "")) return buscarPor(r.secao.slice(6)); Filuna.abrirModeloPedido(r.secao); }).catch(function () {});
+carregar();
+Filuna.ouvir("secao", function (d) { if (d.secao == "comunidade" || d.secao == "catalogo") { Filuna.nativo("secao.pendente").catch(function () {}); return trocar(d.secao); } if (/^busca:/.test(d.secao || "")) { Filuna.nativo("secao.pendente").catch(function () {}); return buscarPor(d.secao.slice(6)); } if (Filuna.abrirModeloPedido(d.secao)) Filuna.nativo("secao.pendente").catch(function () {}); });
+Filuna.iniciar().then(function () { comConta(); return Filuna.nativo("secao.pendente"); }).then(function (r) { if (r.secao == "comunidade" || r.secao == "catalogo") return trocar(r.secao); if (/^busca:/.test(r.secao || "")) { trocar("catalogo"); return buscarPor(r.secao.slice(6)); } Filuna.abrirModeloPedido(r.secao); }).catch(function () {});
 </script>
 </body>
 </html>

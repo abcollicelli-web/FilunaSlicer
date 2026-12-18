@@ -1274,6 +1274,57 @@ json acao(const std::string& nome, const json& d)
         }
         return json{{"impressoes", l}};
     }
+    if (nome == "impressoes.comunidade_publicar") {
+        // Arquivos da comunidade (19/12/2026): o projeto da Preparação vai para o site com o nome que o cliente escolheu.
+        // O envio roda em segundo plano; o fim chega à tela pelo evento "comunidade.publicado".
+        AppConfig*        cfg = wxGetApp().app_config;
+        const std::string tk  = cfg != nullptr ? cfg->get("filuna_token") : std::string();
+        Plater*           pl  = wxGetApp().plater();
+        if (tk.empty())
+            throw std::runtime_error("Entre na sua conta Filuna para publicar.");
+        if (pl == nullptr || pl->model().objects.empty())
+            throw std::runtime_error("Não há nada na Preparação. Abra o projeto lá, fatie e volte aqui.");
+        if (FilunaImpressao::modelo_protegido())
+            throw std::runtime_error("Modelos do catálogo Filuna não podem ser publicados na comunidade.");
+        if (!d.value("licenca", false))
+            throw std::runtime_error("Confirme que o arquivo é seu ou que você pode compartilhar.");
+        boost::system::error_code ec;
+        const boost::filesystem::path dir = boost::filesystem::path(data_dir()) / "filuna" / "comunidade";
+        boost::filesystem::create_directories(dir, ec);
+        const boost::filesystem::path arq = dir / ("publicar-" + std::to_string((long long) std::time(nullptr)) + ".3mf");
+        if (pl->export_3mf(arq, SaveStrategy::Silence) < 0 || !boost::filesystem::exists(arq, ec))
+            throw std::runtime_error("Não foi possível preparar o projeto para publicar.");
+        auto campo = [&d](const char* k) { return Http::url_encode(d.value(k, std::string())); };
+        std::thread([tk, arq, titulo = campo("titulo"), categoria = campo("categoria"), descricao = campo("descricao"),
+                     autor = campo("autor"), material = campo("material")] {
+            json fim = {{"ok", false}};
+            Http::post(filuna_site_base() + "/api/slicer/v1/comunidade")
+                .header("Authorization", "Bearer " + tk)
+                .header("Content-Type", "application/octet-stream")
+                .header("X-Filuna-Titulo", titulo)
+                .header("X-Filuna-Categoria", categoria)
+                .header("X-Filuna-Descricao", descricao)
+                .header("X-Filuna-Autor", autor)
+                .header("X-Filuna-Material", material)
+                .header("X-Filuna-Licenca", "sim")
+                .set_post_body(arq)
+                .timeout_connect(10)
+                .timeout_max(600)
+                .on_complete([&fim](std::string b, unsigned) {
+                    const json r = json::parse(b, nullptr, false);
+                    fim          = r.is_object() ? r : json{{"ok", false}};
+                })
+                .on_error([&fim](std::string b, std::string e, unsigned st) {
+                    const json r = json::parse(b, nullptr, false);
+                    fim = {{"ok", false}, {"erro", r.is_object() && r.contains("erro") ? r["erro"] : json(st == 0 ? "Sem conexão com o site Filuna." : e)}};
+                })
+                .perform_sync();
+            boost::system::error_code e2;
+            boost::filesystem::remove(arq, e2);
+            wxGetApp().CallAfter([fim] { FilunaPanel::broadcast("comunidade.publicado", fim); });
+        }).detach();
+        return json{{"enviando", true}};
+    }
     if (nome == "impressoes.do_cofre") {
         // 2.5.116: reimprimir quando o arquivo não está neste computador — o projeto guardado no servidor Filuna
         // (cifrado; só o programa desta conta recebe) é baixado e aberto na Preparação.

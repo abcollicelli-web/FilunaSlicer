@@ -3597,6 +3597,11 @@
 "oque": "Abre a Gráfica e Papelaria: suas artes (trazidas, do Canva ou feitas pela sua IA) e a folha com várias cópias, sangria e marca de corte.",
 "efeito": "Imprime a folha no tamanho real, a 100%."
 },
+"menu:comunidade": {
+"titulo": "Arquivos da comunidade",
+"oque": "Abre os projetos publicados por quem usa o Filuna, cada um com o nome de quem fez. Dá para ver em 3D, imprimir e publicar o seu.",
+"efeito": "Imprimir um arquivo da comunidade não precisa de plano: basta entrar na conta."
+},
 "botao:servidor": {
 "titulo": "Terminal do servidor",
 "oque": "Abre a tela Servidor, um terminal que liga este computador ao servidor do Filuna.",

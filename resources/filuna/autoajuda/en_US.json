@@ -3589,6 +3589,11 @@
   "oque": "Opens Print & Stationery: your designs (brought in, from Canva or made by your AI) and the sheet with many copies, bleed and crop marks.",
   "efeito": "Prints the sheet at actual size, at 100%."
  },
+ "menu:comunidade": {
+  "titulo": "Community files",
+  "oque": "Opens the projects published by Filuna users, each with the maker's name. You can view them in 3D, print them and publish your own.",
+  "efeito": "Printing a community file needs no plan: just sign in."
+ },
  "botao:servidor": {
   "titulo": "Server terminal",
   "oque": "Opens the Server screen, a terminal that connects this computer to the Filuna server.",

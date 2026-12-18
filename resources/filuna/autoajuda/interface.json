@@ -305,6 +305,11 @@
    "chave": "menu:papelaria",
    "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
    "trecho": "{\"papelaria\", \"Gráfica e Papelaria\""
+  },
+  {
+   "chave": "menu:comunidade",
+   "arquivo": "src/slic3r/GUI/FilunaTrilho.cpp",
+   "trecho": "{\"comunidade\", \"Arquivos da comunidade\""
   }
  ]
 }
