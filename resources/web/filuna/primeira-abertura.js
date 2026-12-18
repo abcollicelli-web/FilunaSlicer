@@ -108,7 +108,7 @@
 			var nome = nomeMoeda(p.moeda);
 			$("simbolo").textContent = F.simboloDe(p.moeda, p.codigo);
 			$("moedaNome").textContent = nome;
-			$("moedaTexto").textContent = preencher(t.moedaTexto, { m: nome });
+			$("moedaTexto").textContent = preencher(t.moedaTexto, { m: estado.idioma == "en" ? nome : nome.charAt(0).toLowerCase() + nome.slice(1) });
 			$("moedaAuto").textContent = t.auto;
 			$("resumo").innerHTML = '<span class="t">' + esc(t.resumo) + "</span>" +
 				"<span>" + bandeira(p.codigo).replace("<img ", '<img style="width:20px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px" ') + "<b>" + esc(p[estado.idioma] || p.pt) + "</b></span>" +

@@ -456,13 +456,11 @@ function etapa4(c) {
 	c.innerHTML = cab("Ficha antes de imprimir", "Etapa 4 de 5 · Ficha") + '<div class="pc">' + metricas() +
 		(n ? item("ia", "✦", "Sua IA mandou uma proposta", st.sugestoes[0].texto, { t: "Ver" }, "sug") : "") +
 		'<div class="ok-verde">✓ Conferência do Filuna · sem custo</div>' + cf.h + ocupadoHtml() + erroHtml() +
-		'<div class="pedir"><textarea id="ped" rows="2" placeholder="Ex.: quero mais resistente e gastar menos suporte"></textarea></div>' +
-		'<div class="txt" style="font-size:12px">Para falar em vez de digitar: clique no campo e aperte Windows + H.</div></div>' +
-		rodape([{ id: "cmp", t: "Comparar opções" }, { id: "per", t: "Perguntar à Filuna" }, { id: "prox", t: "Imprimir", p: 1 }]);
+		"</div>" +
+		rodape([{ id: "cmp", t: "Comparar opções" }, { id: "prox", t: "Imprimir", p: 1 }]);   // pedidos à Filuna: na conversa logo abaixo
 	Object.keys(cf.acoes).forEach(function (k) { on(k, cf.acoes[k]); });
 	on("sug", function () { st.sub = "sugestao"; desenhar(); });
 	on("cmp", function () { st.sub = "comparar"; st.comparar = null; desenhar(); });
-	on("per", function () { st.pedidoFiluna = document.getElementById("ped").value.trim(); trocarAba("filuna"); });
 	on("prox", function () { irPara(5); });
 }
 
