@@ -48,6 +48,15 @@ const std::vector<FormatoMoeda>& formatos()
         {"es-GQ", "XAF", "FCFA", ".", ",", 0, true, NBSP, 5},
         {"en-GY", "GYD", "$", ",", ".", 2, true, "", 4},
         {"nl-SR", "SRD", "$", ".", ",", 2, true, NBSP, 4},
+        // 18/12/2026 (Anderson): países do euro onde moram clientes brasileiros (Itália e vizinhos)
+        {"it-IT", "EUR", "\xE2\x82\xAC", ".", ",", 2, false, NBSP, 5},
+        {"fr-FR", "EUR", "\xE2\x82\xAC", "\xE2\x80\xAF", ",", 2, false, NBSP, 4},
+        {"de-DE", "EUR", "\xE2\x82\xAC", ".", ",", 2, false, NBSP, 4},
+        {"en-IE", "EUR", "\xE2\x82\xAC", ",", ".", 2, true, "", 4},
+        {"nl-BE", "EUR", "\xE2\x82\xAC", ".", ",", 2, true, NBSP, 4},
+        {"nl-NL", "EUR", "\xE2\x82\xAC", ".", ",", 2, true, NBSP, 4},
+        {"de-AT", "EUR", "\xE2\x82\xAC", ".", ",", 2, true, NBSP, 4},
+        {"fr-LU", "EUR", "\xE2\x82\xAC", ".", ",", 2, false, NBSP, 4},
     };
     return f;
 }
@@ -89,6 +98,15 @@ const std::vector<Pais>& paises()
         {"ST", "São Tomé e Príncipe", "Santo Tomé y Príncipe", "São Tomé and Príncipe", "STN", "pt", "pt-ST"},
         {"TL", "Timor-Leste", "Timor Oriental", "Timor-Leste", "USD", "pt", "pt-TL"},
         {"GQ", "Guiné Equatorial", "Guinea Ecuatorial", "Equatorial Guinea", "XAF", "es", "es-GQ"},
+        // 18/12/2026 (Anderson): países do euro (ele mora na Itália; não aparecia)
+        {"IT", "Itália", "Italia", "Italy", "EUR", "en", "it-IT"},
+        {"FR", "França", "Francia", "France", "EUR", "en", "fr-FR"},
+        {"DE", "Alemanha", "Alemania", "Germany", "EUR", "en", "de-DE"},
+        {"IE", "Irlanda", "Irlanda", "Ireland", "EUR", "en", "en-IE"},
+        {"BE", "Bélgica", "Bélgica", "Belgium", "EUR", "en", "nl-BE"},
+        {"NL", "Países Baixos", "Países Bajos", "Netherlands", "EUR", "en", "nl-NL"},
+        {"AT", "Áustria", "Austria", "Austria", "EUR", "en", "de-AT"},
+        {"LU", "Luxemburgo", "Luxemburgo", "Luxembourg", "EUR", "en", "fr-LU"},
     };
     return p;
 }

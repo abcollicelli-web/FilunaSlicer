@@ -85,6 +85,9 @@
 		esconder();
 		relogio = setTimeout(function () { relogio = null; mostrar(el); }, ESPERA);
 		alvo = el;   // marca para o mouseout saber de quem é a espera
+		// a dica curta do navegador (title) aparecia durante a espera e ficava junto com o cartão: sai já aqui
+		var titulo = el.getAttribute("title");
+		if (titulo) { tituloGuardado = titulo; el.removeAttribute("title"); }
 	}
 
 	document.addEventListener("mouseover", function (e) {

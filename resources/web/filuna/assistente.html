@@ -223,7 +223,7 @@ function fatiar() {
 // ---------------------------------------------------------------- desenho
 function desenharTabs() {
 	var n = st.sugestoes.length;
-	document.getElementById("tabs").innerHTML = [["etapas", "Etapas" + (n ? " ●" : "")], ["ia", "✦ Minha IA"], ["filuna", "Filuna IA"]].map(function (t) {
+	document.getElementById("tabs").innerHTML = [["etapas", "Etapas" + (n ? " ●" : "")], ["filuna", "Filuna IA"]].map(function (t) {   // "Minha IA" saiu do Preparar (pedido do dono, 18/12/2026)
 		return '<button data-aba="' + t[0] + '" data-ajuda="assistente.aba" class="' + (st.aba == t[0] ? "on" : "") + '">' + E(t[1]) + "</button>"; }).join("") +
 		'<button class="x" id="fechar" title="Fechar o Assistente" data-ajuda="geral.fechar">×</button>';
 	document.querySelectorAll("[data-aba]").forEach(function (b) { b.onclick = function () { trocarAba(b.dataset.aba); }; });
@@ -401,14 +401,13 @@ function etapa4(c) {
 	c.innerHTML = cab("Ficha antes de imprimir", "Etapa 4 de 5 · Ficha") + '<div class="pc">' + metricas() +
 		(n ? item("ia", "✦", "Sua IA mandou uma proposta", st.sugestoes[0].texto, { t: "Ver" }, "sug") : "") +
 		'<div class="ok-verde">✓ Conferência do Filuna · sem custo</div>' + cf.h + ocupadoHtml() + erroHtml() +
-		item("ia", "✦", "Quer uma opinião da sua IA?", "Seu Claude ou ChatGPT lê o fatiamento e mexe no fatiador. Usa a sua assinatura.") +
 		'<div class="pedir"><textarea id="ped" rows="2" placeholder="Ex.: quero mais resistente e gastar menos suporte"></textarea></div>' +
 		'<div class="txt" style="font-size:12px">Para falar em vez de digitar: clique no campo e aperte Windows + H.</div></div>' +
-		rodape([{ id: "cmp", t: "Comparar opções" }, { id: "per", t: "Perguntar à minha IA" }, { id: "prox", t: "Imprimir", p: 1 }]);
+		rodape([{ id: "cmp", t: "Comparar opções" }, { id: "per", t: "Perguntar à Filuna" }, { id: "prox", t: "Imprimir", p: 1 }]);
 	Object.keys(cf.acoes).forEach(function (k) { on(k, cf.acoes[k]); });
 	on("sug", function () { st.sub = "sugestao"; desenhar(); });
 	on("cmp", function () { st.sub = "comparar"; st.comparar = null; desenhar(); });
-	on("per", function () { perguntarIA(document.getElementById("ped").value.trim()); });
+	on("per", function () { st.pedidoFiluna = document.getElementById("ped").value.trim(); trocarAba("filuna"); });
 	on("prox", function () { irPara(5); });
 }
 
@@ -650,7 +649,7 @@ function telaFilunaAjuda(c) {
 		'<div class="pc" id="chat">' + (st.conversa.length ? st.conversa.map(function (m) {
 			return '<div class="m ' + (m.de == "eu" ? "eu" : "f") + '">' + E(m.t) + (m.fonte ? "<small>" + E(m.fonte) + "</small>" : "") + "</div>"; }).join("")
 			: '<div class="txt">Pergunte sobre impressão, filamentos, a sua impressora ou o Filuna. Ex.: “qual temperatura de mesa para PETG?”, “por que a peça faz fios?”.</div>') +
-		(st.conversa.length && st.conversa[st.conversa.length - 1].de != "eu" ? '<button class="ac cinza" id="pia" data-ajuda="assistente.mandar_ia" style="align-self:flex-start;margin:0">Mandar para a minha IA</button>' : "") + "</div>" +
+		"</div>" +
 		'<div class="pf"><div class="pedir" style="flex:1"><textarea id="perg" rows="2" placeholder="Escreva sua pergunta"></textarea></div><button class="bp" id="env" data-ajuda="geral.enviar_mensagem" style="flex:none;padding:0 16px">Enviar</button></div>';
 	var ch = document.getElementById("chat"); ch.scrollTop = 1e6;
 	on("pia", function () { var u = st.conversa.filter(function (m) { return m.de == "eu"; }).pop(); perguntarIA(u ? u.t : ""); });
@@ -660,7 +659,7 @@ function telaFilunaAjuda(c) {
 		st.conversa.push({ de: "eu", t: t }, { de: "f", t: "Pensando…" }); desenhar();
 		Filuna.api("POST", "/ia/ajuda", { texto: t, conversa_id: st.conversaId }).then(function (r) {
 			st.conversaId = r.conversa_id || st.conversaId;
-			st.conversa[st.conversa.length - 1] = { de: "f", t: r.resposta || "Não achei a resposta. Tente perguntar à sua IA.", fonte: (r.fontes || []).length ? "Fonte: " + r.fontes.join(", ") : "" };
+			st.conversa[st.conversa.length - 1] = { de: "f", t: r.resposta || "Não achei a resposta.", fonte: (r.fontes || []).length ? "Fonte: " + r.fontes.join(", ") : "" };
 			desenhar();
 		}, function (e) { st.conversa[st.conversa.length - 1] = { de: "f", t: e.erro || "A ajuda não respondeu agora." }; desenhar(); });
 	});

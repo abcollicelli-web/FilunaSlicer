@@ -1,6 +1,12 @@
 {
  "_leia": "Dicionário pt -> en das telas Filuna e do C++ da Filuna. frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Para achar o que falta: python3 scripts/filuna-i18n/extrair.py --faltando",
  "frases": {
+  "Limpar conversa": "Clear chat",
+  "Escolha a marca da sua impressora.": "Choose your printer's brand.",
+  "Toque no modelo da sua impressora.": "Tap your printer's model.",
+  "Achei impressoras na sua rede. Toque na sua.": "I found printers on your network. Tap yours.",
+  "Digite o código de acesso que aparece na tela da impressora.": "Type the access code shown on the printer's screen.",
+  "Toque na sua impressora acima e depois em Conectar.": "Tap your printer above, then Connect.",
   "Não achei sozinho. Conecte pelo endereço IP e o código da impressora.": "I couldn't find it on my own. Connect with the printer's IP address and code.",
   "Conectar pelo IP e código": "Connect by IP and code",
   "Para enviar · todas as lojas": "To ship · all stores",

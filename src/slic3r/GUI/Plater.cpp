@@ -13026,7 +13026,7 @@ unsigned int Plater::priv::update_background_process(bool force_validation, bool
         this->preview->update_gcode_result(partplate_list.get_current_slice_result());
     }
 
-    background_process.fff_print()->set_check_multi_filaments_compatibility(wxGetApp().app_config->get("enable_high_low_temp_mixed_printing") == "false");
+    background_process.fff_print()->set_check_multi_filaments_compatibility(false);   // Filuna (18/12/2026): filamentos de temperaturas diferentes viram aviso, não bloqueio (pedido do dono; clientes não conseguiam fatiar)
 
     Print::ApplyStatus invalidated;
     const auto& preset_bundle = wxGetApp().preset_bundle;
@@ -15560,10 +15560,9 @@ void Plater::priv::on_tab_selection_changing(wxBookCtrlEvent& e)
         if (!use_printer_agents && wxGetApp().preset_bundle->is_bbl_vendor() && !Slic3r::NetworkAgent::is_network_module_loaded()) {
             e.Veto();
             BOOST_LOG_TRIVIAL(info) << boost::format("skipped tab switch from %1% to %2%, lack of network plugins") % old_sel % new_sel;
-            if (q) {
-                wxCommandEvent* evt = new wxCommandEvent(EVT_INSTALL_PLUGIN_HINT);
-                wxQueueEvent(q, evt);
-            }
+            // Filuna: a Bambu conecta pelo módulo LAN do Filuna, sem o plug-in de rede da Bambu. O aviso "Plug-in de
+            // Rede não foi detectado / clique para instalar" aparecia depois de cada envio e levava o cliente a instalar
+            // o plug-in da Bambu, que o Filuna não usa. A troca de aba continua barrada; o aviso não aparece mais.
         }
     } else {
         // Pointer test, not a name lookup: in printer-agents mode this page is TAB_ID_MONITOR_WEB
@@ -24837,7 +24836,7 @@ void Plater::validate_current_plate(bool& model_fits, bool& validate_error)
         std::vector<StringObjectException> warnings;
         Polygons polygons;
         std::vector<std::pair<Polygon, float>> height_polygons;
-        p->background_process.fff_print()->set_check_multi_filaments_compatibility(wxGetApp().app_config->get("enable_high_low_temp_mixed_printing") == "false");
+        p->background_process.fff_print()->set_check_multi_filaments_compatibility(false);   // Filuna (18/12/2026): filamentos de temperaturas diferentes viram aviso, não bloqueio (pedido do dono; clientes não conseguiam fatiar)
         StringObjectException err = p->background_process.validate(&warnings, &polygons, &height_polygons);
         // update string by type
         post_process_string_object_exception(err);

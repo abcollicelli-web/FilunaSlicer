@@ -309,7 +309,7 @@ function galeria(app) {
 			return '<div class="un' + (cam ? " comcam" : "") + '">' + camv + foto + '<div class="n">' + (cam ? ico : "") + '<span class="nm" title="' + E(u.nome) + '">' + E(u.nome) + "</span>" + pill + '</div><div class="st' + (v && v.ligada ? " ok" : l.ok ? " ok" : "") + '">' + E(st) + "</div>" + cores +
 				'<button data-ajuda="dispositivo.abrir_unidade" class="btn' + (k == 0 ? " primario" : "") + '" data-u="' + E(u.id) + '">› &nbsp;Abrir unidade</button></div>';
 		}).join("") + "</div>" : '<div class="vazio">Nenhuma unidade neste filtro.</div>') +
-		'<div class="nota">Cadastro não é presença. Estado desconhecido não é apresentado como online.</div>' + (estado.erro ? '<div class="erro">' + E(estado.erro) + "</div>" : "") + "</div>";
+		(estado.erro ? '<div class="erro">' + E(estado.erro) + "</div>" : "") + "</div>";
 	app.querySelector("#adicionar").onclick = abrirAssistente;
 	var b = app.querySelector("#busca"); b.oninput = function () { estado.busca = b.value; var pos = b.selectionStart; galeria(app); var nb = app.querySelector("#busca"); nb.focus(); nb.setSelectionRange(pos, pos); };
 	app.querySelectorAll("[data-f]").forEach(function (x) { x.onclick = function () { estado.filtro = x.dataset.f; galeria(app); }; });
@@ -1099,12 +1099,28 @@ function redeConectar(i) {
 			if (!livres.length) return sem();
 			var md = modeloDaRede(livres, i.modelo || i.nome);
 			a.autoBaixar = true;
+			if (!md && m.id == "bambu") {   // o modelo não veio na varredura: pergunta à busca da Bambu pelo IP (código e série)
+				return Filuna.nativo("dispositivos.descobertas").then(function (rd) {
+					if (estado.assist !== a || a.passo != "buscando") return;
+					var d = ((rd && rd.impressoras) || []).filter(function (x) { return x.ip == i.ip; })[0] || {};
+					var mb = modeloDaRede(livres, d.modelo_nome) || modeloDaRede(livres, modeloBambu(d.modelo, d.dev_id));
+					if (!mb) { a.passo = "modelos"; desenhar(); return; }
+					a.modelo = mb; a.comp = null; a.prog = null; a.erro = ""; a.passo = "complemento"; desenhar();
+				}, function () { a.passo = "modelos"; desenhar(); });
+			}
 			if (!md) { a.passo = "modelos"; desenhar(); return; }   // modelo não veio na rede: o cliente escolhe e o download segue sozinho
 			a.modelo = md; a.comp = null; a.prog = null; a.erro = ""; a.passo = "complemento"; desenhar();
 		});
 	}).catch(sem);
 }
 // Nome que a impressora disse na rede ("Centauri Carbon", "A1 mini") contra os modelos liberados; só aceita um.
+// Código de modelo que a Bambu anuncia na rede (DevModel) e o começo do número de série → nome do modelo.
+var BAMBU_CODIGO = { "n2s": "A1", "n1": "A1 mini", "c11": "P1P", "c12": "P1S", "bl-p001": "X1 Carbon", "bl-p002": "X1", "c13": "X1E", "o1d": "H2D" };
+var BAMBU_SERIE = { "039": "A1", "030": "A1 mini", "01s": "P1P", "01p": "P1S", "00m": "X1 Carbon", "03w": "X1E" };
+function modeloBambu(codigo, serie) {
+	var c = BAMBU_CODIGO[String(codigo || "").toLowerCase()]; if (c) return c;
+	return BAMBU_SERIE[String(serie || "").slice(0, 3).toLowerCase()] || "";
+}
 function modeloDaRede(lista, dito) {
 	var n = String(dito || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); if (!n) return null;
 	var achados = lista.filter(function (m) { var x = String(m.nome || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); return x && (x == n || (" " + n + " ").indexOf(" " + x + " ") >= 0); });
@@ -1137,14 +1153,14 @@ function assistente(app) {
 			'<div class="acoes"><button data-ajuda="dispositivo.conectar_pelo_ip" class="btn primario" id="conectarSem"' + (a.testando ? " disabled" : "") + '>' + (a.testando ? '<span class="spin"></span>Testando o endereço…' : "Conectar pelo IP") + '</button><button data-ajuda="dispositivo.ver_fabricantes" class="btn" id="verMarcas">Ver os fabricantes</button></div>' +
 			(a.aviso ? '<p style="margin-top:12px">' + E(a.aviso) + "</p>" : "") + (a.erro ? '<div class="erro">' + E(a.erro) + "</div>" : "") + "</div>";
 	} else if (a.passo == "marcas") {
-		html += '<div class="h1">Conectar nova impressora</div><div class="sub">Escolha o fabricante. Elegoo e Anycubic já foram testadas em impressora real; as demais foram validadas em simulador e estão em teste com os primeiros clientes.</div></div>';
+		html += '<div class="h1">Conectar nova impressora</div><div class="sub">Escolha a marca da sua impressora.</div></div>';
 		if (!a.marcas.length) { html += '<div class="carregando"><span class="spin"></span>Lendo o catálogo…</div>'; Filuna.nativo("dispositivos.fabricantes").then(function (r) { a.marcas = r.fabricantes || []; a.conta = r.conta; desenhar(); }).catch(function (e) { a.erro = e.message; desenhar(); }); }
 		else if (!a.marcas.length) html += '<div class="vazio">Nenhum fabricante no catálogo desta conta.</div>';
 		else html += '<div class="marcas">' + a.marcas.map(function (m) {
 			return '<div data-ajuda="dispositivo.escolher_marca" class="marca' + (m.modelos_disponiveis ? "" : " off") + '" data-m="' + E(m.id) + '"><img src="' + E(m.logo) + '" alt="" onerror="this.style.display=\'none\'"><div class="nm">' + E(m.nome) + '</div><div class="ct">' + m.modelos_disponiveis + ' modelo(s) homologado(s)' + (m.modo_motor == "ORCA_NATIVO" ? " · motor Orca" : "") + '</div></div>';
 		}).join("") + "</div>" + (a.erro ? '<div class="erro">' + E(a.erro) + "</div>" : "");
 	} else if (a.passo == "modelos") {
-		html += '<div class="h1">' + E(a.marca.nome) + '</div><div class="sub">Modelos disponíveis para esta marca. Validados em simulador; o teste em impressora real de cada modelo é feito com os primeiros clientes.</div></div>';
+		html += '<div class="h1">' + E(a.marca.nome) + '</div><div class="sub">Toque no modelo da sua impressora.</div></div>';
 		if (!a.modelos.length) { html += '<div class="carregando"><span class="spin"></span>Carregando modelos…</div>'; Filuna.nativo("dispositivos.modelos", { fabricante: a.marca.id }).then(function (r) { a.modelos = r.modelos || []; a.modelos.forEach(function (m) { if (m.foto) fotos[m.nome] = m.foto; }); desenhar(); }).catch(function (e) { a.erro = e.message; desenhar(); }); }
 		else html += '<div class="modelos">' + a.modelos.map(function (m) {
 			return '<div data-ajuda="dispositivo.escolher_modelo" class="modelo' + (m.disponivel ? "" : " off") + '" data-md="' + E(m.nome) + '"><div class="ft">' + (m.foto ? '<img src="' + E(m.foto) + '" alt="">' : ilustracao(160)) + '</div><div class="nm">' + E(m.nome) + '</div>' + (m.disponivel ? '<div class="ct" style="font-size:12.5px;color:var(--ink2)">Bicos: ' + E((m.bicos || []).join(", ")) + '</div>' : '<div class="ms">' + E(m.mensagem) + '</div>') + '</div>';
@@ -1173,9 +1189,9 @@ function assistente(app) {
 				'<div class="acoes"><button data-ajuda="dispositivo.baixar_complemento" class="btn primario" id="baixar">Baixar e liberar</button><button data-ajuda="dispositivo.complemento_depois" class="btn" id="depois">Agora não</button></div>' + (a.erro ? '<div class="erro">' + E(a.erro) + "</div>" : "") + "</div>";
 		}
 	} else if (a.passo == "procurar") {
-		html += '<div class="h1">' + E(a.modelo.nome) + '</div><div class="sub">' + (a.achadas.length ? "Escolha a sua impressora." : a.tentativas >= 8 ? "Não achei sozinho. Conecte pelo endereço IP e o código da impressora." : "Procurando na sua rede local…") + '</div></div>';
-		html += '<div class="caixa"><h3>' + (a.achadas.length ? "Impressoras encontradas" : '<span class="spin"></span>Verificando a rede LAN') + '</h3><p>A impressora precisa estar ligada, na mesma rede e com o modo LAN ativo.</p>' +
-			(!a.achadas.length && (a.ipsScan || []).length ? '<p>Achei pela rede (toque para conectar):</p><div class="achadas">' + a.ipsScan.map(function (ip) { return '<div data-ajuda="dispositivo.conectar_achada" class="achada" data-ipscan="' + E(ip) + '"><div class="nm">' + E(a.marca.nome || "Impressora") + '</div><div class="ip">' + E(ip) + '</div></div>'; }).join("") + "</div>" : "") +
+		html += '<div class="h1">' + E(a.modelo.nome) + '</div><div class="sub">' + (a.achadas.length || (a.ipsScan || []).length ? "Achei impressoras na sua rede. Toque na sua." : a.tentativas >= 8 ? "Não achei sozinho. Conecte pelo endereço IP e o código da impressora." : "Procurando na sua rede local…") + '</div></div>';
+		html += '<div class="caixa"><h3>' + (a.achadas.length || (a.ipsScan || []).length ? "Impressoras encontradas" : '<span class="spin"></span>Verificando a rede LAN') + '</h3><p>A impressora precisa estar ligada, na mesma rede e com o modo LAN ativo.</p>' +
+			(!a.achadas.length && (a.ipsScan || []).length ? '<div class="achadas">' + a.ipsScan.map(function (ip) { return '<div data-ajuda="dispositivo.conectar_achada" class="achada" data-ipscan="' + E(ip) + '"><div class="nm">' + E(a.marca.nome || "Impressora") + '</div><div class="ip">' + E(ip) + '</div></div>'; }).join("") + "</div>" : "") +
 			(a.achadas.length ? '<div class="achadas">' + a.achadas.map(function (d) { return '<div data-ajuda="dispositivo.conectar_achada" class="achada" data-d="' + E(d.dev_id) + '"><div class="nm">' + E(d.nome) + '</div><div class="ip">' + E((d.modelo_nome || d.modelo || "") + " · " + d.ip) + (d.precisa_codigo && a.marca && a.marca.id == "bambu" ? " · pede código de acesso" : "") + '</div></div>'; }).join("") + "</div>" : "") +
 			(a.pedirCodigo ? '<div class="campo" style="margin-top:14px"><label>Código de acesso (está na tela da impressora)</label><input type="text" id="codigo" value="' + E(a.codigo) + '"></div><div class="acoes"><button data-ajuda="dispositivo.conectar_codigo" class="btn primario" id="conectarCod">Conectar</button></div>' : "") +
 			'<div class="acoes">' + (a.tentativas >= 8 && !a.achadas.length ? '<button data-ajuda="dispositivo.ir_ip" class="btn primario" id="outros">Conectar pelo IP e código</button>' : a.achadas.length ? '<button data-ajuda="dispositivo.ir_ip" class="btn" id="outros">Não achei · outros meios</button>' : "") + '<button data-ajuda="dispositivo.rede_procurar" class="btn" id="procurar">Procurar de novo</button><button data-ajuda="dispositivo.trocar_fabricante" class="btn" id="trocarMarca">Trocar fabricante</button></div>' + (a.erro ? '<div class="erro">' + E(a.erro) + "</div>" : "") + "</div>";
@@ -1243,7 +1259,9 @@ function assistente(app) {
 		a.ip = app.querySelector("#ip").value.trim(); a.codigo = app.querySelector("#codigo").value.trim(); a.nome = app.querySelector("#nome").value.trim(); a.erro = "";
 		Filuna.nativo("dispositivos.conectar_ip", { fabricante: a.marca.id, modelo: a.modelo.nome, ip: a.ip, codigo: a.codigo, nome: a.nome }).then(function (r) { if (r.erro) { a.erro = r.erro; desenhar(); return; } concluir(r.impressora); }).catch(function (e) { a.erro = e.message; desenhar(); });
 	};
-	app.querySelectorAll("[data-ipscan]").forEach(function (x) { x.onclick = function () { a.ip = x.dataset.ipscan; conectarIp(a.ip); }; });
+	app.querySelectorAll("[data-ipscan]").forEach(function (x) { x.onclick = function () { a.ip = x.dataset.ipscan; a.erro = "";
+		if (a.marca && a.marca.id == "bambu" && !a.codigo) { a.pedirCodigo = true; desenhar(); return; }
+		conectarIp(a.ip); }; });
 	app.querySelectorAll("[data-d]").forEach(function (x) { x.onclick = function () {
 		var d = a.achadas.filter(function (y) { return y.dev_id == x.dataset.d; })[0]; if (!d) return;
 		a.escolhida = d; a.erro = "";
@@ -1252,7 +1270,14 @@ function assistente(app) {
 		if (d.precisa_codigo && !a.codigo && a.marca && a.marca.id == "bambu") { a.pedirCodigo = true; desenhar(); return; }
 		conectar(d.dev_id, a.codigo || codigoPadrao(a));
 	}; });
-	if ((b = app.querySelector("#conectarCod"))) b.onclick = function () { a.codigo = app.querySelector("#codigo").value.trim(); if (a.escolhida) conectar(a.escolhida.dev_id, a.codigo); };
+	if ((b = app.querySelector("#conectarCod"))) b.onclick = function () {
+		a.codigo = app.querySelector("#codigo").value.trim(); a.erro = "";
+		if (!a.codigo) { a.erro = "Digite o código de acesso que aparece na tela da impressora."; desenhar(); return; }
+		if (!a.escolhida && a.achadas.length == 1) a.escolhida = a.achadas[0];
+		if (a.escolhida) conectar(a.escolhida.dev_id, a.codigo);
+		else if (a.ip) conectarIp(a.ip);
+		else { a.erro = "Toque na sua impressora acima e depois em Conectar."; desenhar(); }
+	};
 	if ((b = app.querySelector("#fim"))) b.onclick = function () { estado.vista = "lista"; estado.assist = null; carregar(); };
 	ligarComuns(app);
 
@@ -1290,7 +1315,7 @@ function assistente(app) {
 		if (estado.vista != "assistente" || a.passo != "procurar") return;
 		daMarca(a).then(function (r) {
 			var achadas = (r.impressoras || []);
-			if (achadas.length) { a.achadas = achadas; desenhar(); return; }
+			if (achadas.length) { a.achadas = achadas; if (achadas.length == 1 && !a.escolhida) { a.escolhida = achadas[0]; if (achadas[0].precisa_codigo && a.marca && a.marca.id == "bambu" && !a.codigo) a.pedirCodigo = true; } desenhar(); return; }
 			a.tentativas++;
 			if (a.tentativas == 3) porScan();
 			if (a.tentativas == 8) { semImpressoraNaRede(a, r); desenhar(); } // ~16 s sem resposta: oferece outros meios, mas segue procurando

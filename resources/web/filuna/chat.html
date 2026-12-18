@@ -48,7 +48,7 @@ html,body{background:#fff;overflow:hidden}
   <div class="cab">
     <img src="filuna-rosto.png" alt="">
     <span class="q"><b>Filuna</b><small id="sub">assistente · responde na hora</small></span>
-    <span class="acoes"><button id="nova" data-ajuda="chat.nova_conversa" title="Conversa nova">↻</button><button id="min" data-ajuda="chat.minimizar" title="Minimizar">–</button><button id="fechar" data-ajuda="chat.fechar" title="Fechar">✕</button></span>
+    <span class="acoes"><button id="nova" data-ajuda="chat.nova_conversa" title="Limpar conversa"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg></button><button id="min" data-ajuda="chat.minimizar" title="Minimizar">–</button><button id="fechar" data-ajuda="chat.fechar" title="Fechar">✕</button></span>
   </div>
   <div class="cont" id="cont"></div>
   <div class="msgs" id="msgs"></div>
@@ -139,13 +139,13 @@ function contador() {
 		: S.creditos > 0 ? "A próxima mensagem usa 1 crédito (" + S.porCredito + " mensagens, sem prazo)." : "";
 	if (!c.textContent) c.style.display = "none";
 }
-// junta os cartões das falas da Filuna: os que ela indicou e, se não indicou nenhum, os que batem com o pedido do cliente
+// junta às falas da Filuna os cartões dos itens que ela indicou na resposta
 function comItens(falas) {
-	var antes = "";
-	return Promise.all(falas.map(function (m) {
-		if (m.de == "eu") { antes = m.t; return Promise.resolve(m); }
-		var pedido = antes;
-		return indicados(m.t).then(function (l) { return l.length ? l : procurar(pedido, 3); }).then(function (l) { m.itens = l; return m; });
+		return Promise.all(falas.map(function (m) {
+		if (m.de == "eu") return Promise.resolve(m);
+		// Só os itens que a Filuna indicou na resposta. Antes, sem indicação, entravam 3 cartões achados pelo pedido do
+		// cliente em toda resposta: virava uma chuva de sugestões no meio da conversa (pedido do dono, 18/12/2026).
+		return indicados(m.t).then(function (l) { m.itens = l; return m; });
 	}));
 }
 function lerIA() {
@@ -191,7 +191,7 @@ function enviar(t) {
 		S.conversaId = r[0].conversa_id || S.conversaId;
 		var resp = r[0].resposta || "Não achei a resposta.";
 		return indicados(resp).then(function (l) {
-			S.falas.push({ de: "f", t: resp, itens: l.length ? l : r[1], fonte: (r[0].fontes || []).length ? "Fonte: " + r[0].fontes.join(", ") : "" });
+			S.falas.push({ de: "f", t: resp, itens: l, fonte: (r[0].fontes || []).length ? "Fonte: " + r[0].fontes.join(", ") : "" });
 		});
 	}, function (e) {
 		return procurar(t, 3).then(function (l) { S.falas.push(l.length ? { de: "f", t: "Achei isto para você:", itens: l } : { de: "f", t: (e && e.erro) || "A Filuna não respondeu agora.", erro: 1 }); });

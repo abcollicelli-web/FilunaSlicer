@@ -40,7 +40,7 @@ struct FormatoMoeda
     int         agrupar_a_partir{4}; // dígitos mínimos para usar o separador de milhar (es-ES e pt-PT: 5)
 };
 
-// Os 23 países, na ordem da tela de primeira abertura.
+// Os 31 países, na ordem da tela de primeira abertura.
 const std::vector<Pais>& paises();
 // País pelo código (maiúsculas ou minúsculas). nullptr se não for um dos 13.
 const Pais* pais(const std::string& codigo);

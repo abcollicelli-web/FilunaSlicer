@@ -14,6 +14,7 @@
 
 #include <boost/log/trivial.hpp>
 #include <wx/notifmsg.h>
+#include <wx/thread.h>
 
 #include <algorithm>
 #include <atomic>
@@ -103,8 +104,19 @@ bool aquecer(const std::string& dev, const std::string& ag, bool mesa, int alvo)
         return enviar(dev, gcode(std::string("SET_HEATER_TEMPERATURE HEATER=") + (mesa ? "heater_bed" : "extruder") + " TARGET=" + std::to_string(alvo)));
     if (filuna_ctl(ag))
         return enviar(dev, {{"filuna", {{"command", mesa ? "mesa" : "bico"}, {"valor", alvo}}}});
-    if (bambu(ag))
-        return enviar(dev, gcode(std::string(mesa ? "M140 S" : "M104 S") + std::to_string(alvo)));
+    if (bambu(ag)) {
+        // Logo depois de conectar, a ligação ao vivo da impressora pode levar uns segundos para abrir: o primeiro
+        // pedido falhava e o teste dizia "não aceitou o comando de aquecer". Tenta de novo antes de desistir.
+        const json pedido = gcode(std::string(mesa ? "M140 S" : "M104 S") + std::to_string(alvo));
+        for (int i = 0; i < 4; ++i) {
+            if (enviar(dev, pedido))
+                return true;
+            if (wxThread::IsMain())
+                break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+        }
+        return false;
+    }
     return false;
 }
 bool cooler(const std::string& dev, const std::string& ag, int pct)

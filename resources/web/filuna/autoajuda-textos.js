@@ -320,7 +320,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "texto": "Esconde o chat. A conversa continua guardada."
  },
  "chat.nova_conversa": {
-  "titulo": "Conversa nova",
+  "titulo": "Limpar conversa",
   "texto": "Limpa a conversa e começa outra do zero com a Filuna."
  },
  "diagnostico.autorizar": {

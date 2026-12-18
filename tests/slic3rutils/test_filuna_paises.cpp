@@ -160,6 +160,13 @@ const Caso CASOS[] = {
     {"GQ", "XAF", 999.99, "FCFA\xC2""\xA0""1000"},
     {"GQ", "XAF", 1234.5, "FCFA\xC2""\xA0""1235"},
     {"GQ", "XAF", 1234567.891, "FCFA\xC2""\xA0""1.234.568"},
+    // 18/12/2026: países do euro (saída do Intl no Node 22)
+    {"IT", "EUR", 1234.5, "1234,50\xC2""\xA0""\xE2\x82\xAC"},
+    {"IT", "EUR", 12345.5, "12.345,50\xC2""\xA0""\xE2\x82\xAC"},
+    {"FR", "EUR", 1234.5, "1\xE2\x80\xAF""234,50\xC2""\xA0""\xE2\x82\xAC"},
+    {"DE", "EUR", 1234.5, "1.234,50\xC2""\xA0""\xE2\x82\xAC"},
+    {"IE", "EUR", 1234.5, "\xE2\x82\xAC""1,234.50"},
+    {"NL", "EUR", 1234.5, "\xE2\x82\xAC""\xC2""\xA0""1.234,50"},
 };
 
 } // namespace
@@ -173,9 +180,9 @@ TEST_CASE("Filuna: dinheiro de cada pais igual ao Intl das telas", "[Filuna][Pai
     }
 }
 
-TEST_CASE("Filuna: 23 paises, 20 moedas, moeda segue o pais", "[Filuna][Paises]")
+TEST_CASE("Filuna: 31 paises, 20 moedas, moeda segue o pais", "[Filuna][Paises]")
 {
-    REQUIRE(paises().size() == 23);
+    REQUIRE(paises().size() == 31);
     REQUIRE(moedas().size() == 20);
     std::set<std::string> usadas;
     for (const Pais& p : paises()) {

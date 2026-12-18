@@ -22,7 +22,7 @@ var Filuna = (function () {
 	// computador (funciona sem internet) e no app_config ("filuna_moeda", lido pelas Configurações em C++).
 	// Sem moeda conhecida = real, como sempre.
 	var moeda = "BRL";
-	// Expansão (§3.9/§3.10): 23 países e 20 moedas; a moeda segue o país e o idioma é livre (pt, es, en). Mesma tabela
+	// Expansão (§3.9/§3.10): 31 países e 20 moedas; a moeda segue o país e o idioma é livre (pt, es, en). Mesma tabela
 	// do C++ (src/slic3r/Filuna/FilunaPaises.cpp). Real e dólar dos EUA continuam com o texto de sempre (reais()).
 	var PAISES = [
 		{ codigo: "BR", pt: "Brasil", es: "Brasil", en: "Brazil", moeda: "BRL", idioma: "pt", locale: "pt-BR" },
@@ -48,7 +48,16 @@ var Filuna = (function () {
 		{ codigo: "GW", pt: "Guiné-Bissau", es: "Guinea-Bisáu", en: "Guinea-Bissau", moeda: "XOF", idioma: "pt", locale: "pt-GW" },
 		{ codigo: "ST", pt: "São Tomé e Príncipe", es: "Santo Tomé y Príncipe", en: "São Tomé and Príncipe", moeda: "STN", idioma: "pt", locale: "pt-ST" },
 		{ codigo: "TL", pt: "Timor-Leste", es: "Timor Oriental", en: "Timor-Leste", moeda: "USD", idioma: "pt", locale: "pt-TL" },
-		{ codigo: "GQ", pt: "Guiné Equatorial", es: "Guinea Ecuatorial", en: "Equatorial Guinea", moeda: "XAF", idioma: "es", locale: "es-GQ" }
+		{ codigo: "GQ", pt: "Guiné Equatorial", es: "Guinea Ecuatorial", en: "Equatorial Guinea", moeda: "XAF", idioma: "es", locale: "es-GQ" },
+		// 18/12/2026: países do euro (Itália e vizinhos)
+		{ codigo: "IT", pt: "Itália", es: "Italia", en: "Italy", moeda: "EUR", idioma: "en", locale: "it-IT" },
+		{ codigo: "FR", pt: "França", es: "Francia", en: "France", moeda: "EUR", idioma: "en", locale: "fr-FR" },
+		{ codigo: "DE", pt: "Alemanha", es: "Alemania", en: "Germany", moeda: "EUR", idioma: "en", locale: "de-DE" },
+		{ codigo: "IE", pt: "Irlanda", es: "Irlanda", en: "Ireland", moeda: "EUR", idioma: "en", locale: "en-IE" },
+		{ codigo: "BE", pt: "Bélgica", es: "Bélgica", en: "Belgium", moeda: "EUR", idioma: "en", locale: "nl-BE" },
+		{ codigo: "NL", pt: "Países Baixos", es: "Países Bajos", en: "Netherlands", moeda: "EUR", idioma: "en", locale: "nl-NL" },
+		{ codigo: "AT", pt: "Áustria", es: "Austria", en: "Austria", moeda: "EUR", idioma: "en", locale: "de-AT" },
+		{ codigo: "LU", pt: "Luxemburgo", es: "Luxemburgo", en: "Luxembourg", moeda: "EUR", idioma: "en", locale: "fr-LU" }
 	];
 	var MOEDAS = ["BRL", "USD", "EUR", "ARS", "BOB", "CLP", "COP", "PYG", "PEN", "UYU", "VES", "CAD", "GYD", "SRD", "AOA", "MZN", "CVE", "XOF", "STN", "XAF"];
 	// 1 kg de PLA comum, só de exemplo (não é cotação): tela de primeira abertura e valor inicial nas moedas novas.

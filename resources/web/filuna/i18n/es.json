@@ -1,6 +1,12 @@
 {
  "_leia": "Diccionario pt -> es de las pantallas Filuna y del C++ de Filuna (Dicionário pt -> es; TRADUÇÃO AUTOMÁTICA, falta revisão de um falante nativo: veja FILUNA/revisao-espanhol.md). frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Mesmas chaves do en.json.",
  "frases": {
+  "Limpar conversa": "Borrar conversación",
+  "Escolha a marca da sua impressora.": "Elige la marca de tu impresora.",
+  "Toque no modelo da sua impressora.": "Toca el modelo de tu impresora.",
+  "Achei impressoras na sua rede. Toque na sua.": "Encontré impresoras en tu red. Toca la tuya.",
+  "Digite o código de acesso que aparece na tela da impressora.": "Escribe el código de acceso que aparece en la pantalla de la impresora.",
+  "Toque na sua impressora acima e depois em Conectar.": "Toca tu impresora arriba y luego Conectar.",
   "Não achei sozinho. Conecte pelo endereço IP e o código da impressora.": "No la encontré por mi cuenta. Conéctala con la dirección IP y el código de la impresora.",
   "Conectar pelo IP e código": "Conectar por IP y código",
   "Para enviar · todas as lojas": "Por enviar · todas las tiendas",
