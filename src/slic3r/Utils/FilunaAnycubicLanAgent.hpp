@@ -73,6 +73,9 @@ public:
     static std::string    sign(const std::string& token, long long ts, const std::string& nonce);
     static std::string    decrypt_ctrl(const std::string& info_b64, const std::string& token, const std::string& local_token);
     static nlohmann::json to_push_status(const nlohmann::json& estado);
+    // Unidade de cores como o Orca a vê (a posição quando a impressora manda id negativo, como o ACE Gen2 da Kobra X,
+    // que vem com -1) -> o id que a impressora espera nos comandos (feedFilament, setDry).
+    static int            id_real_da_unidade(const nlohmann::json& estado, int unidade);
     static std::string    info_to_discovery_json(const nlohmann::json& info, const std::string& ip);
 
     struct Sessao

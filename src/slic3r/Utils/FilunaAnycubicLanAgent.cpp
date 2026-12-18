@@ -294,12 +294,27 @@ json FilunaAnycubicLanAgent::to_push_status(const json& e)
     // estado do relatório "print" (mais novo que o do "info")
     const std::string relato = e.value("print_estado", std::string());
     if (!relato.empty()) {
-        static const char* const ATIVOS[] = {"preheating", "auto_leveling", "vibrating", "flow_calibrating", "printing", "resuming",
-                                             "resumed", "updated", "pausing", "paused", "stopping", "downloading", "checking"};
-        bool ativo_relato = false;
-        for (const char* a : ATIVOS)
+        // Parada é só o que diz que parou. Estado que o Filuna não conhece conta como trabalho em andamento
+        // (18/12/2026, Kobra X do Joel: no preparo do ACE a impressora passou 3 minutos num estado fora da lista
+        // antiga, a tela e o servidor leram "livre" e o aviso de impressão concluída saiu no meio da impressão).
+        static const char* const PARADOS[] = {"free", "idle", "finished", "stoped", "stopped", "failed", "canceled", "cancelled",
+                                              "complete", "completed"};
+        static const char* const CONHECIDOS[] = {"preheating", "auto_leveling", "vibrating", "flow_calibrating", "printing", "resuming",
+                                                 "resumed", "updated", "pausing", "paused", "stopping", "downloading", "checking"};
+        bool ativo_relato = true, conhecido = false;
+        for (const char* a : PARADOS)
             if (relato == a)
-                ativo_relato = true;
+                ativo_relato = false, conhecido = true;
+        for (const char* a : CONHECIDOS)
+            if (relato == a)
+                conhecido = true;
+        if (!conhecido) {
+            static std::string avisado;
+            if (avisado != relato) {
+                avisado = relato;
+                BOOST_LOG_TRIVIAL(warning) << "FilunaAnycubicLanAgent: estado da impressão desconhecido '" << relato << "' (fica como em andamento)";
+            }
+        }
         pestado = relato;
         estado  = ativo_relato ? "busy" : (relato == "finished" ? estado : std::string("free"));
     }
@@ -343,10 +358,16 @@ json FilunaAnycubicLanAgent::to_push_status(const json& e)
     if (caixas.is_array() && !caixas.empty()) {
         json unidades = json::array();
         int  agora    = 255;
+        int  posicao  = -1;
         for (const auto& c : caixas) {
+            ++posicao;
             if (!c.is_object())
                 continue;
-            const int id = c.contains("id") && c["id"].is_number() ? c["id"].get<int>() : 0;
+            // A Kobra X informa o ACE Gen2 com id -1. Unidade negativa vira "sem caixa" no Orca e a impressão saía sem o
+            // mapa de cores (18/12/2026: o cliente escolheu preto e saiu o branco que estava no bico). Para o Orca a
+            // unidade é a posição; o id real volta nos comandos para a impressora (id_real_da_unidade).
+            const int bruto = c.contains("id") && c["id"].is_number() ? c["id"].get<int>() : 0;
+            const int id    = bruto >= 0 ? bruto : posicao;
             json      bandejas = json::array();
             for (const auto& s : c.value("slots", json::array())) {
                 if (!s.is_object())
@@ -385,6 +406,22 @@ json FilunaAnycubicLanAgent::to_push_status(const json& e)
         p["ams"] = {{"ams", unidades}, {"ams_exist_bits", unidades.empty() ? "0" : "1"}, {"tray_now", std::to_string(agora)}};
     }
     return json{{"print", p}};
+}
+
+int FilunaAnycubicLanAgent::id_real_da_unidade(const json& e, int unidade)
+{
+    const json caixas = e.value("multiColorBox", json::object()).value("multi_color_box", json::array());
+    int        posicao = -1;
+    if (caixas.is_array())
+        for (const auto& c : caixas) {
+            ++posicao;
+            if (!c.is_object())
+                continue;
+            const int bruto = c.contains("id") && c["id"].is_number() ? c["id"].get<int>() : 0;
+            if ((bruto >= 0 ? bruto : posicao) == unidade)
+                return bruto;
+        }
+    return unidade;
 }
 
 bool FilunaAnycubicLanAgent::aperto_de_mao(const std::string& ip, Sessao& s, std::string& erro)
@@ -889,8 +926,13 @@ int FilunaAnycubicLanAgent::send_message_to_printer(std::string, std::string jso
                 return BAMBU_NETWORK_ERR_INVALID_HANDLE;
             // unidade de cores: multiColorBox/feedFilament (tipo 1 carrega a entrada pedida, tipo 2 recolhe o que está no bico)
             const bool car = fc == "carregar";
+            int        id_caixa;
+            {
+                std::lock_guard<std::recursive_mutex> l(m_mutex);
+                id_caixa = id_real_da_unidade(m_estado, f.value("unidade", 0));
+            }
             feito = pedir("multiColorBox", "feedFilament",
-                          json{{"multi_color_box", json::array({json{{"id", f.value("unidade", 0)},
+                          json{{"multi_color_box", json::array({json{{"id", id_caixa},
                                                                      {"feed_status", {{"slot_index", car ? f.value("slot", 0) : -1}, {"type", car ? 1 : 2}}}}})}});
             pedir("multiColorBox", "getInfo", nullptr);
         } else if (fc == "arquivos") {
@@ -901,7 +943,11 @@ int FilunaAnycubicLanAgent::send_message_to_printer(std::string, std::string jso
             feito = pedir("light", "control", json{{"type", 2}, {"status", on ? 1 : 0}, {"brightness", on ? 100 : 0}});
         } else if (fc == "secar") {
             // secagem na unidade de cores (ACE): multiColorBox/setDry, formato capturado ao vivo na referência
-            const int  id = f.value("unidade", 0);
+            int id;
+            {
+                std::lock_guard<std::recursive_mutex> l(m_mutex);
+                id = id_real_da_unidade(m_estado, f.value("unidade", 0));
+            }
             const bool on = f.value("ligar", false);
             json       st = on ? json{{"status", 1}, {"target_temp", f.value("temperatura", 45)}, {"duration", f.value("minutos", 240)}} :
                                  json{{"status", 0}};
@@ -941,7 +987,11 @@ int FilunaAnycubicLanAgent::send_message_to_printer(std::string, std::string jso
                     return BAMBU_NETWORK_ERR_INVALID_HANDLE;
                 const int  alvo = pr.value("target", 255);
                 const bool car  = pc == "ams_change_filament" && alvo != 255;
-                const int  unidade = car ? std::max(0, std::min(3, pr.value("ams_id", 0))) : 0;
+                int        unidade;
+                {
+                    std::lock_guard<std::recursive_mutex> l(m_mutex);
+                    unidade = id_real_da_unidade(m_estado, car ? std::max(0, std::min(3, pr.value("ams_id", 0))) : 0);
+                }
                 const int  slot    = car ? std::max(0, std::min(3, pr.value("slot_id", alvo % 4))) : -1;
                 const bool ok = pedir("multiColorBox", "feedFilament",
                                       json{{"multi_color_box", json::array({json{{"id", unidade},

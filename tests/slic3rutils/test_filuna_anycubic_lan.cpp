@@ -62,6 +62,37 @@ TEST_CASE("Filuna Anycubic LAN: estado traduzido para o DeviceManager", "[filuna
     REQUIRE(FilunaAnycubicLanAgent::to_push_status(e)["print"].value("gcode_state", std::string()) == "FINISH");
 }
 
+// Kobra X do Joel (18/12/2026): ACE Gen2 com id -1 e um estado de preparo fora da lista.
+TEST_CASE("Filuna Anycubic LAN: Kobra X com a unidade de cores -1", "[filuna][anycubic]")
+{
+    json e;
+    e["info"] = {{"state", "busy"}, {"project", {{"state", "printing"}, {"pause", 0}, {"progress", 0}, {"filename", "a.gcode"}}}};
+    e["multiColorBox"] = {{"multi_color_box", json::array({{{"id", -1}, {"loaded_slot", 2},
+                          {"slots", json::array({{{"index", 0}, {"type", "PLA"}, {"color", json::array({242, 169, 0})}, {"status", 4}},
+                                                 {{"index", 1}, {"type", "PLA"}, {"color", json::array({33, 39, 33})}, {"status", 4}},
+                                                 {{"index", 2}, {"type", "PLA"}, {"color", json::array({239, 240, 241})}, {"status", 5}},
+                                                 {{"index", 3}, {"type", "PLA"}, {"color", json::array({225, 6, 0})}, {"status", 4}}})}}})}};
+    const json p = FilunaAnycubicLanAgent::to_push_status(e)["print"];
+    // para o Orca a unidade é a primeira (0), nunca -1: o mapa de cores da impressão não pode cair
+    REQUIRE(p["ams"]["ams"][0].value("id", std::string()) == "0");
+    REQUIRE(p["ams"].value("tray_now", std::string()) == "2");
+    REQUIRE(p["ams"]["ams"][0]["tray"][1].value("tray_color", std::string()) == "212721FF");
+    // e o id real volta nos comandos para a impressora
+    REQUIRE(FilunaAnycubicLanAgent::id_real_da_unidade(e, 0) == -1);
+    json kobra3 = e;
+    kobra3["multiColorBox"]["multi_color_box"][0]["id"] = 0;
+    REQUIRE(FilunaAnycubicLanAgent::id_real_da_unidade(kobra3, 0) == 0);
+    REQUIRE(FilunaAnycubicLanAgent::id_real_da_unidade(json::object(), 1) == 1);
+
+    // estado de preparo que o Filuna não conhece: continua em andamento, nunca "livre"
+    e["print_estado"] = "ace_preparing";
+    REQUIRE(FilunaAnycubicLanAgent::to_push_status(e)["print"].value("gcode_state", std::string()) == "RUNNING");
+    e["print_estado"] = "finished";
+    REQUIRE(FilunaAnycubicLanAgent::to_push_status(e)["print"].value("gcode_state", std::string()) == "FINISH");
+    e["print_estado"] = "stoped";
+    REQUIRE(FilunaAnycubicLanAgent::to_push_status(e)["print"].value("gcode_state", std::string()) == "IDLE");
+}
+
 TEST_CASE("Filuna Anycubic LAN: resposta do info vira descoberta", "[filuna][anycubic]")
 {
     const json info = {{"cn", "SERIE123"}, {"modelId", "20025"}, {"modelName", "Anycubic Kobra 3 V2"}, {"ctrlType", "lan"}};
