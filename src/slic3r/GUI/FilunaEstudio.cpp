@@ -2,6 +2,8 @@
 
 #include "FilunaIdioma.hpp"
 #include "FilunaPanel.hpp"
+#include "GUI.hpp"
+#include "I18N.hpp"
 #include "GUI_App.hpp"
 #include "MainFrame.hpp"
 #include "PartPlate.hpp"
@@ -53,17 +55,17 @@ std::string stl_da_mesa(std::string& nome)
     PartPlate* mesa  = plater->get_partplate_list().get_curr_plate();
     TriangleMesh tudo;
     if (mesa != nullptr)
-        for (const auto& [o, i] : mesa->obj_to_instance_set) {
-            if (o < 0 || o >= int(model.objects.size()))
-                continue;
+        for (int o = 0; o < int(model.objects.size()); ++o) {
             ModelObject* obj = model.objects[o];
-            if (i < 0 || i >= int(obj->instances.size()))
-                continue;
-            TriangleMesh m = obj->raw_mesh();
-            m.transform(obj->instances[i]->get_matrix());
-            tudo.merge(m);
-            if (nome.empty())
-                nome = obj->name;
+            for (int i = 0; i < int(obj->instances.size()); ++i) {
+                if (!mesa->contain_instance(o, i))
+                    continue;
+                TriangleMesh m = obj->raw_mesh();
+                m.transform(obj->instances[i]->get_matrix());
+                tudo.merge(m);
+                if (nome.empty())
+                    nome = obj->name;
+            }
         }
     if (tudo.empty())
         throw std::runtime_error(Filuna::tr("A mesa está vazia. Coloque a peça na mesa e fatie."));
