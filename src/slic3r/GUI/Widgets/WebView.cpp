@@ -4,6 +4,7 @@
 #include "slic3r/Utils/MacDarkMode.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <boost/log/trivial.hpp>
 
 #include <cassert>
@@ -141,9 +142,25 @@ DWORD DownloadAndInstallWV2RT() {
   return returnCode;
 }
 
+// Filuna (2.5.114): duas cópias do Filuna abertas ao mesmo tempo (uma de teste, fora do Program Files, e a da
+// Microsoft Store) dividiam a pasta de dados do WebView2. Depois que o Windows atualiza o WebView2, a segunda cópia não
+// consegue abrir essa pasta (a primeira ainda usa a versão antiga) e todas as telas Filuna ficam brancas (caso do
+// Anderson, 18/12/2026). A cópia de fora do Program Files passa a ter a própria pasta; a instalada continua igual.
+static wxWebViewConfiguration filuna_config_edge()
+{
+    wxWebViewConfiguration cfg = wxWebView::NewConfiguration(wxWebViewBackendEdge);
+    const wxString exe = wxStandardPaths::Get().GetExecutablePath();
+    if (!exe.Lower().Contains("\\program files")) {
+        const std::size_t h = std::hash<std::string>{}(wxFileName(exe).GetPath().Lower().ToStdString());
+        cfg.SetDataPath(wxStandardPaths::Get().GetUserLocalDataDir() + wxString::Format("\\WebView2-copia-%08zx", h & 0xffffffffu));
+    }
+    return cfg;
+}
+
 class WebViewEdge : public wxWebViewEdge
 {
 public:
+    WebViewEdge() : wxWebViewEdge(filuna_config_edge()) {}
     bool SetUserAgent(const wxString &userAgent) override
     {
         bool dark = userAgent.Contains("dark");
