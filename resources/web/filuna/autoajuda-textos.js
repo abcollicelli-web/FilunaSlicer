@@ -2190,5 +2190,9 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "espaco.estoque.grupo_fechar": {
   "titulo": "Fechar",
   "texto": "Fecha a lista de bobinas e volta para o estoque."
+ },
+ "rodape.estudio": {
+  "titulo": "Estúdio fotográfico",
+  "texto": "Veja a peça como se já estivesse impressa, num cenário com a sua logo, e baixe as fotos prontas para as redes sociais."
  }
 }/*FIM*/;

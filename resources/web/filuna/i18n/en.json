@@ -1,6 +1,8 @@
 {
  "_leia": "Dicionário pt -> en das telas Filuna e do C++ da Filuna. frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Para achar o que falta: python3 scripts/filuna-i18n/extrair.py --faltando",
  "frases": {
+  "Estúdio fotográfico: a peça como se já estivesse impressa, com a sua logo": "Photo studio: the part as if already printed, with your logo",
+  "Veja a peça como se já estivesse impressa, num cenário com a sua logo, e baixe as fotos prontas para as redes sociais.": "See the part as if it were already printed, in a scene with your logo, and download photos ready for social media.",
   "valor total": "total value",
   "Data da compra não informada": "Purchase date not set",
   "Todas guardadas": "All stored",

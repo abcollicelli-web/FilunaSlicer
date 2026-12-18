@@ -24,6 +24,8 @@ html,body{background:#fff;overflow:hidden;height:100%}
 .et.ok{background:var(--good-bg);color:var(--good)}.et.ok i{background:var(--good);color:#fff}
 .et.at{background:var(--magenta);color:#fff}.et.at i{background:#fff;color:var(--magenta-deep)}
 .seta{color:#c9c3bb;font-size:13px;flex:none}
+.est{display:flex;align-items:center;gap:6px;height:32px;padding:0 13px;border-radius:999px;border:1.5px solid var(--magenta);background:transparent;color:var(--magenta);font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.est:hover{background:var(--magenta);color:#fff}
 .ass{display:flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;border:0;background:linear-gradient(90deg,var(--magenta),var(--violeta));color:#fff;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;white-space:nowrap}
 /* janela estreita: as etapas ficam só com o número */
 @media (max-width:1900px){.et span{display:none}.et{padding:0 4px}.seta{display:none}}
@@ -41,7 +43,7 @@ html,body{background:#fff;overflow:hidden;height:100%}
 	<div id="dica" hidden></div>
 	<div class="etapas" id="etapas"></div>
 	<div id="detalhe" hidden></div>
-	<div class="dir"><span id="nuvem" style="font-size:12.5px;color:var(--ink2);white-space:nowrap"></span><button class="ass" id="ia" data-ajuda="rodape.assistente" title="Assistente de impressão: etapas, sua IA e ajuda da Filuna">✦ Assistente</button><label data-ajuda="rodape.autoajuda"><span id="autoTxt">Autoajuda ligada</span><span class="chave"><input type="checkbox" id="auto" checked><span></span></span></label></div>
+	<div class="dir"><span id="nuvem" style="font-size:12.5px;color:var(--ink2);white-space:nowrap"></span><button class="est" id="estudio" data-ajuda="rodape.estudio" title="Estúdio fotográfico: a peça como se já estivesse impressa, com a sua logo"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 2.8 20.2 7.4v9.2L12 21.2 3.8 16.6V7.4z"/><path d="M3.8 7.4 12 12l8.2-4.6M12 12v9.2"/></svg>Estúdio</button><button class="ass" id="ia" data-ajuda="rodape.assistente" title="Assistente de impressão: etapas, sua IA e ajuda da Filuna">✦ Assistente</button><label data-ajuda="rodape.autoajuda"><span id="autoTxt">Autoajuda ligada</span><span class="chave"><input type="checkbox" id="auto" checked><span></span></span></label></div>
 </div>
 <script src="ponte.js"></script>
 <!-- Câmera das impressoras para o site e o app: o rodapé está sempre aberto, a tela Dispositivos não. -->
@@ -91,6 +93,9 @@ function ler() {
 var E = Filuna.esc;
 document.getElementById("venda").onclick = function () { Filuna.nativo("aba.abrir", { aba: "filuna.espaco", secao: "config" }); };
 document.getElementById("ia").onclick = function () { Filuna.nativo("assistente.abrir", { etapa: 0 }); };
+// 2.5.116 (pedido do dono): o estúdio fotográfico fica à vista no rodapé, ao lado do Assistente (antes só aparecia
+// dentro do Assistente, depois de fatiar)
+document.getElementById("estudio").onclick = function () { Filuna.nativo("estudio.abrir").catch(function () {}); };
 // ---- Etapas do Assistente: a tela do painel conta em que etapa o cliente está; sem ela, conta pelo estado da mesa.
 var ETAPAS = ["Peça", "Conferir", "Fatiar", "Ficha", "Imprimir"], etapaPainel = 0, conferido = false, objetosAntes = -1;
 function etapas() {
