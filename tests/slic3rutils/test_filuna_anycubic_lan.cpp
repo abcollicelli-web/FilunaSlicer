@@ -96,7 +96,7 @@ TEST_CASE("Filuna Anycubic LAN: Kobra X com a unidade de cores -1", "[filuna][an
     REQUIRE(FilunaAnycubicLanAgent::to_push_status(e)["print"].value("gcode_state", std::string()) == "IDLE");
 }
 
-TEST_CASE("Filuna Anycubic LAN: vídeo FLV com 200 (Kobra 3) e 206 (Kobra X)", "[filuna][anycubic]")
+TEST_CASE("Filuna Anycubic LAN: video FLV com 200 (Kobra 3) e 206 (Kobra X)", "[filuna][anycubic]")
 {
     REQUIRE(FilunaAnycubicLanAgent::resposta_e_flv("HTTP/1.1 200 OK\r\nContent-Type: video/x-flv\r\n\r\nFLV\x01\x05"));
     REQUIRE(FilunaAnycubicLanAgent::resposta_e_flv("HTTP/1.1 206 Partial Content\r\nContent-Type: video/x-flv\r\n\r\nFLV\x01"));
@@ -106,7 +106,7 @@ TEST_CASE("Filuna Anycubic LAN: vídeo FLV com 200 (Kobra 3) e 206 (Kobra X)", "
     REQUIRE_FALSE(FilunaAnycubicLanAgent::resposta_e_flv("lixo"));
 }
 
-TEST_CASE("Filuna Anycubic LAN: sonda da câmera pela rede (206 da Kobra X)", "[filuna][anycubic]")
+TEST_CASE("Filuna Anycubic LAN: sonda da camera pela rede (206 da Kobra X)", "[filuna][anycubic]")
 {
     namespace net = boost::asio;
     auto servidor = [](const std::string& resposta) {
