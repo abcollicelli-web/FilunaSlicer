@@ -233,20 +233,34 @@ function aplicarPedido() {
 }
 
 function juntar() {
-	var por = {}, lista = [];
+	// Uma unidade por impressora. 2.5.116: a mesma impressora vinha 2 vezes quando a Farm guardava "Kobra 3 V2" e o
+	// assistente "Kobra 3 V2 (192.168.1.99)". Nome igual junta; sem nome igual, junta pelo nome sem o IP, mas só se
+	// houver uma única unidade com esse nome (duas impressoras iguais em IPs diferentes continuam separadas).
+	var por = {}, porBase = {}, lista = [];
 	function chave(n) { return String(n || "").trim().toLowerCase(); }
-	estado.imps.forEach(function (i) { var u = { id: "f:" + i.id, nome: i.nome, modelo: i.modelo || "", farm: i }; por[chave(i.nome)] = u; lista.push(u); });
+	function base(n) { return chave(n).replace(/\s*\(\s*\d{1,3}(\.\d{1,3}){3}\s*\)\s*$/, ""); }
+	function guardar(u) { por[chave(u.nome)] = u; (porBase[base(u.nome)] = porBase[base(u.nome)] || []).push(u); lista.push(u); }
+	// quantas chegam com o mesmo nome sem IP, por origem (duas iguais da mesma origem: não dá para saber qual é qual)
+	var vezes = { local: {}, viva: {} };
+	estado.locais.forEach(function (x) { vezes.local[base(x.nome)] = (vezes.local[base(x.nome)] || 0) + 1; });
+	estado.vivas.forEach(function (x) { vezes.viva[base(x.nome)] = (vezes.viva[base(x.nome)] || 0) + 1; });
+	function achar(nome, campo) {
+		var u = por[chave(nome)];
+		if (u) return u;
+		var todos = porBase[base(nome)] || [], c = todos.filter(function (x) { return !x[campo]; });
+		return c.length == 1 && todos.length == 1 && vezes[campo][base(nome)] == 1 ? c[0] : null;
+	}
+	estado.imps.forEach(function (i) { guardar({ id: "f:" + i.id, nome: i.nome, modelo: i.modelo || "", farm: i }); });
 	estado.locais.forEach(function (l) {
-		var u = por[chave(l.nome)];
+		var u = achar(l.nome, "local");
 		if (u) { u.local = l; return; }
-		lista.push({ id: "l:" + l.nome, nome: l.nome, modelo: (l.perfis && l.perfis[0]) || "", local: l });
+		guardar({ id: "l:" + l.nome, nome: l.nome, modelo: (l.perfis && l.perfis[0]) || "", local: l });
 	});
 	// impressoras conectadas/cadastradas pelo assistente (banco local + rede ao vivo)
 	estado.vivas.forEach(function (v) {
-		var u = por[chave(v.nome)];
+		var u = achar(v.nome, "viva");
 		if (u) { u.viva = v; u.foto = u.foto || v.foto; return; }
-		var nu = { id: "v:" + (v.cadastro_id || v.dev_id), nome: v.nome, modelo: v.modelo_nome || v.modelo || "", viva: v, foto: v.foto };
-		por[chave(v.nome)] = nu; lista.push(nu);
+		guardar({ id: "v:" + (v.cadastro_id || v.dev_id), nome: v.nome, modelo: v.modelo_nome || v.modelo || "", viva: v, foto: v.foto });
 	});
 	// foto oficial do modelo também para as que estão desligadas ou só cadastradas
 	lista.forEach(function (u) { if (!u.foto) u.foto = fotoDoModelo(u.nome, u.modelo); });

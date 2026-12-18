@@ -186,8 +186,9 @@ function esperarConta() {
 
 // ---------- tela principal ----------
 function desenhar() {
-	if ((!st.conta || st.conta.estado != "ok") && !st.pulouConta && !st.projetos.length) return telaConectar();
-	if ((!st.conta) && !st.pulouConta && st.esperando) return telaConectar();
+	// 2.5.116 (pedido do dono): a tela abre direto nos projetos. Conectar o e-mail é um botão na lista e no envio do
+	// orçamento, não uma parede antes de tudo (o cliente achava que precisava conectar o e-mail para entrar).
+	if (!st.conta && !st.pulouConta && st.esperando) return telaConectar();
 	var h = '<div class="pj"><div class="col lst">' + htmlLista() + '</div><div class="ct" id="ct" style="overflow:auto">' + htmlDetalhe() + '</div><div class="col ag">' + htmlAgenda() + '</div></div>';
 	raiz().innerHTML = h;
 	ligar();
@@ -217,7 +218,7 @@ function htmlLista() {
 			return '<div data-ajuda="projetos.projeto" class="it' + (p.id == st.sel ? " on" : "") + (p.nao_lida ? " novo" : "") + '" data-p="' + p.id + '"><div class="t"><b>' + E(p.titulo) + '</b><span class="chip c-' + p.situacao + '">' + E(p.rotulo) + '</span></div>' +
 				'<div class="m">' + E(p.cliente_nome || "Sem cliente ainda") + " · nº " + p.numero + " · " + E(p.total) + "</div></div>";
 		}).join("") : '<div class="vazio">' + (st.projetos.length ? "Nada com esse filtro." : "Nenhum projeto ainda. Clique em “+ Novo”.") + "</div>") +
-		'<a class="cat" id="cat" data-ajuda="projetos.catalogo">Catálogo de produtos</a> · <a class="cat" id="catOnline" data-ajuda="projetos.catalogo_online">Meu catálogo online</a>';
+		'<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap"><a class="cat" id="cat" data-ajuda="projetos.catalogo">Catálogo de produtos</a><a class="cat" id="catOnline" data-ajuda="projetos.catalogo_online">Meu catálogo online</a></div>';
 }
 
 function quando(iso) {
