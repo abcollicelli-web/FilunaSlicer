@@ -34,6 +34,7 @@
 
 #include "Widgets/WebView.hpp"
 
+#include <map>
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/filesystem.hpp>
 #include <wx/clipbrd.h>
@@ -380,7 +381,8 @@ json analisar_pecas()
             {"placa", placa != nullptr ? placa->serialize() : std::string()},
             {"ferramentas", {"escalar", "escalar_eixos", "girar", "mover", "centralizar", "copias", "espelhar", "orientar", "arrumar",
                              "cortar", "booleana", "separar", "agrupar", "texto", "pintar", "suporte_pintar", "costura_pintar",
-                             "simplificar", "camadas_variaveis", "nova_mesa", "blender", "filamento_da_peca", "pausa", "ordem", "remover", "desfazer"}},
+                             "simplificar", "camadas_variaveis", "nova_mesa", "mover_para_mesa", "uma_por_mesa", "costura", "blender", "filamento_da_peca", "pausa", "ordem",
+                             "remover", "desfazer"}},
             {"mesa_mm", area.defined ? json{area.size().x(), area.size().y(), altura_max} : json()},
             {"impressora", bundle.printers.get_edited_preset().name},
             {"com_suporte", com_suporte},
@@ -795,6 +797,56 @@ json comando_na_mesa(const json& d)
         plater.changed_objects(alvos);
     } else if (acao == "nova_mesa") {
         plater.add_plate();
+    } else if (acao == "mover_para_mesa" || acao == "uma_por_mesa") {
+        // 2.5.116 (pedido do dono: "separar peças na mesa"): leva a peça para a mesa N (cria as mesas que faltam) ou põe
+        // cada peça numa mesa só dela. A posição dentro da mesa fica a mesma; a mesa nova é arrumada no fim.
+        PartPlateList& lista = plater.get_partplate_list();
+        std::vector<std::pair<size_t, int>> destino; // peça -> mesa (0 = primeira)
+        if (acao == "mover_para_mesa") {
+            if (peca < 0)
+                throw std::runtime_error("Diga qual peça levar para outra mesa (índice).");
+            const int n = d.value("mesa", 0) - 1;
+            if (n < 0 || n > 35)
+                throw std::runtime_error("Mesa de 1 a 36.");
+            destino.push_back({size_t(peca), n});
+        } else {
+            int n = 0;
+            for (size_t i : alvos)
+                destino.push_back({i, n++});
+        }
+        plater.take_snapshot("Assistente: separar em mesas");
+        for (const auto& [i, n] : destino)
+            while (lista.get_plate_count() <= n)
+                plater.add_plate();
+        for (const auto& [i, n] : destino) {
+            ModelObject* o = model.objects[i];
+            for (int j = 0; j < int(o->instances.size()); ++j) {
+                const int de = lista.find_instance(int(i), j);
+                if (de == n)
+                    continue;
+                const Vec3d origem_de = de >= 0 ? lista.get_plate(de)->get_origin() : Vec3d::Zero();
+                o->instances[j]->set_offset(o->instances[j]->get_offset() + lista.get_plate(n)->get_origin() - origem_de);
+            }
+        }
+        std::vector<size_t> mexidas;
+        for (const auto& par : destino)
+            mexidas.push_back(par.first);
+        plater.changed_objects(mexidas);
+        for (const auto& [i, n] : destino)
+            for (int j = 0; j < int(model.objects[i]->instances.size()); ++j)
+                lista.notify_instance_update(int(i), j);
+    } else if (acao == "costura") {
+        // posição da costura (seam_position): alinhada, mais próxima, atrás ou aleatória
+        static const std::map<std::string, std::string> POS{{"alinhada", "aligned"}, {"proxima", "nearest"}, {"mais_proxima", "nearest"},
+                                                            {"atras", "back"}, {"aleatoria", "random"}};
+        const auto it = POS.find(d.value("posicao", std::string()));
+        if (it == POS.end())
+            throw std::runtime_error("Costura: alinhada, proxima, atras ou aleatoria.");
+        plater.take_snapshot("Assistente: costura");
+        DynamicPrintConfig c;
+        c.set_deserialize_strict("seam_position", it->second);
+        aba_processo().load_config(c);
+        plater.on_config_change(*aba_processo().get_config());
     } else if (acao == "simplificar") {
         // ferramenta Simplificar: reduz os triângulos para a % pedida (malha pesada, arquivo grande)
         const double pct = std::clamp(d.value("porcento", 50.), 5., 95.);
