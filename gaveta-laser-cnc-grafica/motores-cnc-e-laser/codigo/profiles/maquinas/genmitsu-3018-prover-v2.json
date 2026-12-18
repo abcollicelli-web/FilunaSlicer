@@ -1,0 +1,46 @@
+{
+ "id": "genmitsu-3018-prover-v2",
+ "herda": "_cnc-base",
+ "nome": "Genmitsu 3018-PROVer V2 (290 x 180 mm, motor 775)",
+ "fabricante": "SainSmart (Genmitsu)",
+ "area_mm": {
+  "x": 290,
+  "y": 180,
+  "z": 40
+ },
+ "controlador": {
+  "dialeto": "grbl"
+ },
+ "movimento": {
+  "velocidade_max_mm_min": 2000,
+  "velocidade_deslocamento_mm_min": 2000,
+  "aceleracao_mm_s2": 200
+ },
+ "cnc": {
+  "rpm_min": 0,
+  "rpm_max": 9000,
+  "mergulho_max_mm_min": 150
+ },
+ "conexao": {
+  "tipos": [
+   "usb"
+  ],
+  "baud": 115200,
+  "grbl_ajustes": {
+   "22": 1
+  }
+ },
+ "catalogo": "genmitsu-3018-prover-v2",
+ "fontes": [
+  "https://www.sainsmart.com/products/genmitsu-3018-prover-v2-upgraded-semi-assembled-cnc-router-kit",
+  "https://genmitsu.s3.us-east-1.amazonaws.com/101-60-3018PV2/3018-PROVer_V2_User_Manual_%E3%80%90EN%2BDE%2BJP_V1.0_20220906_1.pdf",
+  "https://docs.sainsmart.com/3018-prover-v2",
+  "https://www.magazineluiza.com.br/busca/cnc+router/"
+ ],
+ "inferido": [
+  "cnc.mergulho_max_mm_min",
+  "cnc.rpm_controlado_pelo_gcode",
+  "grbl.s_max_30",
+  "movimento.aceleracao_mm_s2"
+ ]
+}

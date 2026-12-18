@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Filuna: modo CNC</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EDEBE7}
+a{color:#C2185B}a:hover{color:#8E1243}
+</style>
+</helmet>
+<div style="font-family: Inter, sans-serif; color: #2C2A28; background: #EDEBE7; padding: 24px; box-sizing: border-box; min-height: 940px">
+<div style="max-width: 1392px; margin: 0 auto; background: #FFFFFF; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 40px rgba(60,50,40,.06)">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 22px; border-bottom: 1px solid #ECE8E2">
+<div style="font-weight: 800; font-size: 23px; letter-spacing: -0.03em; background: #FFF8F0; padding: 7px 13px; border-radius: 13px"><span style="color: #C2185B">Filuna</span><span style="color: #D9480F; font-size: 15px; margin-left: 3px">3D</span></div>
+<div role="group" aria-label="Tipo de máquina" style="display: flex; gap: 4px; background: #F1EEE9; border-radius: 12px; padding: 4px">
+<button type="button" style="height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: transparent; font: 500 14px Inter, sans-serif; color: #6B6660">Filamento</button>
+<button type="button" style="height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: transparent; font: 500 14px Inter, sans-serif; color: #6B6660">Resina</button>
+<button type="button" style="height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: transparent; font: 500 14px Inter, sans-serif; color: #6B6660">Laser</button>
+<button type="button" aria-pressed="true" style="height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: #fff; font: 700 14px Inter, sans-serif; color: #C2185B">CNC</button>
+</div>
+<nav aria-label="Abas" style="display: flex; gap: 6px; font-size: 15px">
+<a href="#" style="padding: 8px 14px; border-radius: 10px; background: #FDE3EC; color: #C2185B; font-weight: 700; text-decoration: none">Preparação</a>
+<a href="#" style="padding: 8px 14px; border-radius: 10px; color: #6B6660; text-decoration: none">Simulação</a>
+<a href="#" style="padding: 8px 14px; border-radius: 10px; color: #6B6660; text-decoration: none">Dispositivo</a>
+</nav>
+<div style="flex: 1"></div>
+<button type="button" style="height: 44px; padding: 0 16px; border-radius: 11px; border: 1px solid #ECE8E2; background: #fff; font: 600 14px Inter, sans-serif; color: #2C2A28">Simular o corte</button>
+<button type="button" style="height: 44px; padding: 0 18px; border-radius: 11px; border: none; background: #C2185B; color: #fff; font: 600 14px Inter, sans-serif">Enviar ao CNC</button>
+</header>
+
+<div style="display: flex; flex-wrap: wrap">
+<aside style="flex: 1 1 300px; max-width: 340px; border-right: 1px solid #ECE8E2; background: #FCFAF7; padding: 20px 18px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">Máquina e bloco</p>
+<p style="margin: 0; font-size: 15px; font-weight: 700">Fresadora 3018 · grblHAL</p>
+<p style="margin: 0; font-size: 13px; color: #6B6660">Compensado 300 × 200 × 18 mm · zero no canto da frente</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">Operações, na ordem</p>
+<div style="background: #fff; border: 1px solid #ECE8E2; border-radius: 12px; padding: 10px 12px"><p style="margin: 0; font-size: 15px; font-weight: 700">1. Furos Ø 6 mm (4)</p><p style="margin: 2px 0 0; font-size: 13px; color: #6B6660">Fresa reta 3,175 mm em hélice</p></div>
+<div style="background: #fff; border: 1px solid #ECE8E2; border-radius: 12px; padding: 10px 12px"><p style="margin: 0; font-size: 15px; font-weight: 700">2. Bolso de 6 mm</p><p style="margin: 2px 0 0; font-size: 13px; color: #6B6660">Desbaste adaptativo, rampa de 3°</p></div>
+<div style="background: #fff; border: 1px solid #ECE8E2; border-radius: 12px; padding: 10px 12px"><p style="margin: 0; font-size: 15px; font-weight: 700">3. Entalhe em V do nome</p><p style="margin: 2px 0 0; font-size: 13px; color: #6B6660">Fresa V 60° · troca de fresa com pausa</p></div>
+<div style="background: #fff; border: 2px solid #D9480F; border-radius: 12px; padding: 9px 11px"><p style="margin: 0; font-size: 15px; font-weight: 700">4. Contorno de fora, 4 abas</p><p style="margin: 2px 0 0; font-size: 13px; color: #B43C0C">Precisa de atenção</p></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">Rotação e avanço</p>
+<p style="margin: 0; font-size: 14px">10.000 rpm · 900 mm/min · 1,5 mm por passada</p>
+<p style="margin: 0; font-size: 13px; color: #6B6660">Calculado pela carga por dente da fresa, pelo material e pela rigidez desta máquina.</p>
+</div>
+</aside>
+
+<section aria-label="Bloco e caminhos da fresa" style="flex: 999 1 600px; min-width: 0; background: #1E1E22; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: #F3F0EA">
+<span style="font-size: 15px; font-weight: 700">Bloco 01</span><span style="font-size: 15px; color: #B9B3AA">/ Placa de porta com nome</span>
+<span style="margin-left: auto; font-size: 13px; color: #B9B3AA">Simulação em 64% · material tirado em tempo real</span>
+</div>
+<svg viewBox="0 0 760 470" role="img" aria-label="Bloco de compensado visto em perspectiva com bolso, quatro furos, o nome entalhado e o contorno com abas" style="width: 100%; max-height: 520px; border-radius: 14px; background: #2A2A30">
+<path d="M120 300L380 170L660 290L400 420Z" fill="#D8B98B"/>
+<path d="M120 300L400 420L400 450L120 330Z" fill="#B8955F"/>
+<path d="M400 420L660 290L660 320L400 450Z" fill="#9C7A48"/>
+<path d="M200 300L380 210L580 296L400 386Z" fill="none" stroke="#FF6B1A" stroke-width="3" stroke-dasharray="40 10"/>
+<path d="M280 296L380 246L470 288L370 338Z" fill="#7A5B34"/>
+<ellipse cx="250" cy="300" rx="9" ry="5" fill="#3E3226"/><ellipse cx="380" cy="232" rx="9" ry="5" fill="#3E3226"/>
+<ellipse cx="535" cy="296" rx="9" ry="5" fill="#3E3226"/><ellipse cx="400" cy="370" rx="9" ry="5" fill="#3E3226"/>
+<text x="380" y="300" text-anchor="middle" font-family="Inter, sans-serif" font-size="24" font-weight="800" fill="#2C2A28" transform="rotate(-10 380 300)">ANDERSON</text>
+<path d="M570 120v80" stroke="#C9C4BC" stroke-width="10"/><path d="M570 200v26" stroke="#E8E4DD" stroke-width="5"/>
+<text x="590" y="140" font-family="Inter, sans-serif" font-size="14" fill="#F3F0EA">fresa reta 3,175 mm</text>
+<text x="200" y="80" font-family="Inter, sans-serif" font-size="14" fill="#B9B3AA">laranja: contorno · tracejado: abas</text>
+</svg>
+<div style="background: #3A2218; border: 1px solid #D9480F; border-radius: 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<p style="margin: 0; font-size: 14px; color: #FFE3D2; flex: 1 1 420px">O contorno tem 18 mm de fundo, mas esta fresa corta só 17 mm. A Filuna sugere usar a fresa de 22 mm ou deixar 1 mm de pele e terminar à mão.</p>
+<button type="button" style="height: 44px; padding: 0 16px; border-radius: 11px; border: none; background: #FF6B1A; color: #1E1E22; font: 700 14px Inter, sans-serif">Usar a fresa de 22 mm</button>
+</div>
+</section>
+</div>
+
+<footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 30px; padding: 16px 24px; border-top: 1px solid #ECE8E2">
+<div><p style="margin: 0; font-size: 13px; color: #6B6660">Tempo</p><p style="margin: 2px 0 0; font-size: 18px; font-weight: 700">1 h 12 min</p></div>
+<div><p style="margin: 0; font-size: 13px; color: #6B6660">Trocas de fresa</p><p style="margin: 2px 0 0; font-size: 18px; font-weight: 700">1</p></div>
+<div><p style="margin: 0; font-size: 13px; color: #6B6660">Saída</p><p style="margin: 2px 0 0; font-size: 18px; font-weight: 700">G-code grblHAL</p></div>
+<p style="margin: 0 0 0 auto; font-size: 13px; color: #D9480F; max-width: 380px">Antes de ligar o motor: bloco preso, zero conferido e alguém perto da máquina.</p>
+</footer>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

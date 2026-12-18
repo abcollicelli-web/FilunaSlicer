@@ -1,0 +1,44 @@
+{
+ "id": "foxalien-4040-xe",
+ "herda": "_cnc-base",
+ "nome": "FoxAlien 4040-XE (400 x 400 mm)",
+ "fabricante": "FoxAlien",
+ "area_mm": {
+  "x": 400,
+  "y": 400,
+  "z": 55
+ },
+ "controlador": {
+  "dialeto": "grbl"
+ },
+ "movimento": {
+  "velocidade_max_mm_min": 3000,
+  "velocidade_deslocamento_mm_min": 3000,
+  "aceleracao_mm_s2": 300
+ },
+ "cnc": {
+  "rpm_min": 0,
+  "rpm_max": 10000,
+  "mergulho_max_mm_min": 300
+ },
+ "conexao": {
+  "tipos": [
+   "usb"
+  ],
+  "baud": 115200
+ },
+ "catalogo": "foxalien-4040-xe",
+ "fontes": [
+  "https://foxalien.com/products/cnc-router-machine-4040-xe",
+  "https://www.foxalien.com/products/cnc-router-machine-xe-pro"
+ ],
+ "inferido": [
+  "cnc.mergulho_max_mm_min",
+  "cnc.rpm_controlado_pelo_gcode",
+  "conexao.baud",
+  "conexao.chip_usb",
+  "conexao.usb",
+  "grbl.homing",
+  "movimento"
+ ]
+}

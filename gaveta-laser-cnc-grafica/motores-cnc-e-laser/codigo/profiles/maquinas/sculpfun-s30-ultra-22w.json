@@ -1,0 +1,43 @@
+{
+ "id": "sculpfun-s30-ultra-22w",
+ "herda": "_laser-base",
+ "nome": "Sculpfun S30 Ultra 22 W (590 x 595 mm)",
+ "fabricante": "Sculpfun",
+ "area_mm": {
+  "x": 590,
+  "y": 595
+ },
+ "controlador": {
+  "dialeto": "grbl",
+  "s_max": 1000
+ },
+ "laser": {
+  "potencia_w": 22
+ },
+ "movimento": {
+  "velocidade_max_mm_min": 10000
+ },
+ "conexao": {
+  "tipos": [
+   "usb"
+  ],
+  "baud": 115200,
+  "grbl_ajustes": {
+   "22": 1
+  }
+ },
+ "catalogo": "sculpfun-s30-ultra-22w",
+ "fontes": [
+  "https://eu.sculpfun.com/products/sculpfun-s30-ultra-22w-laser-engraving-machine",
+  "https://github.com/Sculpfun-design/S30-Series-Software-Firmware",
+  "https://forum.lightburnsoftware.com/t/sculpfun-s30-pro-max/184855.md"
+ ],
+ "inferido": [
+  "conexao.baud (115200 é o padrão do GRBL)",
+  "conexao.cartao_sd",
+  "conexao.chip_usb",
+  "grbl.homing",
+  "grbl.laser_mode_32",
+  "movimento"
+ ]
+}

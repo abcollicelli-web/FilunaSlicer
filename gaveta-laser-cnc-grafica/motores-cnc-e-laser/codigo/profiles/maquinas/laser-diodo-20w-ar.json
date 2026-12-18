@@ -1,0 +1,4 @@
+{"id": "laser-diodo-20w-ar", "herda": "_laser-base", "nome": "Laser de diodo 20 W com ar (GRBL, 400 x 400 mm)", "fabricante": "genérico",
+ "area_mm": {"x": 400, "y": 400},
+ "controlador": {"ar_comprimido": true},
+ "laser": {"potencia_w": 20, "ponto_mm": 0.1}}

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Filuna: modo laser</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EDEBE7}
+a{color:#C2185B}a:hover{color:#8E1243}
+</style>
+</helmet>
+<div style="font-family: Inter, sans-serif; color: #2C2A28; background: #EDEBE7; padding: 24px; box-sizing: border-box; min-height: 940px">
+<div style="max-width: 1392px; margin: 0 auto; background: #FFFFFF; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 40px rgba(60,50,40,.06)">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 22px; border-bottom: 1px solid #ECE8E2">
+<div style="font-weight: 800; font-size: 23px; letter-spacing: -0.03em; background: #FFF8F0; padding: 7px 13px; border-radius: 13px"><span style="color: #C2185B">Filuna</span><span style="color: #D9480F; font-size: 15px; margin-left: 3px">3D</span></div>
+<div role="group" aria-label="Tipo de máquina" style="display: flex; gap: 4px; background: #F1EEE9; border-radius: 12px; padding: 4px">
+<button type="button" style="height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: transparent; font: 500 14px Inter, sans-serif; color: #6B6660">Filamento</button>
+<button type="button" style="height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: transparent; font: 500 14px Inter, sans-serif; color: #6B6660">Resina</button>
+<button type="button" aria-pressed="true" style="height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: #fff; font: 700 14px Inter, sans-serif; color: #B43C0C">Laser</button>
+<button type="button" style="height: 36px; padding: 0 14px; border: none; border-radius: 9px; background: transparent; font: 500 14px Inter, sans-serif; color: #6B6660">CNC</button>
+</div>
+<nav aria-label="Abas" style="display: flex; gap: 6px; font-size: 15px">
+<a href="#" style="padding: 8px 14px; border-radius: 10px; background: #FDE3EC; color: #C2185B; font-weight: 700; text-decoration: none">Preparação</a>
+<a href="#" style="padding: 8px 14px; border-radius: 10px; color: #6B6660; text-decoration: none">Visualização</a>
+<a href="#" style="padding: 8px 14px; border-radius: 10px; color: #6B6660; text-decoration: none">Dispositivo</a>
+</nav>
+<div style="flex: 1"></div>
+<button type="button" style="height: 44px; padding: 0 16px; border-radius: 11px; border: 1px solid #ECE8E2; background: #fff; font: 600 14px Inter, sans-serif; color: #2C2A28">Contornar a área</button>
+<button type="button" style="height: 44px; padding: 0 18px; border-radius: 11px; border: none; background: #C2185B; color: #fff; font: 600 14px Inter, sans-serif">Enviar ao laser</button>
+</header>
+
+<div style="display: flex; flex-wrap: wrap">
+<aside style="flex: 1 1 300px; max-width: 340px; border-right: 1px solid #ECE8E2; background: #FCFAF7; padding: 20px 18px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">Máquina</p>
+<p style="margin: 0; font-size: 15px; font-weight: 700">Laser da bancada · diodo 20 W</p>
+<p style="margin: 0; font-size: 13px; color: #6B6660">GRBL 1.1 por USB · área 400 × 400 mm · ponto 0,08 mm</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="mat" style="font-size: 13px; color: #6B6660">Material</label>
+<select id="mat" style="height: 42px; border: 1px solid #ECE8E2; border-radius: 10px; padding: 0 10px; font: 500 15px Inter, sans-serif; background: #fff; color: #2C2A28"><option>Compensado de 3 mm</option></select>
+<p style="margin: 0; font-size: 13px; color: #1A7A51">A câmera mediu 3,1 mm de espessura e ajustou o foco.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">Camadas por cor</p>
+<div style="background: #fff; border: 1px solid #ECE8E2; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #D62828"></span><span style="font-size: 15px; font-weight: 700">Corte</span><span style="margin-left: auto; font-size: 13px; color: #6B6660">2 passadas</span></div>
+<p style="margin: 0; font-size: 13px; color: #6B6660">90% · 6 mm/s · ar comprimido ligado</p>
+</div>
+<div style="background: #fff; border: 1px solid #ECE8E2; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #2C2A28"></span><span style="font-size: 15px; font-weight: 700">Gravar foto</span><span style="margin-left: auto; font-size: 13px; color: #6B6660">318 dpi</span></div>
+<p style="margin: 0; font-size: 13px; color: #6B6660">Pontilhado Jarvis · 0–45% · 120 mm/s · sobra de 4 mm</p>
+</div>
+<div style="background: #fff; border: 1px solid #ECE8E2; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #1C5FD4"></span><span style="font-size: 15px; font-weight: 700">Marcar texto</span><span style="margin-left: auto; font-size: 13px; color: #6B6660">preenchido</span></div>
+<p style="margin: 0; font-size: 13px; color: #6B6660">30% · 150 mm/s · linhas a 0,1 mm</p>
+</div>
+</div>
+<p style="margin: 0; font-size: 13px; color: #6B6660">Valores da biblioteca Filuna para este laser e este material. Pela energia por área, o mesmo ajuste serve em outro laser.</p>
+<button type="button" style="height: 44px; border-radius: 11px; border: 1px solid #ECE8E2; background: #fff; font: 600 14px Inter, sans-serif; color: #2C2A28">Fazer teste de material</button>
+</aside>
+
+<section aria-label="Mesa do laser" style="flex: 999 1 600px; min-width: 0; background: #1E1E22; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: #F3F0EA">
+<span style="font-size: 15px; font-weight: 700">Mesa 01</span><span style="font-size: 15px; color: #B9B3AA">/ Porta-retrato com foto</span>
+<span style="margin-left: auto; font-size: 13px; color: #B9B3AA">Foto da câmera por baixo · alinhada há 2 min</span>
+</div>
+<svg viewBox="0 0 760 560" role="img" aria-label="Mesa do laser com a foto da câmera, o contorno de corte em vermelho, a foto para gravar e o texto Filuna" style="width: 100%; max-height: 520px; border-radius: 14px; background: #2A2A30">
+<defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0v40" fill="none" stroke="#3A3A42" stroke-width="1"/></pattern></defs>
+<rect x="20" y="20" width="720" height="520" fill="url(#g)"/>
+<rect x="150" y="70" width="470" height="420" rx="6" fill="#C9A675" opacity="0.85"/>
+<rect x="200" y="110" width="370" height="340" rx="18" fill="none" stroke="#D62828" stroke-width="3"/>
+<rect x="250" y="150" width="270" height="200" rx="10" fill="#6E5A44"/>
+<circle cx="385" cy="230" r="42" fill="#3E3226"/><path d="M300 350c30-60 140-60 170 0" fill="#3E3226"/>
+<text x="385" y="410" text-anchor="middle" font-family="Inter, sans-serif" font-size="34" font-weight="800" fill="#1C5FD4">Filuna</text>
+<circle cx="230" cy="140" r="7" fill="none" stroke="#D62828" stroke-width="3"/>
+<circle cx="540" cy="140" r="7" fill="none" stroke="#D62828" stroke-width="3"/>
+<path d="M150 520h470" stroke="#FF6B1A" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="385" y="545" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" fill="#F3F0EA">peça na mesa: 235 × 210 mm</text>
+</svg>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<span style="font-size: 13px; color: #F3F0EA; background: #2E2E35; border-radius: 9px; padding: 8px 12px">Ordem: furos e dentro primeiro, contorno por último</span>
+<span style="font-size: 13px; color: #F3F0EA; background: #2E2E35; border-radius: 9px; padding: 8px 12px">Caminho sem volta à toa: 31% menos ida e vinda</span>
+<span style="font-size: 13px; color: #F3F0EA; background: #2E2E35; border-radius: 9px; padding: 8px 12px">Abas de 0,5 mm para a peça não cair</span>
+</div>
+</section>
+</div>
+
+<footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 30px; padding: 16px 24px; border-top: 1px solid #ECE8E2">
+<div><p style="margin: 0; font-size: 13px; color: #6B6660">Tempo</p><p style="margin: 2px 0 0; font-size: 18px; font-weight: 700">23 min</p></div>
+<div><p style="margin: 0; font-size: 13px; color: #6B6660">Material</p><p style="margin: 2px 0 0; font-size: 18px; font-weight: 700">1 placa</p></div>
+<div><p style="margin: 0; font-size: 13px; color: #6B6660">Saída</p><p style="margin: 2px 0 0; font-size: 18px; font-weight: 700">G-code GRBL, modo laser M4</p></div>
+<p style="margin: 0 0 0 auto; font-size: 13px; color: #D9480F; max-width: 380px">Antes de enviar: tampa fechada, óculos certo para 455 nm e alguém perto da máquina.</p>
+</footer>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

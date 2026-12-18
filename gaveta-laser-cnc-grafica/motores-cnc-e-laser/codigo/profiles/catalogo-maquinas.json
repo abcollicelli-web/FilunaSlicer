@@ -1,0 +1,1826 @@
+{
+  "resumo": {
+    "data_pesquisa": "2026-12-18",
+    "conexoes": {
+      "usb_serial": "Quase todas as máquinas GRBL usam USB-serial a 115200 baud (confirmado: Genmitsu 3018 manual; TTC450 review; Ortur padrão 115200, aceita até 921600). Chips: CH340/CH341 (Genmitsu, Two Trees, Longer, Creality A1 Pro) ou USB nativo (Ortur LM3 em ESP32-S2, 'driverless'). Longer Ray5: precisou ligar chave DTR.",
+      "wifi": "ESP32 domina. LightBurn usa porta TCP 23 por padrão e sugere 8080 se falhar. Two Trees TTS-20 Pro: AP próprio + web UI em 192.168.4.1. Longer Ray5: ESP3D na porta 8848. Ortur: STA + WebUI + FTP. Atomstack/Algolaser/NEJE/Creality: Wi-Fi ou Bluetooth geralmente via app próprio, telnet não garantido.",
+      "cartao_sd": "Comum para trabalho offline (Sculpfun S30 Pro Max, Falcon2 TF, TTS-20 Pro, Ortur, Longer, TTC450, FoxAlien com tela offline). Caminho 'so_arquivo' universal: gerar .nc/.gcode.",
+      "apps": "Apps próprios: AtomStack App, AlgoLaser APP, NEJE App, Falcon Design Space/Creality Workspace, LaserPecker Design Space, xTool Studio/XCS, Snapmaker Luban, Makera Controller, Genmitsu App."
+    },
+    "firmwares_dominantes": "GRBL 1.1 (f/h) e Grbl_ESP32 são maioria nos lasers de diodo; grblHAL aparece em Ortur LM3 e WorkBee; CNC hobby chinesas usam GRBL 1.1h em placas 32-bit. Smoothieware: Carvera (e placa upgrade do K40+). Proprietários: xTool, Snapmaker, Stepcraft (WinPC-NC/UCCNC).",
+    "proprietarios": {
+      "xTool F1/P2/F2": "protocolo nativo xTool; USB aparece como rede RNDIS (172.25.3.1), xTool Studio usa TCP 28900. LightBurn 2.2 implementou suporte nativo.",
+      "xTool D1 Pro": "USB funciona como dispositivo GRBL no LightBurn (perfil .lbdev); Wi-Fi = upload HTTP POST na porta 8080 em /cnc/data?filetype=1.",
+      "xTool M1": "somente XCS; G-code de fora precisa ser importado no XCS.",
+      "LaserPecker LP4": "GRBL com M-codes próprios (M3011 escolhe laser 1064nm); Bluetooth exige dongle no PC.",
+      "Snapmaker": "firmware próprio (Snapmaker2-Controller) e Luban; Ray é GRBL padrão.",
+      "OMTech K40+": "controladora de fábrica não GRBL (LaserDRW/CorelLaser); precisa upgrade de placa.",
+      "Stepcraft": "WinPC-NC ou UCCNC.",
+      "NEJE": "precisa trocar para modo GRBL no software NEJE."
+    },
+    "descontinuados_ou_retirados": [
+      "FoxAlien Masuter (4040 básico): descontinuado e esgotado na loja oficial — removido da lista.",
+      "Sculpfun S30 Pro 10W: sem página oficial atual encontrada; substituído pelo S30 Pro Max.",
+      "xTool D1 Pro (01/01/2025), xTool M1 (abr/2025), xTool F1 (em retirada), Snapmaker 2.0 e Ray (EOL 29/10/2026): mantidos com campo 'status' porque ainda aparecem em revendas."
+    ],
+    "fora_do_orcamento": [
+      "Carbide 3D Shapeoko 5 Pro (US$3.550+)",
+      "Mekanika EVO (€2.693+ sem IVA)",
+      "Makera Carvera Air (US$2.199, no limite)"
+    ],
+    "brasil": {
+      "fabricantes_nacionais_verificados": [],
+      "resultado": "Não consegui verificar nenhum fabricante brasileiro com router CNC ou laser hobby à venda hoje abaixo de R$5.000.",
+      "candidatos_nao_confirmados": [
+        "Protoptimus (Jeferson Simões): CNC 360x360x100 com Arduino + GRBL, mas só há reportagem de 2014 (makezine); não achei loja atual.",
+        "Ferdof CNC: startup brasileira, máquinas industriais (Forbes 2023), sem modelo hobby.",
+        "Mach CNC (Jaraguá do Sul/SC): fabricante de routers industriais (b2brazil).",
+        "Verry: routers industriais (Doctor 3000, 1850x2750 mm).",
+        "JR CNC: máquina 3-em-1 a R$36.998 no Magalu (fora do teto).",
+        "Nagano (vendedor agrotama2 no Magalu): laser 10W 40x40 R$2.028,73 no Pix; origem de fabricação não informada — provável importado com marca própria."
+      ],
+      "importados_visiveis_no_br": [
+        "Two Trees tem loja BR em R$ (br.twotrees3d.com), envio de armazém US/EU/CN: TTS-20 Pro desde R$2.643, TS2-20W desde R$3.741, TTC450 Pro R$4.031 (18/12/2026).",
+        "Magalu (venda nacional): AlgoLaser MK2 10W R$2.417-3.580; Atomstack A5 Pro 40W R$4.748; Sculpfun S9 R$6.450; xTool M1 R$9.262 (cópia de 23/10/2026).",
+        "Magalu internacional (nocnoc): Genmitsu 3018-PRO R$2.032,88 (18/12/2026).",
+        "Ponto Frio: Creality Falcon A1C 10W R$6.224 (MegaMamute, 18/12/2026).",
+        "Pelando (ofertas expiradas): AliExpress 'Do Brasil' com DAJA DJ6, Two Trees TTS-10 Pro (~R$901, jun/2025), TTC450 (~R$2.191, jan/2025)."
+      ],
+      "fontes_bloqueadas": [
+        "mercadolivre.com.br (erro de cliente)",
+        "olx.com.br (erro de cliente)"
+      ],
+      "fontes": [
+        "https://makezine.com/article/digital-fabrication/machining/affordable-cncs-for-brazilian-makers-the-protoptimus-cnc-router/",
+        "https://forbes.com.br/forbes-tech/2023/05/infomercial-ferdof-a-primeira-startup-fabricante-de-maquinas-cnc-do-brasil/",
+        "https://b2brazil.com/hotsite/machcnc",
+        "https://www.magazineluiza.com.br/busca/gravadora+laser/",
+        "https://www.magazineluiza.com.br/busca/cnc+router/",
+        "https://www.magazineluiza.com.br/busca/cnc+corte",
+        "https://br.twotrees3d.com/pages/bundles",
+        "https://www.pontofrio.com.br/maquina-de-gravacao-a-laser-creality-falcon-a1c-10-w-branco/p/1582993482",
+        "https://www.pelando.com.br/busca/gravadora+a+laser"
+      ]
+    },
+    "fontes_gerais": [
+      "https://docs.lightburnsoftware.com/2.1/Troubleshooting/GRBLCommunicationProblems/",
+      "https://docs.lightburnsoftware.com/2.0/Guides/GRBLNetworkConnection/"
+    ],
+    "observacao_campos": "preco_aprox ganhou o campo extra 'usd' para preços vistos só em dólar (sem conversão). Campo 'status' e 'origem' adicionados a cada máquina."
+  },
+  "maquinas": [
+    {
+      "id": "sculpfun-s30-ultra-22w",
+      "fabricante": "Sculpfun",
+      "modelo": "S30 Ultra 22W",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 22,
+      "area_mm": {
+        "x": 590,
+        "y": 595,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": 519.99,
+        "brl": null,
+        "usd": null,
+        "onde": "eu.sculpfun.com (preço promocional, de €999,99), visto 2026-12-18"
+      },
+      "controlador": {
+        "firmware": "Grbl_ESP32 (repo oficial Sculpfun-design/S30-Series-Software-Firmware)",
+        "placa": "ESP32 ('32-bit air-assisted motherboard')"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": false,
+        "wifi_modo": "none (Bluetooth em vez de Wi-Fi)",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": null
+      },
+      "grbl": {
+        "s_max_30": 1000,
+        "homing": true,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://eu.sculpfun.com/products/sculpfun-s30-ultra-22w-laser-engraving-machine",
+        "https://github.com/Sculpfun-design/S30-Series-Software-Firmware",
+        "https://forum.lightburnsoftware.com/t/sculpfun-s30-pro-max/184855.md"
+      ],
+      "inferido": [
+        "conexao.chip_usb",
+        "conexao.baud",
+        "conexao.cartao_sd",
+        "grbl.homing",
+        "grbl.laser_mode_32"
+      ],
+      "notas": "Página oficial: USB ou Bluetooth, LightBurn/LaserGRBL; área expandível (890x900, números inconsistentes na página). S-max 1000 citado por moderador do fórum LightBurn para a série S30; homing inferido (página cita limit switch).",
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "sculpfun-s30-pro-max-20w",
+      "fabricante": "Sculpfun",
+      "modelo": "S30 Pro Max 20W (substitui S30 Pro 10W)",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 20,
+      "area_mm": {
+        "x": 370,
+        "y": 360,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": 479.99,
+        "onde": "sculpfun.com (de US$899,99), visto 2026-12-18; página mostra também 'Notify me', estoque incerto"
+      },
+      "controlador": {
+        "firmware": "Grbl_ESP32 (mesma série S30)",
+        "placa": "ESP32 ('32-bit air-assisted motherboard')"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": false,
+        "wifi_modo": "none (Bluetooth reservado)",
+        "ip_padrao_ap": null,
+        "cartao_sd": true,
+        "app_proprio": null
+      },
+      "grbl": {
+        "s_max_30": 1000,
+        "homing": true,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://sculpfun.com/products/sculpfun-s30-pro-max-laser-engraver-machine",
+        "https://github.com/Sculpfun-design/S30-Series-Software-Firmware",
+        "https://forum.lightburnsoftware.com/t/sculpfun-s30-pro-max/184855.md"
+      ],
+      "inferido": [
+        "controlador.firmware",
+        "conexao.chip_usb",
+        "conexao.baud",
+        "grbl.homing"
+      ],
+      "notas": "Não achei página oficial atual do S30 Pro 10W; o S30 Pro Max é o modelo listado. Página oficial: cartão SD para trabalho offline, USB/Bluetooth.",
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "atomstack-a24-ultra",
+      "fabricante": "Atomstack",
+      "modelo": "A24 Ultra (20W)",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 20,
+      "area_mm": {
+        "x": 400,
+        "y": 365,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": 369.0,
+        "onde": "atomstack.com (de US$649,98), cópia de 2026-12-17"
+      },
+      "controlador": {
+        "firmware": "GRBL 1.1h (relatado para o A20 Pro no fórum LightBurn; A24 não confirmado)",
+        "placa": "ESP32 (módulo Wi-Fi, relatado no A20 Pro)"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "Wi-Fi 2.4G + app AtomStack; porta TCP não confirmada (23 talvez fechada, 8080 sugerido no fórum)",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "AtomStack APP"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 24000,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://atomstack.com/products/atomstack-a24-ultra",
+        "https://forum.lightburnsoftware.com/t/laser-device-over-wifi-ready-but-awaiting-for-connection-atomstack-20-pro/131911"
+      ],
+      "inferido": [
+        "controlador.firmware",
+        "controlador.placa",
+        "conexao.chip_usb",
+        "conexao.baud",
+        "conexao.cartao_sd",
+        "grbl.s_max_30",
+        "grbl.homing"
+      ],
+      "notas": "Página oficial: USB e Wi-Fi 2.4G, 400 mm/s (24000 mm/min), LaserGRBL suportado. Firmware GRBL inferido a partir do A20 Pro; via USB deve aceitar G-code GRBL, Wi-Fi não é telnet padrão garantido.",
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "creality-falcon2-22w",
+      "fabricante": "Creality",
+      "modelo": "Falcon2 22W (e Falcon2 Pro 22W)",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 22,
+      "area_mm": {
+        "x": 400,
+        "y": 400,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": 849.0,
+        "brl": null,
+        "usd": 1199.0,
+        "onde": "Falcon2 22W US$1.199 em creality.com; Falcon2 Pro 22W 'a partir de €849' em eu.crealityfalcon.com, visto 2026-12-18"
+      },
+      "controlador": {
+        "firmware": "GRBL 1.1f ([VER:1.1f.20220810], log do Falcon2 Pro)",
+        "placa": "ESP32-S3 (log do Falcon2 Pro)"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": null,
+        "wifi_modo": "não confirmado",
+        "ip_padrao_ap": null,
+        "cartao_sd": true,
+        "app_proprio": "Falcon Design Space / Creality app"
+      },
+      "grbl": {
+        "s_max_30": 1000,
+        "homing": true,
+        "laser_mode_32": 1,
+        "velocidade_max_mm_min": 50000,
+        "aceleracao_mm_s2": 5000
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://www.creality.com/products/creality-falcon2-22w",
+        "https://forum.lightburnsoftware.com/t/falcon-2-pro-stuck-in-startup-loop/192185",
+        "https://eu.crealityfalcon.com/collections/falcon2-engraver/products/creality-falcon2-22w-laser-engraver-and-cutter"
+      ],
+      "inferido": [
+        "area_mm",
+        "conexao.wifi",
+        "conexao.chip_usb",
+        "conexao.baud",
+        "grbl.homing"
+      ],
+      "notas": "Valores $30=1000, $32=1, $110=50000, $120=5000 e $130=400 vêm de um $$ do Falcon2 Pro 22W postado no fórum LightBurn; área 400x400 inferida de $130/$131. Página oficial: 25000 mm/min, cartão TF offline.",
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "creality-falcon-a1-pro-20w",
+      "fabricante": "Creality",
+      "modelo": "Falcon A1 Pro 20W (e A1 10W)",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 20,
+      "area_mm": {
+        "x": 358,
+        "y": 268,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": 849.0,
+        "brl": null,
+        "usd": null,
+        "onde": "eu.crealityfalcon.com 'A1 Pro 20W €849 (pré-venda)', 'A1 10W a partir de €436', visto 2026-12-18; extra.com.br sem estoque 2026-12-18"
+      },
+      "controlador": {
+        "firmware": "GRBL (inferido: LightBurn como GRBL + LaserGRBL suportado)",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "CH340",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "app/Creality Workspace por Wi-Fi 2.4 GHz; telnet não confirmado",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "Falcon Design Space"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 36000,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://www.creality.com/products/falcon-a1-pro-20w",
+        "https://www.creality.com/products/creality-falcon-a1-laser-engraver",
+        "https://forum.lightburnsoftware.com/t/connecting-falcon-a1-pro-to-lightburn/192959",
+        "https://www.extra.com.br/maquina-de-gravacao-a-laser-cr-falcon-a1-pro-20w-bivolt/p/1582939987"
+      ],
+      "inferido": [
+        "controlador.firmware",
+        "conexao.baud",
+        "conexao.cartao_sd",
+        "grbl.s_max_30",
+        "grbl.homing"
+      ],
+      "notas": "Fechada, CoreXY 600 mm/s (36000 mm/min). A1 10W: área 305x381. LightBurn conecta por USB-C com driver CH340 (fórum); Extra.com.br cita pen drive USB e PictBridge.",
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "two-trees-ts2",
+      "fabricante": "Two Trees",
+      "modelo": "TS2 (10W/20W)",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 10,
+      "area_mm": {
+        "x": 450,
+        "y": 450,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": 3741.0,
+        "usd": null,
+        "onde": "br.twotrees3d.com/pages/bundles, TS2-20W + kit air assist, visto 2026-12-18 (envio de armazém US/EU/CN)"
+      },
+      "controlador": {
+        "firmware": "GRBL (firmware MKS DLC32 baseado em Grbl_ESP32)",
+        "placa": "Makerbase MKS DLC32 V2.0 com ESP32-WROOM-32U"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "web UI + app (modo exato não confirmado)",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "app Two Trees/MKS"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 10000,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://www.cnx-software.com/2022/12/15/twotrees-ts2-laser-engraver-review-unboxing-and-teardown/",
+        "https://br.twotrees3d.com/pages/bundles"
+      ],
+      "inferido": [
+        "controlador.firmware",
+        "conexao.chip_usb",
+        "conexao.baud",
+        "conexao.ip_padrao_ap",
+        "grbl.s_max_30",
+        "grbl.homing"
+      ],
+      "notas": "Placa identificada no desmonte da CNX Software (2022). Potência 10W no review; loja BR vende versão 20W.",
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "two-trees-tts-20-pro",
+      "fabricante": "Two Trees",
+      "modelo": "TTS-20 Pro 20W",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 20,
+      "area_mm": {
+        "x": 418,
+        "y": 418,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": 406.56,
+        "brl": 2643.0,
+        "usd": 499.0,
+        "onde": "powerplanetonline.com/pt €406,56 (IVA incl.); br.twotrees3d.com bundle R$2.643; loja Two Trees US$499 (CNX 2023); vistos 2026-12-18"
+      },
+      "controlador": {
+        "firmware": "GRBL (ESP32)",
+        "placa": "ESP32 ('32-bit MCU')"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "CH340",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "AP próprio 'Laser_XXXX' (senha 12345678) + web UI ESP32-WEB",
+        "ip_padrao_ap": "192.168.4.1",
+        "cartao_sd": true,
+        "app_proprio": "app Two Trees"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 30000,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://www.cnx-software.com/2023/12/27/tts-20-pro-laser-engraver-review/",
+        "https://www.powerplanetonline.com/pt/two-trees-tts-20-pro-20w-preto",
+        "https://br.twotrees3d.com/pages/bundles"
+      ],
+      "inferido": [
+        "conexao.baud",
+        "grbl.s_max_30",
+        "grbl.homing"
+      ],
+      "notas": "Review CNX: ESP32, chip CH340, web UI em http://192.168.4.1 com envio para SD. Bom candidato para streaming GRBL por USB.",
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "ortur-laser-master-3",
+      "fabricante": "Ortur",
+      "modelo": "Laser Master 3 (LU2-10A / LU3-20A)",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 10,
+      "area_mm": {
+        "x": 400,
+        "y": 400,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": null,
+        "onde": "sem preço oficial encontrado; galaxus.de mostra fora de estoque (2026-12-18)"
+      },
+      "controlador": {
+        "firmware": "grblHAL 1.1f (OLF 210/211, [VER:1.1f.20220325])",
+        "placa": "ESP32-S2 (placa OLM-ESP-PRO-V2.4)"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "native",
+        "baud": 115200,
+        "wifi": true,
+        "wifi_modo": "Wi-Fi 2.4G STA + WebUI + FTP",
+        "ip_padrao_ap": null,
+        "cartao_sd": true,
+        "app_proprio": null
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 20000,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://ortur.net/pages/support-olm3",
+        "https://forum.lightburnsoftware.com/t/lightburn-device-setting-for-ortur-lm3-20w/106380"
+      ],
+      "inferido": [
+        "conexao.chip_usb",
+        "grbl.s_max_30",
+        "grbl.homing"
+      ],
+      "notas": "Ortur: 'standard Serial com port driverless', baud 115200-921600 (padrão 115200). Banner reporta GrblHAL em ESP32-S2 (USB nativo, por isso 'driverless'). Área 400x380 com módulo de 20W.",
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "longer-ray5",
+      "fabricante": "Longer",
+      "modelo": "Ray5 10W / 20W",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 20,
+      "area_mm": {
+        "x": 400,
+        "y": 365,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": 159.99,
+        "onde": "longer.net (página DE em USD), kit básico 5W US$159,99; 10W/20W sem preço separado; cópia de 2026-10-27"
+      },
+      "controlador": {
+        "firmware": "Grbl_ESP32 1.3a (+ ESP3D)",
+        "placa": "ESP32 (ESP-WROOM-32, placa LGT RAY5 V1.1/V1.2)"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "CH340",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "AP 'LongerLaser_xxxx' ou STA; web UI ESP3D na porta 8848; telnet 23 citado mas inacessível no fórum",
+        "ip_padrao_ap": null,
+        "cartao_sd": true,
+        "app_proprio": "Longer app / tela touch"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 10000,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://www.longer.net/de/products/longer-ray5-laser-engraver-5w-10w-20w?page=2",
+        "https://www.notebookcheck.net/longer-ray5-laser-engraver-review-smart-laser-with-wi-fi.588223.0.html",
+        "https://forum.lightburnsoftware.com/t/longer-ray5-10w-lgt-laser-ray5-v1-1-grbl-esp32-1-3a-works-in-lasergrbl-but-not-lightburn-2-1-03/191293",
+        "https://forum.lightburnsoftware.com/t/longer-ray-5-via-tcp-waiting-for-connection-but-laserburn-works/187763"
+      ],
+      "inferido": [
+        "conexao.baud",
+        "grbl.s_max_30",
+        "grbl.homing"
+      ],
+      "notas": "Área: 400x400 (10W) e 400x365 (20W). Fórum: LightBurn só conectou após ligar uma chave DTR na máquina; tratar DTR/RTS ao abrir a serial.",
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "snapmaker-ray",
+      "fabricante": "Snapmaker",
+      "modelo": "Ray 20W / 40W",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 20,
+      "area_mm": {
+        "x": 400,
+        "y": 600,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": null,
+        "onde": "sem preço oficial; Snapmaker anunciou fim de vida em 29/10/2026, ainda em liquidação em revendas (ex.: stemfinity 'closeout')"
+      },
+      "controlador": {
+        "firmware": "GRBL ('standard GRBL in the controller')",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "Wi-Fi (Luban); porta não confirmada",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "Snapmaker Luban"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 30000,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "grbl_padrao",
+      "status": "descontinuado (EOL 29/10/2026), estoque residual em revendas",
+      "fontes": [
+        "https://www.snapmaker.com/en-EU/snapmaker-ray-20w-40w-laser-engraver-and-cutter-with-air-assist/specs",
+        "https://forum.lightburnsoftware.com/t/snapmaker-ray-20w-40w-laser-with-lightburn-how-to-and-why/116291",
+        "https://www.thecraftycatsman.com/news/snapmaker-2-0-j1-ray-end-of-life-2026/"
+      ],
+      "inferido": [
+        "controlador.placa",
+        "conexao.chip_usb",
+        "conexao.baud",
+        "grbl.s_max_30",
+        "grbl.homing"
+      ],
+      "notas": "Specs oficiais: 400x600, 500 mm/s, Wi-Fi e USB, Luban e LightBurn. Fim de vida anunciado; suporte de software até 29/10/2028.",
+      "origem": "China"
+    },
+    {
+      "id": "xtool-d1-pro",
+      "fabricante": "xTool",
+      "modelo": "D1 Pro (10W/20W)",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 20,
+      "area_mm": {
+        "x": 430,
+        "y": 400,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": null,
+        "onde": "descontinuado pela xTool em 01/01/2025; ainda aparece em revendas (ex.: zoro.com)"
+      },
+      "controlador": {
+        "firmware": "proprietário com modo compatível GRBL via USB (LightBurn usa perfil .lbdev pela porta COM)",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "API HTTP própria: POST http://IP:8080/cnc/data?filetype=1 (upload de G-code)",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "xTool Creative Space / xTool Studio"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "grbl_padrao",
+      "status": "descontinuado (01/01/2025)",
+      "fontes": [
+        "https://support.xtool.com/article/509",
+        "https://forum.lightburnsoftware.com/t/lightburn-wifi-on-xtool-d1-pro-howto/96173.md",
+        "https://www.xtool.com/pages/d1-announcement"
+      ],
+      "inferido": [
+        "area_mm",
+        "controlador.firmware",
+        "conexao.baud",
+        "suporte_filuna"
+      ],
+      "notas": "USB funciona no LightBurn com o perfil oficial (porta COM); Wi-Fi não é telnet, é upload HTTP na porta 8080 (dá para o Filuna enviar arquivo por HTTP). Área 430x400 não confirmada em fonte desta pesquisa.",
+      "origem": "China"
+    },
+    {
+      "id": "xtool-f1",
+      "fabricante": "xTool",
+      "modelo": "F1 (10W diodo + 2W IR 1064nm)",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 10,
+      "area_mm": {
+        "x": 115,
+        "y": 115,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": 1099.0,
+        "onde": "atomm.com (blog xTool), preços de referência revisados em 04/12/2026; F1 Lite US$599"
+      },
+      "controlador": {
+        "firmware": "proprietário (protocolo xTool)",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "native",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "proprietário; USB aparece como rede RNDIS (IP 172.25.3.1), porta TCP 28900 do xTool Studio",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "xTool Studio (XCS)"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "ainda_nao",
+      "status": "em descontinuação (xTool: retirado das lojas quando acabar o estoque)",
+      "fontes": [
+        "https://www.atomm.com/blog/2530-what-is-xtool-f1",
+        "https://forum.lightburnsoftware.com/t/xtool-f1-usb-connection-waiting-for-connection-port-8780-refused-detailed-diagnostics-included/189713.md",
+        "https://forum.lightburnsoftware.com/t/xtool-compatibility-update/193347",
+        "https://www.xtool.com/pages/f1-and-f1lite-announcement"
+      ],
+      "inferido": [
+        "conexao.chip_usb"
+      ],
+      "notas": "LightBurn 2.2 (anúncio de 21/10/2026) usa 'native xTool protocol' para F1/P2/F2. Não é GRBL: precisaria implementar o protocolo xTool (não documentado publicamente).",
+      "origem": "China"
+    },
+    {
+      "id": "xtool-m1",
+      "fabricante": "xTool",
+      "modelo": "M1 (10W diodo + lâmina)",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 10,
+      "area_mm": {
+        "x": null,
+        "y": null,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": 9262.0,
+        "usd": null,
+        "onde": "magazineluiza.com.br (vendedor ts2negociosinovadores), cópia de 2026-10-23"
+      },
+      "controlador": {
+        "firmware": "proprietário",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "app only (xTool Creative Space)",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "xTool Creative Space"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "so_arquivo",
+      "status": "descontinuado (removido das lojas xTool EUA no fim de abril/2025)",
+      "fontes": [
+        "https://support.xtool.com/article/571",
+        "https://www.xtool.com/pages/m1-announcement",
+        "https://www.magazineluiza.com.br/busca/gravadora+laser/"
+      ],
+      "inferido": [
+        "area_mm",
+        "conexao.usb"
+      ],
+      "notas": "xTool: LightBurn não comanda o M1; gera G-code que é importado no XCS. Filuna poderia gerar o arquivo e o usuário importa no XCS.",
+      "origem": "China"
+    },
+    {
+      "id": "laserpecker-4",
+      "fabricante": "LaserPecker",
+      "modelo": "LP4 (10W 450nm + 2W 1064nm)",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 10,
+      "area_mm": {
+        "x": 160,
+        "y": 120,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": 16544.7,
+        "usd": null,
+        "onde": "magazineluiza.com.br, LP4 Pro Deluxe (vendedor bigshowvendasnew), cópia de 2026-10-23; preço oficial não exibido no guia de compra"
+      },
+      "controlador": {
+        "firmware": "GRBL com M-codes próprios (ex.: M3011 seleciona laser 1064nm), fw V6.5.6",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": false,
+        "wifi_modo": "Bluetooth (dongle no PC) + app LDS",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "LaserPecker Design Space (LDS)"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://support.laserpecker.net/hc/en-us/articles/9565753609359-FAQs-for-LaserPecker-LP4",
+        "https://forum.lightburnsoftware.com/t/error-23-when-sending-custom-g-code-m3011-to-laserpecker-4-via-lightburn-despite-using-official-lbdev-file/184587"
+      ],
+      "inferido": [
+        "controlador.placa",
+        "conexao.chip_usb",
+        "conexao.baud",
+        "grbl.s_max_30",
+        "grbl.homing"
+      ],
+      "notas": "Compatível com LightBurn via USB Type-C e perfil .lbdev oficial; área 160x300 com extensão. Precisa dos M-codes próprios para trocar de fonte.",
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "algolaser-alpha-mk2-20w",
+      "fabricante": "AlgoLaser",
+      "modelo": "Alpha MK2 20W",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 20,
+      "area_mm": {
+        "x": 440,
+        "y": 415,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": 929.0,
+        "onde": "algolaser.com (de US$1.198), cópia sem data"
+      },
+      "controlador": {
+        "firmware": "não informado (fw 'Alpha MK2 V1.44+109'; LightBurn/LaserGRBL suportados)",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "Wi-Fi + app AlgoLaser; tela touch",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "AlgoLaser APP"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 40000,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://algolaser.com/products/alpha-mk2-20w-smart-enclosed-diode-laser-engraver"
+      ],
+      "inferido": [
+        "controlador.firmware",
+        "conexao.usb",
+        "conexao.chip_usb",
+        "conexao.baud",
+        "grbl.s_max_30",
+        "grbl.homing",
+        "suporte_filuna"
+      ],
+      "notas": "Página oficial: gravação 30000 mm/min, deslocamento 40000 mm/min; área 440x415 (FAQ diz 400x410). Firmware GRBL inferido por suportar LaserGRBL.",
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "algolaser-diy-kit-mk2",
+      "fabricante": "AlgoLaser",
+      "modelo": "DIY KIT MK2 / MK3 (10W-20W)",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 10,
+      "area_mm": {
+        "x": 400,
+        "y": 400,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": 2417.07,
+        "usd": 569.0,
+        "onde": "magazineluiza.com.br MK2 10W R$2.417-3.580 (super2eletronicos, venda nacional), cópia de 2026-10-23; Make: MK3 15W US$569"
+      },
+      "controlador": {
+        "firmware": "não informado (AlgoOS na tela; LightBurn/LaserGRBL)",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "Wi-Fi 2.4GHz + app; tela touch offline",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "AlgoLaser APP"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 15000,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://makezine.com/article/digital-fabrication/machining/algolaser-diy-kit-mk3-review/",
+        "https://www.magazineluiza.com.br/busca/gravadora+laser/"
+      ],
+      "inferido": [
+        "controlador.firmware",
+        "conexao.chip_usb",
+        "conexao.baud",
+        "grbl",
+        "suporte_filuna"
+      ],
+      "notas": "Um dos poucos modelos com venda nacional visível no Magalu. Make: 'USB cable and freely available software'; 15000 mm/min anunciado.",
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "neje-max-4",
+      "fabricante": "NEJE",
+      "modelo": "Max 4 / Max4 V2 (E80 20W+)",
+      "tipo": "laser",
+      "fonte_laser": "diodo",
+      "potencia_optica_w": 20,
+      "area_mm": {
+        "x": 700,
+        "y": 460,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": 803.64,
+        "onde": "geekbuying.com Max4 V2 E80, visto 2026-12-18"
+      },
+      "controlador": {
+        "firmware": "NEJE com 'modo GRBL' selecionável (trocar no software NEJE)",
+        "placa": "placa NEJE Max 4 V2"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": false,
+        "wifi_modo": "BLE + app NEJE (sem Wi-Fi listado na página)",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "NEJE App / NEJE Win"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 60000,
+        "aceleracao_mm_s2": 100000
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://www.geekbuying.com/item/NEJE-Max4-V2-E80-20W-Laser-Engraver-and-Cutter-529469.html",
+        "https://forum.lightburnsoftware.com/t/device-not-in-grbl-mode/167261",
+        "https://forum.lightburnsoftware.com/t/neje-max4-control/193514.md"
+      ],
+      "inferido": [
+        "conexao.chip_usb",
+        "conexao.baud",
+        "grbl.s_max_30",
+        "grbl.homing"
+      ],
+      "notas": "Precisa ser posto em modo GRBL pelo software NEJE antes de aceitar streaming (fórum LightBurn). Página: 1000 mm/s e 100000 mm/s²; área expansível 700x1030.",
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "omtech-k40-plus",
+      "fabricante": "OMTech",
+      "modelo": "K40+ 40W/45W CO2",
+      "tipo": "laser",
+      "fonte_laser": "co2",
+      "potencia_optica_w": 40,
+      "area_mm": {
+        "x": 300,
+        "y": 200,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": 649.99,
+        "onde": "omtech.com (máquina só; pacotes até US$1.099,99), cópia de 2026-12-17"
+      },
+      "controlador": {
+        "firmware": "não informado; FAQ diz que o modelo base usa LaserDRW/CorelLaser (típico de placa M2 Nano, não GRBL) e recomenda trocar a placa para usar LightBurn",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": false,
+        "wifi_modo": "none",
+        "ip_padrao_ap": null,
+        "cartao_sd": false,
+        "app_proprio": null
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "suporte_filuna": "ainda_nao",
+      "origem": "EUA (marca) / China",
+      "fontes": [
+        "https://omtech.com/products/40w-co2-laser-engraver-cutter-usb-032b-us",
+        "https://forum.lightburnsoftware.com/t/omtech-k40-smoothieboard-power-seems-backwards/85329.md"
+      ],
+      "inferido": [
+        "controlador.firmware",
+        "controlador.placa",
+        "conexao.chip_usb",
+        "conexao.cartao_sd",
+        "suporte_filuna"
+      ],
+      "notas": "Não é GRBL de fábrica pelo que a OMTech descreve. A placa de upgrade 'LightBurn compatível' da OMTech parece ser Smoothieware (fórum, não confirmado). Com essa placa seria streaming de G-code.",
+      "status": "à venda"
+    },
+    {
+      "id": "genmitsu-3018-prover-v2",
+      "fabricante": "SainSmart (Genmitsu)",
+      "modelo": "3018-PROVer V2",
+      "tipo": "cnc",
+      "area_mm": {
+        "x": 290,
+        "y": 180,
+        "z": 40
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": 2032.88,
+        "usd": 269.0,
+        "onde": "sainsmart.com US$279 (EUA) / US$269 (Europa), cópia de 2026-12-17; Magalu 3018-PRO R$2.032,88 (nocnoc, compra internacional) visto 2026-12-18"
+      },
+      "controlador": {
+        "firmware": "GRBL 1.1h",
+        "placa": "32-bit MCU (drivers TB67S109)"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "CH340/CH341",
+        "baud": 115200,
+        "wifi": false,
+        "wifi_modo": "none (módulo Wi-Fi opcional)",
+        "ip_padrao_ap": null,
+        "cartao_sd": false,
+        "app_proprio": "Candle / Genmitsu App (opcional)"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": true,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 2000,
+        "aceleracao_mm_s2": null
+      },
+      "cnc": {
+        "rpm_max": 9000,
+        "rpm_controlado_pelo_gcode": null,
+        "fuso": "775 motor 12-24V"
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://www.sainsmart.com/products/genmitsu-3018-prover-v2-upgraded-semi-assembled-cnc-router-kit",
+        "https://genmitsu.s3.us-east-1.amazonaws.com/101-60-3018PV2/3018-PROVer_V2_User_Manual_%E3%80%90EN%2BDE%2BJP_V1.0_20220906_1.pdf",
+        "https://docs.sainsmart.com/3018-prover-v2",
+        "https://www.magazineluiza.com.br/busca/cnc+router/"
+      ],
+      "inferido": [
+        "grbl.s_max_30",
+        "cnc.rpm_controlado_pelo_gcode"
+      ],
+      "notas": "Manual: GRBL 1.1h, 115200 baud no Candle, 775 a 9000 RPM, 2000 mm/min; driver CH341SER. Área 284x180x40 no manual vs 290x180x40 na loja.",
+      "fonte_laser": null,
+      "potencia_optica_w": null,
+      "origem": "EUA (marca) / China",
+      "status": "à venda"
+    },
+    {
+      "id": "genmitsu-4040-pro-max",
+      "fabricante": "SainSmart (Genmitsu)",
+      "modelo": "4040-PRO MAX",
+      "tipo": "cnc",
+      "area_mm": {
+        "x": 400,
+        "y": 400,
+        "z": 78
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": 959.0,
+        "onde": "sainsmart.com máquina só (EUA), visto 2026-12-18"
+      },
+      "controlador": {
+        "firmware": "GRBL (versão não informada)",
+        "placa": "32-bit MCU (drivers TB67S109)"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "CH340/CH341",
+        "baud": null,
+        "wifi": false,
+        "wifi_modo": "módulo Wi-Fi opcional + Genmitsu App",
+        "ip_padrao_ap": null,
+        "cartao_sd": false,
+        "app_proprio": "Genmitsu App"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": true,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 2000,
+        "aceleracao_mm_s2": null
+      },
+      "cnc": {
+        "rpm_max": 30000,
+        "rpm_controlado_pelo_gcode": null,
+        "fuso": "tupia (trimmer) digital 710W, 6500-30000 RPM"
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://www.sainsmart.com/products/4040-pro-max",
+        "https://docs.sainsmart.com/article/mh831nmx5x-4040-pro-max",
+        "https://www.cnx-software.com/2024/11/25/take-your-cnc-projects-to-the-next-level-with-the-genmitsu-4040-pro-max-and-genmitsu-app/?amp=1&noamp=mobile"
+      ],
+      "inferido": [
+        "conexao.baud",
+        "grbl.velocidade_max_mm_min",
+        "cnc.rpm_controlado_pelo_gcode"
+      ],
+      "notas": "Controle offline CTL4040 vendido à parte. Tupia de 710W normalmente tem dial manual; controle de RPM por G-code não confirmado.",
+      "fonte_laser": null,
+      "potencia_optica_w": null,
+      "origem": "EUA (marca) / China",
+      "status": "à venda"
+    },
+    {
+      "id": "two-trees-ttc450-pro",
+      "fabricante": "Two Trees",
+      "modelo": "TTC450 Pro",
+      "tipo": "cnc",
+      "area_mm": {
+        "x": 460,
+        "y": 460,
+        "z": 80
+      },
+      "preco_aprox": {
+        "eur": 439.0,
+        "brl": 4031.0,
+        "usd": null,
+        "onde": "eu.twotrees3d.com €439 (de €549); br.twotrees3d.com pacote completo R$4.031; vistos 2026-12-18"
+      },
+      "controlador": {
+        "firmware": "GRBL ('Open-source GRBL; supports CNC and laser')",
+        "placa": "não informado (TTC450 original: MKS DLC32 V2.1 ESP32)"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "CH340",
+        "baud": 115200,
+        "wifi": true,
+        "wifi_modo": "Wi-Fi pela tela offline (MatterHackers); modo não confirmado",
+        "ip_padrao_ap": null,
+        "cartao_sd": true,
+        "app_proprio": null
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": true,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 800,
+        "aceleracao_mm_s2": 1000
+      },
+      "cnc": {
+        "rpm_max": 8000,
+        "rpm_controlado_pelo_gcode": null,
+        "fuso": "775 (80W, 8000 RPM); opcional spindle 500W 12000 RPM ou tupia 30000 RPM"
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://eu.twotrees3d.com/collections/machine/products/two-trees-ttc-450-pro-cnc-router-machine",
+        "https://br.twotrees3d.com/pages/bundles",
+        "https://www.matterhackers.com/store/l/two-trees-ttc450-pro-cnc-machine",
+        "https://www.cnx-software.com/2023/05/01/review-of-twotrees-ttc-450-cnc-router-machine-with-80w-and-500w-spindles/?amp=1"
+      ],
+      "inferido": [
+        "controlador.placa",
+        "conexao.chip_usb",
+        "conexao.baud",
+        "grbl.homing",
+        "cnc.rpm_controlado_pelo_gcode"
+      ],
+      "notas": "CH340, 115200 e chaves de fim de curso duplas vêm do review do TTC450 (não Pro). Página EU diz 800 mm/min de velocidade máxima de gravação e 1000 mm/s² (valor estranho, confirmar). Aceita módulo laser TC20.",
+      "fonte_laser": null,
+      "potencia_optica_w": null,
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "foxalien-masuter-pro",
+      "fabricante": "FoxAlien",
+      "modelo": "Masuter Pro",
+      "tipo": "cnc",
+      "area_mm": {
+        "x": 400,
+        "y": 400,
+        "z": 60
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": 599.99,
+        "onde": "foxalien.com (de US$699,99), visto 2026-12-18"
+      },
+      "controlador": {
+        "firmware": "GRBL (inferido: review cita UGS e '$RST=$')",
+        "placa": "unknown (caixa controladora compacta)"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": false,
+        "wifi_modo": "none",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": null
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": true,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "cnc": {
+        "rpm_max": 10000,
+        "rpm_controlado_pelo_gcode": null,
+        "fuso": "775, 10000 RPM"
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://www.foxalien.com/products/cnc-router-masuter-pro"
+      ],
+      "inferido": [
+        "controlador.firmware",
+        "conexao.chip_usb",
+        "conexao.baud",
+        "cnc.rpm_controlado_pelo_gcode"
+      ],
+      "notas": "O Masuter original (4040 básico) está descontinuado e esgotado; ficou fora da lista.",
+      "fonte_laser": null,
+      "potencia_optica_w": null,
+      "origem": "EUA (marca) / China",
+      "status": "à venda"
+    },
+    {
+      "id": "foxalien-4040-xe",
+      "fabricante": "FoxAlien",
+      "modelo": "4040-XE (e XE Pro)",
+      "tipo": "cnc",
+      "area_mm": {
+        "x": 400,
+        "y": 400,
+        "z": 55
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": 899.0,
+        "onde": "foxalien.com 4040-XE US$899; XE Pro US$1.399,99 (400x400x95, 400W, 5000 mm/min); cópias recentes"
+      },
+      "controlador": {
+        "firmware": "GRBL ('based on GRBL')",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": false,
+        "wifi_modo": "none",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": null
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": 2000,
+        "aceleracao_mm_s2": null
+      },
+      "cnc": {
+        "rpm_max": 10000,
+        "rpm_controlado_pelo_gcode": null,
+        "fuso": "spindle 300W, 0-10000"
+      },
+      "suporte_filuna": "grbl_padrao",
+      "fontes": [
+        "https://foxalien.com/products/cnc-router-machine-4040-xe",
+        "https://www.foxalien.com/products/cnc-router-machine-xe-pro"
+      ],
+      "inferido": [
+        "conexao.usb",
+        "conexao.chip_usb",
+        "conexao.baud",
+        "grbl.homing",
+        "cnc.rpm_controlado_pelo_gcode"
+      ],
+      "notas": "Tela LCD 3,5\" como controle offline. Página lista 'Computer & Controller' como modo de controle.",
+      "fonte_laser": null,
+      "potencia_optica_w": null,
+      "origem": "EUA (marca) / China",
+      "status": "à venda"
+    },
+    {
+      "id": "carbide3d-shapeoko-5-pro",
+      "fabricante": "Carbide 3D",
+      "modelo": "Shapeoko 5 Pro (4x2 / 4x4)",
+      "tipo": "cnc",
+      "area_mm": {
+        "x": 1219,
+        "y": 610,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": 3550.0,
+        "onde": "shop.carbide3d.com 4x2 sem pés US$3.550 (4x4 US$3.800), cópia de 2026-12-17 — ACIMA de €2.000"
+      },
+      "controlador": {
+        "firmware": "GRBL (Carbide: 'new GRBL'; versão/grblHAL não confirmados)",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": false,
+        "wifi_modo": "none",
+        "ip_padrao_ap": null,
+        "cartao_sd": false,
+        "app_proprio": "Carbide Motion"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "cnc": {
+        "rpm_max": null,
+        "rpm_controlado_pelo_gcode": null,
+        "fuso": "tupia 65 mm (Carbide Compact Router) ou spindle VFD"
+      },
+      "suporte_filuna": "grbl_padrao",
+      "origem": "EUA",
+      "fontes": [
+        "https://shop.carbide3d.com/products/shapeoko5",
+        "https://carbide3d.com/blog/introducing-shapeoko-5-pro/"
+      ],
+      "inferido": [
+        "area_mm",
+        "controlador.firmware",
+        "conexao.baud"
+      ],
+      "notas": "Fora do orçamento (> US$3.500). USB opticamente isolado. Área em polegadas (48x24 / 48x48).",
+      "fonte_laser": null,
+      "potencia_optica_w": null,
+      "status": "à venda"
+    },
+    {
+      "id": "sienci-longmill-mk2-5",
+      "fabricante": "Sienci Labs",
+      "modelo": "LongMill MK2.5 (sucessor do MK2)",
+      "tipo": "cnc",
+      "area_mm": {
+        "x": 762,
+        "y": 762,
+        "z": 125
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": null,
+        "onde": "preço não exibido na página do produto (sienci.com)"
+      },
+      "controlador": {
+        "firmware": "SuperLongBoard (firmware não citado na página; grblHAL inferido)",
+        "placa": "SuperLongBoard"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": false,
+        "wifi_modo": "none (Ethernet não citado na página)",
+        "ip_padrao_ap": null,
+        "cartao_sd": false,
+        "app_proprio": "gSender"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "cnc": {
+        "rpm_max": 30000,
+        "rpm_controlado_pelo_gcode": null,
+        "fuso": "tupia Makita RT0700/RT0701, 10000-30000 RPM"
+      },
+      "suporte_filuna": "grbl_padrao",
+      "origem": "Canadá",
+      "fontes": [
+        "https://sienci.com/product/longmill-mk2-5-2/"
+      ],
+      "inferido": [
+        "area_mm",
+        "controlador.firmware",
+        "preco_aprox",
+        "cnc.rpm_controlado_pelo_gcode"
+      ],
+      "notas": "Tamanhos 12x30, 30x30 e 48x30 pol. Página só fala do MK2.5; não confirma se o MK2 ainda é vendido. Preço precisa ser checado (provável acima do teto com frete).",
+      "fonte_laser": null,
+      "potencia_optica_w": null,
+      "status": "à venda"
+    },
+    {
+      "id": "snapmaker-artisan",
+      "fabricante": "Snapmaker",
+      "modelo": "Artisan (3-em-1, módulo CNC 200W)",
+      "tipo": "cnc",
+      "area_mm": {
+        "x": 400,
+        "y": 400,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": 1799.0,
+        "onde": "shop.snapmaker.com 'a partir de US$1.799' (de US$2.999), indisponível, cópia de 2026-12-17"
+      },
+      "controlador": {
+        "firmware": "proprietário Snapmaker (G-code próprio documentado no wiki; base Marlin não confirmada)",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "Wi-Fi via Luban",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "Snapmaker Luban"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "cnc": {
+        "rpm_max": 18000,
+        "rpm_controlado_pelo_gcode": null,
+        "fuso": "módulo CNC 200W"
+      },
+      "suporte_filuna": "so_arquivo",
+      "origem": "China",
+      "fontes": [
+        "https://www.snapmaker.com/en-GB/snapmaker-artisan/specs",
+        "https://shop.snapmaker.com/products/snapmaker-artisan-3-in-1-3d-printer",
+        "https://wiki.snapmaker.com/en/Snapmaker_Luban/manual/artisan_supported_gcode_references"
+      ],
+      "inferido": [
+        "controlador",
+        "suporte_filuna",
+        "conexao.chip_usb"
+      ],
+      "notas": "Transferência: Wi-Fi, cabo USB e pen drive (spec oficial). Também tem laser 10W/40W 400x400. Classifiquei como 'so_arquivo' por cautela: dá para gerar G-code no dialeto Snapmaker e o usuário envia.",
+      "fonte_laser": null,
+      "potencia_optica_w": null,
+      "status": "à venda"
+    },
+    {
+      "id": "snapmaker-2-0",
+      "fabricante": "Snapmaker",
+      "modelo": "2.0 (A250T/A350T)",
+      "tipo": "cnc",
+      "area_mm": {
+        "x": null,
+        "y": null,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": null,
+        "onde": "fim de vida 29/10/2026; restam unidades em revendas"
+      },
+      "controlador": {
+        "firmware": "Snapmaker2-Controller (firmware próprio, estilo Marlin; repo GitHub oficial)",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "Wi-Fi via Luban",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "Snapmaker Luban"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "cnc": {
+        "rpm_max": null,
+        "rpm_controlado_pelo_gcode": null,
+        "fuso": "módulo CNC Snapmaker"
+      },
+      "suporte_filuna": "so_arquivo",
+      "origem": "China",
+      "status": "descontinuado (EOL 29/10/2026)",
+      "fontes": [
+        "https://github.com/Snapmaker/Snapmaker2-Controller/releases",
+        "https://www.thecraftycatsman.com/news/snapmaker-2-0-j1-ray-end-of-life-2026/"
+      ],
+      "inferido": [
+        "area_mm",
+        "controlador.firmware",
+        "suporte_filuna"
+      ],
+      "notas": "Mantido só porque ainda há estoque em revendas e base instalada; não priorizar.",
+      "fonte_laser": null,
+      "potencia_optica_w": null
+    },
+    {
+      "id": "makera-carvera-air",
+      "fabricante": "Makera",
+      "modelo": "Carvera Air",
+      "tipo": "cnc",
+      "area_mm": {
+        "x": 300,
+        "y": 200,
+        "z": 130
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": 2199.0,
+        "onde": "makera.com (de US$2.699), cópia de 2026-12-18 — no limite/acima de €2.000"
+      },
+      "controlador": {
+        "firmware": "baseado em Smoothieware v1 (repo público CarveraFirmware)",
+        "placa": "NXP LPC1768 (ARM Cortex-M3) + ESP8266 para Wi-Fi"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "TCP 2222 texto simples estilo GRBL (capturado no Carvera, não no Air)",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "Makera Controller / Makera CAM"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "cnc": {
+        "rpm_max": 13000,
+        "rpm_controlado_pelo_gcode": null,
+        "fuso": "spindle 200W, 0-13000 RPM malha fechada"
+      },
+      "suporte_filuna": "so_arquivo",
+      "fontes": [
+        "https://www.makera.com/products/carvera-air",
+        "https://carvera-community.gitbook.io/docs/anatomy-of-a-carvera",
+        "https://forum.lightburnsoftware.com/t/carvera-air-support/176419"
+      ],
+      "inferido": [
+        "conexao.wifi_modo",
+        "suporte_filuna",
+        "cnc.rpm_controlado_pelo_gcode"
+      ],
+      "notas": "Troca rápida de ferramenta (ATC como upgrade), laser 5W opcional. Streaming possível em teoria (Smoothie por USB/TCP), mas não confirmado para o Air; por ora arquivo pelo controlador Makera.",
+      "fonte_laser": null,
+      "potencia_optica_w": null,
+      "origem": "China",
+      "status": "à venda"
+    },
+    {
+      "id": "stepcraft-d420",
+      "fabricante": "Stepcraft",
+      "modelo": "D.420 (kit)",
+      "tipo": "cnc",
+      "area_mm": {
+        "x": 298,
+        "y": 415,
+        "z": 132
+      },
+      "preco_aprox": {
+        "eur": 1399.0,
+        "brl": null,
+        "usd": null,
+        "onde": "shop.stepcraft-systems.com 'a partir de €1.399' (IVA 19% incl., sem fuso nem software), visto 2026-12-18"
+      },
+      "controlador": {
+        "firmware": "proprietário (eletrônica Stepcraft + WinPC-NC ou UCCNC)",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": true,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": false,
+        "wifi_modo": "none (UCCNC Ethernet/WinPC-NC NET opcionais)",
+        "ip_padrao_ap": null,
+        "cartao_sd": false,
+        "app_proprio": "WinPC-NC / UCCNC (pagos, +€199)"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "cnc": {
+        "rpm_max": null,
+        "rpm_controlado_pelo_gcode": null,
+        "fuso": "não incluso (motor de fresa vendido à parte)"
+      },
+      "suporte_filuna": "so_arquivo",
+      "origem": "Alemanha",
+      "fontes": [
+        "https://shop.stepcraft-systems.com/STEPCRAFT-D420-Construction-Kit"
+      ],
+      "inferido": [
+        "suporte_filuna"
+      ],
+      "notas": "Interface USB ou paralela, mas comandada por WinPC-NC/UCCNC, não GRBL. Filuna gera G-code e o usuário abre no software de controle.",
+      "fonte_laser": null,
+      "potencia_optica_w": null,
+      "status": "à venda"
+    },
+    {
+      "id": "mekanika-evo",
+      "fabricante": "Mekanika",
+      "modelo": "EVO (S/M/L)",
+      "tipo": "cnc",
+      "area_mm": {
+        "x": 630,
+        "y": 630,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": 2693.0,
+        "brl": null,
+        "usd": null,
+        "onde": "mekanika.io 'a partir de €2.693 sem IVA' — ACIMA de €2.000, visto 2026-12-18"
+      },
+      "controlador": {
+        "firmware": "não informado na página",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": null,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": null,
+        "wifi_modo": "não informado",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": null
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "cnc": {
+        "rpm_max": null,
+        "rpm_controlado_pelo_gcode": null,
+        "fuso": "não informado"
+      },
+      "suporte_filuna": "so_arquivo",
+      "origem": "Bélgica",
+      "fontes": [
+        "https://www.mekanika.io/evo-cnc",
+        "https://github.com/mekanika-dev/evo"
+      ],
+      "inferido": [
+        "controlador",
+        "conexao",
+        "suporte_filuna"
+      ],
+      "notas": "Hardware aberto (CERN-OHL-S v2). Fora do orçamento; controlador não confirmado. Áreas: S 630x630, M 630x1030, L 1030x1030.",
+      "fonte_laser": null,
+      "potencia_optica_w": null,
+      "status": "à venda"
+    },
+    {
+      "id": "ooznest-workbee-z2",
+      "fabricante": "Ooznest",
+      "modelo": "WorkBee Z2 1500x1500",
+      "tipo": "cnc",
+      "area_mm": {
+        "x": 1500,
+        "y": 1500,
+        "z": null
+      },
+      "preco_aprox": {
+        "eur": null,
+        "brl": null,
+        "usd": null,
+        "onde": "ooznest.co.uk 'a partir de £1.445' (máquina base), visto 2026-12-18"
+      },
+      "controlador": {
+        "firmware": "grblHAL (Ooznest Control é uma web UI para grblHAL)",
+        "placa": "unknown"
+      },
+      "conexao": {
+        "usb": null,
+        "chip_usb": "unknown",
+        "baud": null,
+        "wifi": true,
+        "wifi_modo": "versões Wi-Fi ou Ethernet; web UI no navegador (WebSocket grblHAL)",
+        "ip_padrao_ap": null,
+        "cartao_sd": null,
+        "app_proprio": "WorkBee/Ooznest Control"
+      },
+      "grbl": {
+        "s_max_30": null,
+        "homing": null,
+        "laser_mode_32": null,
+        "velocidade_max_mm_min": null,
+        "aceleracao_mm_s2": null
+      },
+      "cnc": {
+        "rpm_max": null,
+        "rpm_controlado_pelo_gcode": null,
+        "fuso": "WorkBee Router Head ou Mafell FM 1000"
+      },
+      "suporte_filuna": "grbl_padrao",
+      "origem": "Reino Unido",
+      "fontes": [
+        "https://ooznest.co.uk/product/workbee-cnc-full-kit/",
+        "https://petervanderwalt.github.io/javascript-webserial-grblhal"
+      ],
+      "inferido": [
+        "controlador.firmware",
+        "conexao.usb",
+        "area_mm"
+      ],
+      "notas": "Marca europeia de hobby abaixo de ~€2.000 (preço em libras). 1500x1500 é o nome da máquina; área útil não confirmada.",
+      "fonte_laser": null,
+      "potencia_optica_w": null,
+      "status": "à venda"
+    }
+  ]
+}

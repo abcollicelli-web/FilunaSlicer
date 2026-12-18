@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Filuna: início com laser, CNC e resina</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EDEBE7}
+a{color:#C2185B}a:hover{color:#8E1243}
+</style>
+</helmet>
+<div style="font-family: Inter, sans-serif; color: #2C2A28; background: #EDEBE7; padding: 24px; box-sizing: border-box; min-height: 940px">
+<div style="max-width: 1392px; margin: 0 auto; background: #FFFFFF; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 40px rgba(60,50,40,.06)">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 14px 22px; border-bottom: 1px solid #ECE8E2">
+<div style="font-weight: 800; font-size: 23px; letter-spacing: -0.03em; background: #FFF8F0; padding: 7px 13px; border-radius: 13px"><span style="color: #C2185B">Filuna</span><span style="color: #D9480F; font-size: 15px; margin-left: 3px">3D</span></div>
+<nav aria-label="Abas" style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 15px">
+<a href="#" style="padding: 8px 16px; border-radius: 10px; background: #FDE3EC; color: #C2185B; font-weight: 700; text-decoration: none">Início</a>
+<a href="#" style="padding: 8px 16px; border-radius: 10px; color: #6B6660; text-decoration: none">Preparação</a>
+<a href="#" style="padding: 8px 16px; border-radius: 10px; color: #6B6660; text-decoration: none">Visualização</a>
+<a href="#" style="padding: 8px 16px; border-radius: 10px; color: #6B6660; text-decoration: none">Dispositivo</a>
+<a href="#" style="padding: 8px 16px; border-radius: 10px; color: #6B6660; text-decoration: none">Projeto</a>
+<a href="#" style="padding: 8px 16px; border-radius: 10px; color: #6B6660; text-decoration: none">Calibração</a>
+</nav>
+<div style="flex: 1"></div>
+<span style="font-size: 13px; color: #6B6660; border: 1px solid #ECE8E2; border-radius: 8px; padding: 6px 10px">Esboço · dados ilustrativos</span>
+</header>
+
+<main style="padding: 30px 34px; display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div>
+<p style="margin: 0 0 6px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">Novo projeto</p>
+<h1 style="margin: 0; font-size: 34px; letter-spacing: -0.02em">Que máquina vai fazer a sua peça?</h1>
+<p style="margin: 8px 0 0; font-size: 15px; color: #6B6660; max-width: 720px">Um programa só para filamento, resina, laser e CNC. A Filuna troca o motor, os perfis e a conexão sozinha quando você escolhe a máquina.</p>
+</div>
+<button type="button" style="height: 44px; padding: 0 18px; border-radius: 11px; border: 1px solid #ECE8E2; background: #fff; font: 600 14px Inter, sans-serif; color: #2C2A28">Abrir arquivo (STL, 3MF, SVG, DXF, imagem)</button>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<div style="border: 1px solid #ECE8E2; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true" style="fill: none; stroke: #C2185B; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><rect x="8" y="10" width="40" height="36" rx="5"/><path d="M20 10v10h16V10M28 20v6M22 40h12M24 34h8"/></svg>
+<h2 style="margin: 0; font-size: 19px">Impressão 3D</h2>
+<p style="margin: 0; font-size: 14px; color: #6B6660">Filamento. Os 8 fabricantes homologados de hoje, sem mudança nenhuma.</p>
+<span style="align-self: flex-start; font-size: 12px; font-weight: 600; border-radius: 8px; padding: 4px 10px; background: #E7F4EE; color: #1A7A51">Já funciona</span>
+</div>
+<div style="border: 2px solid #7B4BFF; border-radius: 16px; padding: 17px; display: flex; flex-direction: column; gap: 10px">
+<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true" style="fill: none; stroke: #5B2FD9; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M10 40h36M14 40V14h28v26M18 20h20M22 26h12v8H22z"/><path d="M28 34v6"/></svg>
+<h2 style="margin: 0; font-size: 19px">Resina</h2>
+<p style="margin: 0; font-size: 14px; color: #6B6660">LCD, MSLA e DLP de qualquer marca. Suportes, oco com furo de escoamento e exposição calculada pela resina.</p>
+<span style="align-self: flex-start; font-size: 12px; font-weight: 600; border-radius: 8px; padding: 4px 10px; background: #EFE9FF; color: #5B2FD9">Novo</span>
+</div>
+<div style="border: 2px solid #FF6B1A; border-radius: 16px; padding: 17px; display: flex; flex-direction: column; gap: 10px">
+<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true" style="fill: none; stroke: #D9480F; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M28 6v14M22 14l6 6 6-6"/><path d="M28 24l-3 8h6z"/><path d="M8 44h40M14 44l6-8M42 44l-6-8"/></svg>
+<h2 style="margin: 0; font-size: 19px">Laser</h2>
+<p style="margin: 0; font-size: 14px; color: #6B6660">Gravar e cortar em diodo, CO2, fibra e galvo. Foto vira gravação, desenho vira corte.</p>
+<span style="align-self: flex-start; font-size: 12px; font-weight: 600; border-radius: 8px; padding: 4px 10px; background: #FFEDE2; color: #B43C0C">Novo</span>
+</div>
+<div style="border: 2px solid #C2185B; border-radius: 16px; padding: 17px; display: flex; flex-direction: column; gap: 10px">
+<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true" style="fill: none; stroke: #C2185B; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M24 6h8v14h-8zM26 20v12h4V20"/><path d="M28 32v6"/><path d="M8 46h40v-6H8z"/><path d="M20 40c2-3 6-3 8 0s6 3 8 0"/></svg>
+<h2 style="margin: 0; font-size: 19px">CNC</h2>
+<p style="margin: 0; font-size: 14px; color: #6B6660">Fresar madeira, acrílico e alumínio. Contorno com abas, bolso, V-carve e furos, com simulação antes.</p>
+<span style="align-self: flex-start; font-size: 12px; font-weight: 600; border-radius: 8px; padding: 4px 10px; background: #FDE3EC; color: #C2185B">Novo</span>
+</div>
+</div>
+
+<div style="border: 1px dashed #D9D2C8; border-radius: 16px; padding: 16px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; background: #FCFAF7">
+<p style="margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8A847C; font-weight: 700">Trabalho combinado</p>
+<p style="margin: 0; font-size: 15px; flex: 1 1 520px">Imprimir a caixa na Centauri, gravar o logo na tampa no laser e fresar a base no CNC: um projeto, uma fila, um preço.</p>
+<button type="button" style="height: 44px; padding: 0 18px; border-radius: 11px; border: none; background: #C2185B; color: #fff; font: 600 14px Inter, sans-serif">Montar trabalho combinado</button>
+</div>
+
+<section aria-label="Suas máquinas" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-size: 18px">Suas máquinas</h2>
+<a href="#" style="font-size: 14px; font-weight: 600">Conectar nova máquina</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+<div style="border: 1px solid #ECE8E2; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-size: 12px; color: #6B6660; font-weight: 600">Filamento · Elegoo SDCP</p>
+<p style="margin: 0; font-size: 16px; font-weight: 700">Centauri Carbon 2</p>
+<p style="margin: 0; font-size: 13px; color: #1A7A51">Livre · 4 cores no CANVAS</p>
+</div>
+<div style="border: 1px solid #ECE8E2; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-size: 12px; color: #6B6660; font-weight: 600">Resina · Elegoo SDCP Wi-Fi</p>
+<p style="margin: 0; font-size: 16px; font-weight: 700">Saturn 4 Ultra 12K</p>
+<p style="margin: 0; font-size: 13px; color: #6B6660">Tanque a 30 °C · resina cinza</p>
+</div>
+<div style="border: 1px solid #ECE8E2; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-size: 12px; color: #6B6660; font-weight: 600">Laser de diodo 20 W · GRBL</p>
+<p style="margin: 0; font-size: 16px; font-weight: 700">Laser da bancada</p>
+<p style="margin: 0; font-size: 13px; color: #6B6660">USB · foco fixo · ar ligado</p>
+</div>
+<div style="border: 1px solid #ECE8E2; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-size: 12px; color: #6B6660; font-weight: 600">CNC 3 eixos · grblHAL</p>
+<p style="margin: 0; font-size: 16px; font-weight: 700">Fresadora 3018</p>
+<p style="margin: 0; font-size: 13px; color: #D9480F">Sem rede · conectar por USB</p>
+</div>
+</div>
+</section>
+
+<p style="margin: 0; font-size: 13px; color: #6B6660">Conceito visual · dados ilustrativos · não funcional · aguardando revisão do Anderson</p>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

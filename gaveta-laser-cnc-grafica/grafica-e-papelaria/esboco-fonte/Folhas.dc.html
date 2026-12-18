@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Folhas prontas para imprimir</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7B4BFF}a:hover{color:#5A2FE0}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#1D1A24;background:#F4F2F8">
+  <header style="height:64px;background:#fff;border-bottom:1px solid #ECE8F2;display:flex;align-items:center;gap:18px;padding:0 28px">
+    <a href="Editor.dc.html" style="font-size:14px;font-weight:600;text-decoration:none">Voltar</a>
+    <b style="font-size:17px">Festa Dino do Theo</b>
+    <ol style="display:flex;gap:6px;list-style:none;margin:0 0 0 auto;padding:0;font-size:13px;font-weight:600">
+      <li style="color:#6B6577;padding:7px 14px">1 Festa e kit</li>
+      <li style="color:#6B6577;padding:7px 14px">2 Personalizar</li>
+      <li style="background:#1D1A24;color:#fff;padding:7px 14px;border-radius:999px">3 Folhas</li>
+      <li style="color:#6B6577;padding:7px 14px">4 Produzir</li>
+      <li style="color:#6B6577;padding:7px 14px">5 Entregar</li>
+    </ol>
+  </header>
+  <div style="flex:1;min-height:0;display:grid;grid-template-columns:200px minmax(0,1fr) 360px">
+    <aside aria-label="Folhas" style="background:#fff;border-right:1px solid #ECE8F2;padding:18px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden">
+      <span style="font-size:12px;font-weight:700;color:#6B6577">7 folhas A4</span>
+      <button style="font:inherit;border:2px solid #FF2E8A;background:#fff;border-radius:12px;padding:8px;cursor:pointer;display:flex;gap:10px;align-items:center;text-align:left">
+        <span style="width:42px;height:58px;background:#FFF8EC;border:1px solid #E4DEEC;border-radius:3px;flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:4px;box-sizing:border-box"><i style="background:#F2A93B;border-radius:50%"></i><i style="background:#F2A93B;border-radius:50%"></i><i style="background:#F2A93B;border-radius:50%"></i><i style="background:#F2A93B;border-radius:50%"></i><i style="background:#F2A93B;border-radius:50%"></i><i style="background:#F2A93B;border-radius:50%"></i></span>
+        <span style="font-size:13px"><b style="display:block">Folha 1</b><span style="color:#6B6577">Tags 1 a 30</span></span>
+      </button>
+      <button style="font:inherit;border:1px solid #ECE8F2;background:#fff;border-radius:12px;padding:8px;cursor:pointer;display:flex;gap:10px;align-items:center;text-align:left">
+        <span style="width:42px;height:58px;background:#FFF8EC;border:1px solid #E4DEEC;border-radius:3px;flex:none"></span>
+        <span style="font-size:13px"><b style="display:block">Folha 2</b><span style="color:#6B6577">Tags 31 a 60</span></span>
+      </button>
+      <button style="font:inherit;border:1px solid #ECE8F2;background:#fff;border-radius:12px;padding:8px;cursor:pointer;display:flex;gap:10px;align-items:center;text-align:left">
+        <span style="width:42px;height:58px;background:#EAF6EF;border:1px solid #E4DEEC;border-radius:3px;flex:none"></span>
+        <span style="font-size:13px"><b style="display:block">Folhas 3 a 6</b><span style="color:#6B6577">Caixinhas milk</span></span>
+      </button>
+      <button style="font:inherit;border:1px solid #ECE8F2;background:#fff;border-radius:12px;padding:8px;cursor:pointer;display:flex;gap:10px;align-items:center;text-align:left">
+        <span style="width:42px;height:58px;background:#EAF6EF;border:1px solid #E4DEEC;border-radius:3px;flex:none"></span>
+        <span style="font-size:13px"><b style="display:block">Folha 7</b><span style="color:#6B6577">Topo de bolo e sobras</span></span>
+      </button>
+      <p style="margin:auto 0 0;font-size:12px;color:#6B6577;line-height:1.45">O Filuna encaixou as peças para gastar menos papel: 2 folhas a menos.</p>
+    </aside>
+
+    <section aria-label="Folha 1" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;min-width:0">
+      <div style="position:relative;width:440px;height:622px;background:#FFF8EC;box-shadow:0 14px 40px rgba(40,20,70,.14);border-radius:4px">
+        <div aria-hidden="true" style="position:absolute;left:14px;top:14px;width:34px;height:34px;background:#1D1A24"></div>
+        <div aria-hidden="true" style="position:absolute;right:14px;top:14px;width:34px;height:34px;border-top:6px solid #1D1A24;border-right:6px solid #1D1A24;box-sizing:border-box"></div>
+        <div aria-hidden="true" style="position:absolute;left:14px;bottom:14px;width:34px;height:34px;border-bottom:6px solid #1D1A24;border-left:6px solid #1D1A24;box-sizing:border-box"></div>
+        <div style="position:absolute;left:62px;top:62px;right:62px;bottom:62px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-content:start">
+          <sc-for list="{{ tags }}" as="t" hint-placeholder-count="30">
+            <div style="aspect-ratio:1;border-radius:50%;background:#F2A93B;outline:2px dashed #FF2E8A;outline-offset:3px;display:grid;place-items:center">
+              <div style="width:74%;height:74%;border-radius:50%;background:#FFF8EC;display:grid;place-items:center;font-size:12px;font-weight:800;color:#2F9E77">Theo</div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display:flex;gap:16px;font-size:12.5px;color:#4A4456;align-items:center">
+        <span style="display:flex;gap:6px;align-items:center"><i style="width:14px;height:14px;background:#1D1A24;display:inline-block"></i>Marcas para a cortadora achar a folha</span>
+        <span style="display:flex;gap:6px;align-items:center"><i style="width:18px;border-top:2px dashed #FF2E8A;display:inline-block"></i>Linha de corte</span>
+      </div>
+    </section>
+
+    <aside aria-labelledby="im" style="background:#fff;border-left:1px solid #ECE8F2;padding:18px;display:flex;flex-direction:column;gap:14px">
+      <h2 id="im" style="margin:0;font-size:16px">Imprimir</h2>
+      <label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:#6B6577">Impressora
+        <select style="font:inherit;font-size:14px;color:#1D1A24;border:1px solid #E4DEEC;border-radius:10px;padding:10px 12px;background:#fff"><option>Epson L3250 · jato de tinta</option></select></label>
+      <label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:#6B6577">Papel
+        <select style="font:inherit;font-size:14px;color:#1D1A24;border:1px solid #E4DEEC;border-radius:10px;padding:10px 12px;background:#fff"><option>Fotográfico 180 g, fosco</option></select></label>
+      <div style="background:#F4F2F8;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px;font-size:13px">
+        <b style="font-size:13.5px">O Filuna já ajustou</b>
+        <span style="display:flex;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Tamanho real, sem "ajustar à página"</span>
+        <span style="display:flex;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Sangria de 2 mm para não sobrar branco</span>
+        <span style="display:flex;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Cores casadas com o seu papel e a sua tinta</span>
+        <span style="display:flex;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Marcas da Silhouette no lugar certo</span>
+      </div>
+      <div style="border:1px solid #FFD9A8;background:#FFF7EE;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px">
+        <b style="font-size:13.5px">Primeira vez com este papel?</b>
+        <span style="font-size:12.5px;color:#4A4456;line-height:1.45">Imprima a folha de teste: 1 tag e as marcas. Se a cortadora acertar, o resto sai certo.</span>
+        <button style="align-self:flex-start;font:inherit;font-size:13px;font-weight:700;border:0;background:#fff;border:1px solid #F2C38F;border-radius:10px;padding:8px 12px;cursor:pointer;color:#8A3B00">Imprimir folha de teste</button>
+      </div>
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:12.5px;color:#6B6577">7 folhas · cerca de 9 minutos · tinta: R$ 2,10</span>
+        <a href="Producao.dc.html" style="background:#FF2E8A;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:14px;border-radius:14px;text-align:center">Imprimir as 7 folhas</a>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return { tags: Array.from({length: 30}, (_, i) => ({ id: i })) }; }
+}
+</script>
+</body>
+</html>

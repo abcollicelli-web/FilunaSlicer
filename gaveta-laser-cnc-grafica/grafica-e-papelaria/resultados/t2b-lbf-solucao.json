@@ -1,0 +1,1645 @@
+{
+  "name": "kit_festa_a4",
+  "min_item_separation": 0.0,
+  "items": [
+    {
+      "id": 0,
+      "orientation": {
+        "rotation": {
+          "mode": "discrete",
+          "angles": [
+            0.0,
+            90.0,
+            180.0,
+            270.0
+          ]
+        }
+      },
+      "shape": {
+        "type": "simple_polygon",
+        "data": [
+          [
+            50.0,
+            25.0
+          ],
+          [
+            49.946,
+            23.365
+          ],
+          [
+            49.786,
+            21.737
+          ],
+          [
+            49.52,
+            20.123
+          ],
+          [
+            49.148,
+            18.53
+          ],
+          [
+            48.673,
+            16.964
+          ],
+          [
+            48.097,
+            15.433
+          ],
+          [
+            47.422,
+            13.943
+          ],
+          [
+            46.651,
+            12.5
+          ],
+          [
+            45.787,
+            11.111
+          ],
+          [
+            44.834,
+            9.781
+          ],
+          [
+            43.796,
+            8.516
+          ],
+          [
+            42.678,
+            7.322
+          ],
+          [
+            41.484,
+            6.204
+          ],
+          [
+            40.219,
+            5.166
+          ],
+          [
+            38.889,
+            4.213
+          ],
+          [
+            37.5,
+            3.349
+          ],
+          [
+            36.057,
+            2.578
+          ],
+          [
+            34.567,
+            1.903
+          ],
+          [
+            33.036,
+            1.327
+          ],
+          [
+            31.47,
+            0.852
+          ],
+          [
+            29.877,
+            0.48
+          ],
+          [
+            28.263,
+            0.214
+          ],
+          [
+            26.635,
+            0.054
+          ],
+          [
+            25.0,
+            0.0
+          ],
+          [
+            23.365,
+            0.054
+          ],
+          [
+            21.737,
+            0.214
+          ],
+          [
+            20.123,
+            0.48
+          ],
+          [
+            18.53,
+            0.852
+          ],
+          [
+            16.964,
+            1.327
+          ],
+          [
+            15.433,
+            1.903
+          ],
+          [
+            13.943,
+            2.578
+          ],
+          [
+            12.5,
+            3.349
+          ],
+          [
+            11.111,
+            4.213
+          ],
+          [
+            9.781,
+            5.166
+          ],
+          [
+            8.516,
+            6.204
+          ],
+          [
+            7.322,
+            7.322
+          ],
+          [
+            6.204,
+            8.516
+          ],
+          [
+            5.166,
+            9.781
+          ],
+          [
+            4.213,
+            11.111
+          ],
+          [
+            3.349,
+            12.5
+          ],
+          [
+            2.578,
+            13.943
+          ],
+          [
+            1.903,
+            15.433
+          ],
+          [
+            1.327,
+            16.964
+          ],
+          [
+            0.852,
+            18.53
+          ],
+          [
+            0.48,
+            20.123
+          ],
+          [
+            0.214,
+            21.737
+          ],
+          [
+            0.054,
+            23.365
+          ],
+          [
+            0.0,
+            25.0
+          ],
+          [
+            0.054,
+            26.635
+          ],
+          [
+            0.214,
+            28.263
+          ],
+          [
+            0.48,
+            29.877
+          ],
+          [
+            0.852,
+            31.47
+          ],
+          [
+            1.327,
+            33.036
+          ],
+          [
+            1.903,
+            34.567
+          ],
+          [
+            2.578,
+            36.057
+          ],
+          [
+            3.349,
+            37.5
+          ],
+          [
+            4.213,
+            38.889
+          ],
+          [
+            5.166,
+            40.219
+          ],
+          [
+            6.204,
+            41.484
+          ],
+          [
+            7.322,
+            42.678
+          ],
+          [
+            8.516,
+            43.796
+          ],
+          [
+            9.781,
+            44.834
+          ],
+          [
+            11.111,
+            45.787
+          ],
+          [
+            12.5,
+            46.651
+          ],
+          [
+            13.943,
+            47.422
+          ],
+          [
+            15.433,
+            48.097
+          ],
+          [
+            16.964,
+            48.673
+          ],
+          [
+            18.53,
+            49.148
+          ],
+          [
+            20.123,
+            49.52
+          ],
+          [
+            21.737,
+            49.786
+          ],
+          [
+            23.365,
+            49.946
+          ],
+          [
+            25.0,
+            50.0
+          ],
+          [
+            26.635,
+            49.946
+          ],
+          [
+            28.263,
+            49.786
+          ],
+          [
+            29.877,
+            49.52
+          ],
+          [
+            31.47,
+            49.148
+          ],
+          [
+            33.036,
+            48.673
+          ],
+          [
+            34.567,
+            48.097
+          ],
+          [
+            36.057,
+            47.422
+          ],
+          [
+            37.5,
+            46.651
+          ],
+          [
+            38.889,
+            45.787
+          ],
+          [
+            40.219,
+            44.834
+          ],
+          [
+            41.484,
+            43.796
+          ],
+          [
+            42.678,
+            42.678
+          ],
+          [
+            43.796,
+            41.484
+          ],
+          [
+            44.834,
+            40.219
+          ],
+          [
+            45.787,
+            38.889
+          ],
+          [
+            46.651,
+            37.5
+          ],
+          [
+            47.422,
+            36.057
+          ],
+          [
+            48.097,
+            34.567
+          ],
+          [
+            48.673,
+            33.036
+          ],
+          [
+            49.148,
+            31.47
+          ],
+          [
+            49.52,
+            29.877
+          ],
+          [
+            49.786,
+            28.263
+          ],
+          [
+            49.946,
+            26.635
+          ]
+        ]
+      },
+      "min_quality": null,
+      "demand": 60
+    },
+    {
+      "id": 1,
+      "orientation": {
+        "rotation": {
+          "mode": "discrete",
+          "angles": [
+            0.0,
+            90.0,
+            180.0,
+            270.0
+          ]
+        }
+      },
+      "shape": {
+        "type": "simple_polygon",
+        "data": [
+          [
+            0.0,
+            25.0
+          ],
+          [
+            0.0,
+            100.0
+          ],
+          [
+            50.0,
+            100.0
+          ],
+          [
+            50.0,
+            145.0
+          ],
+          [
+            105.0,
+            145.0
+          ],
+          [
+            105.0,
+            100.0
+          ],
+          [
+            153.09,
+            100.0
+          ],
+          [
+            165.0,
+            94.045
+          ],
+          [
+            165.0,
+            30.955
+          ],
+          [
+            153.09,
+            25.0
+          ],
+          [
+            105.0,
+            25.0
+          ],
+          [
+            105.0,
+            0.0
+          ],
+          [
+            50.0,
+            0.0
+          ],
+          [
+            50.0,
+            25.0
+          ]
+        ]
+      },
+      "min_quality": null,
+      "demand": 20
+    },
+    {
+      "id": 2,
+      "orientation": {
+        "rotation": {
+          "mode": "discrete",
+          "angles": [
+            0.0,
+            90.0,
+            180.0,
+            270.0
+          ]
+        }
+      },
+      "shape": {
+        "type": "simple_polygon",
+        "data": [
+          [
+            0.0,
+            145.691
+          ],
+          [
+            186.044,
+            145.691
+          ],
+          [
+            170.201,
+            71.76
+          ],
+          [
+            137.748,
+            47.174
+          ],
+          [
+            145.826,
+            11.834
+          ],
+          [
+            122.158,
+            0.0
+          ],
+          [
+            96.491,
+            35.934
+          ],
+          [
+            46.719,
+            45.888
+          ],
+          [
+            10.617,
+            81.99
+          ]
+        ]
+      },
+      "min_quality": null,
+      "demand": 1
+    }
+  ],
+  "bins": [
+    {
+      "id": 0,
+      "shape": {
+        "type": "simple_polygon",
+        "data": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            180.0,
+            0.0
+          ],
+          [
+            180.0,
+            250.0
+          ],
+          [
+            0.0,
+            250.0
+          ]
+        ]
+      },
+      "zones": [
+        {
+          "quality": 0,
+          "shape": {
+            "type": "simple_polygon",
+            "data": [
+              [
+                0.0,
+                220.0
+              ],
+              [
+                30.0,
+                220.0
+              ],
+              [
+                30.0,
+                250.0
+              ],
+              [
+                0.0,
+                250.0
+              ]
+            ]
+          }
+        },
+        {
+          "quality": 0,
+          "shape": {
+            "type": "simple_polygon",
+            "data": [
+              [
+                150.0,
+                220.0
+              ],
+              [
+                180.0,
+                220.0
+              ],
+              [
+                180.0,
+                250.0
+              ],
+              [
+                150.0,
+                250.0
+              ]
+            ]
+          }
+        },
+        {
+          "quality": 0,
+          "shape": {
+            "type": "simple_polygon",
+            "data": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                30.0,
+                0.0
+              ],
+              [
+                30.0,
+                30.0
+              ],
+              [
+                0.0,
+                30.0
+              ]
+            ]
+          }
+        }
+      ],
+      "stock": 40,
+      "cost": 1
+    }
+  ],
+  "solution": {
+    "cost": 21,
+    "layouts": [
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 2,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                0.0024719238,
+                186.15295
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                0.0024814606,
+                128.1945
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                69.17793,
+                174.39012
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                112.1512,
+                249.9498
+              ]
+            }
+          }
+        ],
+        "density": 0.5205055
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.0005,
+                0.035972595
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                50.0049,
+                194.09166
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                78.1206,
+                185.47165
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                73.8602,
+                215.0505
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                120.008606,
+                105.04414
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                120.01129,
+                50.01641
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                172.8415,
+                154.95644
+              ]
+            }
+          }
+        ],
+        "density": 0.6205925
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.00247,
+                0.07198334
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                50.007828,
+                194.15889
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                28.13919,
+                185.54478
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                123.84925,
+                165.11551
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                170.00572,
+                155.07545
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                120.01666,
+                50.028202
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                172.81302,
+                154.98637
+              ]
+            }
+          }
+        ],
+        "density": 0.6205925
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.01572,
+                0.08013153
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                0.0052013397,
+                144.17465
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                28.141418,
+                185.53531
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                73.86773,
+                215.09506
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                170.02231,
+                50.07418
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                120.02443,
+                105.12102
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                122.85982,
+                155.11086
+              ]
+            }
+          }
+        ],
+        "density": 0.6205925
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.00273,
+                0.057151794
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                50.007484,
+                194.10864
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                28.126087,
+                185.47644
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                123.84211,
+                215.06789
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                120.00522,
+                105.20177
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                172.83746,
+                205.11876
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                170.00302,
+                0.0369339
+              ]
+            }
+          }
+        ],
+        "density": 0.6205925
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                0.003791809,
+                193.20665
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                29.945534,
+                243.223
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                95.429794,
+                50.007042
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                129.93259,
+                192.74425
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                150.00424,
+                193.28867
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                126.60245,
+                89.08507
+              ]
+            }
+          }
+        ],
+        "density": 0.5769903
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.00946,
+                0.046684265
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                0.0027580261,
+                144.0904
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                28.112427,
+                235.47107
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                123.8255,
+                165.05434
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                120.01503,
+                0.022304535
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                120.01242,
+                105.081665
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                122.80568,
+                205.00928
+              ]
+            }
+          }
+        ],
+        "density": 0.6205925
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.01085,
+                0.06298065
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                50.00257,
+                144.0966
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                78.13586,
+                235.46573
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                73.871284,
+                215.08714
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                120.01323,
+                0.0034065247
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                120.013855,
+                105.11459
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                172.86821,
+                205.09381
+              ]
+            }
+          }
+        ],
+        "density": 0.6205925
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.01341,
+                0.08492279
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                50.00111,
+                144.18057
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                28.148865,
+                185.53293
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                73.86601,
+                215.12706
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                120.019775,
+                0.035268784
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                170.02925,
+                155.11208
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                122.82907,
+                155.02849
+              ]
+            }
+          }
+        ],
+        "density": 0.6205925
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.00117,
+                0.004348755
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                50.003445,
+                144.14464
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                28.145725,
+                185.53328
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                123.82905,
+                215.03922
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                120.34206,
+                0.00381279
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                120.00392,
+                110.63838
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                123.684906,
+                210.65207
+              ]
+            }
+          }
+        ],
+        "density": 0.6205925
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.00174,
+                8.337769
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                0.0013160706,
+                202.42638
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": 0.0,
+              "translation": [
+                29.926456,
+                192.64453
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                76.068954,
+                223.35556
+              ]
+            }
+          },
+          {
+            "item_id": 0,
+            "transformation": {
+              "rotation": -180.0,
+              "translation": [
+                170.00381,
+                50.008812
+              ]
+            }
+          }
+        ],
+        "density": 0.5333881
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.01273,
+                0.010467529
+              ]
+            }
+          }
+        ],
+        "density": 0.35897946
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.00175,
+                0.016273499
+              ]
+            }
+          }
+        ],
+        "density": 0.35897946
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.00534,
+                3.277771
+              ]
+            }
+          }
+        ],
+        "density": 0.35897946
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.00093,
+                0.13433838
+              ]
+            }
+          }
+        ],
+        "density": 0.35897946
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.00467,
+                8.366943
+              ]
+            }
+          }
+        ],
+        "density": 0.35897946
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": -90.0,
+              "translation": [
+                0.008491516,
+                193.07394
+              ]
+            }
+          }
+        ],
+        "density": 0.35897946
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.00894,
+                0.022712708
+              ]
+            }
+          }
+        ],
+        "density": 0.35897946
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.00014,
+                0.017662048
+              ]
+            }
+          }
+        ],
+        "density": 0.35897946
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.00623,
+                0.17178345
+              ]
+            }
+          }
+        ],
+        "density": 0.35897946
+      },
+      {
+        "container_id": 0,
+        "placed_items": [
+          {
+            "item_id": 1,
+            "transformation": {
+              "rotation": 90.0,
+              "translation": [
+                145.00069,
+                0.09004974
+              ]
+            }
+          }
+        ],
+        "density": 0.35897946
+      }
+    ],
+    "density": 0.48501974,
+    "run_time_sec": 0
+  },
+  "config": {
+    "cde_config": {
+      "item_surrogate_config": {
+        "n_pole_limits": [
+          [
+            100,
+            0.0
+          ],
+          [
+            20,
+            0.75
+          ],
+          [
+            10,
+            0.9
+          ]
+        ],
+        "ff_pole_area_ratio": 0.5
+      }
+    },
+    "poly_simpl_tolerance": 0.001,
+    "narrow_concavity_cutoff": [
+      0.01,
+      0.01
+    ],
+    "prng_seed": null,
+    "n_samples": 5000,
+    "ls_frac": 0.2,
+    "svg_draw_options": {
+      "theme": {
+        "stroke_width_multiplier": 2.0,
+        "container_fill": "#CC824A",
+        "item_fill": "#FFC879",
+        "hole_fill": "#2D2D2D",
+        "qz_fill": [
+          "#000000",
+          "#FF0000",
+          "#FF5E00",
+          "#FFA500",
+          "#C7A900",
+          "#FFFF00",
+          "#CBFF00",
+          "#CBFF00",
+          "#CBFF00",
+          "#CBFF00"
+        ],
+        "qz_stroke_opac": 0.5,
+        "collision_highlight_color": "#00FF00"
+      },
+      "surrogate": false,
+      "highlight_collisions": true,
+      "draw_cd_shapes": false,
+      "highlight_cd_shapes": true
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+ "id": "atomstack-a24-ultra",
+ "herda": "_laser-base",
+ "nome": "Atomstack A24 Ultra 20 W (400 x 365 mm)",
+ "fabricante": "Atomstack",
+ "area_mm": {
+  "x": 400,
+  "y": 365
+ },
+ "controlador": {
+  "dialeto": "grbl",
+  "s_max": 1000
+ },
+ "laser": {
+  "potencia_w": 20
+ },
+ "conexao": {
+  "tipos": [
+   "usb"
+  ],
+  "baud": 115200
+ },
+ "catalogo": "atomstack-a24-ultra",
+ "fontes": [
+  "https://atomstack.com/products/atomstack-a24-ultra",
+  "https://forum.lightburnsoftware.com/t/laser-device-over-wifi-ready-but-awaiting-for-connection-atomstack-20-pro/131911"
+ ],
+ "inferido": [
+  "conexao.baud",
+  "conexao.cartao_sd",
+  "conexao.chip_usb",
+  "controlador.dialeto",
+  "controlador.firmware",
+  "controlador.placa",
+  "controlador.s_max",
+  "grbl.homing",
+  "grbl.s_max_30"
+ ]
+}

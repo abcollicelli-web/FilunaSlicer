@@ -1,0 +1,42 @@
+{
+ "id": "longer-ray5",
+ "herda": "_laser-base",
+ "nome": "Longer Ray5 20 W (400 x 365 mm)",
+ "fabricante": "Longer",
+ "area_mm": {
+  "x": 400,
+  "y": 365
+ },
+ "controlador": {
+  "dialeto": "grbl",
+  "s_max": 1000
+ },
+ "laser": {
+  "potencia_w": 20
+ },
+ "conexao": {
+  "tipos": [
+   "usb",
+   "wifi",
+   "cartao"
+  ],
+  "baud": 115200,
+  "porta_tcp": 23,
+  "ip_padrao": "192.168.4.1"
+ },
+ "catalogo": "longer-ray5",
+ "fontes": [
+  "https://www.longer.net/de/products/longer-ray5-laser-engraver-5w-10w-20w?page=2",
+  "https://www.notebookcheck.net/longer-ray5-laser-engraver-review-smart-laser-with-wi-fi.588223.0.html",
+  "https://forum.lightburnsoftware.com/t/longer-ray5-10w-lgt-laser-ray5-v1-1-grbl-esp32-1-3a-works-in-lasergrbl-but-not-lightburn-2-1-03/191293",
+  "https://forum.lightburnsoftware.com/t/longer-ray-5-via-tcp-waiting-for-connection-but-laserburn-works/187763"
+ ],
+ "inferido": [
+  "conexao.baud",
+  "conexao.ip_padrao",
+  "conexao.porta_tcp",
+  "controlador.s_max",
+  "grbl.homing",
+  "grbl.s_max_30"
+ ]
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mesa de produção</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7B4BFF}a:hover{color:#5A2FE0}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#1D1A24;background:#F4F2F8">
+  <header style="height:64px;background:#fff;border-bottom:1px solid #ECE8F2;display:flex;align-items:center;gap:18px;padding:0 28px">
+    <a href="Folhas.dc.html" style="font-size:14px;font-weight:600;text-decoration:none">Voltar</a>
+    <b style="font-size:17px">Festa Dino do Theo</b>
+    <ol style="display:flex;gap:6px;list-style:none;margin:0 0 0 auto;padding:0;font-size:13px;font-weight:600">
+      <li style="color:#6B6577;padding:7px 14px">1 Festa e kit</li>
+      <li style="color:#6B6577;padding:7px 14px">2 Personalizar</li>
+      <li style="color:#6B6577;padding:7px 14px">3 Folhas</li>
+      <li style="background:#1D1A24;color:#fff;padding:7px 14px;border-radius:999px">4 Produzir</li>
+      <li style="color:#6B6577;padding:7px 14px">5 Entregar</li>
+    </ol>
+  </header>
+  <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:18px;padding:22px 28px">
+    <section aria-label="Agora" style="background:#1D1A24;color:#fff;border-radius:20px;padding:20px 24px;display:flex;align-items:center;gap:24px">
+      <div style="width:76px;height:76px;border-radius:18px;background:#FF6B1A;display:grid;place-items:center;flex:none"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M4 20L20 4"/><path d="M14 4h6v6"/></svg></div>
+      <div style="flex:1">
+        <span style="font-size:12.5px;font-weight:700;color:#FFB98A">Sua vez</span>
+        <h1 style="margin:4px 0 4px;font-size:24px">Coloque a folha 3 na base da cortadora</h1>
+        <p style="margin:0;font-size:14px;color:#CFC9DA">Com as marcas pretas no canto de cima, à esquerda. A Silhouette acha as marcas e corta sozinha.</p>
+      </div>
+      <button style="font:inherit;font-size:15px;font-weight:700;border:0;background:#fff;color:#1D1A24;border-radius:14px;padding:14px 22px;cursor:pointer">Folha colocada, cortar</button>
+    </section>
+
+    <div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px">
+      <section aria-labelledby="l1" style="background:#fff;border:1px solid #ECE8F2;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#7B4BFF"></span><h2 id="l1" style="margin:0;font-size:15px">Papel · Epson L3250</h2></div>
+        <span style="font-size:12.5px;color:#15803D;font-weight:700">Pronto</span>
+        <div style="border:1px solid #ECE8F2;border-radius:12px;padding:10px;font-size:13px;display:flex;justify-content:space-between"><span>7 folhas impressas</span><span style="color:#15803D;font-weight:700">Feito</span></div>
+        <p style="margin:0;font-size:12.5px;color:#6B6577;line-height:1.45">Deixe secar 5 minutos antes de cortar. Tinta usada: R$ 2,10.</p>
+      </section>
+      <section aria-labelledby="l2" style="background:#fff;border:2px solid #FF6B1A;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#FF6B1A"></span><h2 id="l2" style="margin:0;font-size:15px">Corte · Silhouette</h2></div>
+        <span style="font-size:12.5px;color:#B04209;font-weight:700">Folha 3 de 7</span>
+        <div style="height:8px;background:#F4F2F8;border-radius:9px;overflow:hidden"><i style="display:block;height:100%;width:34%;background:#FF6B1A"></i></div>
+        <div style="border:1px solid #ECE8F2;border-radius:12px;padding:10px;font-size:13px;display:flex;justify-content:space-between"><span>Tags 1 a 60</span><span style="color:#15803D;font-weight:700">Feito</span></div>
+        <div style="border:1px solid #FFD9A8;background:#FFF7EE;border-radius:12px;padding:10px;font-size:13px;display:flex;justify-content:space-between"><span>Caixinhas: corte e vinco</span><span style="color:#B04209;font-weight:700">Agora</span></div>
+        <div style="border:1px solid #ECE8F2;border-radius:12px;padding:10px;font-size:13px;display:flex;justify-content:space-between;color:#6B6577"><span>Topo de bolo</span><span>Depois</span></div>
+      </section>
+      <section aria-labelledby="l3" style="background:#fff;border:1px solid #ECE8F2;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#FF2E8A"></span><h2 id="l3" style="margin:0;font-size:15px">3D · Bambu Lab A1</h2></div>
+        <span style="font-size:12.5px;color:#B0105F;font-weight:700">Imprimindo · falta 1 h 52 min</span>
+        <div style="height:8px;background:#F4F2F8;border-radius:9px;overflow:hidden"><i style="display:block;height:100%;width:42%;background:#FF2E8A"></i></div>
+        <div style="height:120px;border-radius:12px;background:#F7EFE8;display:grid;place-items:center"><svg width="150" height="90" viewBox="0 0 150 90" role="img" aria-label="Mesa da impressora com a base do topo e 4 dinossauros"><rect x="10" y="60" width="60" height="18" rx="3" fill="#6B4A2F"/><path d="M84 70c0-12 8-20 16-20 5 0 8 3 8 8l6-3v15H84z" fill="#2F9E77"/><path d="M116 70c0-10 6-16 12-16 4 0 6 2 6 6l5-2v12h-23z" fill="#2F9E77"/></svg></div>
+        <div style="border:1px solid #ECE8F2;border-radius:12px;padding:10px;font-size:13px;display:flex;justify-content:space-between"><span>Base com encaixe + 4 dinos</span><span style="color:#B0105F;font-weight:700">42%</span></div>
+      </section>
+      <section aria-labelledby="l4" style="background:#fff;border:1px solid #ECE8F2;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#15803D"></span><h2 id="l4" style="margin:0;font-size:15px">Montagem · você</h2></div>
+        <span style="font-size:12.5px;color:#6B6577;font-weight:700">Começa quando o corte terminar</span>
+        <ol style="margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:#4A4456">
+          <li>Dobre as caixinhas nas marcas de vinco</li>
+          <li>Encaixe o topo de papel na base 3D</li>
+          <li>Passe a fita nas tags</li>
+          <li>Tire a foto da mesa no estúdio</li>
+        </ol>
+        <div style="margin-top:auto;background:#F4F2F8;border-radius:12px;padding:10px;font-size:12.5px;color:#4A4456;line-height:1.45">Sem cortadora? Troque para <b>gabarito 3D</b>: a impressora faz uma régua de corte e vinco para cada peça.</div>
+      </section>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px;font-size:13.5px;color:#4A4456">
+      <span>Tudo pronto em cerca de <b style="color:#1D1A24">2 h 10 min</b></span>
+      <span aria-hidden="true">·</span>
+      <span>Você recebe um aviso no celular quando cada máquina terminar</span>
+      <a href="Entrega.dc.html" style="margin-left:auto;background:#FF2E8A;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 24px;border-radius:14px">Ver preço e entrega</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

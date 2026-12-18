@@ -1,0 +1,484 @@
+{
+ "firmware": "GRBL 1.1h (grbl-sim)",
+ "placa": "grbl",
+ "falhas": 0,
+ "fonte": "servidor Filuna, 18/12 11:4x (resumo)",
+ "maquinas": [
+  {
+   "id": "atomstack-a24-ultra",
+   "tipo": "laser",
+   "dialeto": "grbl",
+   "velocidade_limitada": {},
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 0.0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 4951.5,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "linhas": 1591,
+     "total_linhas": 3179,
+     "queimado_mm": 2729.7,
+     "passou": true
+    }
+   ]
+  },
+  {
+   "id": "cnc-3018-grblhal",
+   "dialeto": "grblhal",
+   "pulado": true
+  },
+  {
+   "id": "cnc-6040-tupia-fluidnc",
+   "dialeto": "fluidnc",
+   "pulado": true
+  },
+  {
+   "id": "creality-falcon2-22w",
+   "tipo": "laser",
+   "dialeto": "grbl",
+   "velocidade_limitada": {
+    "$110": {
+     "perfil": 50000.0,
+     "teste": 15000
+    },
+    "$111": {
+     "perfil": 50000.0,
+     "teste": 15000
+    }
+   },
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 0.0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 4959.4,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "linhas": 1593,
+     "total_linhas": 3179,
+     "queimado_mm": 2721.0,
+     "passou": true
+    }
+   ]
+  },
+  {
+   "id": "foxalien-4040-xe",
+   "tipo": "cnc",
+   "dialeto": "grbl",
+   "velocidade_limitada": {},
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "linhas": 3061,
+     "total_linhas": 3061,
+     "queimado_mm": 0.0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 3061,
+     "total_linhas": 3061,
+     "queimado_mm": 3525.1,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "linhas": 1532,
+     "total_linhas": 3061,
+     "queimado_mm": 2627.8,
+     "passou": true
+    }
+   ]
+  },
+  {
+   "id": "genmitsu-3018-prover-v2",
+   "tipo": "cnc",
+   "dialeto": "grbl",
+   "velocidade_limitada": {},
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "linhas": 3061,
+     "total_linhas": 3061,
+     "queimado_mm": 0.0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 3061,
+     "total_linhas": 3061,
+     "queimado_mm": 3527.3,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "linhas": 1538,
+     "total_linhas": 3061,
+     "queimado_mm": 2631.4,
+     "passou": true
+    }
+   ]
+  },
+  {
+   "id": "genmitsu-4040-pro-max",
+   "tipo": "cnc",
+   "dialeto": "grbl",
+   "velocidade_limitada": {},
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "linhas": 3061,
+     "total_linhas": 3061,
+     "queimado_mm": 0.0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 3061,
+     "total_linhas": 3061,
+     "queimado_mm": 3489.3,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "linhas": 1544,
+     "total_linhas": 3061,
+     "queimado_mm": 2609.3,
+     "passou": true
+    }
+   ]
+  },
+  {
+   "id": "laser-co2-40w",
+   "tipo": "laser",
+   "dialeto": "grbl",
+   "velocidade_limitada": {
+    "$110": {
+     "perfil": 24000.0,
+     "teste": 15000
+    },
+    "$111": {
+     "perfil": 24000.0,
+     "teste": 15000
+    }
+   },
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "linhas": 2792,
+     "total_linhas": 2792,
+     "queimado_mm": 0.0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 2792,
+     "total_linhas": 2792,
+     "queimado_mm": 4655.0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "linhas": 1402,
+     "total_linhas": 2792,
+     "queimado_mm": 2228.8,
+     "passou": true
+    }
+   ]
+  },
+  {
+   "id": "laser-diodo-10w",
+   "tipo": "laser",
+   "dialeto": "grbl",
+   "velocidade_limitada": {},
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 0.0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 4966.3,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "linhas": 1591,
+     "total_linhas": 3179,
+     "queimado_mm": 2725.1,
+     "passou": true
+    }
+   ]
+  },
+  {
+   "id": "laser-diodo-20w-ar",
+   "tipo": "laser",
+   "dialeto": "grbl",
+   "velocidade_limitada": {},
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "linhas": 3181,
+     "total_linhas": 3181,
+     "queimado_mm": 0.0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 3181,
+     "total_linhas": 3181,
+     "queimado_mm": 4956.2,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "linhas": 1596,
+     "total_linhas": 3181,
+     "queimado_mm": 2732.2,
+     "passou": true
+    }
+   ]
+  },
+  {
+   "id": "laser-diodo-5w-marlin",
+   "dialeto": "marlin",
+   "pulado": true
+  },
+  {
+   "id": "longer-ray5",
+   "tipo": "laser",
+   "dialeto": "grbl",
+   "velocidade_limitada": {},
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 0.0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 4954.9,
+     "passou": true
+    },
+    {
+     "caminho": "wifi",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 4956.9,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "linhas": 1597,
+     "total_linhas": 3179,
+     "queimado_mm": 2733.1,
+     "passou": true
+    }
+   ]
+  },
+  {
+   "id": "ortur-laser-master-3",
+   "dialeto": "grblhal",
+   "pulado": true
+  },
+  {
+   "id": "sculpfun-s30-ultra-22w",
+   "tipo": "laser",
+   "dialeto": "grbl",
+   "velocidade_limitada": {},
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 0.0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 4956.3,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "linhas": 1591,
+     "total_linhas": 3179,
+     "queimado_mm": 2720.8,
+     "passou": true
+    }
+   ]
+  },
+  {
+   "id": "two-trees-ttc450-pro",
+   "tipo": "cnc",
+   "dialeto": "grbl",
+   "velocidade_limitada": {},
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "linhas": 3061,
+     "total_linhas": 3061,
+     "queimado_mm": 0.0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 3061,
+     "total_linhas": 3061,
+     "queimado_mm": 3532.9,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "linhas": 1534,
+     "total_linhas": 3061,
+     "queimado_mm": 2630.4,
+     "passou": true
+    }
+   ]
+  },
+  {
+   "id": "two-trees-tts-20-pro",
+   "tipo": "laser",
+   "dialeto": "grbl",
+   "velocidade_limitada": {},
+   "rodadas": [
+    {
+     "caminho": "usb",
+     "modo": "ensaio",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 0.0,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 4955.4,
+     "passou": true
+    },
+    {
+     "caminho": "wifi",
+     "modo": "tudo",
+     "codigo": "ok",
+     "linhas": 3179,
+     "total_linhas": 3179,
+     "queimado_mm": 4961.6,
+     "passou": true
+    },
+    {
+     "caminho": "usb",
+     "modo": "parar",
+     "codigo": "parado",
+     "linhas": 1591,
+     "total_linhas": 3179,
+     "queimado_mm": 2723.1,
+     "passou": true
+    }
+   ]
+  }
+ ]
+}

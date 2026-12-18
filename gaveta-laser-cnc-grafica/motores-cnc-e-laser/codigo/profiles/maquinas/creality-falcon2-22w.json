@@ -1,0 +1,49 @@
+{
+ "id": "creality-falcon2-22w",
+ "herda": "_laser-base",
+ "nome": "Creality Falcon2 22 W (400 x 400 mm)",
+ "fabricante": "Creality",
+ "area_mm": {
+  "x": 400,
+  "y": 400
+ },
+ "controlador": {
+  "dialeto": "grbl",
+  "s_max": 1000
+ },
+ "laser": {
+  "potencia_w": 22
+ },
+ "movimento": {
+  "velocidade_max_mm_min": 25000,
+  "velocidade_deslocamento_mm_min": 50000,
+  "aceleracao_mm_s2": 5000
+ },
+ "conexao": {
+  "tipos": [
+   "usb",
+   "cartao"
+  ],
+  "baud": 115200,
+  "grbl_ajustes": {
+   "22": 1,
+   "110": 50000,
+   "111": 50000,
+   "120": 5000,
+   "121": 5000
+  }
+ },
+ "catalogo": "creality-falcon2-22w",
+ "fontes": [
+  "https://www.creality.com/products/creality-falcon2-22w",
+  "https://forum.lightburnsoftware.com/t/falcon-2-pro-stuck-in-startup-loop/192185",
+  "https://eu.crealityfalcon.com/collections/falcon2-engraver/products/creality-falcon2-22w-laser-engraver-and-cutter"
+ ],
+ "inferido": [
+  "area_mm",
+  "conexao.baud (115200 é o padrão do GRBL)",
+  "conexao.chip_usb",
+  "conexao.wifi",
+  "grbl.homing"
+ ]
+}

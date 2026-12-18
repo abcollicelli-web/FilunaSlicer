@@ -1,0 +1,5 @@
+{"id": "laser-co2-40w", "herda": "_laser-base", "nome": "Laser CO2 40 W (GRBL, 300 x 200 mm)", "fabricante": "genérico",
+ "area_mm": {"x": 300, "y": 200},
+ "controlador": {"ar_comprimido": true},
+ "movimento": {"aceleracao_mm_s2": 3000, "velocidade_max_mm_min": 24000, "velocidade_deslocamento_mm_min": 24000},
+ "laser": {"fonte": "co2", "potencia_w": 40, "ponto_mm": 0.2, "potencia_min_pct": 10}}

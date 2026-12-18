@@ -1,0 +1,4 @@
+{"id": "_laser-base", "abstrato": true, "tipo": "laser",
+ "controlador": {"dialeto": "grbl", "s_max": 1000, "laser_dinamico": true, "ar_comprimido": false},
+ "movimento": {"aceleracao_mm_s2": 2000, "velocidade_max_mm_min": 10000, "velocidade_deslocamento_mm_min": 10000},
+ "laser": {"fonte": "diodo", "ponto_mm": 0.08, "potencia_min_pct": 0}}

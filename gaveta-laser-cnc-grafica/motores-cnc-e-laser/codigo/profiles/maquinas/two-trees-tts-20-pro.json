@@ -1,0 +1,43 @@
+{
+ "id": "two-trees-tts-20-pro",
+ "herda": "_laser-base",
+ "nome": "Two Trees TTS-20 Pro 20 W (418 x 418 mm)",
+ "fabricante": "Two Trees",
+ "area_mm": {
+  "x": 418,
+  "y": 418
+ },
+ "controlador": {
+  "dialeto": "grbl",
+  "s_max": 1000
+ },
+ "laser": {
+  "potencia_w": 20
+ },
+ "movimento": {
+  "velocidade_max_mm_min": 30000
+ },
+ "conexao": {
+  "tipos": [
+   "usb",
+   "wifi",
+   "cartao"
+  ],
+  "baud": 115200,
+  "porta_tcp": 23,
+  "ip_padrao": "192.168.4.1"
+ },
+ "catalogo": "two-trees-tts-20-pro",
+ "fontes": [
+  "https://www.cnx-software.com/2023/12/27/tts-20-pro-laser-engraver-review/",
+  "https://www.powerplanetonline.com/pt/two-trees-tts-20-pro-20w-preto",
+  "https://br.twotrees3d.com/pages/bundles"
+ ],
+ "inferido": [
+  "conexao.baud",
+  "conexao.porta_tcp",
+  "controlador.s_max",
+  "grbl.homing",
+  "grbl.s_max_30"
+ ]
+}

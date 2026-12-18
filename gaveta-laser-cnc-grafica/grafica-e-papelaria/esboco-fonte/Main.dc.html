@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Gráfica Filuna — início</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7B4BFF}a:hover{color:#5A2FE0}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;font-family:Inter,system-ui,sans-serif;color:#1D1A24;background:#F4F2F8">
+  <nav aria-label="Menu lateral" style="width:84px;background:#1D1A24;display:flex;flex-direction:column;align-items:center;padding:18px 0;gap:6px">
+    <div style="width:42px;height:42px;border-radius:12px;background:#FF2E8A;color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;margin-bottom:14px">F</div>
+    <a href="#" style="width:68px;padding:9px 0;border-radius:12px;color:#B9B3C6;text-decoration:none;font-size:11px;text-align:center">Início</a>
+    <a href="#" style="width:68px;padding:9px 0;border-radius:12px;color:#B9B3C6;text-decoration:none;font-size:11px;text-align:center">Preparar</a>
+    <a href="#" style="width:68px;padding:9px 0;border-radius:12px;color:#B9B3C6;text-decoration:none;font-size:11px;text-align:center">Laser e CNC</a>
+    <a href="#" aria-current="page" style="width:68px;padding:9px 0;border-radius:12px;background:#FF2E8A;color:#fff;text-decoration:none;font-size:11px;font-weight:700;text-align:center">Gráfica</a>
+    <a href="#" style="width:68px;padding:9px 0;border-radius:12px;color:#B9B3C6;text-decoration:none;font-size:11px;text-align:center">Farm</a>
+    <a href="#" style="width:68px;padding:9px 0;border-radius:12px;color:#B9B3C6;text-decoration:none;font-size:11px;text-align:center">Loja</a>
+    <a href="#" style="width:68px;padding:9px 0;border-radius:12px;color:#B9B3C6;text-decoration:none;font-size:11px;text-align:center">Meu espaço</a>
+  </nav>
+  <main style="flex:1;min-width:0;padding:30px 36px;display:flex;flex-direction:column;gap:22px;overflow:hidden">
+    <header style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px">
+      <div>
+        <h1 style="margin:0;font-size:34px;font-weight:800;letter-spacing:-0.5px">O que vamos fazer hoje?</h1>
+        <p style="margin:6px 0 0;color:#6B6577;font-size:15px">Escolha o que quer criar. O Filuna monta as folhas, o corte e as peças 3D para você.</p>
+      </div>
+      <label style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E4DEEC;border-radius:14px;padding:0 16px;width:380px;height:48px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A8396" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="text" placeholder="Ex.: topo de bolo de dinossauro, 4 anos" style="border:0;outline:0;font:inherit;font-size:14px;flex:1;background:transparent">
+      </label>
+    </header>
+
+    <section aria-label="O que criar" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+      <a href="Kit.dc.html" style="text-decoration:none;color:inherit;background:#1D1A24;color:#fff;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;min-height:178px;position:relative;overflow:hidden">
+        <svg width="150" height="150" viewBox="0 0 100 100" style="position:absolute;right:-10px;bottom:-14px" aria-hidden="true"><rect x="18" y="58" width="64" height="30" rx="4" fill="#FF6B1A"/><rect x="26" y="40" width="48" height="20" rx="4" fill="#FF2E8A"/><path d="M50 8 L56 22 L50 36 L44 22Z" fill="#FFD43B"/><rect x="48.5" y="30" width="3" height="12" fill="#fff"/></svg>
+        <span style="font-size:12px;font-weight:700;color:#FFB3D1">Mais pedido</span>
+        <b style="font-size:22px">Papelaria de festa</b>
+        <span style="font-size:14px;color:#CFC9DA;max-width:250px;line-height:1.45">Topo de bolo, tags, caixinhas, convites e lembrancinhas, com papel e peças 3D da mesma cor.</span>
+      </a>
+      <a href="#" style="text-decoration:none;color:inherit;background:#fff;border:1px solid #ECE8F2;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;min-height:178px">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#7B4BFF" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <b style="font-size:19px">Convites e cartões</b>
+        <span style="font-size:14px;color:#6B6577;line-height:1.45">Com o nome de cada convidado, saídos da sua lista. Relevo e lacre de cera feitos na impressora 3D.</span>
+      </a>
+      <a href="#" style="text-decoration:none;color:inherit;background:#fff;border:1px solid #ECE8F2;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;min-height:178px">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FF6B1A" stroke-width="1.8" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M16 4v4h4"/><circle cx="10" cy="13" r="3"/></svg>
+        <b style="font-size:19px">Adesivos e rótulos</b>
+        <span style="font-size:14px;color:#6B6577;line-height:1.45">Imprime e corta no contorno: na cortadora, no laser ou com o gabarito 3D.</span>
+      </a>
+      <a href="#" style="text-decoration:none;color:inherit;background:#fff;border:1px solid #ECE8F2;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;min-height:150px">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FF2E8A" stroke-width="1.8" aria-hidden="true"><path d="M5 6h11v11a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/><path d="M16 9h2a2 2 0 0 1 0 4h-2"/></svg>
+        <b style="font-size:19px">Sublimação</b>
+        <span style="font-size:14px;color:#6B6577;line-height:1.45">Canecas, camisetas e azulejos. O espelho e as cores certas para a sua tinta já vêm ligados.</span>
+      </a>
+      <a href="#" style="text-decoration:none;color:inherit;background:#fff;border:1px solid #ECE8F2;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;min-height:150px">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#7B4BFF" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h6M7 14h4"/></svg>
+        <b style="font-size:19px">Impressos da sua loja</b>
+        <span style="font-size:14px;color:#6B6577;line-height:1.45">Cartão de visita, cartão de agradecimento, etiqueta de envio e embalagem com a sua logo.</span>
+      </a>
+      <a href="#" style="text-decoration:none;color:inherit;background:#fff;border:1px solid #ECE8F2;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;min-height:150px">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FF6B1A" stroke-width="1.8" aria-hidden="true"><path d="M6 3h12v6H6z"/><path d="M4 9h16v8H4z"/><path d="M8 17h8v4H8z"/></svg>
+        <b style="font-size:19px">Abrir um arquivo</b>
+        <span style="font-size:14px;color:#6B6577;line-height:1.45">PDF, imagem, SVG ou arte do Canva. O Filuna confere margem, corte e resolução antes de imprimir.</span>
+      </a>
+    </section>
+
+    <div style="display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;flex:1;min-height:0">
+      <section aria-labelledby="maq" style="background:#fff;border:1px solid #ECE8F2;border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h2 id="maq" style="margin:0;font-size:17px">Suas máquinas</h2>
+          <a href="#" style="font-size:13px;font-weight:600;text-decoration:none">Adicionar máquina</a>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+          <div style="display:flex;gap:12px;align-items:center;border:1px solid #ECE8F2;border-radius:14px;padding:12px">
+            <div style="width:40px;height:40px;border-radius:10px;background:#EFE9FF;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7B4BFF" stroke-width="2" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></div>
+            <div style="min-width:0"><b style="font-size:14px;display:block">Epson L3250</b><span style="font-size:12.5px;color:#6B6577">Papel, jato de tinta · pronta</span></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;border:1px solid #ECE8F2;border-radius:14px;padding:12px">
+            <div style="width:40px;height:40px;border-radius:10px;background:#FFF0E6;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2" aria-hidden="true"><path d="M4 20L20 4"/><path d="M14 4h6v6"/></svg></div>
+            <div style="min-width:0"><b style="font-size:14px;display:block">Silhouette Cameo 4</b><span style="font-size:12.5px;color:#6B6577">Cortadora de papel · pelo USB</span></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;border:1px solid #ECE8F2;border-radius:14px;padding:12px">
+            <div style="width:40px;height:40px;border-radius:10px;background:#FFE6F1;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C0136A" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/></svg></div>
+            <div style="min-width:0"><b style="font-size:14px;display:block">Bambu Lab A1</b><span style="font-size:12.5px;color:#6B6577">Impressora 3D · 4 cores no AMS</span></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;border:1px solid #ECE8F2;border-radius:14px;padding:12px">
+            <div style="width:40px;height:40px;border-radius:10px;background:#EAF7EE;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2" aria-hidden="true"><path d="M12 3v8"/><path d="M8 15l4-4 4 4"/><path d="M4 21h16"/></svg></div>
+            <div style="min-width:0"><b style="font-size:14px;display:block">Sculpfun S30</b><span style="font-size:12.5px;color:#6B6577">Laser · pelo Filuna Laser e CNC</span></div>
+          </div>
+        </div>
+        <p style="margin:0;font-size:13px;color:#6B6577;line-height:1.5">O Filuna achou estas máquinas no seu computador e na rede. Sem cortadora? Ele faz um gabarito de corte na impressora 3D.</p>
+      </section>
+      <section aria-labelledby="rec" style="background:#fff;border:1px solid #ECE8F2;border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+        <h2 id="rec" style="margin:0;font-size:17px">Continuar de onde parou</h2>
+        <a href="Producao.dc.html" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;border-radius:14px;padding:10px;background:#F7F5FA">
+          <div style="width:52px;height:52px;border-radius:12px;background:#7FD3B0;flex:none"></div>
+          <div style="flex:1;min-width:0"><b style="font-size:14px;display:block">Festa Dino do Theo · 4 anos</b><span style="font-size:12.5px;color:#6B6577">Folhas impressas · falta cortar e as bases 3D</span></div>
+          <span style="font-size:12px;font-weight:700;color:#2F9E77">60%</span>
+        </a>
+        <a href="#" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;border-radius:14px;padding:10px">
+          <div style="width:52px;height:52px;border-radius:12px;background:#F7C6D9;flex:none"></div>
+          <div style="flex:1;min-width:0"><b style="font-size:14px;display:block">Chá de bebê da Luna</b><span style="font-size:12.5px;color:#6B6577">Convites com 38 nomes · pronto para imprimir</span></div>
+        </a>
+        <a href="#" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;border-radius:14px;padding:10px">
+          <div style="width:52px;height:52px;border-radius:12px;background:#FFD9A8;flex:none"></div>
+          <div style="flex:1;min-width:0"><b style="font-size:14px;display:block">Rótulos da loja · 120 un.</b><span style="font-size:12.5px;color:#6B6577">Entregue ontem</span></div>
+        </a>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{"id": "laser-diodo-5w-marlin", "herda": "_laser-base", "nome": "Laser de diodo 5 W em placa Marlin (não testado)", "fabricante": "genérico",
+ "area_mm": {"x": 220, "y": 220},
+ "controlador": {"dialeto": "marlin", "s_max": 255, "laser_dinamico": false},
+ "movimento": {"aceleracao_mm_s2": 1000, "velocidade_max_mm_min": 6000, "velocidade_deslocamento_mm_min": 6000},
+ "laser": {"potencia_w": 5}}
