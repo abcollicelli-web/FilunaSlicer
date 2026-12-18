@@ -7,10 +7,29 @@
 #include <set>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iostream>
+#include <chrono>
+#include <cstdlib>
+#include <deque>
+#include <memory>
+#include <mutex>
 #include <sstream>
+#include <thread>
+#ifndef _WIN32
+#include <arpa/inet.h>
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <termios.h>
+#include <unistd.h>
+#endif
 
+#include "conexao.hpp"
+#include "envio.hpp"
 #include "gcode.hpp"
+#include "maquina_virtual.hpp"
 #include "material_test.hpp"
 #include "planner.hpp"
 #include "preview.hpp"
@@ -28,6 +47,11 @@ static const char *kUso =
     "             [--potencia 20-100] [--velocidade 600-3000] [--grade 5x5] [--perfis pasta]\n"
     "  filuna-cam validar-perfis [--perfis pasta]\n"
     "  filuna-cam listar maquinas|materiais|ferramentas [--perfis pasta]\n"
+    "  filuna-cam enviar <arquivo.gcode> --maquina <id> --conexao virtual|usb:PORTA|wifi:IP[:porta]\n"
+    "             [--json] [--controle] [--destravar|--referenciar] [--conferir] [--relatorio r.json]\n"
+    "             [--resultado feito.svg] [--ajuste-virtual 32=0,22=1]   (resultado e ajuste: só máquina virtual)\n"
+    "  filuna-cam emulador --maquina <id> --tcp PORTA|--pty [--velocidade N] [--uma-vez] [--ajuste-virtual ...]\n"
+    "             [--resultado feito.svg] [--relatorio r.json]   (máquina virtual para testar outros programas)\n"
     "\n"
     "Saída 0 = tudo certo; 2 = o trabalho tem erro (veja o relatório); 1 = não deu para ler.\n";
 
@@ -143,6 +167,241 @@ static bool parse_range(const std::string &s, double &a, double &b) {
     return true;
 }
 
+// ------------------------------------------------------------------ enviar
+// Pedidos da tela chegam pela entrada padrão, uma palavra por linha: pausar, continuar, parar.
+class ControleEntrada {
+public:
+    ControleEntrada()
+    {
+        std::thread([this] {
+            std::string l;
+            while (std::getline(std::cin, l)) {
+                while (!l.empty() && (l.back() == '\r' || l.back() == ' ')) l.pop_back();
+                std::lock_guard<std::mutex> g(m_);
+                fila_.push_back(l);
+            }
+        }).detach();
+    }
+    std::string proximo()
+    {
+        std::lock_guard<std::mutex> g(m_);
+        if (fila_.empty()) return "";
+        std::string s = fila_.front();
+        fila_.pop_front();
+        return s;
+    }
+
+private:
+    std::mutex m_;
+    std::deque<std::string> fila_;
+};
+
+static void mostrar_evento(const json &e, bool como_json)
+{
+    if (como_json) { std::cout << e.dump() << std::endl; return; }
+    std::string ev = e.value("evento", "");
+    if (ev == "conectado") {
+        std::cerr << "Conectado: " << e["conexao"].get<std::string>();
+        if (e["maquina"].contains("versao")) std::cerr << " (" << e["maquina"]["versao"].get<std::string>() << ")";
+        std::cerr << ".\n";
+    } else if (ev == "progresso") {
+        std::cerr << "  " << e["pct"].get<double>() << "%  " << e.value("estado", "") << "\n";
+    } else if (ev == "aviso" || ev == "mensagem" || ev == "pausa") {
+        std::cerr << "[" << ev << "] " << e["texto"].get<std::string>() << "\n";
+    } else if (ev == "fim" || ev == "erro") {
+        std::cerr << (ev == "fim" ? "" : "[erro] ") << e["mensagem"].get<std::string>() << "\n";
+    }
+}
+
+static json resultado_json(const ResultadoEnvio &r)
+{
+    return {{"ok", r.ok}, {"codigo", r.codigo}, {"mensagem", r.mensagem}, {"linha", r.linha}, {"texto_linha", r.texto_linha},
+            {"maquina", r.maquina}, {"avisos", r.avisos}, {"linhas_confirmadas", r.linhas_confirmadas},
+            {"total_linhas", r.total_linhas}, {"tempo_s", std::round(r.tempo_s * 10) / 10}};
+}
+
+static int cmd_enviar(const ProfileStore &store, const std::vector<std::string> &pos, std::map<std::string, std::string> &opt,
+                      const std::set<std::string> &flags)
+{
+    if (pos.empty() || !opt.count("--maquina") || !opt.count("--conexao")) { std::cerr << kUso; return 1; }
+    json perfil = store.machine(opt["--maquina"]);
+    Machine m = parse_machine(perfil);
+    std::string gcode = read_file(pos[0]);
+    bool como_json = flags.count("--json");
+    std::unique_ptr<ControleEntrada> controle;
+    if (flags.count("--controle")) controle = std::make_unique<ControleEntrada>();
+
+    OpcoesEnvio o;
+    o.destravar = flags.count("--destravar");
+    o.referenciar = flags.count("--referenciar");
+    o.so_conferir = flags.count("--conferir");
+    o.avisar = [&](const json &e) { mostrar_evento(e, como_json); };
+    if (controle) o.comando = [&] { return controle->proximo(); };
+
+    std::string alvo = opt["--conexao"];
+    std::unique_ptr<MaquinaVirtual> virt;
+    std::unique_ptr<Transporte> t;
+    int baud = 115200, porta = 23;
+    if (perfil.contains("conexao")) {
+        baud = perfil["conexao"].value("baud", 115200);
+        porta = perfil["conexao"].value("porta_tcp", 23);
+    }
+    if (alvo == "virtual") {
+        ConfigVirtual c = config_virtual(m, perfil);
+        if (opt.count("--ajuste-virtual")) aplicar_ajustes_virtuais(c, opt["--ajuste-virtual"]);
+        virt = std::make_unique<MaquinaVirtual>(c);
+        t = conexao_virtual(*virt, baud);
+        if (!controle) o.continuar_pausa_sozinho = true;
+    } else {
+        t = abrir_conexao(alvo, baud, porta);
+    }
+    ResultadoEnvio r = enviar_gcode(*t, gcode, m, o);
+    json rel = resultado_json(r);
+    if (virt) {
+        rel["maquina_virtual"] = resumo_virtual(*virt);
+        if (opt.count("--resultado")) write_file(opt["--resultado"], virt->svg_feito(fs::path(pos[0]).stem().string()));
+        if (!como_json)
+            for (auto &e : virt->eventos())
+                if (e.tipo == "erro" || e.tipo == "alarme") std::cerr << "[máquina virtual] " << e.texto << "\n";
+    }
+    if (opt.count("--relatorio")) write_file(opt["--relatorio"], rel.dump(2) + "\n");
+    if (como_json) std::cout << json{{"evento", "resultado"}, {"resultado", rel}}.dump() << std::endl;
+    int rc = r.ok ? 0 : 2;
+    if (controle) {
+        // A leitura dos comandos fica parada esperando a próxima linha do programa que nos chamou. Na saída normal o
+        // sistema esperaria essa linha para fechar a entrada; então terminamos direto, com tudo já gravado.
+        std::cout.flush();
+        std::cerr.flush();
+        std::_Exit(rc);
+    }
+    return rc;
+}
+
+// ------------------------------------------------------------------ emulador
+#ifndef _WIN32
+static double agora_real()
+{
+    using namespace std::chrono;
+    return duration<double>(steady_clock::now().time_since_epoch()).count();
+}
+
+static int cmd_emulador(const ProfileStore &store, std::map<std::string, std::string> &opt, const std::set<std::string> &flags)
+{
+    if (!opt.count("--maquina") || (!opt.count("--tcp") && !flags.count("--pty"))) { std::cerr << kUso; return 1; }
+    json perfil = store.machine(opt["--maquina"]);
+    Machine m = parse_machine(perfil);
+    ConfigVirtual cfg = config_virtual(m, perfil);
+    if (opt.count("--ajuste-virtual")) aplicar_ajustes_virtuais(cfg, opt["--ajuste-virtual"]);
+    double vel = opt.count("--velocidade") ? std::stod(opt["--velocidade"]) : 1.0;
+    bool uma_vez = flags.count("--uma-vez");
+    std::unique_ptr<MaquinaVirtual> mv;
+    std::string titulo = m.nome.empty() ? m.id : m.nome;
+
+    auto terminar = [&]() {
+        if (!mv) return;
+        json r = resumo_virtual(*mv);
+        if (opt.count("--relatorio")) write_file(opt["--relatorio"], r.dump(2) + "\n");
+        if (opt.count("--resultado")) write_file(opt["--resultado"], mv->svg_feito(titulo));
+        std::cout << r.dump() << std::endl;
+    };
+    // Laço comum: lê do cliente, avança o relógio e devolve as respostas.
+    // `ler` devolve -1 quando o cliente foi embora.
+    auto atender = [&](const std::function<int(char *, int, int)> &ler, const std::function<void(const std::string &)> &mandar) {
+        double antes = agora_real();
+        char buf[4096];
+        for (;;) {
+            int n = ler(buf, sizeof buf, 2);
+            if (n < 0) return;
+            if (n > 0) mv->receber(std::string(buf, size_t(n)));
+            double agora = agora_real();
+            mv->avancar((agora - antes) * vel);
+            antes = agora;
+            std::string out = mv->respostas();
+            if (!out.empty()) mandar(out);
+        }
+    };
+
+    if (flags.count("--pty")) {
+        int mfd = posix_openpt(O_RDWR | O_NOCTTY | O_NONBLOCK);
+        if (mfd < 0 || grantpt(mfd) != 0 || unlockpt(mfd) != 0) throw CamError("emulador", "Não consegui criar a porta virtual.");
+        termios t{};
+        tcgetattr(mfd, &t);
+        cfmakeraw(&t);
+        tcsetattr(mfd, TCSANOW, &t);
+        std::cout << "Máquina virtual (" << cfg.dialeto << ") pronta na porta " << ptsname(mfd) << std::endl;
+        // Como uma placa com Arduino: reinicia quando o programa abre a porta.
+        for (;;) {
+            // Espera alguém abrir a porta (enquanto ninguém abre, o lado de cá vê "desligado").
+            for (;;) {
+                pollfd p{mfd, POLLIN, 0};
+                poll(&p, 1, 20);
+                if (!(p.revents & POLLHUP)) break;
+            }
+            mv = std::make_unique<MaquinaVirtual>(cfg);
+            {
+                // A placa leva cerca de 1,5 s para reiniciar; o que chega nesse tempo se perde.
+                std::string boas = mv->respostas();
+                std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+                char lixo[512];
+                while (::read(mfd, lixo, sizeof lixo) > 0) {}
+                if (::write(mfd, boas.data(), boas.size()) < 0) {}
+            }
+            atender(
+                [&](char *b, int n, int ms) {
+                    pollfd p{mfd, POLLIN, 0};
+                    poll(&p, 1, ms);
+                    if (p.revents & POLLHUP) return -1;
+                    if (p.revents & POLLIN) { int r = int(::read(mfd, b, size_t(n))); return r < 0 ? 0 : r; }
+                    return 0;
+                },
+                [&](const std::string &s) { if (::write(mfd, s.data(), s.size()) < 0) {} });
+            if (uma_vez) break;
+        }
+        terminar();
+        ::close(mfd);
+        return 0;
+    }
+
+    int porta = std::stoi(opt["--tcp"]);
+    int srv = socket(AF_INET, SOCK_STREAM, 0);
+    int um = 1;
+    setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &um, sizeof um);
+    sockaddr_in a{};
+    a.sin_family = AF_INET;
+    a.sin_port = htons(uint16_t(porta));
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK); // só neste computador
+    if (bind(srv, (sockaddr *)&a, sizeof a) != 0 || listen(srv, 1) != 0)
+        throw CamError("emulador", "Não consegui abrir a porta " + std::to_string(porta) + " (já em uso?).");
+    std::cout << "Máquina virtual (" << cfg.dialeto << ") pronta em 127.0.0.1:" << porta << std::endl;
+    mv = std::make_unique<MaquinaVirtual>(cfg);
+    mv->respostas(); // como uma placa Wi-Fi já ligada: as boas-vindas saíram antes de alguém conectar
+    for (;;) {
+        int c = accept(srv, nullptr, nullptr);
+        if (c < 0) continue;
+        atender(
+            [&](char *b, int n, int ms) {
+                pollfd p{c, POLLIN, 0};
+                poll(&p, 1, ms);
+                if (p.revents & (POLLHUP | POLLERR)) return -1;
+                if (p.revents & POLLIN) { int r = int(::recv(c, b, size_t(n), 0)); return r <= 0 ? -1 : r; }
+                return 0;
+            },
+            [&](const std::string &s) { if (::send(c, s.data(), s.size(), MSG_NOSIGNAL) < 0) {} });
+        ::close(c);
+        if (uma_vez) break;
+    }
+    terminar();
+    ::close(srv);
+    return 0;
+}
+#else
+static int cmd_emulador(const ProfileStore &, std::map<std::string, std::string> &, const std::set<std::string> &)
+{
+    std::cerr << "O emulador com porta ainda não existe no Windows. Use --conexao virtual no comando enviar.\n";
+    return 1;
+}
+#endif
+
 int main(int argc, char **argv) {
     if (argc < 2) { std::cerr << kUso; return 1; }
     std::string cmd = argv[1];
@@ -151,7 +410,9 @@ int main(int argc, char **argv) {
     std::set<std::string> flags;
     for (int i = 2; i < argc; ++i) {
         std::string a = argv[i];
-        if (a == "--forcar" || a == "--separar-ferramentas") flags.insert(a);
+        if (a == "--forcar" || a == "--separar-ferramentas" || a == "--json" || a == "--controle" || a == "--destravar" ||
+            a == "--referenciar" || a == "--conferir" || a == "--uma-vez" || a == "--pty")
+            flags.insert(a);
         else if (a.rfind("--", 0) == 0 || a == "-o") {
             if (i + 1 >= argc) { std::cerr << "Falta o valor de " << a << "\n"; return 1; }
             opt[a] = argv[++i];
@@ -186,6 +447,8 @@ int main(int argc, char **argv) {
                            opt.count("--previa") ? opt["--previa"] : "", opt.count("--relatorio") ? opt["--relatorio"] : "", false,
                            false, "Teste de material");
         }
+        if (cmd == "enviar") return cmd_enviar(store, pos, opt, flags);
+        if (cmd == "emulador") return cmd_emulador(store, opt, flags);
         if (cmd == "validar-perfis") {
             auto probs = store.validate();
             for (auto &p : probs) std::cout << p << "\n";

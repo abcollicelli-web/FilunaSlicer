@@ -87,6 +87,24 @@ std::vector<std::string> ProfileStore::validate() const {
                     if (mc.kind == MachineKind::Cnc && mc.rpm_max <= 0 && mc.rpm_controlado)
                         erros.push_back(id + ": CNC sem rotação máxima (cnc.rpm_max).");
                     if (mc.area_x <= 0 || mc.area_y <= 0) erros.push_back(id + ": área de trabalho inválida.");
+                    if (j.contains("conexao")) {
+                        const json &c = j["conexao"];
+                        if (!c.contains("tipos") || !c["tipos"].is_array() || c["tipos"].empty())
+                            erros.push_back(id + ": conexao.tipos precisa dizer usb, wifi e/ou cartao.");
+                        else
+                            for (auto &t : c["tipos"])
+                                if (!t.is_string() || (t != "usb" && t != "wifi" && t != "cartao"))
+                                    erros.push_back(id + ": tipo de conexão desconhecido (use usb, wifi ou cartao).");
+                        if (c.contains("baud") && (!c["baud"].is_number_integer() || c["baud"].get<int>() <= 0))
+                            erros.push_back(id + ": conexao.baud inválido.");
+                        if (c.contains("porta_tcp") && (!c["porta_tcp"].is_number_integer() || c["porta_tcp"].get<int>() <= 0 ||
+                                                        c["porta_tcp"].get<int>() > 65535))
+                            erros.push_back(id + ": conexao.porta_tcp inválida.");
+                        if (c.contains("grbl_ajustes"))
+                            for (auto it = c["grbl_ajustes"].begin(); it != c["grbl_ajustes"].end(); ++it)
+                                if (!it.value().is_number() || it.key().find_first_not_of("0123456789") != std::string::npos)
+                                    erros.push_back(id + ": conexao.grbl_ajustes." + it.key() + " inválido.");
+                    }
                 } else if (kind == "ferramentas") {
                     Tool t = parse_tool(j);
                     if (t.diametro_mm <= 0) erros.push_back(id + ": diâmetro inválido.");

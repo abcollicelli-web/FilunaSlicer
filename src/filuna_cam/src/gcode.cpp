@@ -146,7 +146,8 @@ void laser_file(const Plan &plan, const GcodeOptions &opt, GcodeFile &file) {
     w.line("M5");
     w.line("G0 X0 Y0");
     w.moves.push_back({0, 0, 0, 0, true, 0, -1, 0});
-    w.line("M2");
+    if (marlin) w.line("M400"); // Marlin não tem M2: espera os movimentos acabarem
+    else w.line("M2");
     file.text = w.out.str();
     file.moves = std::move(w.moves);
 }

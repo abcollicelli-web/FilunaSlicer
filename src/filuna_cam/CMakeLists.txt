@@ -29,7 +29,8 @@ target_link_libraries(filuna_cam_clipper2 PRIVATE TBB::tbbmalloc)
 
 add_library(filuna_cam_core STATIC
   src/profiles.cpp src/svg_import.cpp src/shapes.cpp src/image.cpp
-  src/planner.cpp src/gcode.cpp src/preview.cpp src/material_test.cpp)
+  src/planner.cpp src/gcode.cpp src/preview.cpp src/material_test.cpp
+  src/maquina_virtual.cpp src/conexao.cpp src/envio.cpp)
 target_include_directories(filuna_cam_core PUBLIC src ${FILUNA_DEPS} ${FILUNA_DEPS}/nanosvg)
 target_link_libraries(filuna_cam_core PUBLIC filuna_cam_clipper2 PNG::PNG)
 if(MSVC)
@@ -54,4 +55,8 @@ if(FILUNA_CAM_TESTS)
   add_test(NAME exemplos COMMAND ${CMAKE_COMMAND}
     -DCAM=$<TARGET_FILE:filuna-cam> -DDIR=${CMAKE_CURRENT_SOURCE_DIR} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/saida
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/exemplos.cmake)
+  if(NOT WIN32)
+    add_test(NAME emulador COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/emulador.sh
+      $<TARGET_FILE:filuna-cam> ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/saida-emulador)
+  endif()
 endif()

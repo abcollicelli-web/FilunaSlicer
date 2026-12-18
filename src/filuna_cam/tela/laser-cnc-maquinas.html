@@ -1,0 +1,151 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Filuna · Máquinas</title><style>
+@page{size:1440px 960px;margin:0}
+:root{--magenta:#FF2E8A;--magenta-deep:#C2185B;--orange:#FF6B1A;--violeta:#7B4BFF;--bg:#EDEBE7;--fundo:#F8F6F3;
+--panel:#FFFFFF;--side:#FCFAF7;--line:#ECE8E2;--muted:#9A948C;--ink:#2C2A28;--ink2:#6B6660;--pill:#F1EEE9;--rose:#FDE3EC;
+--good:#1f8f5f;--good-bg:#E3F5EC;--warn:#D9480F;--warn-bg:#FFF0E6;--scene:#1B1F22}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);font-family:'Inter',sans-serif;color:var(--ink);font-size:14px;width:1440px;height:960px;
+ padding:22px 30px 0}
+.moldura{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.14em;font-weight:700;text-transform:uppercase;
+ color:var(--ink);margin-bottom:16px}
+.moldura span:last-child{color:var(--ink2);font-weight:600}
+.app{background:var(--fundo);border-radius:18px;box-shadow:0 18px 40px rgba(60,50,40,.08);overflow:hidden;height:812px;
+ display:flex;flex-direction:column}
+.topo{display:flex;align-items:center;height:58px;padding:0 14px;border-bottom:1px solid var(--line);background:#FCFAF7}
+.logo{font-weight:900;font-size:24px;letter-spacing:-.03em;color:var(--magenta);padding:4px 10px;border-radius:10px;background:#FFF1F6}
+.logo b{color:var(--orange);font-size:17px;margin-left:2px}
+.sep{width:1px;height:26px;background:var(--line);margin:0 14px}
+.aba{padding:8px 8px;border-radius:10px;font-size:13px;color:var(--ink2);margin-right:4px}
+.aba.on{background:var(--rose);color:var(--magenta-deep);font-weight:700}
+.aba.nova{position:relative}
+.aba .novo{font-size:9.5px;font-weight:800;letter-spacing:.06em;background:var(--magenta);color:#fff;border-radius:6px;padding:1px 5px;
+ margin-left:6px;vertical-align:2px}
+.dir{margin-left:auto;display:flex;align-items:center;gap:8px;padding-right:6px}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 15px;border-radius:10px;font-size:13.5px;font-weight:650;
+ border:1px solid var(--line);background:#fff;color:var(--ink)}
+.btn.primario{background:var(--magenta-deep);color:#fff;border-color:var(--magenta-deep)}
+.btn.parar{color:var(--warn);border-color:#F3C9B3}
+.btn.apagado{opacity:.45}
+.btn.largo{flex:1;justify-content:center;height:40px}
+svg.ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.redondo{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+ color:var(--ink2);background:#fff}
+.corpo{display:flex;flex:1;min-height:0}
+.lado{width:300px;flex:none;border-right:1px solid var(--line);background:var(--side);padding:18px 18px}
+.lbl{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.campo{margin:8px 0 12px}
+.campo .t{font-size:12px;color:var(--ink2);margin-bottom:5px}
+.sel{border:1px solid #E3D8CC;border-radius:9px;background:#fff;height:36px;padding:0 11px;display:flex;align-items:center;
+ justify-content:space-between;font-size:13.5px}
+.sel:after{content:"";width:6px;height:6px;border-right:1.6px solid var(--ink2);border-bottom:1.6px solid var(--ink2);
+ transform:rotate(45deg);margin-top:-4px}
+.seg{display:flex;background:var(--pill);border-radius:10px;padding:3px;gap:3px}
+.seg div{flex:1;text-align:center;font-size:12.5px;padding:7px 0;border-radius:8px;color:var(--ink2)}
+.seg div.on{background:#fff;color:var(--magenta-deep);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.h2{font-size:17px;font-weight:750;margin:16px 0 8px}
+.camada{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.camada:last-child{border-bottom:none}
+.camada .cor{width:11px;height:11px;border-radius:3px;flex:none}
+.camada .nome{font-weight:650;width:62px}
+.camada .v{color:var(--ink2);font-size:12px}
+.check{display:flex;gap:8px;font-size:12.5px;margin:6px 0;color:var(--ink)}
+.check i{width:16px;height:16px;border-radius:50%;background:var(--good-bg);color:var(--good);font-style:normal;font-size:10px;
+ display:flex;align-items:center;justify-content:center;flex:none;font-weight:900;margin-top:1px}
+.check small{display:block;color:var(--muted);font-size:11.5px}
+.meio{flex:1;padding:18px 20px;display:flex;flex-direction:column;min-width:0}
+.cab{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.h1{white-space:nowrap;font-size:26px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:12px}
+.sub{color:var(--ink2);font-size:13.5px;margin-top:4px}
+.pill{white-space:nowrap;font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:20px;background:var(--pill);color:var(--ink2)}
+.pill.ok{background:var(--good-bg);color:var(--good)}.pill.alerta{background:var(--warn-bg);color:var(--warn)}
+.pill.rosa{background:var(--rose);color:var(--magenta-deep)}.pill.roxo{background:#EEE8FF;color:#5B34D6}
+.info{white-space:nowrap;display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink)}
+.cena{flex:1;background:var(--scene);border-radius:16px;position:relative;overflow:hidden}
+.cena .chip{position:absolute;left:16px;top:14px;font-size:12px;color:#E8E4DE;background:rgba(255,255,255,.07);
+ border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:6px 11px;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.cena .desenho{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%)}
+.cena .rodape{position:absolute;left:20px;right:34px;bottom:16px;display:flex;justify-content:space-between;align-items:flex-end}
+.cena .lbl{color:#8E9AA3}
+.cena .grande{color:#fff;font-size:19px;font-weight:600;margin-top:4px}
+.leg{display:flex;gap:16px;font-size:12px;color:#C9C4BD}
+.leg span{white-space:nowrap;display:flex;align-items:center;gap:6px}
+.leg i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.direita{width:360px;flex:none;padding:18px 22px 18px 6px;display:flex;flex-direction:column}
+.titulo{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:6px}
+.arq{color:var(--ink2);font-size:12.5px;margin-top:2px}
+.numeros{display:flex;align-items:flex-end;justify-content:space-between;margin:14px 0 10px}
+.pct{font-size:62px;font-weight:700;letter-spacing:-.04em;line-height:.9}
+.pct small{font-size:22px;font-weight:500;color:var(--ink2);margin-left:4px}
+.rest{font-size:20px;font-weight:600;text-align:right}
+.rest small{display:block;font-size:12px;color:var(--ink2);font-weight:400}
+.bar{height:6px;border-radius:6px;background:#E6E0D8;overflow:hidden}.bar i{display:block;height:100%;background:var(--magenta-deep)}
+.barinfo{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-top:7px}
+.passos{display:flex;justify-content:space-between;margin:16px 0 4px;position:relative}
+.passos:before{content:"";position:absolute;left:5px;right:5px;top:4px;height:1px;background:#DCD5CC}
+.passo{font-size:11px;color:var(--ink2);position:relative;padding-top:15px}
+.passo:before{content:"";position:absolute;left:0;top:0;width:9px;height:9px;border-radius:50%;background:#CFC8BF}
+.passo.on:before{background:var(--magenta-deep)}.passo.on{color:var(--ink);font-weight:600}
+.linhafina{height:1px;background:var(--line);margin:14px 0}
+.dupla{display:flex;gap:18px}.dupla>div{flex:1}
+.valor{font-size:26px;font-weight:650;letter-spacing:-.02em;margin-top:4px}
+.valor small{font-size:13px;font-weight:500;color:var(--ink2);margin-left:3px}
+.pequeno{font-size:11.5px;color:var(--ink2);margin-top:2px}
+.ctl{font-size:15px;font-weight:750}
+.botoes{display:flex;gap:10px;margin:10px 0 8px}
+.log{font-size:11.5px;color:var(--ink2);line-height:1.65}
+.log b{color:var(--ink);font-weight:600}
+.base{height:34px;border-top:1px solid var(--line);display:flex;align-items:center;padding:0 20px;font-size:12px;color:var(--ink2);gap:26px;
+ background:#FCFAF7}
+.base .on{color:var(--magenta-deep);font-weight:700}
+.base .fim{margin-left:auto}
+.legenda{display:flex;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--ink)}
+.legenda span:last-child{color:var(--ink2);font-size:12px}
+.legenda2{font-size:12px;color:var(--ink2);margin-top:6px}
+/* lista de máquinas */
+.filtro{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:9px;font-size:13.5px;margin:2px 0}
+.filtro.on{background:var(--rose);color:var(--magenta-deep);font-weight:700}
+.filtro span{font-size:12px;color:var(--muted);font-weight:600}
+.grade{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.cartao{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;height:142px;position:relative}
+.cartao.escolhida{border:2px solid var(--magenta-deep);padding:12px 13px}
+.cartao .fab{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.cartao .mod{white-space:nowrap;overflow:hidden;font-size:15px;font-weight:750;margin-top:3px;letter-spacing:-.01em}
+.cartao .det{font-size:12px;color:var(--ink2);margin-top:3px}
+.cartao .tags{display:flex;gap:5px;margin-top:9px;flex-wrap:wrap}
+.tag{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:7px;padding:2px 7px;color:var(--ink2)}
+.cartao .st{position:absolute;left:14px;bottom:12px}
+.cartao .preco{position:absolute;right:14px;bottom:14px;font-size:12.5px;font-weight:650}
+.cartao .preco small{color:var(--muted);font-weight:500}
+.busca{border:1px solid #E3D8CC;border-radius:10px;height:38px;display:flex;align-items:center;gap:9px;padding:0 12px;color:var(--muted);
+ font-size:13.5px;background:#fff;width:360px}
+</style></head><body><div class="moldura"><span>Filuna / Laser e CNC</span><span>Esboço para aprovação · 18 dez 2026</span></div><div class="app"><div class="topo"><div class="logo">Filuna<b>3D</b></div><div class="sep"></div><div class="aba">Início</div><div class="aba">Preparação</div><div class="aba">Visualização</div><div class="aba">Dispositivo</div><div class="aba on nova">Laser e CNC<span class="novo">NOVO</span></div><div class="aba">Projeto</div><div class="aba">Calibração</div><div class="dir"><div class="redondo"><svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#6B6660" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><div class="redondo"><svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#6B6660" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17h0"/></svg></div><div class="btn"><svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#6B6660" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M2 9a15 15 0 0 1 20 0"/><path d="M12 19.5h0"/></svg> Procurar na rede</div><div class="btn primario">Usar esta máquina</div><div style="width:18px;flex:none"></div></div></div><div class="corpo">
+<div class="lado">
+ <div class="lbl">Tipo</div>
+ <div style="margin:8px 0 16px">
+  <div class="filtro on">Laser<span>16</span></div>
+  <div class="filtro">Fresadora CNC<span>11</span></div>
+ </div>
+ <div class="lbl">Como o Filuna conversa com ela</div>
+ <div style="margin:8px 0 16px">
+  <div class="filtro">Pronta no Filuna<span>6</span></div>
+  <div class="filtro">Deve funcionar (GRBL)<span>8</span></div>
+  <div class="filtro">Só por arquivo<span>0</span></div>
+  <div class="filtro">Ainda não<span>2</span></div>
+ </div>
+ <div class="lbl">O que quer dizer</div>
+ <div class="log" style="margin-top:8px">
+  <b>Pronta no Filuna</b>: tem perfil e passou na máquina virtual.<br>
+  <b>Deve funcionar</b>: usa GRBL, falta o perfil próprio.<br>
+  <b>Só por arquivo</b>: o Filuna salva o arquivo e você leva no cartão ou no app da marca.<br>
+  <b>Ainda não</b>: a marca usa um jeito fechado de conversar.
+ </div>
+ <div class="btn" style="margin-top:18px;width:100%;justify-content:center"><svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#6B6660" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Minha máquina não está aqui</div>
+</div>
+<div class="meio" style="padding-right:24px">
+ <div class="cab">
+  <div><div class="lbl">Laser e CNC</div><div class="h1">Escolha sua máquina</div>
+   <div class="sub">Máquinas de uso caseiro até uns € 2.000 ou R$ 5.000. Preço de referência, conferido nas lojas.</div></div>
+  <div class="busca"><svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#6B6660" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Procurar marca ou modelo</div>
+ </div>
+ <div class="grade"><div class="cartao"><div class="fab">Sculpfun</div><div class="mod">S30 Ultra 22W</div><div class="det">Laser diodo 22 W · 590 × 595 mm</div><div class="tags"><span class="tag">Cabo USB</span></div><div class="st"><span class="pill ok">Pronta no Filuna</span></div><div class="preco">≈ € 520</div></div><div class="cartao"><div class="fab">Atomstack</div><div class="mod">A24 Ultra</div><div class="det">Laser diodo 20 W · 400 × 365 mm</div><div class="tags"><span class="tag">Cabo USB</span><span class="tag">Wi-Fi</span></div><div class="st"><span class="pill ok">Pronta no Filuna</span></div><div class="preco">≈ US$ 369</div></div><div class="cartao escolhida"><div class="fab">Creality</div><div class="mod">Falcon2 22W</div><div class="det">Laser diodo 22 W · 400 × 400 mm</div><div class="tags"><span class="tag">Cabo USB</span><span class="tag">Cartão</span></div><div class="st"><span class="pill ok">Pronta no Filuna</span></div><div class="preco">≈ € 849</div></div><div class="cartao"><div class="fab">Two Trees</div><div class="mod">TTS-20 Pro 20W</div><div class="det">Laser diodo 20 W · 418 × 418 mm</div><div class="tags"><span class="tag">Cabo USB</span><span class="tag">Wi-Fi</span><span class="tag">Cartão</span></div><div class="st"><span class="pill ok">Pronta no Filuna</span></div><div class="preco">≈ R$ 2.643</div></div><div class="cartao"><div class="fab">Ortur</div><div class="mod">Laser Master 3</div><div class="det">Laser diodo 10 W · 400 × 400 mm</div><div class="tags"><span class="tag">Cabo USB</span><span class="tag">Wi-Fi</span><span class="tag">Cartão</span></div><div class="st"><span class="pill ok">Pronta no Filuna</span></div><div class="preco"><small>preço não conferido</small></div></div><div class="cartao"><div class="fab">Longer</div><div class="mod">Ray5 10W / 20W</div><div class="det">Laser diodo 20 W · 400 × 365 mm</div><div class="tags"><span class="tag">Cabo USB</span><span class="tag">Wi-Fi</span><span class="tag">Cartão</span></div><div class="st"><span class="pill ok">Pronta no Filuna</span></div><div class="preco">≈ US$ 160</div></div><div class="cartao"><div class="fab">Sculpfun</div><div class="mod">S30 Pro Max 20W</div><div class="det">Laser diodo 20 W · 370 × 360 mm</div><div class="tags"><span class="tag">Cabo USB</span><span class="tag">Cartão</span></div><div class="st"><span class="pill roxo">Deve funcionar (GRBL)</span></div><div class="preco">≈ US$ 480</div></div><div class="cartao"><div class="fab">Creality</div><div class="mod">Falcon A1 Pro 20W</div><div class="det">Laser diodo 20 W · 358 × 268 mm</div><div class="tags"><span class="tag">Cabo USB</span><span class="tag">Wi-Fi</span></div><div class="st"><span class="pill roxo">Deve funcionar (GRBL)</span></div><div class="preco">≈ € 849</div></div><div class="cartao"><div class="fab">Two Trees</div><div class="mod">TS2</div><div class="det">Laser diodo 10 W · 450 × 450 mm</div><div class="tags"><span class="tag">Cabo USB</span><span class="tag">Wi-Fi</span></div><div class="st"><span class="pill roxo">Deve funcionar (GRBL)</span></div><div class="preco">≈ R$ 3.741</div></div><div class="cartao"><div class="fab">Snapmaker</div><div class="mod">Ray 20W / 40W</div><div class="det">Laser diodo 20 W · 400 × 600 mm</div><div class="tags"><span class="tag">Cabo USB</span><span class="tag">Wi-Fi</span></div><div class="st"><span class="pill roxo">Deve funcionar (GRBL)</span></div><div class="preco"><small>preço não conferido</small></div></div><div class="cartao"><div class="fab">xTool</div><div class="mod">D1 Pro</div><div class="det">Laser diodo 20 W · 430 × 400 mm</div><div class="tags"><span class="tag">Cabo USB</span><span class="tag">Wi-Fi</span></div><div class="st"><span class="pill roxo">Deve funcionar (GRBL)</span></div><div class="preco"><small>preço não conferido</small></div></div><div class="cartao"><div class="fab">AlgoLaser</div><div class="mod">Alpha MK2 20W</div><div class="det">Laser diodo 20 W · 440 × 415 mm</div><div class="tags"><span class="tag">Cabo USB</span><span class="tag">Wi-Fi</span></div><div class="st"><span class="pill roxo">Deve funcionar (GRBL)</span></div><div class="preco">≈ US$ 929</div></div></div>
+</div></div><div class="base"><span>Enviar</span><span class="on">Máquinas</span><span>Teste de material</span><span>Histórico</span><span class="fim">31 máquinas pesquisadas em manuais, lojas, GitHub e fóruns · 4 acima do orçamento não aparecem</span></div></div><div class="legenda"><span>02 / Laser e CNC · escolher a máquina</span><span>Dados do catálogo pesquisado (profiles/catalogo-maquinas.json)</span></div><div class="legenda2">Esboço · não ligado ao programa · aguardando aprovação do Anderson</div></body></html>

@@ -1,5 +1,6 @@
 // Filuna CAM - testes automáticos do motor (sem máquina de verdade).
 // Copyright (C) 2026 Filuna 3D. Licença: AGPL-3.0.
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <png.h>
@@ -11,7 +12,10 @@
 #include <string>
 #include <vector>
 
+#include "conexao.hpp"
+#include "envio.hpp"
 #include "gcode.hpp"
+#include "maquina_virtual.hpp"
 #include "image.hpp"
 #include "material_test.hpp"
 #include "planner.hpp"
@@ -379,7 +383,238 @@ TESTE("laser: placa Marlin gera G-code com potência em cada linha (ainda não t
     auto f = write_gcode(p);
     CONFERE(f[0].text.find("M3 S0 I") != std::string::npos);
     CONFERE(f[0].text.find("S255") != std::string::npos);
-    CONFERE(f[0].text.find("M4") == std::string::npos);
+    CONFERE(!std::regex_search(f[0].text, std::regex("(^|\n)M4[ \n]")));
+    CONFERE(f[0].text.find("M400") != std::string::npos);  // Marlin não tem M2
+    CONFERE(f[0].text.find("M2\n") == std::string::npos);
+}
+
+// ---------------------------------------------------------------- máquina virtual e envio
+static double comprimento_aceso(const std::string &g) {
+    // Soma o caminho com o laser aceso (G1 com S > 0 depois de M3/M4), lendo o G-code.
+    std::istringstream in(g);
+    std::string l;
+    double x = 0, y = 0, s = 0, tot = 0;
+    bool on = false;
+    std::regex rx("X(-?[0-9.]+)"), ry("Y(-?[0-9.]+)"), rs("S(-?[0-9.]+)");
+    while (std::getline(in, l)) {
+        l = l.substr(0, l.find(';'));
+        if (l.rfind("M3", 0) == 0 || l.rfind("M4", 0) == 0) on = true;
+        if (l.rfind("M5", 0) == 0) on = false;
+        std::smatch m;
+        if (std::regex_search(l, m, rs)) s = std::stod(m[1]);
+        double nx = x, ny = y;
+        if (std::regex_search(l, m, rx)) nx = std::stod(m[1]);
+        if (std::regex_search(l, m, ry)) ny = std::stod(m[1]);
+        if (l.rfind("G1", 0) == 0 && on && s > 0) tot += std::hypot(nx - x, ny - y);
+        x = nx; y = ny;
+    }
+    return tot;
+}
+
+struct Rodada {
+    ResultadoEnvio r;
+    json resumo;
+    std::vector<json> eventos;
+};
+
+static Rodada mandar_virtual(const std::string &id, const std::string &g, const std::string &ajustes = "", OpcoesEnvio o = {}) {
+    auto s = store();
+    json perfil = s.machine(id);
+    Machine m = parse_machine(perfil);
+    ConfigVirtual c = config_virtual(m, perfil);
+    if (!ajustes.empty()) aplicar_ajustes_virtuais(c, ajustes);
+    MaquinaVirtual mv(c);
+    auto t = conexao_virtual(mv);
+    Rodada rd;
+    o.continuar_pausa_sozinho = true;
+    o.avisar = [&](const json &e) { rd.eventos.push_back(e); };
+    rd.r = enviar_gcode(*t, g, m, o);
+    rd.resumo = resumo_virtual(mv);
+    return rd;
+}
+
+static std::string gcode_laser(const std::string &maquina, double pot = 60) {
+    auto s = store();
+    json job = {{"maquina", maquina},
+                {"desenho_svg", svg(rect(10, 10, 30, 20, "#ff0000") + "<circle cx=\"80\" cy=\"40\" r=\"15\" fill=\"none\" stroke=\"#ff0000\"/>")},
+                {"camadas", {{{"cor", "#ff0000"}, {"potencia_pct", pot}, {"velocidade_mm_min", 1200}}}}};
+    return write_gcode(plan_job(job, s, "."))[0].text;
+}
+
+TESTE("máquina virtual: responde como GRBL 1.1 (boas-vindas, estado, ajustes, erros)") {
+    auto s = store();
+    Machine m = parse_machine(s.machine("laser-diodo-10w"));
+    MaquinaVirtual mv(config_virtual(m, s.machine("laser-diodo-10w")));
+    std::string r = mv.respostas();
+    CONFERE(r.find("Grbl 1.1h") != std::string::npos);
+    mv.receber("?");
+    r = mv.respostas();
+    CONFERE(r.find("<Idle|MPos:0.000,0.000,0.000|FS:0,0>") != std::string::npos);
+    mv.receber("$I\n");
+    r = mv.respostas();
+    CONFERE(r.find("[OPT:V,15,128]") != std::string::npos);
+    mv.receber("$$\n");
+    r = mv.respostas();
+    CONFERE(r.find("$32=1") != std::string::npos);
+    CONFERE(r.find("$30=1000") != std::string::npos);
+    mv.receber("G93 X1\n");      // comando que o GRBL não tem
+    CONFERE(mv.respostas() == "error:20\r\n");
+    mv.receber("G1 X10\n");      // G1 sem velocidade
+    CONFERE(mv.respostas() == "error:22\r\n");
+    mv.receber("G1 X10 F600\n");
+    CONFERE(mv.respostas() == "ok\r\n");
+    mv.avancar(0.5);
+    mv.receber("?");
+    CONFERE(mv.respostas().find("<Run|") == 0);
+    mv.avancar(2);
+    PERTO(mv.pos(0), 10, 1e-6);
+    // Passar do fim do eixo com limite por software ligado = alarme 2 e máquina travada.
+    mv.receber("$20=1\n");
+    mv.respostas();
+    mv.receber("G0 X900\n");
+    r = mv.respostas();
+    CONFERE(r.find("ALARM:2") != std::string::npos);
+    mv.receber("G0 X1\n");
+    CONFERE(mv.respostas() == "error:9\r\n");
+}
+
+TESTE("máquina virtual: buffer de 128 bytes estoura se mandar demais de uma vez") {
+    auto s = store();
+    Machine m = parse_machine(s.machine("laser-diodo-10w"));
+    MaquinaVirtual mv(config_virtual(m, s.machine("laser-diodo-10w")));
+    std::string muito;
+    for (int i = 0; i < 40; ++i) muito += "G1 X" + std::to_string(i) + " Y1 F600\n";
+    mv.receber(muito);
+    CONFERE(mv.estouros_buffer() > 0);
+}
+
+TESTE("envio: trabalho de laser inteiro na máquina virtual, sem estouro e queimando só o desenho") {
+    std::string g = gcode_laser("laser-diodo-10w");
+    Rodada rd = mandar_virtual("laser-diodo-10w", g);
+    CONFERE(rd.r.ok);
+    CONFERE(rd.r.linhas_confirmadas == rd.r.total_linhas);
+    CONFERE(rd.resumo["estouros_buffer"] == 0);
+    CONFERE(rd.resumo["eventos"].empty());
+    PERTO(rd.resumo["comprimento_trabalho_mm"].get<double>(), comprimento_aceso(g), 0.2);
+    PERTO(rd.resumo["comprimento_trabalho_mm"].get<double>(), 100 + 2 * M_PI * 15, 1.0);
+    CONFERE(rd.r.maquina["buffer_rx"] == 128);
+}
+
+TESTE("envio: mesmo trabalho em grblHAL (buffer 1024) e FluidNC") {
+    std::string g = gcode_laser("laser-diodo-10w");
+    Rodada a = mandar_virtual("laser-diodo-10w", g, "rx=1024,blocos=32");
+    CONFERE(a.r.ok);
+    CONFERE(a.r.maquina["buffer_rx"] == 1024);
+    CONFERE(a.resumo["estouros_buffer"] == 0);
+    PERTO(a.resumo["comprimento_trabalho_mm"].get<double>(), comprimento_aceso(g), 0.2);
+}
+
+TESTE("envio: recusa com explicação quando a máquina está mal configurada") {
+    std::string g = gcode_laser("laser-diodo-10w");
+    CONFERE(mandar_virtual("laser-diodo-10w", g, "32=0").r.codigo == "modo_laser");
+    CONFERE(mandar_virtual("laser-diodo-10w", g, "22=1").r.codigo == "travada");
+    CONFERE(mandar_virtual("laser-diodo-10w", g, "130=50,131=50").r.codigo == "fora_da_area");
+    OpcoesEnvio o;
+    o.destravar = true;
+    Rodada d = mandar_virtual("laser-diodo-10w", g, "22=1", o);
+    CONFERE(d.r.ok);
+    CONFERE(!d.r.avisos.empty());
+    OpcoesEnvio h;
+    h.referenciar = true;
+    CONFERE(mandar_virtual("laser-diodo-10w", g, "22=1", h).r.ok);
+}
+
+TESTE("envio: placa com potência 0-255 recebe a potência ajustada") {
+    std::string g = gcode_laser("laser-diodo-10w", 100);
+    Rodada rd = mandar_virtual("laser-diodo-10w", g, "30=255");
+    CONFERE(rd.r.ok);
+    CONFERE(rd.r.avisos.size() == 1);
+    PERTO(rd.resumo["comprimento_trabalho_mm"].get<double>(), comprimento_aceso(g), 0.2);
+}
+
+TESTE("envio: linha recusada para o trabalho e diz qual linha") {
+    std::string g = gcode_laser("laser-diodo-10w");
+    auto p = g.find("\n", g.find("G1 X"));
+    g.insert(p + 1, "G93 X1\n");
+    int linha = 1 + int(std::count(g.begin(), g.begin() + long(p + 1), '\n'));
+    Rodada rd = mandar_virtual("laser-diodo-10w", g);
+    CONFERE(!rd.r.ok);
+    CONFERE(rd.r.codigo == "erro_gcode");
+    CONFERE(rd.r.linha == linha);
+    CONFERE(rd.r.texto_linha == "G93 X1");
+}
+
+TESTE("envio: CNC com troca de fresa pausa no M0 e mostra qual fresa") {
+    auto s = store();
+    json job = {{"maquina", "cnc-3018-grblhal"}, {"espessura_material_mm", 6},
+                {"desenho_svg", svg(rect(20, 20, 40, 30, "#ff0000") + "<circle cx=\"30\" cy=\"30\" r=\"1.5\" fill=\"none\" stroke=\"#00aa00\"/>")},
+                {"camadas", {{{"cor", "#00aa00"}, {"operacao", "furo"}, {"ferramenta", "broca-3"}, {"material", "madeira-macia"}, {"profundidade_mm", 6.3}},
+                             {{"cor", "#ff0000"}, {"operacao", "perfil"}, {"ferramenta", "fresa-3175-2c-12"}, {"material", "madeira-macia"}, {"profundidade_mm", 6.3}}}}};
+    Plan p = plan_job(job, s, ".");
+    auto files = write_gcode(p);
+    Rodada rd = mandar_virtual("cnc-3018-grblhal", files[0].text);
+    CONFERE(rd.r.ok);
+    int pausas = 0;
+    for (auto &e : rd.eventos)
+        if (e["evento"] == "pausa") { ++pausas; CONFERE(e["texto"].get<std::string>().find("Troque a fresa") != std::string::npos); }
+    CONFERE(pausas >= 1);
+    for (auto &e : rd.resumo["eventos"]) CONFERE(e["tipo"] != "erro");
+}
+
+TESTE("envio: tupia de rotação manual pausa na ordem certa e o motor conta como ligado") {
+    auto s = store();
+    json job = {{"maquina", "cnc-6040-tupia-fluidnc"}, {"espessura_material_mm", 6},
+                {"desenho_svg", svg(rect(20, 20, 40, 30, "#ff0000") + "<circle cx=\"30\" cy=\"30\" r=\"1.5\" fill=\"none\" stroke=\"#00aa00\"/>")},
+                {"camadas", {{{"cor", "#00aa00"}, {"operacao", "furo"}, {"ferramenta", "broca-3"}, {"material", "madeira-macia"}, {"profundidade_mm", 6.3}},
+                             {{"cor", "#ff0000"}, {"operacao", "perfil"}, {"ferramenta", "fresa-3175-2c-12"}, {"material", "madeira-macia"}, {"profundidade_mm", 6.3}}}}};
+    std::string g = write_gcode(plan_job(job, s, "."))[0].text;
+    // Os textos esperados são os comentários logo antes de cada M0, na ordem do arquivo.
+    std::vector<std::string> esperado;
+    std::istringstream in(g);
+    std::string l, ant;
+    while (std::getline(in, l)) { if (l == "M0" && ant.rfind("; ", 0) == 0) esperado.push_back(ant.substr(2)); ant = l; }
+    Rodada rd = mandar_virtual("cnc-6040-tupia-fluidnc", g);
+    CONFERE(rd.r.ok);
+    std::vector<std::string> visto;
+    for (auto &e : rd.eventos) if (e["evento"] == "pausa") visto.push_back(e["texto"]);
+    CONFERE(esperado.size() >= 2);
+    CONFERE(visto == esperado);
+    for (auto &e : rd.resumo["eventos"]) CONFERE(e["tipo"] != "erro");
+}
+
+TESTE("envio: placa Marlin com número de linha e soma de conferência") {
+    std::string g = gcode_laser("laser-diodo-5w-marlin");
+    Rodada rd = mandar_virtual("laser-diodo-5w-marlin", g);
+    CONFERE(rd.r.ok);
+    CONFERE(rd.r.avisos.empty());
+    CONFERE(rd.resumo["eventos"].empty());
+    PERTO(rd.resumo["comprimento_trabalho_mm"].get<double>(), comprimento_aceso(g), 0.2);
+}
+
+TESTE("envio: placa Marlin pede reenvio de linha com defeito") {
+    // Uma linha com soma errada: a máquina pede de novo e o envio continua.
+    auto s = store();
+    Machine m = parse_machine(s.machine("laser-diodo-5w-marlin"));
+    MaquinaVirtual mv(config_virtual(m, s.machine("laser-diodo-5w-marlin")));
+    mv.respostas();
+    mv.receber("N1 G1 X5 F600*99\n");
+    std::string r = mv.respostas();
+    CONFERE(r.find("Resend: 1") != std::string::npos);
+}
+
+TESTE("envio: máquina que não responde") {
+    // Uma máquina virtual "desligada": um transporte que nunca responde.
+    struct Mudo : Transporte {
+        double t = 0;
+        void escrever(const std::string &) override {}
+        std::string ler(double e) override { t += e; return ""; }
+        double agora_s() const override { return t; }
+        std::string descricao() const override { return "teste"; }
+    } mudo;
+    auto s = store();
+    Machine m = parse_machine(s.machine("laser-diodo-10w"));
+    ResultadoEnvio r = enviar_gcode(mudo, "G0 X1\n", m, {});
+    CONFERE(r.codigo == "sem_resposta");
 }
 
 int main() {
