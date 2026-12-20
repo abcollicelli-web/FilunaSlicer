@@ -71,6 +71,8 @@ protected:
                       const std::string& base_url, const std::string& api_key,
                       OnUpdateStatusFn update_fn, WasCancelledFn cancel_fn) override;
     bool print_uploaded_file(const PrintParams& params, const std::string& filename) override;
+    // Filuna: caminhos de câmera em paralelo para K2/K1 quando o Moonraker não lista a câmera.
+    std::string camera_padrao(const std::string& base_url) const override;
     // Factory firmware without Moonraker: when /printer/gcode/script fails, the same line goes over the
     // port-9999 WebSocket (heater targets as nozzleTempControl / bedTempControl, the rest as gcodeCmd).
     void send_gcode_async(const std::string& dev_id, const std::string& gcode,

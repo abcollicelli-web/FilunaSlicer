@@ -1,4 +1,6 @@
 #include "FilunaAnycubicLanAgent.hpp"
+
+#include <cctype>
 #include "FilunaArquivo.hpp"
 
 #include <algorithm>
@@ -484,6 +486,52 @@ bool FilunaAnycubicLanAgent::video_responde(const std::string& ip, unsigned shor
     }
 }
 
+// Filuna 2.5.117 (método do Anderson: muitos caminhos em paralelo, o que responder a gente mantém). Testa UM caminho de
+// câmera (porta + caminho). Aceita vídeo FLV (como o 18088/flv de sempre) ou MJPEG (200 com multipart/image), que é o que a
+// Kobra X e as Anycubic novas (base Klipper) usam. Não muda nada do que já funciona: 18088/flv continua sendo o primeiro.
+bool FilunaAnycubicLanAgent::camera_responde(const std::string& ip, unsigned short porta, const std::string& caminho,
+                                             bool espera_flv, std::string* como)
+{
+    try {
+        net::io_context        ioc;
+        net::ip::tcp::resolver res(ioc);
+        beast::tcp_stream      s(ioc);
+        s.expires_after(std::chrono::seconds(2));
+        s.connect(res.resolve(ip, std::to_string(porta)));
+        s.expires_after(std::chrono::seconds(4));
+        const std::string get = "GET " + caminho + " HTTP/1.1\r\nHost: " + ip + ":" + std::to_string(porta) +
+                                "\r\nAccept: */*\r\nConnection: close\r\n\r\n";
+        net::write(s, net::buffer(get));
+        std::string inicio;
+        char        buf[4096];
+        while (inicio.size() < 64 * 1024) {
+            beast::error_code lec;
+            const std::size_t n = s.read_some(net::buffer(buf), lec);
+            if (n) inicio.append(buf, n);
+            if (lec) break;
+            const auto fim = inicio.find("\r\n\r\n");
+            if (fim != std::string::npos && inicio.size() >= fim + 4 + 3)
+                break;
+        }
+        beast::error_code ec;
+        s.socket().shutdown(net::ip::tcp::socket::shutdown_both, ec);
+        if (espera_flv) {
+            if (como) *como = descrever_flv(inicio);
+            return resposta_e_flv(inicio);
+        }
+        // MJPEG: 200 e um corpo de imagem (multipart/x-mixed-replace ou image/)
+        const auto primeira_linha = inicio.substr(0, inicio.find("\r\n"));
+        std::string cab = inicio;
+        for (auto& c : cab) c = std::tolower(static_cast<unsigned char>(c));
+        const bool ok = primeira_linha.find(" 200 ") != std::string::npos &&
+                        (cab.find("multipart/x-mixed-replace") != std::string::npos || cab.find("image/") != std::string::npos);
+        if (como) *como = ok ? "MJPEG" : "sem imagem";
+        return ok;
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+
 void FilunaAnycubicLanAgent::sondar_camera(std::string ip, std::string serie)
 {
     // até ~1 min: testa o vídeo; sem vídeo, a cada 2 tentativas fecha e reabre a captura (startCapture esquecido
@@ -493,14 +541,28 @@ void FilunaAnycubicLanAgent::sondar_camera(std::string ip, std::string serie)
             std::this_thread::sleep_for(std::chrono::milliseconds(500));
         if (m_sonda_parar)
             return;
-        std::string como;
-        if (video_responde(ip, 18088, &como)) {
-            if (!m_video_ok)
-                BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: vídeo FLV respondeu em " << ip << ":18088 (tentativa " << t
-                                        << "; " << como << ")";
-            m_video_ok = true;
-            Filuna::set_camera_url(serie, "http://" + ip + ":18088/flv");
-            return;
+        // Caminhos em paralelo: FLV de sempre primeiro, depois os MJPEG das Anycubic novas (Kobra X, base Klipper).
+        // A que responder vence; a gente guarda qual foi para, no próximo update, manter só essa.
+        struct Cand { unsigned short porta; const char* caminho; bool flv; };
+        static const Cand candidatos[] = {
+            {18088, "/flv", true},                 // Kobra 2/3 (LAN FLV) — o que já funciona
+            {8080,  "/?action=stream", false},      // mjpg-streamer (Klipper)
+            {80,    "/webcam/?action=stream", false},
+            {4408,  "/webcam/?action=stream", false},
+            {8554,  "/?action=stream", false},
+        };
+        for (const Cand& c : candidatos) {
+            std::string como;
+            if (c.flv ? video_responde(ip, c.porta, &como) : camera_responde(ip, c.porta, c.caminho, false, &como)) {
+                const std::string url = "http://" + ip + ":" + std::to_string(c.porta) + c.caminho;
+                if (!m_video_ok || m_camera_url_ok != url)
+                    BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: respondeu em " << url << " (tentativa " << t
+                                            << "; " << como << ")";
+                m_video_ok = true;
+                m_camera_url_ok = url;
+                Filuna::set_camera_url(serie, url);
+                return;
+            }
         }
         if (t % 2 == 0) {
             BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera sem vídeo (tentativa " << t << "): reabrindo a captura";
@@ -510,7 +572,7 @@ void FilunaAnycubicLanAgent::sondar_camera(std::string ip, std::string serie)
         }
     }
     if (!m_video_ok)
-        BOOST_LOG_TRIVIAL(warning) << "FilunaAnycubicLanAgent: câmera: nenhum vídeo em " << ip << ":18088 depois de 12 tentativas";
+        BOOST_LOG_TRIVIAL(warning) << "FilunaAnycubicLanAgent: câmera: nenhum caminho respondeu em " << ip << " depois de 12 tentativas";
 }
 
 int FilunaAnycubicLanAgent::id_real_da_unidade(const json& e, int unidade)

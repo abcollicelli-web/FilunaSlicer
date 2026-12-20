@@ -79,6 +79,7 @@ public:
     // Começo da resposta do vídeo (cabeçalho e primeiros bytes): é vídeo FLV de verdade? Aceita 200 e 206.
     static bool           resposta_e_flv(const std::string& inicio);
     static bool           video_responde(const std::string& ip, unsigned short porta = 18088, std::string* como = nullptr);
+    static bool           camera_responde(const std::string& ip, unsigned short porta, const std::string& caminho, bool espera_flv, std::string* como = nullptr);
     // "diz ter áudio: sim, vídeo: H.264" — o que o começo do FLV anuncia (para o registro da câmera)
     static std::string    descrever_flv(const std::string& inicio);
     static std::string    info_to_discovery_json(const nlohmann::json& info, const std::string& ip);
@@ -110,6 +111,7 @@ private:
     // Câmera: true depois do "initSuccess" do vídeo; false até lá ou depois de "pushStopped". Sem vídeo, o pedido
     // seguinte fecha a sessão antiga (stopCapture) antes de abrir outra (startCapture), como o AnycubicSlicerNext.
     std::atomic<bool>                   m_video_ok{false};
+    std::string                         m_camera_url_ok; // qual caminho de câmera venceu (log/diagnóstico)
     std::atomic<bool>                   m_video_parado{false};
     // Sonda da câmera (18/12/2026, Kobra X do Joel: sem imagem). Não depende só da resposta "initSuccess": testa o
     // vídeo em http://<ip>:18088/flv (a Kobra X responde 206, a Kobra 3 200) e, sem vídeo, fecha e reabre a captura
