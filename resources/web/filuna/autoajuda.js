@@ -57,7 +57,7 @@
 
 	function mostrar(el) {
 		var chave = el.getAttribute("data-ajuda"), t = texto(chave);
-		if (!ligada || !t) return false;
+		if (!ligada || !t) { if (!t) devolverTitulo(); return false; }   // sem texto: volta a dica de sempre (title)
 		esconder();
 		alvo = el;
 		// a dica curta do navegador sairia por cima do cartão: guarda e devolve ao sair

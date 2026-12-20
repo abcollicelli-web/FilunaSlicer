@@ -119,7 +119,7 @@ async function moedasNovas() {
 	// país escolhido + região e fuso do Windows vão no login como campos novos
 	const comLocal = await umPais("ES", "EUR", true);
 	assert.deepStrictEqual(Object.assign({}, comLocal.Filuna.dadosDoLocal()), { pais: "ES", regiao_windows: "es-es", fuso_windows: "Romance Standard Time" });
-	assert.strictEqual(comLocal.Filuna.paises().length, 23);
+	assert.strictEqual(comLocal.Filuna.paises().length, 31); // 2.5.116: Itália e outros países novos na tela de país
 	assert.strictEqual(comLocal.Filuna.moedas().length, 20);
 	console.log("ok: " + n + " países com moeda nova (formato do Intl do Node " + process.versions.node + ", ICU " + process.versions.icu + ")");
 }
