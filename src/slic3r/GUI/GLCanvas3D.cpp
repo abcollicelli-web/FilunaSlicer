@@ -10573,11 +10573,22 @@ static ImVec4 plate_toolbar_hover_color(bool is_dark)
 }
 
 // Not IsWindowHovered(), which is false while a button is held down and would drop the bar.
+// Filuna 2.5.117 (caso Fernando: "a lista de placas fecha antes de dar tempo de clicar"): margem de 12 px em volta e
+// 0,8 s de espera depois que o mouse sai, para a coluna não encolher no caminho até a placa.
 static bool plate_toolbar_keeps_scrollbar(bool shown, float scrollbar_size)
 {
-    const ImVec2 pos = ImGui::GetWindowPos();
-    return ImGui::IsMouseHoveringRect(pos, pos + ImGui::GetWindowSize() + ImVec2(shown ? scrollbar_size : 0.f, 0.f), !shown) ||
-           (ImGui::GetIO().MouseDown[0] && GImGui->ActiveId != 0 && GImGui->ActiveIdWindow == ImGui::GetCurrentWindow());
+    const ImVec2 pos    = ImGui::GetWindowPos();
+    const ImVec2 margem(12.f, 12.f);
+    const bool   agora  = ImGui::IsMouseHoveringRect(pos - margem, pos + ImGui::GetWindowSize() + ImVec2(shown ? scrollbar_size : 0.f, 0.f) + margem, false) ||
+                       (ImGui::GetIO().MouseDown[0] && GImGui->ActiveId != 0 && GImGui->ActiveIdWindow == ImGui::GetCurrentWindow());
+    ImGuiStorage* st = ImGui::GetStateStorage();
+    const ImGuiID id = ImGui::GetID("##filuna_ultimo_mouse");
+    const float   t  = float(ImGui::GetTime());
+    if (agora) {
+        st->SetFloat(id, t);
+        return true;
+    }
+    return shown && t - st->GetFloat(id, -100.f) < .8f;
 }
 
 //BBS: GUI refactor: GLToolbar adjust
