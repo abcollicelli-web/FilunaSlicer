@@ -4544,7 +4544,8 @@
   "Cria um produto no seu catálogo com o nome, o peso, o tempo, o custo, as cores e a imagem desta impressão. Você confere o preço e publica no Mercado Livre.": "Crea un producto en tu catálogo con el nombre, el peso, el tiempo, el costo, los colores y la imagen de esta impresión. Revisas el precio y publicas en Mercado Libre.",
   "Abre a tela Preparar para você colocar uma peça na mesa e mandar imprimir.": "Abre la pantalla Preparar para que coloques una pieza en la cama y la mandes a imprimir.",
   "ontem": "ayer",
-  "amanhã": "mañana"
+  "amanhã": "mañana",
+  "Qual é o nome do projeto?": "¿Cuál es el nombre del proyecto?"
  },
  "padroes": {
   "por {0}": "por {0}",

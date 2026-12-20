@@ -4544,7 +4544,8 @@
   "Cria um produto no seu catálogo com o nome, o peso, o tempo, o custo, as cores e a imagem desta impressão. Você confere o preço e publica no Mercado Livre.": "Creates a product in your catalog with the name, weight, time, cost, colors and image of this print. You check the price and publish on Mercado Livre.",
   "Abre a tela Preparar para você colocar uma peça na mesa e mandar imprimir.": "Opens the Prepare screen so you can put a part on the plate and send it to print.",
   "ontem": "yesterday",
-  "amanhã": "tomorrow"
+  "amanhã": "tomorrow",
+  "Qual é o nome do projeto?": "What is the project name?"
  },
  "padroes": {
   "por {0}": "by {0}",

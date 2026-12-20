@@ -3470,7 +3470,7 @@
 "botao:salvar": {
 "titulo": "Salvar",
 "oque": "Salva o projeto com as peças, placas e configurações.",
-"efeito": "Projeto novo vai para Documentos › Filuna › Projetos."
+"efeito": "Projeto novo: você escolhe o nome e ele vai para Documentos › Filuna › Projetos."
 },
 "botao:estado_conta": {
 "titulo": "Filuna conectado",

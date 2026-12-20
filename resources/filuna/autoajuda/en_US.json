@@ -3462,7 +3462,7 @@
  "botao:salvar": {
   "titulo": "Save",
   "oque": "Saves the project with its parts, plates and settings.",
-  "efeito": "A new project goes to Documents › Filuna › Projects."
+  "efeito": "New project: you choose its name and it goes to Documents › Filuna › Projects."
  },
  "botao:estado_conta": {
   "titulo": "Filuna connected",

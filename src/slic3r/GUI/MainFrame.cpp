@@ -5,6 +5,7 @@
 #include "FilunaTrilho.hpp"
 #include "FilunaIdioma.hpp"
 #include "FilunaDesenho.hpp"
+#include <wx/textdlg.h>
 #include <wx/button.h>
 #include <wx/checkbox.h>
 #include <wx/dialog.h>
@@ -1739,12 +1740,19 @@ void MainFrame::filuna_salvar_projeto()
                       Filuna::trw("Salvar projeto"), wxOK | wxICON_WARNING).ShowModal();
         return;
     }
-    std::string nome = into_u8(plater->get_project_name());
+    // Projeto novo: o cliente dá o nome antes de salvar (pedido do Anderson, 19/12). Vem preenchido com o nome atual.
+    std::string sugestao = into_u8(plater->get_project_name());
+    if (sugestao.empty() || sugestao == into_u8(_L("Untitled")))
+        sugestao = "Projeto";
+    wxTextEntryDialog pergunta(this, Filuna::trw("Qual é o nome do projeto?"), Filuna::trw("Salvar projeto"), from_u8(sugestao));
+    if (pergunta.ShowModal() != wxID_OK)
+        return;
+    std::string nome = into_u8(pergunta.GetValue().Strip(wxString::both).Left(120));
     for (char& c : nome)
         if (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|')
             c = '_';
-    if (nome.empty() || nome == into_u8(_L("Untitled")))
-        nome = "Projeto";
+    if (nome.empty())
+        nome = sugestao;
     fs::path arq = pasta / into_path(from_u8(nome + ".3mf"));
     for (int i = 2; fs::exists(arq, ec) && i < 1000; ++i)
         arq = pasta / into_path(from_u8(nome + " (" + std::to_string(i) + ").3mf"));
