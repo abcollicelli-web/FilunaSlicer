@@ -11919,6 +11919,8 @@ std::vector<size_t> Plater::priv::load_model_objects(const ModelObjectPtrs& mode
     bool scaled_down = false;
     std::vector<size_t> obj_idxs;
     unsigned int obj_count = model.objects.size();
+    // Filuna 2.5.118 (#16): peças novas que caem no centro da mesa, para espalhar depois e não empilhar.
+    std::vector<std::pair<ModelObject*, ModelInstance*>> filuna_recem_novas;
 
 #ifdef AUTOPLACEMENT_ON_LOAD
     ModelInstancePtrs new_instances;
@@ -11949,6 +11951,7 @@ std::vector<size_t> Plater::priv::load_model_objects(const ModelObjectPtrs& mode
             //BBS calc transformation
             Geometry::Transformation t = instance->get_transformation();
             instance->set_offset(Slic3r::to_3d(this->bed.build_volume().bed_center(), -object->origin_translation(2)));
+            filuna_recem_novas.emplace_back(object, instance); // Filuna #16
 #endif /* AUTOPLACEMENT_ON_LOAD */
         }
         
@@ -12005,6 +12008,29 @@ std::vector<size_t> Plater::priv::load_model_objects(const ModelObjectPtrs& mode
         }
     }
 
+    // Filuna 2.5.118 (#16): abrir vários modelos empilhava todos no centro. Quando 2+ peças novas (sem posição) entram
+    // juntas, espalha num grid ao redor do centro para não se sobreporem. Projeto (vem com posição) e abrir 1 peça só não
+    // entram aqui, então nada muda para eles. Grid determinístico (não depende da cena ainda não recarregada).
+    if (filuna_recem_novas.size() > 1) {
+        const Vec2d centro = this->bed.build_volume().bed_center();
+        double passo = 0.0;
+        for (auto& par : filuna_recem_novas) {
+            const Vec3d tam = par.first->instance_bounding_box(0).size();
+            passo = std::max(passo, std::max(tam.x(), tam.y()));
+        }
+        passo += 8.0; // margem em mm entre as peças
+        const int n = int(filuna_recem_novas.size());
+        const int cols = int(std::ceil(std::sqrt(double(n))));
+        const int rows = int(std::ceil(double(n) / cols));
+        for (int i = 0; i < n; ++i) {
+            const int cx = i % cols, cy = i / cols;
+            const double ox = centro.x() + (cx - (cols - 1) / 2.0) * passo;
+            const double oy = centro.y() + (cy - (rows - 1) / 2.0) * passo;
+            const Vec3d off = filuna_recem_novas[i].second->get_offset();
+            filuna_recem_novas[i].second->set_offset(Vec3d(ox, oy, off.z()));
+        }
+        BOOST_LOG_TRIVIAL(info) << "Filuna #16: espalhadas " << n << " peças novas na mesa (passo " << passo << " mm)";
+    }
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << ":" << __LINE__ << boost::format(", loaded objects, begin to auto placement");
 #ifdef AUTOPLACEMENT_ON_LOAD
 #if 0
