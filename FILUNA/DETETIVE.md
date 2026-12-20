@@ -5,13 +5,22 @@ conversa com o computador, explica em palavras simples o que não abriu e o que 
 e o dono. Este documento é a regra de uso e o retrato do que o código faz hoje. Onde o texto e o código divergirem,
 vale o código, e o texto tem de ser corrigido.
 
+**Decisão do proprietário em 20/12/2026, depois do teste com as duas impressoras dele: "Nada para o cliente".** O
+painel "Conexões desta impressora" e o botão Investigar **não aparecem mais para o cliente**. O que o Detetive acha vai
+só para o sistema (admin do site e painel do notebook). O cliente recebe só os avisos na caixa de mensagens, com o passo
+a passo. Na tela isso é a constante `MOSTRAR_AO_CLIENTE = false` no começo de `resources/web/filuna/detetive.js`: com
+ela desligada o arquivo não desenha nada, não pede `detetive.estado` e não ouve evento; só `Detetive.cameraFalhou`
+continua valendo. O código do painel ficou guardado para o dia em que o dono mandar mostrar de novo. Vale a partir das
+telas 1.9.8; a 2.5.118 que está na loja saiu com as telas 1.9.7, que ainda mostram o painel.
+
 O lado do servidor está em `site-v2/docs/detetive.md` (repositório do site). O painel do notebook está no `LEIA-ME.md`
 da pasta `filuna-ia`.
 
 ## 1. Para que serve
 
 - Descobre por onde vêm o **controle**, a **câmera** e o **arquivo** de cada impressora, e o que pede código de acesso.
-- Quando a câmera ou a conexão não abre, diz o motivo em uma frase e o que fazer, no cartão e no painel da impressora.
+- Quando a câmera ou a conexão não abre, diz o motivo em uma frase e o que fazer: no cartão da impressora (câmera) e na caixa de
+  mensagens (conexão). O painel da impressora não aparece para o cliente (decisão de 20/12/2026).
 - Só lê. Nunca envia comando para a impressora e nunca contorna trava do fabricante.
 - Guarda um resumo (o "mapa") na conexão da conta e manda o mesmo resumo ao site, para a Filuna e o dono ajudarem.
 - No site, os mapas somados mostram o que funciona em cada modelo.
@@ -22,15 +31,16 @@ da pasta `filuna-ia`.
 
 | O que | Quem liga | O que passa a acontecer |
 |---|---|---|
-| Botão **Investigar** (tela Dispositivos › impressora, painel "Conexões desta impressora") | O cliente, com um clique. Não depende de chave. | Olha a rede, grava o mapa e avisa o site. Não põe aviso na caixa e não registra câmera, a não ser que as chaves abaixo estejam ligadas. |
+| Botão **Investigar** (tela Dispositivos › impressora, painel "Conexões desta impressora") | **Ninguém, hoje:** o painel está escondido do cliente (`MOSTRAR_AO_CLIENTE = false`, decisão de 20/12/2026). O botão volta junto com o painel, se o dono mandar. Não depende de chave. | Quando existe: olha a rede, grava o mapa e avisa o site. Não põe aviso na caixa e não registra câmera, a não ser que as chaves abaixo estejam ligadas. |
 | **Suporte remoto** (ação `detetive.investigar`) | O dono, só com o acesso remoto autorizado pelo cliente e a categoria Diagnóstico. Não depende de chave. | O mesmo que o botão, só para impressora que o programa já conhece (leva só o `dev_id`, nunca um endereço). Nunca põe aviso na caixa do cliente e nunca registra câmera. |
 | Chave **`detetive`** | O dono, no site (`slicer_chave.detetive`) | Liga a investigação automática (os gatilhos da seção 3) e os avisos ao cliente na caixa de mensagens. |
 | Chave **`detetive_operador`** | O dono, no site (`slicer_chave.detetive_operador`) | Deixa o programa mostrar no cartão a câmera que o Detetive achou e que o agente da marca não anunciou. Só em impressora Klipper (agentes `snapmaker`, `qidi`, `crealityprint`, `moonraker`). |
-| Variável **`FILUNA_DETETIVE=0`** | Quem cuida do computador | Desliga tudo naquele computador, inclusive o botão (o painel some). É lida uma vez, ao abrir o programa. |
+| Variável **`FILUNA_DETETIVE=0`** | Quem cuida do computador | Desliga tudo naquele computador, inclusive o pedido do suporte remoto (e o botão, quando o painel estiver ligado). É lida uma vez, ao abrir o programa. |
 
 As duas chaves nascem em `nenhum` (desligadas para todos). Valores possíveis: `nenhum`, `admin` (só a equipe),
 `plano_beta` (equipe e contas com o plano Beta ativo), `todos`. Não existe ligar para uma conta avulsa.
-Sem conta, ou sem resposta do servidor, as chaves valem desligadas: o programa fica igual à 2.5.117, mais o botão.
+Sem conta, ou sem resposta do servidor, as chaves valem desligadas: o programa fica igual à 2.5.117, mais o pedido
+do suporte remoto (o botão do cliente está escondido desde as telas 1.9.8).
 
 ### O que o Detetive NUNCA faz
 
@@ -49,7 +59,10 @@ Sem conta, ou sem resposta do servidor, as chaves valem desligadas: o programa f
 ### Privacidade: o que sai e o que não sai do computador
 
 **Sai para o site** (um POST em `/api/slicer/v1/detetive`, com a conta do programa): `dev_id`, `cadastro_id`, nome e
-modelo da impressora, agente, motivo, o mapa, o que foi feito, versão e compilação do programa.
+modelo da impressora, agente, motivo, o mapa, o que foi feito, versão e compilação do programa. A versão é a do Filuna
+Slicer que o cliente vê (`FilunaManutencao::versao_para_mostrar()`: "2.5.118" na Store, ou a do `filuna-build.json` fora
+dela), a mesma fonte do Filuna Admin. A 2.5.118 da loja mandava o número do motor ("02.08.01.55"), por engano; corrigido
+no código em 20/12/2026 (vale na próxima versão compilada).
 
 **Não sai**: endereço de rede (IP), MAC, nome de rede, endereço de vídeo, código de acesso, o código do repasse local
 da câmera, o texto que a impressora respondeu, arquivos e outros aparelhos da rede. O mapa é refeito por lista branca
@@ -114,7 +127,7 @@ A tabela e as contas (sem rede) ficam em `src/slic3r/Utils/FilunaDetetiveTabela.
 | `online` | A impressora estava desligada e voltou | Sim |
 | `camera_falhou` | A tela pediu a câmera e ela não abriu | Sim |
 | `comando_falhou` | Erro em conectar, conectar por endereço, trocar endereço, controle, comando ou reconectar | Sim |
-| `manual` | Botão Investigar | Não |
+| `manual` | Botão Investigar (escondido do cliente desde as telas 1.9.8; a ação `detetive.investigar` continua no programa) | Não |
 | `suporte` | Pedido do suporte remoto | Não |
 
 | Limite | Valor |
@@ -132,6 +145,12 @@ A tabela e as contas (sem rede) ficam em `src/slic3r/Utils/FilunaDetetiveTabela.
 Quando a câmera falha e a impressora foi investigada há menos de 10 min, o Detetive não volta à rede: refaz o mapa só
 com o que o cartão sabe. Se o motivo "exige senha" chegou há menos de 15 min, uma falha seguinte sem motivo não o apaga.
 O botão e o suporte não têm o limite de 10 min, mas respeitam a fila e o piso de envio ao site.
+
+**Quando o Filuna confere de novo sozinho** (é o que os roteiros da seção 5 prometem ao cliente): só pelos gatilhos
+acima, com a chave `detetive` ligada. Não existe conferência de tempos em tempos. Na prática: a impressora estava
+desligada no Filuna e voltou (`online`); a câmera foi pedida e não abriu (`camera_falhou`); conectar ou um comando deu
+erro (`comando_falhou`). Sempre no máximo uma investigação automática por impressora a cada 10 min, e nenhuma nos
+primeiros 90 s do programa. O gatilho que cai dentro desses 10 min é deixado de lado (não fica guardado para depois).
 
 ## 4. A tabela de serviços (como está no código)
 
@@ -191,13 +210,13 @@ O texto e o roteiro estão em `texto_problema_pt` e `o_que_fazer_pt`. O site usa
 
 | id | Quando aparece | O que o cliente lê | O que fazer |
 |---|---|---|---|
-| `nenhum_servico` | Olhou e nenhuma porta abriu | O Filuna não achou a impressora neste endereço. Ela pode estar desligada ou ter mudado de endereço. | Confira se a impressora está ligada e na mesma rede Wi-Fi do computador. Na tela da impressora, veja em Rede o endereço dela: se mudou, conecte de novo no Filuna pelo endereço novo. Depois toque em Investigar de novo. |
-| `controle_sem_resposta` | Desconectada, e a porta de controle da marca não abriu (outra porta abriu) | A impressora não respondeu ao Filuna. | Confira se a impressora está ligada e na mesma rede do computador. Desligue e ligue a impressora, espere um minuto e toque em Investigar de novo. Se continuar, desligue e ligue também o roteador. |
+| `nenhum_servico` | Olhou e nenhuma porta abriu | O Filuna não achou a impressora neste endereço. Ela pode estar desligada ou ter mudado de endereço. | Confira se a impressora está ligada e na mesma rede Wi-Fi do computador. Na tela da impressora, veja em Rede o endereço dela: se mudou, conecte de novo no Filuna pelo endereço novo. O Filuna confere a conexão de novo sozinho quando a impressora volta a aparecer ligada nele, no máximo uma vez a cada dez minutos. |
+| `controle_sem_resposta` | Desconectada, e a porta de controle da marca não abriu (outra porta abriu) | A impressora não respondeu ao Filuna. | Confira se a impressora está ligada e na mesma rede do computador. Desligue e ligue a impressora e espere um minuto. Se continuar, desligue e ligue também o roteador. O Filuna confere a conexão de novo sozinho quando a impressora volta a aparecer ligada nele, no máximo uma vez a cada dez minutos. |
 | `controle_precisa_codigo` | Desconectada, e o controle respondeu mas pede código | A impressora respondeu, mas pede o código de acesso para conectar. | Abra a tela da impressora, ache o código de acesso em Rede e digite no Filuna ao conectar. Se a impressora tiver o modo de rede local (LAN), ligue esse modo antes. |
 | `camera_exige_senha_fabricante` | A tela pediu a câmera e a impressora recusou por senha (vale 15 min) | A câmera desta impressora exige a senha de vídeo do fabricante. O Filuna ainda não abre essa câmera. | Esta trava é do fabricante e o Filuna não contorna. A câmera continua disponível no aplicativo do fabricante. O resto funciona normal pelo Filuna: enviar, acompanhar e controlar a impressão. |
 | `camera_sem_resposta` | A tela pediu a câmera e ela não abriu, sem motivo de senha (15 min); ou, em Klipper, a porta da câmera abriu mas não deu foto nem resposta | A câmera da impressora não respondeu. | Confira na tela da impressora se a câmera está ligada e se o cabo dela está bem encaixado. Desligue e ligue a impressora, espere um minuto e abra a câmera de novo. |
 | `camera_precisa_codigo` | Bambu desconectada, com o controle respondendo e sem câmera no cartão | Esta marca precisa do código de acesso para mostrar a câmera. | Abra a tela da impressora, ache o código de acesso em Rede e digite no Filuna. Depois de conectar, a câmera aparece no cartão da impressora. |
-| `camera_nao_encontrada` | Klipper sem câmera no cartão e sem porta de câmera aberta | O Filuna não achou câmera nesta impressora. | Se a sua impressora tem câmera, confira na tela dela se a câmera está ligada e toque em Investigar de novo. Se ela não tem câmera, não precisa fazer nada. |
+| `camera_nao_encontrada` | Klipper sem câmera no cartão e sem porta de câmera aberta | O Filuna não achou câmera nesta impressora. | Se a sua impressora tem câmera, confira na tela dela se a câmera está ligada. Depois, com a impressora parada, desligue e ligue a impressora: o Filuna confere de novo sozinho quando ela volta a aparecer ligada nele, no máximo uma vez a cada dez minutos. Se ela não tem câmera, não precisa fazer nada. |
 
 Os problemas de câmera achados pela rede só entram quando o controle está de pé, o cartão não tem câmera e não há falha
 recente da câmera. Com o controle caído, o problema é o controle.
@@ -245,11 +264,19 @@ Essa pergunta é uma função própria (`creality_webrtc_responde`); o agente da
 
 ## 7. Caminhos de uso
 
-**Cliente, no Filuna Slicer.** Dispositivos › abrir a impressora › painel "Conexões desta impressora" › **Investigar**
-(ou "Investigar de novo"). O painel mostra as três rotas, o que a impressora oferece, o que pede código, cada problema
-com "O que fazer", o que o Filuna fez, a hora da última investigação e o link "Como o Filuna investiga". O painel só
-aparece para impressora ligada a este computador. Com a chave `detetive`, os avisos chegam também na caixa de mensagens.
-Quando o cartão não tem câmera e o Detetive sabe o motivo, o cartão mostra a frase.
+**Cliente, no Filuna Slicer.** O cliente não faz nada e não vê painel nem botão (decisão do dono, 20/12/2026). Com a
+chave `detetive` ligada para a conta dele, o Filuna confere a conexão sozinho (gatilhos da seção 3) e, quando acha
+problema de conexão, põe um aviso na **caixa de mensagens** com o que aconteceu e o passo a passo do que fazer (o
+roteiro da seção 5). Se a impressora responde na rede mas o Filuna não está conectado, o aviso traz o botão
+**Reconectar**. Quando o cartão não tem câmera e o Detetive sabe o motivo, o cartão mostra a frase. Nenhum roteiro manda
+"tocar em Investigar": os três que mandavam dizem agora quando o Filuna confere de novo sozinho.
+
+**Painel "Conexões desta impressora" (guardado, desligado).** O código continua em `resources/web/filuna/detetive.js`.
+Com `MOSTRAR_AO_CLIENTE = true` ele mostraria, em Dispositivos › impressora, as três rotas, o que a impressora oferece, o
+que pede código, cada problema com "O que fazer", o que o Filuna fez, a hora da última investigação, o botão
+**Investigar** / "Investigar de novo" e o link "Como o Filuna investiga". Só ligar com ordem do dono. O defeito que fazia
+o painel piscar (o estilo ia dentro do próprio painel e sumia a cada duas atualizações) está corrigido: o estilo entra
+uma vez no `<head>` da página. O pedido manual que continua existindo hoje é o do **suporte remoto** (abaixo).
 
 **Cliente, no site.** Página pública `/ajuda/conexao-de-impressoras` (atalho em Contato e em Conta › Suporte), com o
 passo a passo de cada problema.
@@ -278,11 +305,11 @@ Tudo abaixo roda no servidor de trabalho, sem impressora e sem compilar o progra
 
 | O que prova | Comando | Resultado esperado |
 |---|---|---|
-| Tabela e classificador (17 casos, sem rede) | `/root/trabalho/detetive/teste/teste-classificador.sh` | `All tests passed (2146 assertions in 17 test cases)` e `fim rodar rc=0` |
+| Tabela e classificador (17 casos, sem rede) | `/root/trabalho/detetive/teste/teste-classificador.sh` | `All tests passed (2522 assertions in 17 test cases)` e `fim rodar rc=0` |
 | Olheiro de verdade contra os emuladores, contando cada conexão aberta | `/root/trabalho/detetive/lab/compilar.sh` e depois `/root/trabalho/detetive/teste/rodar-bancada.sh` | `TERMINOU`; 28 cenários com `rc=0` em `teste/bancada/*.out`; nenhuma conexão nas portas 6000, 322 e 990 |
 | Um endereço só, à mão | `/root/trabalho/detetive/lab/olheiro_teste <ip> [agente] [conectada] [camera_no_cartao] [imprimindo] [camera_falhou]` | linhas `PORTAS`, `ACHADO`, `MAPA`, `RESUMO`, `TEMPO` |
 | Sintaxe dos arquivos C++ mexidos | `/root/trabalho/detetive/teste/sintaxe.sh` | `rc=0` em cada arquivo e `TERMINOU` |
-| Painel "Conexões desta impressora" | `node resources/web/filuna/detetive.test.js` | `11 grupos conferidos, tudo certo.` |
+| Painel "Conexões desta impressora" | `node resources/web/filuna/detetive.test.js` | `13 grupos conferidos, tudo certo.` (o grupo 12 é o arquivo como vai para o cliente: não desenha e não chama o programa; os outros ligam o painel só dentro do teste) |
 | Frases nos três idiomas | `node scripts/filuna-i18n/testar.js` | `0 frases que não voltam iguais` |
 | Câmera WebRTC de ponta a ponta, com emulador da impressora (uns 7 minutos) | `/root/trabalho/lab-webrtc/e2e/rodar_tudo.sh` | uma linha `RESULTADO: N conferências, 0 falharam` em cada `prova-*.log` |
 | Site | `teste-site/pt.py tests/test_detetive.py -q` e `teste-site/suite.sh` (pasta `/root/trabalho/detetive`) | `36 passed`; na suíte inteira, só a falha antiga `test_ia_conector.py::test_protocolo_das_duas_geracoes_e_anotacoes` |
@@ -305,7 +332,8 @@ O teste do classificador também está em `tests/slic3rutils/CMakeLists.txt` (`t
 
 ### Ligar aos poucos
 
-1. Publicar o site e a versão com as duas chaves em `nenhum`. Só o botão Investigar e o suporte remoto funcionam.
+1. Publicar o site e a versão com as duas chaves em `nenhum`. Só o suporte remoto funciona (e o botão Investigar, nas
+   telas 1.9.7 da 2.5.118 da loja; das telas 1.9.8 em diante o cliente não tem o botão).
 2. `slicer_chave.detetive` = `admin`: a equipe passa a ter gatilhos e avisos. Acompanhar em `/admin/detetive`.
 3. `slicer_chave.detetive` = `plano_beta`. Olhar a quantidade de avisos e se as frases ajudam.
 4. `slicer_chave.detetive_operador` = `admin`, depois `plano_beta`: só depois de ver a câmera achada funcionar em
@@ -324,12 +352,12 @@ Para teste interno num computador, sem o servidor: `filuna_chaves_local` na conf
 |---|---|---|
 | Gatilhos automáticos e avisos, para todos | `slicer_chave.detetive` = `nenhum` | Quando cada programa perguntar as chaves de novo (até 10 min com tela aberta, ou ao abrir) |
 | Registro da câmera achada | `slicer_chave.detetive_operador` = `nenhum` | Igual acima |
-| Tudo num computador, inclusive o botão | Variável de ambiente `FILUNA_DETETIVE=0` | Ao abrir o programa de novo |
+| Tudo num computador, inclusive o pedido do suporte (e o botão, se o painel estiver ligado) | Variável de ambiente `FILUNA_DETETIVE=0` | Ao abrir o programa de novo |
 | Avisos no app do dono | Ajustes do Filuna Admin, tipo "Detetive das impressoras" | Na hora |
 
 Não existe chave do servidor que desligue o botão Investigar nem o pedido do suporte remoto: eles são só leitura e
-foram deixados sem chave de propósito. Para tirá-los de todos é preciso `FILUNA_DETETIVE=0` em cada computador ou uma
-correção das telas. Desligar a chave não apaga o mapa já gravado nem a câmera já registrada naquela execução.
+foram deixados sem chave de propósito. O botão saiu da tela do cliente por correção das telas (1.9.8,
+`MOSTRAR_AO_CLIENTE = false`); o pedido do suporte só sai com `FILUNA_DETETIVE=0` em cada computador. Desligar a chave não apaga o mapa já gravado nem a câmera já registrada naquela execução.
 
 ## 10. Como acrescentar uma marca ou uma porta
 

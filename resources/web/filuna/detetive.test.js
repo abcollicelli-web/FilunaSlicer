@@ -4,6 +4,12 @@
 // sem nada aberto, de uma impressora ainda não investigada e do estado "investigando"; o botão "Investigar de novo";
 // o aviso de câmera que falhou; o programa sem o Detetive (o painel não aparece); "O que fazer" de cada problema (frases
 // do programa ou desta tela, sem repetir); o link "Como o Filuna investiga"; o recado do programa; e o Detetive desligado.
+//
+// Decisão do dono (20/12/2026): o painel NÃO aparece para o cliente (MOSTRAR_AO_CLIENTE = false no detetive.js).
+// - grupo 12: o arquivo como vai para o cliente (desligado) não desenha, não ouve evento e não chama o programa;
+//   Detetive.cameraFalhou continua chamando.
+// - grupos 1 a 11 e 13: o painel guardado, ligado só aqui no teste (pagina() troca a constante para true na cópia em
+//   memória; o arquivo do cliente não muda). O grupo 13 confere o estilo uma vez no <head> e nada piscando.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -11,6 +17,11 @@ const vm = require("vm");
 const assert = require("assert");
 
 const codigo = fs.readFileSync(path.join(__dirname, "detetive.js"), "utf8");
+// o arquivo que vai para o cliente sai DESLIGADO; a cópia ligada existe só na memória deste teste
+const CHAVE = "var MOSTRAR_AO_CLIENTE = false;";
+assert.strictEqual(codigo.split(CHAVE).length, 2, "detetive.js tem de sair com MOSTRAR_AO_CLIENTE = false (decisão do dono, 20/12/2026)");
+assert(!/MOSTRAR_AO_CLIENTE\s*=\s*true/.test(codigo), "ninguém liga o painel dentro do arquivo");
+const codigoLigado = codigo.replace(CHAVE, "var MOSTRAR_AO_CLIENTE = true;");
 const espera = () => new Promise((ok) => setImmediate(ok));
 let feitos = 0;
 // os objetos vêm de outro contexto (vm): compara pelo conteúdo
@@ -31,24 +42,29 @@ const BAMBU = { v: 1, marca: "bambu", servicos: [
 	rotas: { controle: "bambu-mqtt", camera: "", arquivo: "" }, problemas: ["camera_precisa_codigo", "id_que_nao_existe", "<b>x</b>"] };
 
 // Monta uma página de mentira. "responder" decide o que o programa devolve em cada ação.
-function pagina(responder) {
-	const chamadas = [], ouvintes = {}, cliques = [];
-	const painel = { innerHTML: "", style: {}, attrs: {}, getAttribute(k) { return this.attrs[k]; } };
-	let painelNaTela = false, cssNaTela = false;
+// comoCliente = true: roda o arquivo como ele vai para o cliente (painel desligado); sem isso, o painel ligado em teste.
+function pagina(responder, comoCliente) {
+	const chamadas = [], ouvintes = {}, cliques = [], noHead = [];
+	// o painel guarda cada innerHTML que recebeu, para conferir que nada muda (pisca) entre duas atualizações iguais
+	const painel = { _h: "", escritas: [], style: {}, attrs: {}, getAttribute(k) { return this.attrs[k]; },
+		get innerHTML() { return this._h; }, set innerHTML(v) { this._h = String(v); this.escritas.push(this._h); } };
+	let painelNaTela = false;
 	const Filuna = {
 		esc: (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
 		nativo(acao, dados) { chamadas.push([acao, dados]); return responder(acao, dados); },
 		ouvir(nome, f) { (ouvintes[nome] = ouvintes[nome] || []).push(f); }
 	};
 	const document = {
-		getElementById(id) { return id == "detPainel" ? (painelNaTela ? painel : null) : id == "detCss" ? (cssNaTela ? {} : null) : null; },
+		getElementById(id) { return id == "detPainel" ? (painelNaTela ? painel : null) : (noHead.find((e) => e.id == id) || null); },
+		createElement(tag) { return { tag: String(tag), id: "", textContent: "" }; },
+		head: { appendChild(e) { noHead.push(e); return e; } },
 		addEventListener(tipo, f) { if (tipo == "click") cliques.push(f); }
 	};
 	const caixa = { Filuna, document, setTimeout, clearTimeout, Promise, Date, console };
 	caixa.window = caixa;
-	vm.runInNewContext(codigo + "\nthis.Detetive = Detetive;", caixa);
+	vm.runInNewContext((comoCliente ? codigo : codigoLigado) + "\nthis.Detetive = Detetive;", caixa);
 	return {
-		Detetive: caixa.Detetive, chamadas, painel,
+		Detetive: caixa.Detetive, chamadas, painel, ouvintes, cliques, noHead,
 		evento(nome, d) { (ouvintes[nome] || []).forEach((f) => f(d)); },
 		// a tela desenha o cartão: guarda o que saiu como o painel "na tela"
 		desenhar(v) {
@@ -57,8 +73,8 @@ function pagina(responder) {
 			if (h) {
 				const m = /^<div class="det" id="detPainel" data-dev="([^"]*)"( style="display:none")?>([\s\S]*)<\/div>$/.exec(h);
 				assert(m, "o painel sai dentro de #detPainel: " + h.slice(0, 120));
+				assert(!/<style/i.test(h), "o estilo nunca vai dentro do HTML do painel");
 				painel.attrs["data-dev"] = m[1]; painel.style = { display: m[2] ? "none" : "" }; painel.innerHTML = m[3];
-				if (/id="detCss"/.test(h)) cssNaTela = true;
 			}
 			return h;
 		},
@@ -263,6 +279,58 @@ const texto = (h) => h.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/
 	assert.strictEqual(p.painel.innerHTML, "");
 	assert.strictEqual(p.desenhar({ dev_id: "K2A" }), "", "desligado: nada é desenhado, nem o botão");
 	ok("recado do programa e Detetive desligado");
+
+	// ---------- 12. como vai para o cliente (MOSTRAR_AO_CLIENTE = false): não desenha e não chama o programa ----------
+	const K2ok = () => estado({ K2A: { mapa: K2, feito: ["mapa_gravado"], em: "20/12 14:32", investigando: false, aviso_camera: "" } });
+	p = pagina(() => Promise.resolve(K2ok()), true);
+	await espera();
+	assert.strictEqual(p.chamadas.length, 0, "desligado: não pede detetive.estado ao carregar");
+	assert.strictEqual(Object.keys(p.ouvintes).length, 0, "desligado: não ouve \"detetive.estado\" nem \"mostrar\"");
+	assert.strictEqual(p.cliques.length, 0, "desligado: não escuta clique");
+	for (let i = 0; i < 5; i++) assert.strictEqual(p.desenhar({ dev_id: "K2A" }), "", "desligado: Detetive.html devolve vazio sempre");
+	assert.strictEqual(p.Detetive.html({}), "");
+	assert.strictEqual(p.Detetive.html(null), "");
+	p.evento("detetive.estado", K2ok()); p.evento("detetive.estado", {}); p.evento("mostrar");
+	p.clicar("K2A"); p.clicarComo("K2A");
+	await espera();
+	assert.strictEqual(p.chamadas.length, 0, "desligado: nenhuma chamada ao programa, nem depois de evento ou clique");
+	assert.strictEqual(p.painel.escritas.length, 0, "desligado: nada é escrito na tela");
+	assert.strictEqual(p.noHead.length, 0, "desligado: nem o estilo entra na página");
+	// a câmera que não abriu continua avisando o programa (dispositivo.html e camera-webrtc.js dependem disso)
+	p.Detetive.cameraFalhou("K2A", "tocador: erro");
+	p.Detetive.cameraFalhou("K2A", "tocador: erro");
+	igual(p.chamadas, [["detetive.camera_falhou", { dev_id: "K2A", motivo: "tocador: erro" }]], "desligado: cameraFalhou ainda chama (uma vez a cada 30 s)");
+	p = pagina(() => { throw new Error("sem ponte"); }, true);
+	p.Detetive.cameraFalhou("K2A", "x");
+	assert.strictEqual(p.desenhar({ dev_id: "K2A" }), "");
+	ok("desligado para o cliente: não desenha, não chama o programa; cameraFalhou continua");
+
+	// ---------- 13. ligado em teste: estilo uma vez no <head>, nunca no painel, e nada pisca entre duas atualizações ----------
+	p = pagina(() => Promise.resolve(K2ok()));
+	assert.strictEqual(p.noHead.length, 0, "antes de desenhar não há estilo");
+	h = p.desenhar({ dev_id: "K2A" });
+	assert.strictEqual(p.noHead.length, 1, "o estilo entra no <head> já no primeiro desenho (painel ainda escondido)");
+	assert(p.noHead[0].tag == "style" && p.noHead[0].id == "detCss" && /\.det-topo\{/.test(p.noHead[0].textContent) && !/<\/?style/.test(p.noHead[0].textContent), "é um <style id=detCss> só com as regras");
+	await espera();
+	const primeira = p.painel.innerHTML;
+	assert(/Conexões desta impressora/.test(primeira) && !/<style/i.test(primeira) && !/detCss/.test(primeira), "painel desenhado sem estilo dentro");
+	// duas atualizações seguidas com o mesmo estado: o painel sai idêntico nas duas (antes, uma saía com <style> e a outra sem)
+	p.evento("detetive.estado", K2ok());
+	const segunda = p.painel.innerHTML;
+	p.evento("detetive.estado", K2ok());
+	const terceira = p.painel.innerHTML;
+	assert.strictEqual(segunda, primeira, "primeira atualização: igual ao desenho anterior");
+	assert.strictEqual(terceira, segunda, "segunda atualização: igual de novo (não pisca)");
+	// a tela redesenha o cartão inteiro (Detetive.html de novo): mesmo miolo, e o estilo continua um só
+	const m2 = /^<div class="det" id="detPainel" data-dev="K2A">([\s\S]*)<\/div>$/.exec(p.Detetive.html({ dev_id: "K2A" }));
+	assert(m2 && m2[1] === primeira, "redesenho pela tela: mesmo HTML");
+	p.desenhar({ dev_id: "K2A" }); p.desenhar({ dev_id: "K2A" });
+	// a única escrita diferente é a primeira de todas: o painel vazio e escondido, antes de o programa responder
+	assert.strictEqual(p.painel.escritas[0], "", "antes da resposta do programa o painel escondido está vazio");
+	assert(p.painel.escritas.length >= 6 && p.painel.escritas.slice(1).every((x) => x === primeira), "depois disso, todas as escritas no painel foram iguais");
+	assert(p.painel.escritas.every((x) => !/<style/i.test(x)), "nenhuma escrita levou <style>");
+	assert.strictEqual(p.noHead.length, 1, "o estilo continua um só no <head>");
+	ok("ligado em teste: estilo no head e sem piscar");
 
 	console.log("\n" + feitos + " grupos conferidos, tudo certo.");
 	process.exit(0);

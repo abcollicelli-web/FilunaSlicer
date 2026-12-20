@@ -8,15 +8,12 @@
     {
      "icone": "impressora",
      "pt": {
-      "titulo": "Conexões desta impressora",
-      "texto": "No cartão da impressora, toque em Investigar: o Filuna mostra por onde chegam o controle, a câmera e os arquivos e, quando acha o motivo, explica em palavras simples por que a câmera não abre e o que fazer. Ele só lê: não envia comando para a impressora."
+      "titulo": "O Filuna confere a conexão da impressora",
+      "texto": "O Filuna confere sozinho a conexão da sua impressora. Quando acha um problema, ele avisa na caixa de mensagens, com o passo a passo do que fazer. Ele só lê: não envia comando para a impressora."
      },
      "en": {
-      "titulo": "This printer's connections",
-      "texto": "On the printer card, tap Investigate: Filuna shows how control, camera and files reach the printer and, when it finds the reason, explains in plain words why the camera does not open and what to do. It only reads: it never sends a command to the printer."
-     },
-     "abrir": {
-      "aba": "filuna.dispositivo"
+      "titulo": "Filuna checks your printer's connection",
+      "texto": "Filuna checks your printer's connection on its own. When it finds a problem, it tells you in the message box, with the steps to fix it. It only reads: it never sends a command to the printer."
      }
     }
    ]

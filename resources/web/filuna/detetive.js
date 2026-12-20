@@ -1,4 +1,11 @@
 // Filuna 2.5.118 — painel "Conexões desta impressora" (tela Dispositivo › impressora).
+//
+// DESLIGADO PARA O CLIENTE (decisão do dono, 20/12/2026: "Nada para o cliente"). O que o Detetive acha vai só para o
+// sistema (admin do site e painel do notebook); o cliente recebe só os avisos na caixa de mensagens. Com
+// MOSTRAR_AO_CLIENTE = false (logo abaixo) este arquivo não desenha nada, não pede "detetive.estado" e não ouve evento
+// nenhum: Detetive.html(v) devolve "" sempre. Só Detetive.cameraFalhou continua valendo. O código do painel fica
+// guardado para o dia em que o dono mandar mostrar de novo; o que vem abaixo descreve o painel LIGADO.
+//
 // Mostra, em palavras simples, o que o Detetive do Filuna descobriu: por onde vem o controle, a câmera e os arquivos,
 // o que pede o código de acesso, os problemas achados e o que o Filuna fez. O Detetive só lê: não envia comando.
 //
@@ -9,16 +16,23 @@
 // - Cada problema aparece com o texto e, logo abaixo, "O que fazer:". As duas frases vêm do programa (campo
 //   "problemas" da impressora); se o programa não mandar "o_que_fazer", vale o par de frases desta tela (PROBLEMA).
 // - "ligado" falso (Detetive desligado neste computador): o painel não aparece.
+// - O estilo do painel (id "detCss") entra uma vez no <head> da página; o innerHTML do painel nunca leva <style>.
 // - O mapa: {"v":1,"marca":"...","servicos":[{"servico","funcao","porta","aberta","precisa_codigo","sem_codigo_ok"}],
 //   "rotas":{"controle","camera","arquivo"},"problemas":["<id>"...]}. Nesta tela não aparece porta nem endereço.
 // - Botão "Investigar de novo" -> Filuna.nativo("detetive.investigar", {dev_id}); o resultado chega pelo evento.
 // - Programa sem o Detetive (ação não existe): o painel simplesmente não aparece.
 //
-//   Detetive.html(v)                    -> HTML do painel para a impressora ao vivo "v" (vazio se não há dev_id)
+//   Detetive.html(v)                    -> "" enquanto MOSTRAR_AO_CLIENTE for false; ligado, o HTML do painel para a
+//                                          impressora ao vivo "v" (vazio se não há dev_id)
 //   Detetive.cameraFalhou(dev, motivo)  -> avisa o programa que a câmera não abriu (não espera resposta)
 var Detetive = (function () {
+	// Decisão do dono (20/12/2026): o bloco "Conexões desta impressora" NÃO aparece para o cliente. Com false, nada é
+	// desenhado e nenhum trabalho é feito a cada atualização da tela. Só trocar para true com ordem do dono.
+	var MOSTRAR_AO_CLIENTE = false;
 	var E = Filuna.esc;
-	var CSS = '<style id="detCss">.det{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}' +
+	// Estilo do painel: entra UMA vez no <head> (porEstilo). Nunca vai dentro do innerHTML do painel: era isso que
+	// fazia o bloco piscar (uma atualização saía sem o estilo, a seguinte voltava com ele).
+	var CSS = '.det{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}' +
 		'.det-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}' +
 		'.det-sub{color:var(--ink2);font-size:13px;margin:6px 0 4px}' +
 		'.det-rota{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.06);font-size:13.5px}' +
@@ -33,7 +47,14 @@ var Detetive = (function () {
 		'.det-como{display:inline-block;margin-top:10px;color:var(--muted);font-size:12.5px;text-decoration:underline;cursor:pointer}' +
 		'.det-como-txt{margin:6px 0 0 18px;color:var(--ink2);font-size:13px}.det-como-txt li{margin:3px 0}' +
 		'.det-feito{margin:4px 0 0 18px;color:var(--ink2);font-size:13px}.det-feito li{margin:3px 0}' +
-		'.det-pe{margin-top:10px;color:var(--muted);font-size:12.5px}.det .spin{width:16px;height:16px;border-width:2px;margin-right:8px}</style>';
+		'.det-pe{margin-top:10px;color:var(--muted);font-size:12.5px}.det .spin{width:16px;height:16px;border-width:2px;margin-right:8px}';
+	function porEstilo() {
+		if (document.getElementById("detCss")) return;
+		var s = document.createElement("style");
+		s.id = "detCss";
+		s.textContent = CSS;
+		(document.head || document.documentElement).appendChild(s);
+	}
 
 	// nome de cada serviço em palavras de gente (ids estáveis da tabela do Detetive)
 	var SERVICO = {
@@ -196,7 +217,7 @@ var Detetive = (function () {
 		var botao = function (rotulo) {
 			return '<button data-ajuda="dispositivo.investigar_conexoes" class="btn peq" data-det-investigar="' + E(dev) + '"' + (agora ? " disabled" : "") + ">" + rotulo + "</button>";
 		};
-		var h = (document.getElementById("detCss") ? "" : CSS) + '<div class="det-topo"><div class="lbl">Conexões desta impressora</div>' + (agora ? "" : botao(mapa ? "Investigar de novo" : "Investigar")) + "</div>";
+		var h = '<div class="det-topo"><div class="lbl">Conexões desta impressora</div>' + (agora ? "" : botao(mapa ? "Investigar de novo" : "Investigar")) + "</div>";
 		if (agora) h += '<div class="det-nota"><span class="spin"></span><span>Investigando… pode levar alguns segundos.</span></div>';
 		if (msg[dev]) h += '<div class="det-prob">' + E(msg[dev]) + "</div>";
 		if (est.aviso && !agora) h += '<div class="det-nota">' + E(est.aviso) + "</div>"; // pedido que o programa não pôde atender agora
@@ -228,8 +249,10 @@ var Detetive = (function () {
 	// HTML do painel para a impressora ao vivo (v = cartão de dispositivos.estado). Só para impressora ligada a este
 	// computador (com dev_id). Antes da primeira leitura o painel fica escondido e aparece quando o programa responde.
 	function html(v) {
+		if (!MOSTRAR_AO_CLIENTE) return ""; // decisão do dono (20/12/2026): nada para o cliente
 		var dev = String((v && v.dev_id) || "");
 		if (!dev || semDetetive || (est && !est.ligado)) return "";
+		porEstilo();
 		if (!est) { ler(); return '<div class="det" id="detPainel" data-dev="' + E(dev) + '" style="display:none"></div>'; }
 		return '<div class="det" id="detPainel" data-dev="' + E(dev) + '">' + miolo(dev) + "</div>";
 	}
@@ -238,6 +261,7 @@ var Detetive = (function () {
 		var el = document.getElementById("detPainel");
 		if (!el) return;
 		if (semDetetive || !est || !est.ligado) { el.style.display = "none"; el.innerHTML = ""; return; }
+		porEstilo();
 		el.innerHTML = miolo(el.getAttribute("data-dev") || "");
 		el.style.display = "";
 	}
@@ -253,21 +277,24 @@ var Detetive = (function () {
 		try { Filuna.nativo("detetive.camera_falhou", { dev_id: dev, motivo: String(motivo || "").slice(0, 200) }).catch(function () {}); } catch (e) {}
 	}
 
-	// o evento traz o estado inteiro; se vier só um aviso de mudança, lê de novo
-	Filuna.ouvir("detetive.estado", function (e) { if (e && e.impressoras) receber(e); else ler(); });
-	Filuna.ouvir("mostrar", ler);
-	document.addEventListener("click", function (ev) {
-		var b = ev.target && ev.target.closest ? ev.target.closest("[data-det-investigar]") : null;
-		if (b && !b.disabled) { investigar(b.getAttribute("data-det-investigar")); return; }
-		var c = ev.target && ev.target.closest ? ev.target.closest("[data-det-como]") : null;
-		if (c) {
-			if (ev.preventDefault) ev.preventDefault();
-			var dev = c.getAttribute("data-det-como") || "";
-			como[dev] = !como[dev];
-			atualizar();
-		}
-	});
-	ler();
+	// Painel desligado para o cliente: não ouve evento, não escuta clique e não pede o estado ao programa.
+	if (MOSTRAR_AO_CLIENTE) {
+		// o evento traz o estado inteiro; se vier só um aviso de mudança, lê de novo
+		Filuna.ouvir("detetive.estado", function (e) { if (e && e.impressoras) receber(e); else ler(); });
+		Filuna.ouvir("mostrar", ler);
+		document.addEventListener("click", function (ev) {
+			var b = ev.target && ev.target.closest ? ev.target.closest("[data-det-investigar]") : null;
+			if (b && !b.disabled) { investigar(b.getAttribute("data-det-investigar")); return; }
+			var c = ev.target && ev.target.closest ? ev.target.closest("[data-det-como]") : null;
+			if (c) {
+				if (ev.preventDefault) ev.preventDefault();
+				var dev = c.getAttribute("data-det-como") || "";
+				como[dev] = !como[dev];
+				atualizar();
+			}
+		});
+		ler();
+	}
 
 	return { html: html, cameraFalhou: cameraFalhou };
 })();

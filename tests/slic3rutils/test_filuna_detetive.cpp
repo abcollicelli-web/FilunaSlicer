@@ -457,6 +457,21 @@ TEST_CASE("Detetive: frases simples para o cliente", "[Filuna][Detetive]")
     // ... e nao promete opcao na tela da impressora que ninguem conferiu
     CHECK(o_que_fazer_pt("camera_exige_senha_fabricante").find("liberar") == std::string::npos);
     CHECK(o_que_fazer_pt("camera_exige_senha_fabricante").find("Investigar") == std::string::npos);
+    // decisao do dono (20/12/2026): o cliente nao ve mais o painel nem o botao Investigar. Nenhum roteiro manda tocar
+    // em botao que ele nao tem; os tres que mandavam dizem agora quando o Filuna confere de novo sozinho
+    for (const std::string& id : problemas_conhecidos()) {
+        INFO(id);
+        CHECK(o_que_fazer_pt(id).find("Investigar") == std::string::npos);
+        CHECK(o_que_fazer_pt(id).find("toque em") == std::string::npos);
+        CHECK(o_que_fazer_pt(id).find("painel") == std::string::npos);
+    }
+    for (const char* id : {"nenhum_servico", "controle_sem_resposta", "camera_nao_encontrada"}) {
+        INFO(id);
+        CHECK(o_que_fazer_pt(id).find("de novo sozinho quando") != std::string::npos);
+        CHECK(o_que_fazer_pt(id).find("no m\xC3\xA1ximo uma vez a cada dez minutos") != std::string::npos);
+    }
+    // so manda desligar e ligar a impressora por causa da camera com ela parada
+    CHECK(o_que_fazer_pt("camera_nao_encontrada").find("com a impressora parada") != std::string::npos);
     // o texto do problema diz so o que aconteceu: a orientacao fica no roteiro, para nao aparecer duas vezes na tela
     CHECK(texto_problema_pt("controle_sem_resposta") == "A impressora n\xC3\xA3" "o respondeu ao Filuna.");
     CHECK(texto_problema_pt("camera_sem_resposta") == "A c\xC3\xA2" "mera da impressora n\xC3\xA3" "o respondeu.");

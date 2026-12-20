@@ -437,6 +437,9 @@ void avisar_site(const Pedido& p, const json& c, const json& mapa, const json& f
                                   (it->second.mapa == mapa && agora - it->second.quando < ENTRE_ENVIOS)))
         return;
     g_enviado[p.dev_id] = Envio{agora, mapa};
+    // "versao" é a do Filuna Slicer que o cliente vê ("2.5.118" na Store; a do build fora dela), a mesma fonte do
+    // FilunaAdmin. SLIC3R_VERSION é o número do motor ("02.08.01.55") e só entra quando não há nenhuma das duas.
+    const std::string versao = FilunaManutencao::versao_para_mostrar();
     const json corpo    = {{"dev_id", p.dev_id},
                            {"cadastro_id", txt(c, "cadastro_id")},
                            {"nome", txt(c, "nome")},
@@ -445,7 +448,7 @@ void avisar_site(const Pedido& p, const json& c, const json& mapa, const json& f
                            {"motivo", p.motivo},
                            {"mapa", mapa},
                            {"feito", feito},
-                           {"versao", std::string(SLIC3R_VERSION)},
+                           {"versao", versao.empty() ? std::string(SLIC3R_VERSION) : versao},
                            {"build", FilunaManutencao::build_local()}};
     const std::string url   = filuna_site_base() + "/api/slicer/v1/detetive";
     const std::string texto = corpo.dump(-1, ' ', false, json::error_handler_t::replace);

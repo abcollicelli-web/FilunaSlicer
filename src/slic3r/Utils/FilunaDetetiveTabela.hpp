@@ -639,13 +639,16 @@ inline std::string texto_problema_pt(const std::string& id)
 
 // O que o cliente faz em cada problema: passo a passo curto, em português simples ("" quando o id não é da lista).
 // Regras: sem número de porta, sem endereço, "código de acesso" (nunca a palavra "token"); trava do fabricante não se
-// contorna, só se explica. A tela mostra em "O que fazer"; o site e a Filuna usam o mesmo roteiro (FILUNA/DETETIVE.md).
+// contorna, só se explica. O aviso da caixa de mensagens leva este roteiro; o site e a Filuna usam o mesmo (FILUNA/DETETIVE.md).
+// Decisão do dono (20/12/2026): o cliente não vê mais o painel nem o botão Investigar. Nenhum roteiro manda "tocar em
+// Investigar": só diz o que o cliente consegue fazer e o que o Filuna faz de verdade (FilunaDetetive.cpp: confere de
+// novo quando a impressora estava desligada e volta — gatilho "online" —, no máximo uma vez a cada 10 min por impressora).
 inline std::string o_que_fazer_pt(const std::string& id)
 {
     if (id == "nenhum_servico")
-        return "Confira se a impressora está ligada e na mesma rede Wi-Fi do computador. Na tela da impressora, veja em Rede o endereço dela: se mudou, conecte de novo no Filuna pelo endereço novo. Depois toque em Investigar de novo.";
+        return "Confira se a impressora está ligada e na mesma rede Wi-Fi do computador. Na tela da impressora, veja em Rede o endereço dela: se mudou, conecte de novo no Filuna pelo endereço novo. O Filuna confere a conexão de novo sozinho quando a impressora volta a aparecer ligada nele, no máximo uma vez a cada dez minutos.";
     if (id == "controle_sem_resposta")
-        return "Confira se a impressora está ligada e na mesma rede do computador. Desligue e ligue a impressora, espere um minuto e toque em Investigar de novo. Se continuar, desligue e ligue também o roteador.";
+        return "Confira se a impressora está ligada e na mesma rede do computador. Desligue e ligue a impressora e espere um minuto. Se continuar, desligue e ligue também o roteador. O Filuna confere a conexão de novo sozinho quando a impressora volta a aparecer ligada nele, no máximo uma vez a cada dez minutos.";
     if (id == "controle_precisa_codigo")
         return "Abra a tela da impressora, ache o código de acesso em Rede e digite no Filuna ao conectar. Se a impressora tiver o modo de rede local (LAN), ligue esse modo antes.";
     if (id == "camera_exige_senha_fabricante")
@@ -655,7 +658,7 @@ inline std::string o_que_fazer_pt(const std::string& id)
     if (id == "camera_precisa_codigo")
         return "Abra a tela da impressora, ache o código de acesso em Rede e digite no Filuna. Depois de conectar, a câmera aparece no cartão da impressora.";
     if (id == "camera_nao_encontrada")
-        return "Se a sua impressora tem câmera, confira na tela dela se a câmera está ligada e toque em Investigar de novo. Se ela não tem câmera, não precisa fazer nada.";
+        return "Se a sua impressora tem câmera, confira na tela dela se a câmera está ligada. Depois, com a impressora parada, desligue e ligue a impressora: o Filuna confere de novo sozinho quando ela volta a aparecer ligada nele, no máximo uma vez a cada dez minutos. Se ela não tem câmera, não precisa fazer nada.";
     return std::string();
 }
 
