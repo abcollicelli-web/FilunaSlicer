@@ -1,0 +1,21 @@
+name: Filuna macOS teste de compilação (sem instalador, sem publicar)
+# Pedido do dono (20/12/2026, item #21 da lista de updates): ver o que do Filuna quebra no Mac, sem gastar.
+# Roda só neste ramo de teste, em máquina macOS padrão do GitHub (grátis em repositório público).
+# Não assina, não valida na Apple e não publica nada: o resultado é o registro da compilação.
+on:
+  push:
+    branches: ["filuna/mac-teste"]
+permissions:
+  contents: read
+concurrency:
+  group: filuna-macos-teste
+  cancel-in-progress: true
+jobs:
+  mac_arm64:
+    uses: ./.github/workflows/build_check_cache.yml
+    with:
+      os: macos-15
+      arch: arm64
+      build-deps-only: false
+      force-build: false
+    secrets: inherit
