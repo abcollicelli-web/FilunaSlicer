@@ -17,6 +17,8 @@
 //                          conhece esta chave: ligar para todos não liga a vigia sem aviso nas versões antigas)
 //   camera_ia_pausa        item 7: pausa automática (pronta, desligada nesta versão)
 //   camera_ia_fotos        item 7: mandar fotos para treino (desligada até o cliente ligar)
+//   detetive               2.5.118: Detetive das conexões da impressora, gatilhos automáticos e avisos (FilunaDetetive.cpp)
+//   detetive_operador      2.5.118: o Detetive registra a câmera achada que o agente da marca não anunciou
 
 #include <optional>
 #include <string>

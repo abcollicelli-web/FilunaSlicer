@@ -29,6 +29,7 @@
 #include "FilunaTresMF.hpp"
 #include "FilunaVerificacao.hpp"
 #include "FilunaAutoverificacao.hpp"
+#include "FilunaDetetive.hpp"
 #include "FilunaChaves.hpp"
 #include "FilunaEstudio.hpp"
 #include "FilunaPerfisFabricante.hpp"
@@ -1040,7 +1041,14 @@ void FilunaPanel::on_script_message(wxWebViewEvent& evt)
                 ok = false;
                 r  = {{"erro", "Não deu para abrir a câmera da impressora agora. Tente de novo."}};
             }
-            wxGetApp().CallAfter([eu, id, ok, r] {
+            // fora do try: não pode lançar (linha solta sem quem pegue a exceção) — dev_id que não é texto vira vazio
+            const std::string dev_id = data.is_object() && data.contains("dev_id") && data["dev_id"].is_string()
+                                           ? data["dev_id"].get<std::string>()
+                                           : std::string();
+            wxGetApp().CallAfter([eu, id, ok, r, dev_id] {
+                // Detetive (2.5.118): a câmera não abriu; ele descobre o motivo e explica no cartão (só enfileira)
+                if (!ok && !wxGetApp().is_closing())
+                    FilunaDetetive::camera_falhou(dev_id, r.value("erro", std::string()));
                 if (panels().count(eu))
                     eu->reply(id, ok, r);
             });
@@ -1052,8 +1060,12 @@ void FilunaPanel::on_script_message(wxWebViewEvent& evt)
         if (!FilunaManutencao::acao(action, data, r))
             r = handle(action, data);
         // Diagnóstico: resposta com "erro" também vai para o servidor (o dono vê em /admin/diagnostico)
-        if (r.is_object() && r.contains("erro") && r["erro"].is_string())
-            FilunaManutencao::diagnostico(action, r["erro"].get<std::string>(), {{"dados", data}});
+        if (r.is_object() && r.contains("erro") && r["erro"].is_string()) {
+            // a recusa do "Investigar" não é defeito e os dados dela levam o endereço que o cliente digitou: não vai ao servidor
+            if (action != "detetive.investigar")
+                FilunaManutencao::diagnostico(action, r["erro"].get<std::string>(), {{"dados", data}});
+            FilunaDetetive::acao_falhou(action, data); // conexão ou comando da impressora com erro: o Detetive olha (só enfileira)
+        }
         reply(id, true, r);
     } catch (const std::exception& e) {
         BOOST_LOG_TRIVIAL(warning) << "Filuna bridge " << action << ": " << e.what();
@@ -1061,6 +1073,7 @@ void FilunaPanel::on_script_message(wxWebViewEvent& evt)
         if (action.rfind("dispositivos.", 0) == 0 || action.rfind("atualizacao.", 0) == 0 || action.rfind("camera.", 0) == 0 ||
             action.rfind("fatiar", 0) == 0 || action.rfind("imprimir", 0) == 0)
             FilunaManutencao::diagnostico(action, e.what(), {{"dados", data}});
+        FilunaDetetive::acao_falhou(action, data); // só as ações de conexão e comando da impressora interessam ao Detetive
         reply(id, false, {{"erro", e.what()}});
     }
 }
@@ -1090,6 +1103,8 @@ json FilunaPanel::handle(const std::string& action, const json& d)
         return *verif;
     if (auto auto_v = FilunaAutoverificacao::acao(action, d)) // autoverificação da impressora: FilunaAutoverificacao.cpp
         return *auto_v;
+    if (auto det = FilunaDetetive::acao(action, d)) // Detetive das conexões da impressora (2.5.118): FilunaDetetive.cpp
+        return *det;
     if (auto blender = FilunaBlender::acao(action, d)) // módulo Blender (beta), baixado só quando o cliente pede
         return *blender;
     if (auto chaves = FilunaChaves::acao(action, d)) // funções novas ligadas pelo servidor: FilunaChaves.cpp

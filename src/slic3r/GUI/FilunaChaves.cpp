@@ -22,7 +22,9 @@ namespace {
 
 // Só estas chaves existem nesta versão; nome fora da lista é sempre desligado.
 const char* const CONHECIDAS[] = {"rede_modulo_marca", "diagnosticar", "suporte_proposta", "perfis_fabricante",
-                                  "camera_ia", "camera_ia_beta", "camera_ia_pausa", "camera_ia_fotos"};
+                                  "camera_ia", "camera_ia_beta", "camera_ia_pausa", "camera_ia_fotos",
+                                  "detetive",          // 2.5.118: gatilhos automáticos e avisos do Detetive das conexões
+                                  "detetive_operador"}; // 2.5.118: o Detetive registra a câmera que o agente não anunciou
 
 constexpr const char* CFG_SERVIDOR = "filuna_chaves_servidor"; // {"conta": <hash do token>, "chaves": {...}}
 constexpr const char* CFG_LOCAL    = "filuna_chaves_local";    // {"nome": true} — teste interno

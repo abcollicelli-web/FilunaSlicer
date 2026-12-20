@@ -1,5 +1,6 @@
 #include "FilunaMensagens.hpp"
 
+#include "FilunaDispositivos.hpp"
 #include "FilunaIdioma.hpp"
 #include "FilunaManutencao.hpp"
 #include "FilunaPanel.hpp"
@@ -21,6 +22,7 @@
 
 #include <wx/frame.h>
 #include <wx/graphics.h>
+#include <wx/msgdlg.h>
 #include <wx/sizer.h>
 #include <wx/timer.h>
 #include <wx/utils.h>
@@ -366,6 +368,27 @@ void abrir_link(const std::string& link)
         FilunaManutencao::acao("atualizacao.aplicar", json::object(), r);
         return;
     }
+    if (link.rfind("filuna:reconectar:", 0) == 0) {
+        // Detetive (2.5.118): botão "Reconectar" do aviso. O clique do cliente faz o mesmo que a ação que já existe
+        // "dispositivos.reconectar": refaz a conexão com o código guardado.
+        // Só vale para impressora que o programa conhece (conectar não faz nada e devolve o erro quando ela não está
+        // mais na lista). Se não der certo, o cliente vê o motivo em vez de clicar e nada acontecer.
+        const std::string dev_id = link.substr(18);
+        std::string       erro;
+        if (dev_id.empty() || dev_id.size() > 128)
+            return;
+        try {
+            const json r = FilunaDispositivos::conectar(dev_id, std::string());
+            if (r.is_object() && r.contains("erro") && r["erro"].is_string())
+                erro = r["erro"].get<std::string>();
+        } catch (const std::exception& e) {
+            BOOST_LOG_TRIVIAL(warning) << "Filuna Mensagens: reconectar: " << e.what();
+            erro = "Não deu para reconectar agora. Tente de novo daqui a pouco.";
+        }
+        if (!erro.empty())
+            wxMessageBox(Filuna::trw(erro), Filuna::trw("Reconectar"), wxOK | wxICON_WARNING);
+        return;
+    }
     if (link == "filuna:financeiro")
         return FilunaPanel::open_tab(TAB_ID_FILUNA_SPACE, "financeiro");
     if (link.rfind("filuna:parametricos", 0) == 0 || link.rfind("filuna:ferramentas", 0) == 0)
@@ -408,6 +431,14 @@ void local(const std::string& chave, const std::string& tipo, const std::string&
     locais.push_back({{"chave", chave}, {"tipo", tipo}, {"titulo", titulo}, {"texto", texto}, {"botao", botao}, {"link", link}, {"em", agora_iso()}});
     cfg_gravar(CFG_LOCAIS, locais);
     recompor();
+}
+
+bool tem_local(const std::string& chave)
+{
+    for (const auto& m : cfg_json(CFG_LOCAIS, json::array()))
+        if (m.is_object() && m.value("chave", std::string()) == chave)
+            return true;
+    return false;
 }
 
 void retirar(const std::string& chave)

@@ -319,5 +319,12 @@
 "abrir:{0}",
 "a o as os um uma de da do das dos e em no na nos nas com para pra por que quero queria pre",
 "a o as os um uma de da do das dos e em no na nos nas com para pra por que quero queria preciso me um uns umas ache achar procure procurar mostre mostra tem voce você eu meu minha",
-"áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ"
+"áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ",
+"%d/%m %H:%M",
+"controle_sem_resposta",
+"nenhum_servico",
+"sem_resposta",
+"detetive:{0}:reconectar",
+"webrtc://{0}:8000/call/webrtc_local",
+"o_que_fazer"
 ]

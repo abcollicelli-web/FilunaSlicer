@@ -631,6 +631,8 @@ var Filuna = (function () {
 		// assistência remota: rede do cliente, conexão, impressora, fatiador e impressão de teste
 		"rede.diagnostico", "rede.procurar", "dispositivos.conectar_ip", "dispositivos.selecionar", "dispositivos.comando",
 		"dispositivos.controle", "fatiador.estado", "fatiador.ajustar_impressora", "impressao.teste", "impressao.teste.estado",
+		// 2.5.118: Detetive (só leitura): descobre por onde a impressora conversa; não envia comando para ela
+		"detetive.investigar",
 		// fatiador completo (categoria "fatiador", só se o cliente marcou): as mesmas ações do Assistente de impressão
 		"fatiador.pecas", "fatiador.processo", "fatiador.ajustar", "fatiador.perfis", "fatiador.perfil", "fatiador.mesa", "fatiador.orientar",
 		"fatiador.arrumar", "fatiador.fatiar", "fatiador.fatiamento", "fatiador.avisos", "fatiador.imprimir",
@@ -644,7 +646,7 @@ var Filuna = (function () {
 	// mesma regra do servidor (modulos.py suporte_categoria): o programa confere de novo antes de executar
 	function supCategoria(acao) {
 		if (acao == "diagnostico.testar") return "impressora"; // teste físico: só com a categoria Impressora
-		if (acao == "fatiador.estado" || acao == "coletar" || /^diagnostico\./.test(acao) || acao == "rede.diagnostico" ||
+		if (acao == "fatiador.estado" || acao == "coletar" || /^diagnostico\./.test(acao) || acao == "rede.diagnostico" || acao == "detetive.investigar" ||
 			["dispositivos.estado", "dispositivos.fabricantes", "dispositivos.modelos", "dispositivos.descobertas"].indexOf(acao) >= 0) return "diagnostico";
 		if (acao == "fatiador.ajustar_impressora") return "reparo";
 		if (/^fatiador\./.test(acao)) return "fatiador";
@@ -693,6 +695,11 @@ var Filuna = (function () {
 		if (c.acao == "diagnostico.ler" || c.acao == "diagnostico.testar") {
 			var dd = supDados(d); dd.origem = "suporte";
 			return supSeguro(c.acao, dd);
+		}
+		// Detetive pedido pelo suporte: só a impressora já conhecida (dev_id); nunca um endereço escolhido de fora
+		if (c.acao == "detetive.investigar") {
+			if (typeof d.dev_id != "string" || !d.dev_id) return Promise.resolve({ erro: "informe a impressora (dev_id)" });
+			return supSeguro("detetive.investigar", { dev_id: d.dev_id, origem: "suporte" });
 		}
 		return supSeguro(c.acao, supDados(d));
 	}

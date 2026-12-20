@@ -223,7 +223,12 @@
 		if (sessoes[s.dev] === s) delete sessoes[s.dev];
 		clearTimeout(s.tQueda);
 		n.fechadas++;
-		if (motivo) { n.erros++; ultimoErro = String(motivo).slice(0, 200); }
+		if (motivo) {
+			n.erros++; ultimoErro = String(motivo).slice(0, 200);
+			// 2.5.118: avisa o Detetive do programa, que investiga por que a câmera não abriu. Não espera resposta e
+			// não quebra em programa sem essa ação.
+			try { Filuna.nativo("detetive.camera_falhou", { dev_id: s.dev, motivo: ultimoErro }).catch(function () {}); } catch (e) {}
+		}
 		try { if (s.pc) { s.pc.onconnectionstatechange = null; s.pc.close(); } } catch (e) {}
 		try { if (s.envio) s.envio.fechar(); } catch (e) {}
 		if (s.worker) {

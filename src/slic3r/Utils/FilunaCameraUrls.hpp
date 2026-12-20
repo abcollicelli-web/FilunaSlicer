@@ -24,6 +24,19 @@ inline void set_camera_url(const std::string& dev_id, const std::string& url)
     std::lock_guard<std::mutex> g(camera_urls_mutex());
     camera_urls_map()[dev_id] = url;
 }
+// Detetive (2.5.118): registra a câmera achada SÓ se o agente da marca ainda não anunciou nenhuma (testa e grava sob a
+// mesma trava: nunca passa por cima do que o agente disse). true quando gravou.
+inline bool set_camera_url_se_vazia(const std::string& dev_id, const std::string& url)
+{
+    if (dev_id.empty() || url.empty())
+        return false;
+    std::lock_guard<std::mutex> g(camera_urls_mutex());
+    auto                        it = camera_urls_map().find(dev_id);
+    if (it != camera_urls_map().end() && !it->second.empty())
+        return false;
+    camera_urls_map()[dev_id] = url;
+    return true;
+}
 inline std::string camera_url(const std::string& dev_id)
 {
     std::lock_guard<std::mutex> g(camera_urls_mutex());

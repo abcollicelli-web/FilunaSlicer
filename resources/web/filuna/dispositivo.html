@@ -173,6 +173,7 @@ html.fl-noite .rede .ri{background:rgba(255,255,255,.04)}
 <script src="diagnostico.js"></script>
 <script src="raiox.js"></script>
 <script src="conexao-diag.js"></script>
+<script src="detetive.js"></script>
 <script src="camera-ia.js"></script>
 <script>
 // Fluxo do Dispositivo: sem impressora → configuração (DEV-01); com impressoras → galeria de unidades (DEV-02);
@@ -501,7 +502,7 @@ function unidade(app, u) {
 		'<div class="corpo">' + lista + '<div style="flex:1;display:flex;flex-direction:column;min-width:0"><div class="body">' +
 		'<div class="colv"><div class="view">' + foto + '<div class="vtag">' + (camVivo || flv ? "Câmera ao vivo" : i.camera_em ? "Câmera · última imagem" : ativa && v.camera_aviso ? v.camera_aviso : "Ilustração · sem câmera ligada") + "</div>" +
 		'<div class="vbase"><div><div class="vk">Vista da impressão</div><div class="vv">' + (t ? "Mesa " + E(t.mesa || 1) + " de " + E(t.mesas || 1) : "Sem impressão agora") + "</div></div>" +
-		"</div></div>" + mesaHtml(v, camVivo || flv) + arquivosHtml(v) + "</div>" +
+		"</div></div>" + mesaHtml(v, camVivo || flv) + arquivosHtml(v) + (aoVivo && window.Detetive ? Detetive.html(v) : "") + "</div>" +
 		'<div class="direita"><div class="lbl">Trabalho atual</div>' +
 		(t ? '<div class="titulo">' + E(t.descricao || "Pedido " + (t.pedido || "")) + '</div><div class="arq">' + E(t.arquivo || "") + (t.quantidade ? " · " + t.quantidade + " peça(s)" : "") + "</div>" +
 			'<div class="pctrow"><div class="pct">' + prog + '<small>%</small></div><div class="eta">' + Filuna.tempo(t.resta_s) + '<div class="s">restante</div></div></div>' +
@@ -547,7 +548,8 @@ function unidade(app, u) {
 				// 18/12/2026 (Joel, Kobra X): câmera preta sem erro. Câmeras de impressora não têm som, mas há vídeo FLV cujo
 				// cabeçalho diz "tem áudio": o tocador fica esperando o áudio e não mostra nenhum quadro. Só vídeo, sempre.
 				var tc = mpegts.createPlayer({ type: "flv", isLive: true, hasAudio: false, hasVideo: true, url: camNova.getAttribute("data-src") }, { enableStashBuffer: false, liveBufferLatencyChasing: true, lazyLoad: false });
-				tc.on(mpegts.Events.ERROR, function (t, d) { Filuna.nativo("diagnostico.enviar", { etapa: "camera.flv", mensagem: "tocador de vídeo: " + t + " / " + d }).catch(function () {}); });
+				tc.on(mpegts.Events.ERROR, function (t, d) { Filuna.nativo("diagnostico.enviar", { etapa: "camera.flv", mensagem: "tocador de vídeo: " + t + " / " + d }).catch(function () {});
+					if (window.Detetive) Detetive.cameraFalhou(v.dev_id, "tocador: " + t + " / " + d); }); // 2.5.118: o Detetive investiga por que a câmera não abriu
 				var flvInfo = "";
 				tc.on(mpegts.Events.MEDIA_INFO, function (m) { flvInfo = (m && (m.videoCodec || "?") + " " + m.width + "x" + m.height) || ""; });
 				(function (video, tocador) { // sem nenhum quadro em 12 s: manda ao servidor o que o tocador recebeu (codec, tamanho)
@@ -555,11 +557,13 @@ function unidade(app, u) {
 						if (window.flvTocador !== tocador || video.videoWidth) return;
 						Filuna.nativo("diagnostico.enviar", { etapa: "camera.flv", mensagem: "câmera sem imagem em 12 s",
 							contexto: { codec: flvInfo || "nenhuma informação de vídeo", prontidao: video.readyState, tempo: video.currentTime } }).catch(function () {});
+						if (window.Detetive) Detetive.cameraFalhou(v.dev_id, "flv_12s");
 					}, 12000);
 				})(camNova, tc);
 				tc.attachMediaElement(camNova); tc.load(); var pl = tc.play(); if (pl && pl.catch) pl.catch(function () {});
 				window.flvTocador = tc;
-			} catch (e) { Filuna.nativo("diagnostico.enviar", { etapa: "camera.flv", mensagem: "tocador de vídeo: " + e.message }).catch(function () {}); }
+			} catch (e) { Filuna.nativo("diagnostico.enviar", { etapa: "camera.flv", mensagem: "tocador de vídeo: " + e.message }).catch(function () {});
+				if (window.Detetive) Detetive.cameraFalhou(v.dev_id, "tocador: " + e.message); }
 		}
 	}
 	if (i.camera_em) camera(i.id);

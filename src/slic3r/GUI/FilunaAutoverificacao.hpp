@@ -22,6 +22,9 @@ namespace Slic3r { namespace GUI { namespace FilunaAutoverificacao {
 // Abre a janela e começa a verificar a impressora (se outra verificação está rodando, só mostra a janela).
 void abrir(const std::string& dev_id, bool automatica);
 
+// Tem uma autoverificação rodando agora? (o Detetive espera ela terminar antes de olhar a rede). Qualquer linha.
+bool rodando();
+
 // Ações da tela autoverificacao.html: "autoverificacao.iniciar" {dev_id}, "autoverificacao.dados", "autoverificacao.parar",
 // "autoverificacao.fechar". Nada quando a ação não é daqui.
 std::optional<nlohmann::json> acao(const std::string& nome, const nlohmann::json& dados);

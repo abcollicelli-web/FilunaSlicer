@@ -42,6 +42,9 @@ json conectar(const std::string& dev_id, const std::string& codigo);
 // programa pergunta direto ao IP; 'serie' só é preciso se ela não responder.
 json conectar_ip(const std::string& modulo_id, const std::string& modelo, const std::string& ip, const std::string& codigo,
                  const std::string& nome, const std::string& serie = {});
+// IP de impressora na rede de casa: quatro números sem zero à esquerda, numa faixa de rede local (192.168, 10,
+// 172.16-31, 169.254). O Detetive (FilunaDetetive.cpp) só olha endereço que passa aqui.
+bool ip_da_rede_local(const std::string& ip);
 // ---- Assistência remota (lista fechada do suporte; só leitura, exceto onde dito) ----
 // Rede até uma impressora: redes do computador, por qual endereço ele sai até o IP, se é a mesma rede, portas das
 // marcas abertas no IP, nome e série da Flashforge (pergunta direta) e da Bambu (certificado), e um resumo.

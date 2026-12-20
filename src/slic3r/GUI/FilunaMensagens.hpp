@@ -27,6 +27,9 @@ void conta_mudou();
 void local(const std::string& chave, const std::string& tipo, const std::string& titulo, const std::string& texto,
            const std::string& botao = std::string(), const std::string& link = std::string());
 void retirar(const std::string& chave);
+// A mensagem do programa com esta chave está na caixa agora? Só consulta: não grava nada e não mexe na tela.
+// (Detetive, 2.5.118: retirar() só é chamada quando a mensagem existe, inclusive a que ficou de uma execução anterior.)
+bool tem_local(const std::string& chave);
 
 // Quantas mensagens ainda não foram lidas (o número do sino da barra).
 int total_nao_lidas();

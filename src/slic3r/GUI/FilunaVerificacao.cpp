@@ -134,6 +134,8 @@ void verificar_em_segundo_plano(bool abrir_se_preciso, bool so_novos = false)
 
 } // namespace
 
+bool rodando() { return g_procurando.load(); }
+
 void ao_abrir()
 {
     wxString v;

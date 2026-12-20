@@ -537,6 +537,8 @@ set(SLIC3R_GUI_SOURCES
     GUI/FilunaAutoverificacao.hpp
     GUI/FilunaVerificacao.cpp
     GUI/FilunaVerificacao.hpp
+    GUI/FilunaDetetive.cpp
+    GUI/FilunaDetetive.hpp
     GUI/FilunaBarra.cpp
     GUI/FilunaBarra.hpp
     GUI/FilunaDesenho.cpp
@@ -895,6 +897,8 @@ set(SLIC3R_GUI_SOURCES
     Utils/FilunaCameraUrls.hpp
     Utils/FilunaCameraRelay.hpp
     Utils/FilunaCameraWebrtc.hpp
+    Utils/FilunaDetetiveTabela.hpp
+    Utils/FilunaDetetiveOlheiro.hpp
     Utils/FilunaElegooCC2Agent.hpp
     Utils/FilunaElegooSDCPAgent.cpp
     Utils/FilunaElegooSDCPAgent.hpp

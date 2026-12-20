@@ -531,6 +531,8 @@ json iniciar(const std::string& dev_id)
 
 } // namespace
 
+bool rodando() { return g_rodando.load(); }
+
 void abrir(const std::string& dev_id, bool automatica)
 {
     if (automatica && wxGetEnv("FILUNA_AUTOVERIFICACAO", nullptr)) {

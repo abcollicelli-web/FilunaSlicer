@@ -10,6 +10,7 @@
 // O vídeo em si chega ao repasse local pela tela (FilunaCameraRelay.hpp, rotas "/webrtc-in" e "/webrtc").
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <chrono>
 #include <map>
@@ -32,6 +33,82 @@
 #include "FilunaCameraRelay.hpp"
 
 namespace Slic3r { namespace Filuna {
+
+// GET curto de LEITURA a um aparelho da rede (identificação de serviço; nunca caminho de vídeo contínuo). Guarda o
+// código da resposta, o tamanho do corpo, o começo dele (até 2 KB) e os cabeçalhos "Server" e "WWW-Authenticate".
+// Sem depender do resto do programa: serve também nos programas de teste. false quando não houve resposta.
+struct LeituraHttp
+{
+    unsigned    status{0};
+    std::size_t tamanho{0};
+    std::string corpo;
+    std::string cabecalho;
+};
+inline bool http_ler(const std::string& host, unsigned short porta, const std::string& caminho, std::chrono::milliseconds prazo_conexao,
+                     std::chrono::milliseconds prazo_total, LeituraHttp& r, std::size_t limite = 4u * 1024u * 1024u)
+{
+    namespace asio  = boost::asio;
+    namespace beast = boost::beast;
+    namespace http  = boost::beast::http;
+    r               = LeituraHttp();
+    try {
+        const auto                inicio = std::chrono::steady_clock::now();
+        asio::io_context          ioc;
+        boost::system::error_code ec;
+        asio::ip::tcp::resolver   res(ioc);
+        const auto                destinos = res.resolve(host, std::to_string(porta), ec);
+        if (ec)
+            return false;
+        beast::tcp_stream       s(ioc);
+        const std::atomic<bool> nunca{false};
+        ec = Slic3r::connect_until_done(ioc, s, destinos, prazo_conexao, nunca);
+        if (ec)
+            return false;
+        auto resta = std::chrono::duration_cast<std::chrono::milliseconds>(inicio + prazo_total - std::chrono::steady_clock::now());
+        if (resta < std::chrono::milliseconds(200))
+            resta = std::chrono::milliseconds(200);
+        s.expires_after(resta);
+        http::request<http::empty_body> pedido{http::verb::get, caminho.empty() ? std::string("/") : caminho, 11};
+        pedido.set(http::field::host, host + ":" + std::to_string(porta));
+        pedido.set(http::field::accept, "*/*");
+        pedido.set(http::field::connection, "close");
+        ec = Slic3r::run_until_done(ioc, [&](auto&& h) { http::async_write(s, pedido, h); });
+        if (ec)
+            return false;
+        beast::flat_buffer                       buf;
+        http::response_parser<http::string_body> resposta;
+        resposta.body_limit(limite);
+        ec = Slic3r::run_until_done(ioc, [&](auto&& h) { http::async_read(s, buf, resposta, h); });
+        // algumas respondem sem dizer o tamanho e fecham (ou passam do limite): o que chegou vale
+        if (ec && !resposta.is_header_done())
+            return false;
+        r.status  = resposta.get().result_int();
+        r.tamanho = resposta.get().body().size();
+        r.corpo   = resposta.get().body().substr(0, 2048);
+        for (const auto campo : {http::field::server, http::field::www_authenticate}) {
+            const auto it = resposta.get().find(campo);
+            if (it != resposta.get().end())
+                r.cabecalho += std::string(it->value()).substr(0, 120) + " ";
+        }
+        beast::error_code ig;
+        s.socket().shutdown(asio::ip::tcp::socket::shutdown_both, ig);
+        return true;
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+
+// Câmera WebRTC (K2, K1C novo, Hi): a impressora atende em /call/webrtc_local na porta 8000; um GET devolve 200 com
+// um JSON ("{}"). O vídeo abre pela ponte do navegador embutido (tela camera-webrtc.js). Usada SÓ pelo Detetive
+// (FilunaDetetiveOlheiro.hpp): só lê, não abre vídeo. O agente da Creality (CrealityPrintAgent.cpp) continua com a
+// função dele, igual à da 2.5.117 (mesma pergunta, feita pelo Http do programa): o agente não muda por causa do Detetive.
+inline bool creality_webrtc_responde(const std::string& host)
+{
+    LeituraHttp r;
+    if (!http_ler(host, 8000, "/call/webrtc_local", std::chrono::milliseconds(2000), std::chrono::milliseconds(2000), r, 64u * 1024u))
+        return false;
+    return r.status == 200 && !r.corpo.empty() && r.corpo[0] == '{';
+}
 
 // Frase pronta para a tela (as demais falhas viram uma frase geral em webrtc_negociar).
 struct WebrtcFrase : std::runtime_error

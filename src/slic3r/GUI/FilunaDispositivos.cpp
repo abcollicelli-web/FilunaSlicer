@@ -13,6 +13,7 @@
 #include "FilunaAtualizacao.hpp"
 #include "FilunaDados.hpp"
 #include "FilunaPanel.hpp"
+#include "FilunaDetetive.hpp"
 #include "FilunaImpressao.hpp"
 #include "FilunaPerfilBobina.hpp"
 #include "GUI_App.hpp"
@@ -587,6 +588,10 @@ json card(MachineObject* o)
         }
     }
     camera_do_agente(c, o->get_dev_id());
+    // Detetive (2.5.118): sem câmera no cartão, o motivo em palavras simples (quando o Detetive sabe)
+    if (!c.value("camera", false))
+        if (const std::string aviso = FilunaDetetive::camera_aviso(o->get_dev_id()); !aviso.empty())
+            c["camera_aviso"] = aviso;
     std::string err = Filuna::erro(o->get_dev_id());
     // Bambu: o erro vem no próprio relatório (print_error), com o texto oficial da Bambu quando conhecido
     // Cancelada pelo cliente (0300-400C): não é erro da impressora, nem para o site nem para o Raio X.
@@ -1791,6 +1796,10 @@ json estado()
                         camera_do_agente(c, d);
                         if (c.contains("camera_url"))
                             c["camera"] = true;
+                        // Detetive (2.5.118): sem câmera no cartão, o motivo em palavras simples
+                        if (!c.value("camera", false))
+                            if (const std::string aviso = FilunaDetetive::camera_aviso(d); !aviso.empty())
+                                c["camera_aviso"] = aviso;
                     }
                     break;
                 }
@@ -2430,6 +2439,8 @@ void monitor_iniciar()
                 aviso.Show();
             }
             erro_antes[dev] = err;
+            // Detetive (2.5.118): voltou a ficar online ou apareceu ligada pela primeira vez (só enfileira, não bloqueia)
+            FilunaDetetive::vigia(i, a, est);
             antes[dev] = est;
         }
         if (++volta % 3 == 0) {

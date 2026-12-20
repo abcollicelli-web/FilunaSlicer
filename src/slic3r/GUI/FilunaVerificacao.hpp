@@ -18,6 +18,9 @@ namespace Slic3r { namespace GUI { namespace FilunaVerificacao {
 // Uma vez, depois que a janela principal abriu.
 void ao_abrir();
 
+// A conferência das impressoras salvas está rodando agora? (o Detetive espera ela terminar). Qualquer linha.
+bool rodando();
+
 // Ações da tela verificacao.html: "verificacao.dados", "verificacao.atualizar", "verificacao.codigo",
 // "verificacao.procurar" e "verificacao.fechar". Nada quando a ação não é daqui.
 std::optional<nlohmann::json> acao(const std::string& nome, const nlohmann::json& dados);

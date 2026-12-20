@@ -583,6 +583,10 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "titulo": "Filtrar impressoras",
   "texto": "Mostra todas as impressoras, só as disponíveis ou só as sem conexão."
  },
+ "dispositivo.investigar_conexoes": {
+  "titulo": "Investigar as conexões",
+  "texto": "O Filuna descobre por onde esta impressora conversa com este computador. Ele só lê; não envia comando para a impressora."
+ },
  "dispositivo.ir_impressoras": {
   "titulo": "Ir para as impressoras",
   "texto": "Fecha o assistente e volta para a lista das suas impressoras."
