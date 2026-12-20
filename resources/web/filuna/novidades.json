@@ -635,6 +635,24 @@
      }
     }
    ]
+  },
+  {
+   "versao": "2.5.120",
+   "itens": [
+    {
+     "icone": "estrela",
+     "pt": {
+      "titulo": "Gráfica e Papelaria: kits prontos",
+      "texto": "Escolha um kit de festa, casamento ou negócio, troque os nomes e as cores, e o Filuna monta as folhas para imprimir a 100% e cortar. Tem orçamento e legenda prontos para o seu cliente."
+     },
+     "en": {
+      "titulo": "Print shop: ready-made kits",
+      "texto": "Pick a party, wedding or business kit, change the names and colors, and Filuna builds the sheets to print at 100% and cut. A quote and a caption come ready for your customer."
+     },
+     "abrir": "filuna.espaco",
+     "secao": "papelaria"
+    }
+   ]
   }
  ]
 }

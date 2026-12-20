@@ -38,3 +38,5 @@ jobs:
         run: node resources/web/filuna/i18n/i18n.test.js
       - name: Moedas das telas
         run: node resources/web/filuna/moeda.test.js
+      - name: Teste das contas da Grafica e Papelaria em kits
+        run: node resources/web/filuna/papelaria-kits.test.js
