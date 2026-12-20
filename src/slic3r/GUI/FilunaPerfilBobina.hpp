@@ -35,6 +35,14 @@ void escolha_manual(int filamento);
 // Projeto novo ou aberto: o que se lembrava dos filamentos e das entradas do projeto anterior não vale mais.
 void projeto_novo();
 
+// 2.5.117 (AD5X da Valéria, 20/12): a impressora mandou só a cor da entrada, sem o material (não foi escolhido na tela
+// dela). Material da bobina do estoque ligada a essa entrada; senão o da bobina com a cor mais parecida; senão PLA.
+// entrada = unidade*4 + slot + 1; cor em "#RRGGBB".
+std::string material_para_entrada(int entrada, const std::string& cor);
+// Depois da sincronização (pedido do Anderson, 20/12): cada entrada sem bobina do estoque ligada ganha a pergunta
+// "Identificamos que na entrada 1 tem um PLA verde. Confirma que é a bobina X do seu estoque?", com o histórico dela.
+void conferir_entradas_com_estoque();
+
 // Seletor da Calibração: o filamento N do projeto, as bobinas da impressora (com a cor) e os perfis compatíveis.
 nlohmann::json opcoes(int filamento);
 // Troca o filamento N do projeto por um perfil (nome) ou pelo perfil da bobina de um tipo do estoque (tipo_id).

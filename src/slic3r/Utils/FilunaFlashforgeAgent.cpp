@@ -217,7 +217,8 @@ json FilunaFlashforgeAgent::to_push_status(const json& reply)
             json t;
             t["id"]         = std::to_string(s.value("slotId", 1) - 1);
             t["tray_type"]  = s.value("hasFilament", false) ? s.value("materialName", std::string()) : std::string();
-            t["tray_color"] = color_rgba(s.value("materialColor", std::string()));
+            // entrada vazia (hasFilament falso) sem cor: senão a cor antiga parecia um rolo carregado sem material
+            t["tray_color"] = s.value("hasFilament", false) ? color_rgba(s.value("materialColor", std::string())) : std::string();
             trays.push_back(t);
         }
         p["ams"] = {{"ams", json::array({{{"id", "0"}, {"tray", trays}}})}, {"ams_exist_bits", "1"},

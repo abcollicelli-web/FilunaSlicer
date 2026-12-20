@@ -8,6 +8,7 @@
 #include "FilunaImpressao.hpp"
 #include "GUI_App.hpp"
 #include "MainFrame.hpp"
+#include "MsgDialog.hpp"
 #include "Plater.hpp"
 #include "Tab.hpp"
 #include "DeviceManager.hpp"
@@ -25,6 +26,7 @@
 #include <cmath>
 #include <functional>
 #include <optional>
+#include <set>
 #include <tuple>
 #include <vector>
 
@@ -907,6 +909,160 @@ json gravar_calibracao(int k, const std::string& opcao, double novo)
     const Preset* salvo = col.find_preset(alvo, false);
     BOOST_LOG_TRIVIAL(info) << "Filuna calibração: " << opcao << " = " << novo << " salvo em " << alvo << (tipo ? " (tipo " + tipo->id + ")" : std::string());
     return {{"filamento", salvo != nullptr ? salvo->label(false) : alvo}, {"perfil", alvo}, {"bobina", tipo ? nome_da_bobina(*tipo) : std::string()}};
+}
+
+
+namespace {
+
+int canal(const std::string& hex, size_t p)
+{
+    try {
+        return std::stoi(hex.substr(p, 2), nullptr, 16);
+    } catch (...) {
+        return -1;
+    }
+}
+// "#7C4B00FF", "7C4B00" -> "7C4B00" (vazio se não for cor)
+std::string so_rgb(std::string c)
+{
+    if (!c.empty() && c.front() == '#')
+        c.erase(0, 1);
+    if (c.size() < 6)
+        return {};
+    c.resize(6);
+    for (char ch : c)
+        if (!std::isxdigit(static_cast<unsigned char>(ch)))
+            return {};
+    return c;
+}
+long distancia_cor(const std::string& a, const std::string& b)
+{
+    const std::string x = so_rgb(a), y = so_rgb(b);
+    if (x.empty() || y.empty())
+        return 1L << 30;
+    long d = 0;
+    for (size_t p : {0u, 2u, 4u}) {
+        const long k = canal(x, p) - canal(y, p);
+        d += k * k;
+    }
+    return d;
+}
+// nome simples da cor para a pergunta ("PLA verde")
+std::string nome_da_cor(const std::string& cor)
+{
+    static const std::pair<const char*, const char*> tabela[] = {
+        {"161616", "preto"}, {"000000", "preto"}, {"FFFFFF", "branco"}, {"808080", "cinza"}, {"C0C0C0", "prata"},
+        {"FF0000", "vermelho"}, {"D32F2F", "vermelho"}, {"FF7F00", "laranja"}, {"FFFF00", "amarelo"}, {"FEF043", "amarelo"},
+        {"00A000", "verde"}, {"2E8B57", "verde"}, {"0000FF", "azul"}, {"1565C0", "azul"}, {"87CEEB", "azul-claro"},
+        {"800080", "roxo"}, {"FF69B4", "rosa"}, {"7C4B00", "marrom"}, {"8B4513", "marrom"}, {"F5DEB3", "bege"}, {"D4AF37", "dourado"}};
+    long        melhor = 1L << 30;
+    std::string nome;
+    for (const auto& [hex, n] : tabela)
+        if (const long d = distancia_cor(cor, hex); d < melhor)
+            melhor = d, nome = n;
+    return nome;
+}
+
+} // namespace
+
+std::string material_para_entrada(int entrada, const std::string& cor)
+{
+    try {
+        F::FilunaDb& db = filuna_db();
+        if (MachineObject* o = selecionada()) {
+            const std::string dev = o->get_dev_id();
+            const auto        lig = bobinas_da_impressora(db, FilunaDispositivos::cadastro_de(dev), dev);
+            if (const auto it = lig.find(entrada); it != lig.end())
+                if (const auto t = db.tipo(it->second.filamento_tipo_id); t && !material_base(normalizar(t->material)).empty())
+                    return material_base(normalizar(t->material));
+        }
+        long        melhor = 3L * 60 * 60;
+        std::string material;
+        for (const auto& b : db.bobinas())
+            if (const auto t = db.tipo(b.filamento_tipo_id))
+                if (const long d = distancia_cor(cor, t->cor_hex); d < melhor && !material_base(normalizar(t->material)).empty())
+                    melhor = d, material = material_base(normalizar(t->material));
+        if (!material.empty())
+            return material;
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(warning) << "Filuna material da entrada: " << e.what();
+    }
+    return "PLA";
+}
+
+void conferir_entradas_com_estoque()
+{
+    MachineObject* o = selecionada();
+    if (o == nullptr)
+        return;
+    try {
+        F::FilunaDb&      db   = filuna_db();
+        const std::string dev  = o->get_dev_id();
+        const std::string cad  = FilunaDispositivos::cadastro_de(dev);
+        const auto        lig  = bobinas_da_impressora(db, cad, dev);
+        std::set<std::string> usadas;
+        for (const auto& [e, b] : lig)
+            usadas.insert(b.id);
+        std::map<std::string, std::string> nome_imp;
+        for (const auto& i : db.impressoras())
+            nome_imp[i.id] = i.nome;
+        const auto todas = db.bobinas();
+        for (const auto& [entrada, tr] : bandejas_de(o)) {
+            if (tr == nullptr || lig.count(entrada) || so_rgb(tr->color).empty())
+                continue;
+            const std::string mat = material_base(normalizar(tr->m_fila_type));
+            const F::FilunaDb::Bobina* melhor = nullptr;
+            std::optional<F::FilunaDb::TipoCadastrado> tipo_melhor;
+            long d_melhor = 3L * 60 * 60;
+            for (const auto& b : todas) {
+                if (usadas.count(b.id))
+                    continue;
+                const auto t = db.tipo(b.filamento_tipo_id);
+                if (!t || (!mat.empty() && material_base(normalizar(t->material)) != mat))
+                    continue;
+                if (const long d = distancia_cor(tr->color, t->cor_hex); d < d_melhor)
+                    d_melhor = d, melhor = &b, tipo_melhor = t;
+            }
+            if (melhor == nullptr)
+                continue;
+            // histórico: em que impressora ela estava e os últimos dias em que imprimiu com ela
+            std::string hist;
+            const std::string pre = "impressora:";
+            if (melhor->local.rfind(pre, 0) == 0) {
+                const std::string resto = melhor->local.substr(pre.size()), chave = resto.substr(0, resto.find(':'));
+                const auto n = nome_imp.find(chave);
+                if (n != nome_imp.end() && chave != cad)
+                    hist += Filuna::tr_valores("Ela estava na impressora {0}.", {n->second}) + " ";
+            }
+            std::set<std::string> dias;
+            for (const auto& ev : db.eventos_da_bobina(melhor->id))
+                if (ev.tipo == "consumo" && ev.criado_em.size() >= 10)
+                    dias.insert(ev.criado_em.substr(8, 2) + "/" + ev.criado_em.substr(5, 2));
+            if (!dias.empty()) {
+                std::string lista;
+                int         k = 0;
+                for (auto it = dias.rbegin(); it != dias.rend() && k < 3; ++it, ++k)
+                    lista += (lista.empty() ? "" : ", ") + *it;
+                hist += Filuna::tr_valores("Você imprimiu com ela nos dias {0}.", {lista});
+            }
+            const std::string material_txt = mat.empty() ? material_base(normalizar(tipo_melhor->material)) : mat;
+            const std::string bobina_txt   = tipo_melhor->marca + " " + tipo_melhor->material + " " + tipo_melhor->cor_nome +
+                                             (melhor->codigo.empty() ? std::string() : " (" + melhor->codigo + ")");
+            MessageDialog dlg(wxGetApp().mainframe,
+                              Filuna::trw_valores("Identificamos que na entrada {0} da {1} tem um {2} {3}.\n\nConfirma que é a bobina {4} do seu estoque?",
+                                                  {std::to_string(entrada), o->get_dev_name(), material_txt, nome_da_cor(tr->color), bobina_txt}) +
+                                  (hist.empty() ? wxString() : wxString::FromUTF8("\n\n" + hist)),
+                              Filuna::trw("Filamento da impressora"), wxYES_NO | wxICON_QUESTION);
+            if (dlg.ShowModal() != wxID_YES)
+                continue;
+            const std::string local = "impressora:" + (cad.empty() ? dev : cad) + ":slot:" + std::to_string(entrada);
+            db.definir_local(melhor->id, local);
+            usadas.insert(melhor->id);
+            bobina_ligada(melhor->id, local);
+        }
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(error) << "Filuna conferir entradas com o estoque: " << e.what();
+    }
 }
 
 }}} // namespace Slic3r::GUI::FilunaPerfilBobina

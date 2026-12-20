@@ -4549,7 +4549,8 @@
   "Fatiando a mesa. Quando terminar, o Filuna manda imprimir.": "Laminando la placa. Cuando termine, Filuna la manda a imprimir.",
   "Não consegui fatiar esta mesa. Veja o aviso no Preparar, corrija e toque em Imprimir de novo.": "No pude laminar esta placa. Mira el aviso en Preparar, corrígelo y toca Imprimir otra vez.",
   "Perfil de outra impressora": "Perfil de otra impresora",
-  "A impressora recebeu o arquivo, mas recusou começar a imprimir. Confira se há alguma mensagem na tela dela (fim de impressão, retirar a peça ou a caixa de filamento) e tente de novo.": "La impresora recibió el archivo, pero se negó a empezar a imprimir. Revisa si hay algún mensaje en su pantalla (fin de impresión, retirar la pieza o la caja de filamento) e inténtalo de nuevo."
+  "A impressora recebeu o arquivo, mas recusou começar a imprimir. Confira se há alguma mensagem na tela dela (fim de impressão, retirar a peça ou a caixa de filamento) e tente de novo.": "La impresora recibió el archivo, pero se negó a empezar a imprimir. Revisa si hay algún mensaje en su pantalla (fin de impresión, retirar la pieza o la caja de filamento) e inténtalo de nuevo.",
+  "Filamento da impressora": "Filamento de la impresora"
  },
  "padroes": {
   "por {0}": "por {0}",
@@ -5147,7 +5148,12 @@
   "Esta impressão é de antes da ficha completa: o Filuna guardou só o peso total ({0}).": "Esta impresión es de antes de la ficha completa: Filuna guardó solo el peso total ({0}).",
   "{0} nova": "{0} nueva",
   "Troquei o perfil para o da impressora {0} ({1}). O Filuna fatia de novo e manda imprimir.": "Cambié el perfil al de la impresora {0} ({1}). Filuna lamina de nuevo y la manda a imprimir.",
-  "O perfil do Preparar ({0}) parece ser de outra impressora, não da {1}.\n\nO arquivo pode sair errado para ela. Imprimir assim mesmo?": "El perfil de Preparar ({0}) parece ser de otra impresora, no de la {1}.\n\nEl archivo puede salir mal para ella. ¿Imprimir de todos modos?"
+  "O perfil do Preparar ({0}) parece ser de outra impressora, não da {1}.\n\nO arquivo pode sair errado para ela. Imprimir assim mesmo?": "El perfil de Preparar ({0}) parece ser de otra impresora, no de la {1}.\n\nEl archivo puede salir mal para ella. ¿Imprimir de todos modos?",
+  "Ela estava na impressora {0}.": "Estaba en la impresora {0}.",
+  "Você imprimiu com ela nos dias {0}.": "Imprimiste con ella los días {0}.",
+  "Identificamos que na entrada {0} da {1} tem um {2} {3}.\n\nConfirma que é a bobina {4} do seu estoque?": "Identificamos que en la entrada {0} de {1} hay un {2} {3}.\n\n¿Confirmas que es la bobina {4} de tu inventario?",
+  "entrada {0}: {1}": "entrada {0}: {1}",
+  "A impressora não disse o material de algumas entradas. Usei o do seu estoque ({0}). Para ficar exato, escolha o material na tela da impressora.": "La impresora no dijo el material de algunas entradas. Usé el de tu inventario ({0}). Para que sea exacto, elige el material en la pantalla de la impresora."
  },
  "trechos": {
   "bobinas no estoque": "bobinas en el inventario",

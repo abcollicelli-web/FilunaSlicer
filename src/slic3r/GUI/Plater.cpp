@@ -7280,9 +7280,24 @@ void Sidebar::filuna_sync_filamentos(MachineObject* obj)
     const wxString titulo = wxString::FromUTF8("Filamentos da impressora");
     auto&          list   = bundle->filament_ams_list;
     size_t         com_material = 0;
+    std::vector<std::string> supostos; // entradas que vieram só com a cor (AD5X sem o material escolhido na tela)
     for (auto& entry : list) {
         DynamicPrintConfig& tray = entry.second;
-        const std::string   tipo = tray.opt_string("filament_type", 0u);
+        std::string         tipo = tray.opt_string("filament_type", 0u);
+        // 2.5.117 (caso Valéria, AD5X): a impressora manda a cor e não o material. O material vem da bobina do estoque
+        // daquela entrada (ou da de cor mais parecida, ou PLA); antes a entrada era jogada fora e nada sincronizava.
+        if (tipo.empty() && !(tray.has("filament_slot_placeholder") && tray.opt_bool("filament_slot_placeholder", 0u))) {
+            const std::string cor = tray.has("filament_colour") ? tray.opt_string("filament_colour", 0u) : std::string();
+            if (cor.size() >= 7 && cor != "#000000") {
+                int entrada = 0;
+                try {
+                    entrada = std::stoi(tray.opt_string("ams_id", 0u)) * 4 + std::stoi(tray.opt_string("slot_id", 0u)) + 1;
+                } catch (...) {}
+                tipo = FilunaPerfilBobina::material_para_entrada(entrada, cor);
+                tray.set_key_value("filament_type", new ConfigOptionStrings{tipo});
+                supostos.push_back(Filuna::tr_valores("entrada {0}: {1}", {std::to_string(entrada), tipo}));
+            }
+        }
         std::string         id;
         if (!tipo.empty()) {
             id = tray.opt_string("filament_id", 0u);
@@ -7347,6 +7362,15 @@ void Sidebar::filuna_sync_filamentos(MachineObject* obj)
     update_dynamic_filament_list();
     BOOST_LOG_TRIVIAL(info) << "Sidebar::filuna_sync_filamentos: " << n << " filamentos, " << unknowns.size() << " sem perfil exato";
     filuna_entradas_sincronizadas(list, bundle->filament_presets.size());
+    if (!supostos.empty())
+        if (auto* nm = wxGetApp().plater()->get_notification_manager()) {
+            std::string lista;
+            for (const auto& x : supostos)
+                lista += (lista.empty() ? "" : "; ") + x;
+            nm->push_notification(Filuna::tr_valores("A impressora não disse o material de algumas entradas. Usei o do seu estoque ({0}). Para ficar exato, escolha o material na tela da impressora.", {lista}));
+        }
+    // confere cada entrada com o estoque e pergunta qual bobina é (com o histórico dela)
+    wxGetApp().CallAfter([] { FilunaPerfilBobina::conferir_entradas_com_estoque(); });
 }
 
 void Sidebar::sync_ams_list(bool is_from_big_sync_btn)
