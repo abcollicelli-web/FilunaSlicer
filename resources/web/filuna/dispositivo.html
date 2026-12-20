@@ -566,6 +566,12 @@ function unidade(app, u) {
 	// ao conectar: luz, foto da mesa limpa e filamentos (uma vez por impressora); depois, só o estoque
 	if (ativa && !prep.adiado && !prepFeito(v.dev_id)) prepararImpressora(v, !!(camVivo || flv));
 	else if (ativa) estoqueIdentificar(v);
+	// Filuna 2.5.118 (#17): o teste de itens/sensores só acontece DEPOIS da impressora online e conectada (depois do
+	// código LAN). Antes ele rodava assim que conectava e caía antes de a impressora estar pronta.
+	if (ativa && v.ligada && estado.autoverifPendente && estado.autoverifPendente == v.dev_id) {
+		estado.autoverifPendente = null;
+		Filuna.nativo("autoverificacao.iniciar", { dev_id: v.dev_id }).catch(function () {});
+	}
 	var bmc = app.querySelector("#mesaConf"); if (bmc) bmc.onclick = function () { mesaConferir(v); };
 	var bml = app.querySelector("#mesaLimpa2"); if (bml) bml.onclick = function () { mesaGuardar(v); };
 	// com foto de referência, confere sozinho a cada 20 s enquanto a impressora está parada (alimenta o aviso da janela de impressão)
@@ -1383,8 +1389,9 @@ function assistente(app) {
 		var nome = a.nome || imp.nome || a.modelo.nome;
 		Filuna.nativo("dispositivos.registrar", { nome: nome, fabricante: a.marca.id, modelo: a.modelo.nome, dev_id: imp.dev_id || "" }).then(function () {
 			imp.nome = nome; a.conectada = imp; a.passo = "pronto"; desenhar();
-			// autoverificação logo depois de conectar (desenho aprovado 17/12/2026): a Filuna confere tudo sozinha
-			if (imp.dev_id) Filuna.nativo("autoverificacao.iniciar", { dev_id: imp.dev_id }).catch(function () {});
+			// Filuna 2.5.118 (#17): NÃO rodar o teste de itens/sensores agora — a impressora pode ainda pedir o código LAN e
+			// não estar online. Marca para rodar quando ela ficar online e conectada (feito no cartão ao vivo, abaixo).
+			if (imp.dev_id) estado.autoverifPendente = imp.dev_id;
 		}).catch(function (e) { a.erro = e.message; desenhar(); });
 	}
 }
