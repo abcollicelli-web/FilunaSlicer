@@ -31,6 +31,9 @@ std::string host_da_conectada();
 
 // Janela de envio (impressora, arquivo, entrada de cada filamento) e envio do G-code da mesa.
 void imprimir(int plate_idx);
+// Fim de um fatiamento (Plater): se o Imprimir mandou fatiar antes (mesa ainda não fatiada ou perfil trocado para o
+// da impressora), manda imprimir agora.
+void apos_fatiar(bool sucesso);
 
 // filament_id de um perfil de filamento compatível com a impressora ativa, por MARCA e tipo: cada marca de
 // filamento tem o seu perfil de impressão. `marca` é o que a impressora leu do carretel ("ELEGOO PLA+",

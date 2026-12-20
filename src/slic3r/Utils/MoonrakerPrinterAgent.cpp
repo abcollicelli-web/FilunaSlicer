@@ -3,6 +3,7 @@
 #include "CrealityCfs.hpp"
 #include "Http.hpp"
 #include "FilunaCameraUrls.hpp"
+#include "FilunaErroImpressora.hpp"
 #include "IPrinterAgent.hpp"
 #include "NetworkAgentFactory.hpp"
 #include "bambu_networking.hpp"
@@ -2294,7 +2295,7 @@ nlohmann::json MoonrakerPrinterAgent::build_print_payload_locked() const
             msg.pop_back();
         if (msg.size() > 300)
             msg = msg.substr(0, 300);
-        Filuna::set_erro(device_info.dev_id, msg.empty() ? std::string() : "Klipper: " + msg);
+        Filuna::set_erro(device_info.dev_id, msg.empty() ? std::string() : Filuna::erro_simples(msg)); // nunca o JSON do Klipper
         Filuna::set_bruto(device_info.dev_id, status_cache.dump());
         // medidas para o histórico: potência dos aquecedores (0-1), rotação medida dos coolers, sensores e placas
         nlohmann::json ex = nlohmann::json::object();

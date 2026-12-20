@@ -4,6 +4,7 @@
 #include "FilunaAoVivo.hpp"
 #include "FilunaDados.hpp"
 #include "FilunaDispositivos.hpp"
+#include <regex>
 
 #include "FilunaManutencao.hpp"
 #include "slic3r/Filuna/FilunaAnalise.hpp"
@@ -86,6 +87,56 @@ namespace Slic3r { namespace GUI { namespace FilunaImpressao {
 using json = nlohmann::json;
 
 namespace {
+
+// Imprimir com a mesa ainda não fatiada: o Filuna fatia e imprime sozinho (2.5.117, caso Fernando: "Fatie a mesa
+// antes de imprimir" com a mesa que ele via fatiada). -2 = ninguém esperando.
+int  g_imprimir_apos_fatiar = -2;
+bool g_voltando_do_fatiamento = false;
+
+// "K2-48A7 (192.168.1.3)" e "Creality K2 0.4 nozzle" comparam só letras e números, sem marca e sem bico
+std::string so_letras(const std::string& s)
+{
+    std::string r;
+    for (unsigned char c : s)
+        if (c < 0x80 && std::isalnum(c))
+            r += char(std::tolower(c));
+    return r;
+}
+std::string familia_do_perfil(std::string s)
+{
+    static const std::regex bico(R"(\b\d+(\.\d+)?\s*(mm\s*)?nozzle\b)", std::regex::icase);
+    static const std::regex marca(R"(^(creality|bambu lab|elegoo|anycubic|flashforge|qidi|snapmaker|prusa|sovol|voron)\s+)", std::regex::icase);
+    s = std::regex_replace(s, bico, "");
+    s = std::regex_replace(s, marca, "");
+    return so_letras(s);
+}
+
+// O perfil de Preparar é de outra impressora? Só diz que sim quando o modelo da impressora é conhecido (com modelo
+// desconhecido o programa usa o nome dela, e aí não dá para comparar: aviso falso no caso Jeff, 20/12).
+bool perfil_de_outra_impressora(MachineObject* o, std::string* perfil = nullptr)
+{
+    PresetBundle* b = wxGetApp().preset_bundle;
+    if (o == nullptr || b == nullptr)
+        return false;
+    const std::string tipo = o->printer_type, nome_imp = o->get_dev_name();
+    if (tipo.empty() || boost::iequals(tipo, "Desconhecido") || boost::iequals(tipo, "Unknown") || tipo == nome_imp)
+        return false;
+    Preset&           pr     = b->printers.get_edited_preset();
+    const std::string modelo = pr.config.has("printer_model") ? pr.config.opt_string("printer_model") : std::string();
+    if (perfil != nullptr)
+        *perfil = pr.name;
+    const std::string codigo = pr.get_printer_type(b);
+    if (tipo == codigo || tipo == modelo)
+        return false;
+    const std::string a = so_letras(tipo), m = so_letras(modelo), n = so_letras(pr.name), fa = familia_do_perfil(tipo),
+                      fn = familia_do_perfil(pr.name);
+    const auto contem = [](const std::string& x, const std::string& y) { return !x.empty() && !y.empty() && (x.find(y) != std::string::npos || y.find(x) != std::string::npos); };
+    if (contem(a, m) || contem(a, n) || (!fn.empty() && fa.rfind(fn, 0) == 0) || (!fa.empty() && fn.rfind(fa, 0) == 0))
+        return false;
+    // Bambu: o tipo é o código (N2S); o nome de exibição ("Bambu Lab A1") é o que bate com o perfil
+    const std::string exib = so_letras(std::string(o->get_printer_type_display_str().ToUTF8().data()));
+    return !(contem(exib, m) || contem(exib, n));
+}
 
 std::string agente_ativo()
 {
@@ -478,6 +529,23 @@ std::string filamento_id_do_tipo(const std::string& tipo, const std::string& mar
     return melhor;
 }
 
+void apos_fatiar(bool sucesso)
+{
+    if (g_imprimir_apos_fatiar == -2)
+        return;
+    const int mesa = g_imprimir_apos_fatiar;
+    g_imprimir_apos_fatiar = -2;
+    if (!sucesso) {
+        avisar(Filuna::trw("Não consegui fatiar esta mesa. Veja o aviso no Preparar, corrija e toque em Imprimir de novo."), wxOK | wxICON_WARNING);
+        return;
+    }
+    wxGetApp().CallAfter([mesa] {
+        g_voltando_do_fatiamento = true;
+        imprimir(mesa);
+        g_voltando_do_fatiamento = false;
+    });
+}
+
 void imprimir(int plate_idx)
 {
     namespace fs = boost::filesystem;
@@ -516,12 +584,47 @@ void imprimir(int plate_idx)
         }
     }
 
+    // Perfil de outra impressora: troca sozinho para o da impressora escolhida e fatia de novo antes de mandar.
+    // Se nem assim bater, pergunta (nunca trava quem já imprimia).
+    bool perfil_trocado = false;
+    {
+        std::string perfil;
+        if (perfil_de_outra_impressora(o, &perfil)) {
+            FilunaDispositivos::fatiador_ajustar(o->get_dev_id());
+            std::string agora;
+            if (perfil_de_outra_impressora(o, &agora)) {
+                MessageDialog dlg(wxGetApp().mainframe,
+                                  Filuna::trw_valores("O perfil do Preparar ({0}) parece ser de outra impressora, não da {1}.\n\nO arquivo pode sair errado para ela. Imprimir assim mesmo?",
+                                                      {agora, o->get_dev_name()}),
+                                  Filuna::trw("Perfil de outra impressora"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
+                if (dlg.ShowModal() != wxID_YES)
+                    return;
+            } else {
+                perfil_trocado = agora != perfil;
+                if (auto* nm = plater->get_notification_manager())
+                    nm->push_notification(Filuna::tr_valores("Troquei o perfil para o da impressora {0} ({1}). O Filuna fatia de novo e manda imprimir.",
+                                                             {o->get_dev_name(), agora}));
+            }
+        }
+    }
+
     PartPlateList& mesas = plater->get_partplate_list();
     PartPlate*     mesa  = plate_idx >= 0 ? mesas.get_plate(plate_idx) : mesas.get_curr_plate();
     if (mesa == nullptr)
         mesa = mesas.get_curr_plate();
-    if (mesa == nullptr || !mesa->is_slice_result_valid()) {
-        avisar(Filuna::trw("Fatie a mesa antes de imprimir."), wxOK | wxICON_WARNING);
+    if (mesa == nullptr || !mesa->is_slice_result_valid() || perfil_trocado) {
+        // Mesa ainda não fatiada (ou perfil acabou de trocar): fatia e imprime sozinho quando terminar.
+        // Uma vez só: se voltou do fatiamento e ainda não vale, explica em vez de fatiar sem fim.
+        if (g_voltando_do_fatiamento || mesa == nullptr) {
+            avisar(Filuna::trw("Não consegui fatiar esta mesa. Veja o aviso no Preparar, corrija e toque em Imprimir de novo."), wxOK | wxICON_WARNING);
+            return;
+        }
+        if (mesa != mesas.get_curr_plate())
+            plater->select_plate(mesa->get_index());
+        g_imprimir_apos_fatiar = mesa->get_index();
+        if (auto* nm = plater->get_notification_manager())
+            nm->push_notification(Filuna::tr("Fatiando a mesa. Quando terminar, o Filuna manda imprimir."));
+        plater->reslice();
         return;
     }
     const fs::path origem(mesa->get_tmp_gcode_path());

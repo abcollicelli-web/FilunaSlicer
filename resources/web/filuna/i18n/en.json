@@ -4545,7 +4545,11 @@
   "Abre a tela Preparar para você colocar uma peça na mesa e mandar imprimir.": "Opens the Prepare screen so you can put a part on the plate and send it to print.",
   "ontem": "yesterday",
   "amanhã": "tomorrow",
-  "Qual é o nome do projeto?": "What is the project name?"
+  "Qual é o nome do projeto?": "What is the project name?",
+  "Fatiando a mesa. Quando terminar, o Filuna manda imprimir.": "Slicing the plate. When it finishes, Filuna sends it to print.",
+  "Não consegui fatiar esta mesa. Veja o aviso no Preparar, corrija e toque em Imprimir de novo.": "I couldn't slice this plate. Check the notice in Prepare, fix it and tap Print again.",
+  "Perfil de outra impressora": "Profile from another printer",
+  "A impressora recebeu o arquivo, mas recusou começar a imprimir. Confira se há alguma mensagem na tela dela (fim de impressão, retirar a peça ou a caixa de filamento) e tente de novo.": "The printer received the file but refused to start printing. Check its screen for any message (print finished, remove the part or the filament box) and try again."
  },
  "padroes": {
   "por {0}": "by {0}",
@@ -5141,7 +5145,9 @@
   "{0} pelo perfil": "{0} from the profile",
   "{0} (cor do projeto)": "{0} (project color)",
   "Esta impressão é de antes da ficha completa: o Filuna guardou só o peso total ({0}).": "This print is from before the full record: Filuna kept only the total weight ({0}).",
-  "{0} nova": "{0} new"
+  "{0} nova": "{0} new",
+  "Troquei o perfil para o da impressora {0} ({1}). O Filuna fatia de novo e manda imprimir.": "I switched the profile to the one for printer {0} ({1}). Filuna slices again and sends it to print.",
+  "O perfil do Preparar ({0}) parece ser de outra impressora, não da {1}.\n\nO arquivo pode sair errado para ela. Imprimir assim mesmo?": "The profile in Prepare ({0}) seems to be for another printer, not {1}.\n\nThe file may come out wrong for it. Print anyway?"
  },
  "trechos": {
   "bobinas no estoque": "spools in inventory",

@@ -4545,7 +4545,11 @@
   "Abre a tela Preparar para você colocar uma peça na mesa e mandar imprimir.": "Abre la pantalla Preparar para que coloques una pieza en la cama y la mandes a imprimir.",
   "ontem": "ayer",
   "amanhã": "mañana",
-  "Qual é o nome do projeto?": "¿Cuál es el nombre del proyecto?"
+  "Qual é o nome do projeto?": "¿Cuál es el nombre del proyecto?",
+  "Fatiando a mesa. Quando terminar, o Filuna manda imprimir.": "Laminando la placa. Cuando termine, Filuna la manda a imprimir.",
+  "Não consegui fatiar esta mesa. Veja o aviso no Preparar, corrija e toque em Imprimir de novo.": "No pude laminar esta placa. Mira el aviso en Preparar, corrígelo y toca Imprimir otra vez.",
+  "Perfil de outra impressora": "Perfil de otra impresora",
+  "A impressora recebeu o arquivo, mas recusou começar a imprimir. Confira se há alguma mensagem na tela dela (fim de impressão, retirar a peça ou a caixa de filamento) e tente de novo.": "La impresora recibió el archivo, pero se negó a empezar a imprimir. Revisa si hay algún mensaje en su pantalla (fin de impresión, retirar la pieza o la caja de filamento) e inténtalo de nuevo."
  },
  "padroes": {
   "por {0}": "por {0}",
@@ -5141,7 +5145,9 @@
   "{0} pelo perfil": "{0} según el perfil",
   "{0} (cor do projeto)": "{0} (color del proyecto)",
   "Esta impressão é de antes da ficha completa: o Filuna guardou só o peso total ({0}).": "Esta impresión es de antes de la ficha completa: Filuna guardó solo el peso total ({0}).",
-  "{0} nova": "{0} nueva"
+  "{0} nova": "{0} nueva",
+  "Troquei o perfil para o da impressora {0} ({1}). O Filuna fatia de novo e manda imprimir.": "Cambié el perfil al de la impresora {0} ({1}). Filuna lamina de nuevo y la manda a imprimir.",
+  "O perfil do Preparar ({0}) parece ser de outra impressora, não da {1}.\n\nO arquivo pode sair errado para ela. Imprimir assim mesmo?": "El perfil de Preparar ({0}) parece ser de otra impresora, no de la {1}.\n\nEl archivo puede salir mal para ella. ¿Imprimir de todos modos?"
  },
  "trechos": {
   "bobinas no estoque": "bobinas en el inventario",

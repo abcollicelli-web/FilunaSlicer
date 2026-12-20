@@ -14992,6 +14992,7 @@ void Plater::priv::on_process_completed(SlicingProcessCompletedEvent &evt)
         return;
     }
     filuna_assistente_fatiado(evt.success()); // Filuna: rodapé e Assistente atualizam na hora
+    FilunaImpressao::apos_fatiar(evt.success()); // Filuna: o Imprimir que mandou fatiar antes imprime agora
     // Filuna 2.5.110 (caso Rudney): guarda a configuração do fatiamento para o registro dizer, ao clicar Imprimir, o que
     // mudou e desfez o fatiamento ("Fatie a placa antes de imprimir" logo depois de fatiar)
     if (evt.success())

@@ -1,4 +1,5 @@
 #include "PrintHostDialogs.hpp"
+#include "slic3r/Utils/FilunaErroImpressora.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -1469,7 +1470,9 @@ void PrintHostQueueDialog::on_error(Event &evt)
 
     set_state(evt.job_id, ST_ERROR);
 
-    auto errormsg = format_wxstr("%1%\n%2%", _L("Error uploading to print host") + ":", evt.status);
+    // Filuna: erro da impressora em palavras simples (o "HTTP 400 {code:key60...}" do Klipper vira uma frase)
+    const std::string simples = Filuna::erro_simples(into_u8(evt.status));
+    auto errormsg = simples != into_u8(evt.status) ? from_u8(simples) : format_wxstr("%1%\n%2%", _L("Error uploading to print host") + ":", evt.status);
     job_list->SetValue(wxVariant(0), evt.job_id, COL_PROGRESS);
     job_list->SetValue(wxVariant(errormsg), evt.job_id, COL_ERRORMSG);    // Stashes the error message into a hidden column for later
 
