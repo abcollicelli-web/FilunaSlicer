@@ -1,4 +1,5 @@
 #include "FilunaFlashforgeAgent.hpp"
+#include "FilunaArquivo.hpp"
 #include "FilunaCameraUrls.hpp"
 #include "FilunaRede.hpp"
 
@@ -399,7 +400,8 @@ int FilunaFlashforgeAgent::send_message_to_printer(std::string, std::string json
 
 bool FilunaFlashforgeAgent::upload(const PrintParams& p, bool print_now, OnUpdateStatusFn update_fn, std::string& error)
 {
-    std::ifstream in(p.filename, std::ios::binary);
+    auto in_arquivo = Slic3r::Filuna::abrir_leitura(p.filename); // aceita acento no nome e na pasta
+    std::istream& in = *in_arquivo;
     if (!in) {
         error = "não foi possível abrir " + p.filename;
         return false;

@@ -1,4 +1,5 @@
 #include "FilunaAnycubicLanAgent.hpp"
+#include "FilunaArquivo.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -59,7 +60,8 @@ std::string md5_hex(const std::string& s)
 
 std::string md5_arquivo(const std::string& path, std::uint64_t& tamanho)
 {
-    std::ifstream in(path, std::ios::binary);
+    auto in_arquivo = Slic3r::Filuna::abrir_leitura(path); // aceita acento no nome e na pasta
+    std::istream& in = *in_arquivo;
     EVP_MD_CTX*   ctx = EVP_MD_CTX_new();
     EVP_DigestInit_ex(ctx, EVP_md5(), nullptr);
     std::vector<char> buf(1 << 16);
@@ -1291,7 +1293,8 @@ bool FilunaAnycubicLanAgent::enviar_arquivo(const std::string& local, const std:
     unsigned short porta;
     std::string    caminho, consulta;
     partes_da_url(destino, PORTA_INFO, porta, caminho, consulta);
-    std::ifstream in(local, std::ios::binary);
+    auto in_arquivo = Slic3r::Filuna::abrir_leitura(local); // aceita acento no nome e na pasta
+    std::istream& in = *in_arquivo;
     if (!in) {
         erro = "não foi possível abrir " + local;
         return false;

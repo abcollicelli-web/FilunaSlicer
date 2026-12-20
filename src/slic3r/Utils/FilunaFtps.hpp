@@ -8,11 +8,13 @@
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
+#include <memory>
 #include <functional>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
+#include "FilunaArquivo.hpp"
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/ssl.hpp>
@@ -47,12 +49,13 @@ inline std::string enviar(const Envio& e)
     using Erro    = boost::system::error_code;
     using Stream  = ssl::stream<tcp::socket>;
 
-    std::ifstream in;
+    std::unique_ptr<std::istream> in_arquivo = std::make_unique<std::ifstream>();
     if (!e.so_apagar) {
-        in.open(e.arquivo_local, std::ios::binary);
-        if (!in)
+        in_arquivo = Slic3r::Filuna::abrir_leitura(e.arquivo_local); // aceita acento no nome e na pasta
+        if (!*in_arquivo)
             return "não foi possível abrir " + e.arquivo_local;
     }
+    std::istream& in = *in_arquivo;
     std::uint64_t total = 0;
     if (in) {
         in.seekg(0, std::ios::end);

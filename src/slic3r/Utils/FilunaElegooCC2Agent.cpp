@@ -1,4 +1,5 @@
 #include "FilunaElegooCC2Agent.hpp"
+#include "FilunaArquivo.hpp"
 #include "FilunaRede.hpp"
 
 #include <algorithm>
@@ -34,7 +35,8 @@ namespace {
 
 std::string md5_file(const std::string& path)
 {
-    std::ifstream in(path, std::ios::binary);
+    auto in_arquivo = Slic3r::Filuna::abrir_leitura(path); // aceita acento no nome e na pasta
+    std::istream& in = *in_arquivo;
     EVP_MD_CTX*   ctx = EVP_MD_CTX_new();
     EVP_DigestInit_ex(ctx, EVP_md5(), nullptr);
     std::vector<char> buf(1 << 16);
@@ -729,7 +731,8 @@ int FilunaElegooCC2Agent::set_user_selected_machine(std::string d) { std::lock_g
 bool FilunaElegooCC2Agent::upload_http(const std::string& local, const std::string& remote, OnUpdateStatusFn update_fn,
                                        WasCancelledFn cancel_fn, std::string& error)
 {
-    std::ifstream in(local, std::ios::binary);
+    auto in_arquivo = Slic3r::Filuna::abrir_leitura(local); // aceita acento no nome e na pasta
+    std::istream& in = *in_arquivo;
     if (!in) {
         error = "não foi possível abrir " + local;
         return false;

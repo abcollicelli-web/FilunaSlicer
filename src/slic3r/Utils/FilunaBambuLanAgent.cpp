@@ -18,6 +18,7 @@
 #include "FilunaBambuEmmc.hpp"
 #include "FilunaGcode3mf.hpp"
 #include "FilunaFtps.hpp"
+#include "ASCIIFolding.hpp"
 #include "FilunaRede.hpp"
 #include "FilunaCameraUrls.hpp"
 #include "libslic3r/Utils.hpp"
@@ -53,6 +54,7 @@ std::string header(const std::string& datagram, const std::string& name)
 
 std::string sanitize(std::string name)
 {
+    name = fold_utf8_to_ascii(name); // nome sem acento na impressora, igual em qualquer Windows
     for (char& c : name)
         if (c == '/' || c == '\\' || c == ':' || c == '"' || c == '\'' || static_cast<unsigned char>(c) < 32)
             c = '_';

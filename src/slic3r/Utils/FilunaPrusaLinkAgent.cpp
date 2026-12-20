@@ -1,4 +1,5 @@
 #include "FilunaPrusaLinkAgent.hpp"
+#include "FilunaArquivo.hpp"
 #include "FilunaCameraUrls.hpp"
 
 #include <chrono>
@@ -50,7 +51,7 @@ std::string url_nome(const std::string& s)
     std::string o;
     char        b[4];
     for (unsigned char c : s) {
-        if (isalnum(c) || c == '-' || c == '_' || c == '.')
+        if ((c < 0x80 && isalnum(c)) || c == '-' || c == '_' || c == '.') // byte acima de 127 vai codificado (%XX)
             o.push_back(char(c));
         else
             std::snprintf(b, sizeof b, "%%%02X", c), o += b;
@@ -314,7 +315,8 @@ int FilunaPrusaLinkAgent::send_message_to_printer(std::string, std::string json_
 
 int FilunaPrusaLinkAgent::upload(const PrintParams& p, bool print, OnUpdateStatusFn u, std::string& error)
 {
-    std::ifstream in(p.filename, std::ios::binary);
+    auto in_arquivo = Slic3r::Filuna::abrir_leitura(p.filename); // aceita acento no nome e na pasta
+    std::istream& in = *in_arquivo;
     if (!in) {
         error = "não foi possível abrir " + p.filename;
         return BAMBU_NETWORK_ERR_FTP_UPLOAD_FAILED;

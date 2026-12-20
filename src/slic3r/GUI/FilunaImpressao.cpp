@@ -32,6 +32,7 @@
 #include <ctime>
 #include "slic3r/Utils/bambu_networking.hpp"
 #include "slic3r/Utils/Http.hpp"
+#include "slic3r/Utils/ASCIIFolding.hpp"
 #include "NotificationManager.hpp"
 #include "libslic3r/Utils.hpp"
 #include "libslic3r_version.h"
@@ -208,9 +209,12 @@ std::string nome_arquivo()
     for (const char* ext : {".gcode", ".3mf"})
         if (boost::iends_with(nome, ext))
             nome.resize(nome.size() - std::strlen(ext));
+    // sem acento ("Eucarístico" vira "Eucaristico") e só ASCII: o isalnum de um byte acima de 127 depende do idioma
+    // do Windows e cortava a letra acentuada pela metade (nome quebrado na impressora)
+    nome = fold_utf8_to_ascii(nome);
     std::string limpo;
     for (unsigned char c : nome)
-        limpo += (std::isalnum(c) || c == '-' || c == '_' || c == '.') ? char(c) : '_';
+        limpo += ((c < 0x80 && std::isalnum(c)) || c == '-' || c == '_' || c == '.') ? char(c) : '_';
     while (!limpo.empty() && (limpo.front() == '_' || limpo.front() == '.'))
         limpo.erase(0, 1);
     if (limpo.size() > 60)

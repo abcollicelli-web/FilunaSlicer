@@ -1,4 +1,5 @@
 #include "FilunaElegooSDCPAgent.hpp"
+#include "FilunaArquivo.hpp"
 #include "FilunaCameraUrls.hpp"
 #include "FilunaRede.hpp"
 
@@ -412,7 +413,8 @@ int FilunaElegooSDCPAgent::send_message_to_printer(std::string, std::string json
 
 bool FilunaElegooSDCPAgent::upload(const std::string& local, const std::string& remote, OnUpdateStatusFn u, std::string& error)
 {
-    std::ifstream in(local, std::ios::binary);
+    auto in_arquivo = Slic3r::Filuna::abrir_leitura(local); // aceita acento no nome e na pasta
+    std::istream& in = *in_arquivo;
     if (!in) {
         error = "não foi possível abrir " + local;
         return false;
