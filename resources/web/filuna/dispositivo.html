@@ -525,7 +525,7 @@ function unidade(app, u) {
 		(estado.msg ? '<div class="okmsg">' + E(estado.msg) + "</div>" : "") +
 		// 2.5.110: Bambu em modo LAN — a impressora recusou o código: avisa e pede o novo (antes só mostrava "desligada")
 		(aoVivo && v && v.codigo_recusado && !estado.pedeCodigo ? '<div class="okmsg" style="background:#FDE7EF;color:#8A1C4A">' + (v.codigo_vazio ? "Falta o código de acesso desta impressora. Na impressora: Configurações › Rede (WLAN), ligue o Modo LAN e o Modo desenvolvedor e digite aqui o Código de acesso." : "A impressora recusou o código de acesso guardado. Digite o código que está agora na tela dela.") + '</div>' : "") +
-		((estado.pedeCodigo || (v && v.codigo_recusado)) && aoVivo ? '<div class="campo" style="margin-top:12px"><label>Código de acesso (está na tela da impressora)</label><input type="text" id="codigoCartao" autocomplete="off"></div><div class="btns"><button data-ajuda="dispositivo.conectar_codigo" class="btn primario" id="conectarCartao">Conectar</button></div>' : "") +
+		((estado.pedeCodigo || (v && v.codigo_recusado)) && aoVivo ? '<div class="campo" style="margin-top:12px"><label>Código de acesso (está na tela da impressora)</label><input type="text" id="codigoCartao" autocomplete="off" value="' + E(estado.codigoDigitado || "") + '"></div><div class="btns"><button data-ajuda="dispositivo.conectar_codigo" class="btn primario" id="conectarCartao">Conectar</button></div>' : "") +
 		(estado.pedeEndereco && aoVivo ? '<div class="campo" style="margin-top:12px"><label>Endereço (IP) novo da impressora</label><input type="text" id="enderecoCartao" autocomplete="off" placeholder="192.168.1.57" value="' + E(String(v.ip || "").split(":")[0]) + '"></div><div class="btns"><button data-ajuda="dispositivo.salvar_endereco" class="btn primario" id="salvarEndereco">Salvar endereço</button></div>' : "") +
 		(aoVivo && v && (v.troca_codigo || v.troca_endereco) && !estado.pedeCodigo && !estado.pedeEndereco && !v.codigo_recusado ? '<div class="btns" style="margin-top:10px">' + (v.troca_endereco ? '<button data-ajuda="dispositivo.trocar_endereco" class="btn peq" id="trocarEndereco">Trocar endereço</button>' : "") + (v.troca_codigo ? '<button data-ajuda="dispositivo.trocar_codigo" class="btn peq" id="trocarCodigo">Trocar código de acesso</button>' : "") + "</div>" : "") +
 		(aoVivo && v && v.ligada && !estado.pedeCodigo && !estado.pedeEndereco ? '<div class="btns" style="margin-top:6px"><button data-ajuda="dispositivo.verificar" class="btn peq" id="verificarImp">Verificar impressora</button></div>' : "") +
@@ -1468,7 +1468,19 @@ Filuna.ouvir("esconder", function () { dispVisivel = false; });
 Filuna.ouvir("mostrar", function () { dispVisivel = true; setTimeout(vigiaOferecer, 800); });
 Filuna.ouvir("secao", function (d) { if (/^(unidade|raiox|vigia):/.test(d.secao || "")) Filuna.nativo("secao.pendente").catch(function () {}); abrirPedido(d.secao); carregar(); });
 Filuna.iniciar().then(function () { if (window.CameraIA) CameraIA.iniciar().then(function (l) { if (l) desenhar(); }); }).then(function () { return Filuna.nativo("secao.pendente").then(function (r) { abrirPedido(r.secao); }).catch(function () {}); }).then(carregar);
-setInterval(function () { if (!document.hidden && !estado.confirmar && document.activeElement.id != "busca") carregar(); }, 15000);
+// 2.5.117 (caso Fernando, A2L: "o campo do código apaga o que eu digito"): o que o cliente digita fica guardado na hora,
+// não só no clique. A busca na rede redesenha a tela a cada leitura e, quando a lista some por um instante, o campo
+// sumia junto com o texto. E a atualização de 15 s não redesenha enquanto o cliente escreve num campo.
+document.addEventListener("input", function (e) {
+	var c = e.target, a = estado.assist;
+	if (!c || !c.id) return;
+	if (a && (c.id == "codigo" || c.id == "ip" || c.id == "nome")) a[c.id] = c.value;
+	if (c.id == "codigoCartao") estado.codigoDigitado = c.value;
+}, true);
+setInterval(function () {
+	var f = document.activeElement, escrevendo = f && (f.tagName == "INPUT" || f.tagName == "TEXTAREA") && f.type != "checkbox";
+	if (!document.hidden && !estado.confirmar && !escrevendo) carregar();
+}, 15000);
 </script>
 </body>
 </html>
