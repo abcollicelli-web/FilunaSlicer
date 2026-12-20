@@ -448,6 +448,26 @@ void camera_do_agente(json& c, const std::string& dev_id)
     const std::string cam = Filuna::camera_url(dev_id);
     if (cam.empty())
         return;
+    // Creality com câmera WebRTC (K2, K1C novo, Hi): o agente só marca "webrtc://<ip>:8000/...". Quem recebe o vídeo é
+    // o navegador embutido (tela camera-webrtc.js) e o repasse local entrega como FLV, igual à Bambu por RTSP. O
+    // endereço leva o código desta execução ("k"): vale só neste computador e nunca é mandado ao site.
+    const std::string marca_webrtc = "webrtc://";
+    if (cam.compare(0, marca_webrtc.size(), marca_webrtc) == 0) {
+        std::string host = cam.substr(marca_webrtc.size());
+        host             = host.substr(0, host.find('/'));
+        host             = host.substr(0, host.find(':'));
+        const int porta  = Filuna::CameraRelay::porta();
+        std::string h, pt, cm;
+        if (host.empty() || porta <= 0 || !Filuna::CameraRelay::destino_valido("http://" + host + "/", h, pt, cm))
+            return;
+        Filuna::CameraRelay::set_webrtc(dev_id, host);
+        c["camera"]        = true;
+        c["camera_url"]    = "creality-webrtc/flv";
+        c["camera_webrtc"] = true;
+        c["camera_flv"]    = "http://127.0.0.1:" + std::to_string(porta) + "/webrtc?d=" + Http::url_encode(dev_id) + "&k=" +
+                             Filuna::CameraRelay::token() + "&m=ver";
+        return;
+    }
     c["camera_url"] = cam;
     std::string h, pt, cm;
     const int   porta = cam.size() > 4 && Filuna::CameraRelay::destino_valido(cam, h, pt, cm) ? Filuna::CameraRelay::porta() : 0;
@@ -2085,8 +2105,10 @@ void transmitir(const std::string tk, const std::string chave, const std::string
         std::string               buf;
         char                      tmp[65536];
         boost::system::error_code ec;
+        // leitura com tempo limite de 20 s: repasse que parou de mandar não segura esta linha para sempre
+        const auto prazo_leitura = std::chrono::seconds(20);
         while (buf.find("\r\n\r\n") == std::string::npos) {
-            const std::size_t n = s.read_some(asio::buffer(tmp), ec);
+            const std::size_t n = Filuna::CameraRelay::ler_com_prazo(s, asio::buffer(tmp), prazo_leitura, ec);
             if (ec || buf.size() > 65536)
                 throw std::runtime_error("cabeçalho do repasse");
             buf.append(tmp, n);
@@ -2104,7 +2126,7 @@ void transmitir(const std::string tk, const std::string chave, const std::string
         bool       inicio = true, parar = false;
         int        falhas = 0;
         while (!parar) {
-            const std::size_t n = s.read_some(asio::buffer(tmp), ec);
+            const std::size_t n = Filuna::CameraRelay::ler_com_prazo(s, asio::buffer(tmp), prazo_leitura, ec);
             if (ec)
                 break;
             buf.append(tmp, n);

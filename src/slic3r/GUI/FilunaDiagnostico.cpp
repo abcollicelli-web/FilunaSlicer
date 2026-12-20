@@ -864,6 +864,9 @@ json ler(const std::string& dev_id, const std::string& origem)
     if (!c.value("ligada", false))
         return {{"erro", "A impressora está desligada ou fora da rede: ligue-a e confira a conexão antes do diagnóstico."}};
     const std::string ag = c.value("agente", std::string());
+    // câmera WebRTC: o endereço do repasse local leva o código desta execução, que não sai do computador
+    if (c.value("camera_webrtc", false))
+        c.erase("camera_flv");
     json leitura = {{"cartao", c}, {"agente", ag}, {"em", agora_unix()}};
     const json br = json::parse(Filuna::bruto(dev_id), nullptr, false);
     if (br.is_object())

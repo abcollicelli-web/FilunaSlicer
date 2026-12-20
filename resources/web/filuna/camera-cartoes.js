@@ -20,6 +20,8 @@
 
 	function fonte(v) {
 		if (!v || !v.dev_id || !v.ligada) return null;
+		// câmera WebRTC (Creality K2, K1C novo, Hi): só abre quando o cliente abre o cartão; miniatura sozinha, não
+		if (v.camera_webrtc) return null;
 		var url = String(v.camera_url || ""), rep = String(v.camera_repasse || "");
 		if (v.camera_flv) return window.mpegts && mpegts.isSupported && mpegts.isSupported() ? { modo: "flv", url: v.camera_flv } : null;
 		if (/\/flv(\?|$)/.test(url)) return null; // FLV sem o repasse local: a tela não lê direto

@@ -108,6 +108,7 @@
 				(e && e.impressoras || []).forEach(function (v) {
 					var id = v.cadastro_id || "";
 					if (!id || !v.ligada || !(v.camera_flv || v.camera_repasse) || ocupado[id]) return;
+					if (v.camera_webrtc) return; // câmera WebRTC (Creality): só abre por pedido de quem quer ver; sem foto automática
 					var el = naTela(v), agora = Date.now();
 					var intervalo = el ? VISTA_MS : (v.estado == "imprimindo" || v.estado == "pausada" ? OUTRAS_MS : PARADA_MS);
 					if (agora - (ultimo[id] || 0) < intervalo) return;

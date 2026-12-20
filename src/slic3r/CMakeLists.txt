@@ -894,6 +894,7 @@ set(SLIC3R_GUI_SOURCES
     Utils/FilunaGcodeFerramentas.hpp
     Utils/FilunaCameraUrls.hpp
     Utils/FilunaCameraRelay.hpp
+    Utils/FilunaCameraWebrtc.hpp
     Utils/FilunaElegooCC2Agent.hpp
     Utils/FilunaElegooSDCPAgent.cpp
     Utils/FilunaElegooSDCPAgent.hpp

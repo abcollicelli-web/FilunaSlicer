@@ -1307,7 +1307,9 @@ int CLI::run(int argc, char **argv)
     // WebView2 152+ hides the pointer while typing and only restores it on a mouse event inside the
     // webview, so closing one from the keyboard (e.g. Enter in the Speed Dial) leaves it hidden
     // app-wide (WebView2Feedback#5687). Must be set before the first webview is created.
-    boost::nowide::setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--disable-features=HideCursorWhileTyping", /* replace */ false);
+    // Filuna: WebRtcHideLocalIpsWithMdns desligado para a câmera WebRTC das Creality (a impressora não entende os
+    // endereços "<código>.local" que o navegador embutido anuncia no lugar do IP deste computador).
+    boost::nowide::setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--disable-features=HideCursorWhileTyping,WebRtcHideLocalIpsWithMdns", /* replace */ false);
 #endif
 
 	// Switch boost::filesystem to utf8.

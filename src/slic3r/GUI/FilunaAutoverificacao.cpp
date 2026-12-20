@@ -165,6 +165,11 @@ json testar_camera(const std::string& dev_id, const json& c)
     if (ag == "filuna_bambu_lan" || ag == "bbl")
         return c.value("camera", false) ? json{{"estado", "ok"}, {"detalhe", "câmera da Bambu Lab pelo vídeo da própria impressora"}}
                                         : json{{"estado", "pulado"}, {"detalhe", "a impressora não informa câmera"}};
+    // Creality com câmera WebRTC (K2, K1C novo, Hi): o vídeo abre pela tela (ponte do navegador embutido); não existe
+    // endereço de foto para testar, e o marcador "webrtc://" do agente não é um endereço que se abre
+    if (c.value("camera_webrtc", false) || c.value("camera_url", std::string()) == "creality-webrtc/flv" ||
+        Filuna::camera_url(dev_id).rfind("webrtc://", 0) == 0)
+        return {{"estado", "ok"}, {"detalhe", "câmera WebRTC detectada (abre pela tela)"}};
     std::vector<std::string> tentou;
     for (const auto& u : enderecos_camera(dev_id, ip)) {
         if (g_parar.load())

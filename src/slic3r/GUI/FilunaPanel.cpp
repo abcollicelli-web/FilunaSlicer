@@ -1,9 +1,12 @@
+#include <boost/asio.hpp> // no Windows o boost precisa vir antes dos cabeçalhos do wxWidgets (repasse da câmera)
 #include "FilunaPanel.hpp"
 #include "FilunaBlender.hpp"
 #include "FilunaPerfilBobina.hpp"
 #include "FilunaIdioma.hpp"
 #include "GUI_Utils.hpp"
 #include "slic3r/Utils/FilunaCameraUrls.hpp"
+#include "slic3r/Utils/FilunaCameraRelay.hpp"
+#include "slic3r/Utils/FilunaCameraWebrtc.hpp"
 #include <ctime>
 #include "FilunaAtualizacao.hpp"
 #include "slic3r/Filuna/FilunaRecursos.hpp"
@@ -764,6 +767,18 @@ FilunaPanel::FilunaPanel(wxWindow* parent, const std::string& page) : wxPanel(pa
 {
     SetBackgroundColour(wxColour(0xED, 0xEB, 0xE7));
     FilunaDispositivos::monitor_iniciar(); // vigia das impressoras: avisos e estado para a conta, com qualquer aba aberta
+    // Câmera WebRTC das Creality (K2, K1C novo, Hi): o repasse local avisa a tela (camera-webrtc.js) para abrir a
+    // câmera ("pedir"), desligar ("parar") ou pedir um quadro inteiro ("chave"). O aviso sai de outra linha de
+    // execução; vai para as telas pela linha da tela.
+    static bool aviso_webrtc = false;
+    if (!aviso_webrtc) {
+        aviso_webrtc = true;
+        Filuna::CameraRelay::set_webrtc_aviso([](const std::string& evento, const std::string& dev_id) {
+            if (wxTheApp == nullptr) // o programa está fechando
+                return;
+            wxGetApp().CallAfter([evento, dev_id] { FilunaPanel::broadcast("camera.webrtc." + evento, {{"dev_id", dev_id}}); });
+        });
+    }
     // Fase 7: correção de páginas vinda do servidor (recurso "telas" da geração deste programa, no catálogo assinado)
     // vale sobre as embutidas quando é mais nova.
     boost::filesystem::path base = boost::filesystem::path(resources_dir()) / "web" / "filuna";
@@ -998,6 +1013,34 @@ void FilunaPanel::on_script_message(wxWebViewEvent& evt)
             wxGetApp().CallAfter([eu, id, ok, r, action]() mutable {
                 if (action == "rede.procurar")
                     r["descobertas"] = FilunaDispositivos::descobertas(); // impressoras que a busca da marca já achou
+                if (panels().count(eu))
+                    eu->reply(id, ok, r);
+            });
+        }).detach();
+        return;
+    }
+    // Câmera WebRTC das Creality: a tela camera-webrtc.js pergunta a porta e o código do repasse local (só as telas
+    // do próprio programa chegam aqui) e pede para levar o pedido de vídeo dela até a impressora. A conversa com a
+    // impressora espera a rede, então roda fora da linha da tela. O pedido (SDP) não vai para o diagnóstico do servidor.
+    if (action == "camera.webrtc.info") {
+        reply(id, true, {{"porta", Filuna::CameraRelay::porta()}, {"k", Filuna::CameraRelay::token()}});
+        return;
+    }
+    if (action == "camera.webrtc.negociar") {
+        FilunaPanel* eu = this;
+        std::thread([eu, id, data] {
+            json r;
+            bool ok = true;
+            try {
+                r = Filuna::webrtc_negociar(data.value("dev_id", std::string()), data.value("sdp", std::string()));
+            } catch (const std::runtime_error& e) {
+                ok = false;
+                r  = {{"erro", e.what()}};
+            } catch (const std::exception&) {
+                ok = false;
+                r  = {{"erro", "Não deu para abrir a câmera da impressora agora. Tente de novo."}};
+            }
+            wxGetApp().CallAfter([eu, id, ok, r] {
                 if (panels().count(eu))
                     eu->reply(id, ok, r);
             });

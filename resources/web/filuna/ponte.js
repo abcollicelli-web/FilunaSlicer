@@ -703,7 +703,9 @@ var Filuna = (function () {
 			var cadeia = Promise.resolve();
 			fila.forEach(function (c) {
 				cadeia = cadeia.then(function () { return supExecutar(c, r.categorias); }).then(function (res) {
-					return rede("POST", "/suporte/resultado", { id: c.id, ok: !(res && res.erro), resultado: res }).catch(function () {});
+					// o endereço local da câmera WebRTC leva o código desta execução ("k"): não sai deste computador
+					var limpo = JSON.parse(JSON.stringify(res === undefined ? null : res, function (k, v) { return k == "camera_flv" && /[?&]k=/.test(String(v)) ? undefined : v; }));
+					return rede("POST", "/suporte/resultado", { id: c.id, ok: !(res && res.erro), resultado: limpo }).catch(function () {});
 				});
 			});
 			cadeia.then(function () { setTimeout(supCiclo, fila.length ? 5000 : espera); });

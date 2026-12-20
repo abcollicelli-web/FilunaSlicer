@@ -487,15 +487,29 @@ bool CrealityPrintAgent::print_uploaded_file(const PrintParams& params, const st
 // Filuna 2.5.117 (método do Anderson, muitos caminhos em paralelo para a câmera da K2/K1).
 // O Moonraker da K-series nem sempre lista a câmera em /server/webcams/list. Então, quando a lista não dá nada, a
 // gente tenta os caminhos conhecidos e fica com o primeiro que responder 200 (a tela do Filuna mostra MJPEG).
-// Observação honesta: a K2 de firmware novo usa WebRTC próprio na porta 8000, que o painel ainda não toca — isso
-// precisa de uma ponte, o próximo passo. Aqui a gente pega os caminhos MJPEG (K1 e K2 com stream aberto) e, se só a
-// porta 8000 responder, guarda para sabermos que a câmera está lá. Não quebra nada: só roda quando a lista veio vazia.
+// A K2 de firmware novo (e K1C novo, Hi) usa WebRTC próprio na porta 8000: essa câmera abre pela ponte do navegador
+// embutido (creality_webrtc_responde, mais abaixo). Aqui a gente pega os caminhos MJPEG (K1 e K2 com stream aberto) e,
+// se só a página da porta 8000 responder, não anuncia câmera. Não quebra nada: só roda quando a lista veio vazia.
 static bool creality_cam_responde(const std::string& url)
 {
     bool ok = false;
     Http::get(url)
         .timeout_max(3)
         .on_complete([&](std::string body, unsigned status) { ok = (status == 200) && !body.empty(); })
+        .on_error([&](std::string, std::string, unsigned) { ok = false; })
+        .perform_sync();
+    return ok;
+}
+
+// Câmera WebRTC (K2, K1C novo, Hi): a impressora atende em /call/webrtc_local na porta 8000; um GET devolve 200 com
+// um JSON ("{}"). O vídeo abre pela ponte do navegador embutido (FilunaCameraWebrtc.hpp e tela camera-webrtc.js).
+static bool creality_webrtc_responde(const std::string& host)
+{
+    bool ok = false;
+    Http::get("http://" + host + ":8000/call/webrtc_local")
+        .timeout_connect(2)
+        .timeout_max(2)
+        .on_complete([&](std::string body, unsigned status) { ok = (status == 200) && !body.empty() && body[0] == '{'; })
         .on_error([&](std::string, std::string, unsigned) { ok = false; })
         .perform_sync();
     return ok;
@@ -516,7 +530,14 @@ std::string CrealityPrintAgent::camera_padrao(const std::string& base_url) const
         "http://" + host + ":8000/?action=stream",
         "http://" + host + ":8000/",
     };
-    for (const std::string& url : candidatos)
+    for (std::size_t i = 0; i < candidatos.size(); ++i) {
+        const std::string& url = candidatos[i];
+        // depois das MJPEG da 8080 e de /webcam, antes da porta 8000: a câmera WebRTC, que a tela abre pela ponte.
+        // O marcador "webrtc://" não é um endereço de vídeo; o cartão da impressora troca pelo repasse local.
+        if (i == 2 && creality_webrtc_responde(host)) {
+            BOOST_LOG_TRIVIAL(info) << "CrealityPrintAgent: câmera: WebRTC respondeu em " << host << ":8000";
+            return "webrtc://" + host + ":8000/call/webrtc_local";
+        }
         if (creality_cam_responde(url)) {
             BOOST_LOG_TRIVIAL(info) << "CrealityPrintAgent: câmera: respondeu em " << url;
             // a página WebRTC pura (8000/) ainda não renderiza no painel; não anuncia como câmera pronta
@@ -524,6 +545,7 @@ std::string CrealityPrintAgent::camera_padrao(const std::string& base_url) const
                 return {};
             return url;
         }
+    }
     return {};
 }
 

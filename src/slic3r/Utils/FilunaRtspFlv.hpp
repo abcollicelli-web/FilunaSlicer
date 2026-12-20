@@ -29,12 +29,13 @@ inline std::string base64_decodificar(const std::string& in)
 {
     static const std::string tab = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     std::string out;
-    int         val = 0, bits = -8;
+    unsigned    val = 0;
+    int         bits = -8;
     for (unsigned char c : in) {
         const std::size_t p = tab.find(char(c));
         if (p == std::string::npos)
             continue;
-        val = (val << 6) + int(p);
+        val = (val << 6) + unsigned(p);
         bits += 6;
         if (bits >= 0) {
             out.push_back(char((val >> bits) & 0xff));
@@ -48,7 +49,8 @@ inline std::string base64_codificar(const std::string& in)
 {
     static const char tab[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     std::string out;
-    int         val = 0, bits = -6;
+    unsigned    val = 0;
+    int         bits = -6;
     for (unsigned char c : in) {
         val = (val << 8) + c;
         bits += 8;
