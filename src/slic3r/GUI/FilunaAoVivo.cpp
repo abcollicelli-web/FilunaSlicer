@@ -1,12 +1,17 @@
 #include "FilunaAoVivo.hpp"
 
 #include "DeviceManager.hpp"
+#include "DeviceCore/DevManager.h"
 #include "GUI_App.hpp"
 #include "libslic3r/AppConfig.hpp"
 #include "libslic3r/Utils.hpp"
 #include "slic3r/Utils/IPrinterAgent.hpp"
 #include "slic3r/Utils/NetworkAgentFactory.hpp"
 #include "slic3r/Utils/bambu_networking.hpp"
+#include "slic3r/Utils/CrealityHostDiscovery.hpp"
+#include "FilunaDispositivos.hpp"
+
+#include <boost/algorithm/string.hpp>
 
 #include <boost/log/trivial.hpp>
 
@@ -42,6 +47,8 @@ struct Monitorada
     bool                           conectando = false;
     unsigned                       geracao    = 0; // retornos de uma conexão antiga são ignorados
     Clock::time_point              ultima_msg{}, proxima_tentativa{}, ultimo_pushall{}, inicio_conexao{};
+    unsigned                       falhas = 0;  // conexões seguidas que não deram certo
+    Clock::time_point              ultima_busca{}; // última procura pelo endereço novo (impressora cadastrada pelo IP)
 };
 
 std::mutex& mtx()
@@ -127,9 +134,11 @@ void ao_conectar(const std::string& dev, unsigned geracao, int status, const std
     if (status == ConnectStatusOk) {
         m.conectada  = true;
         m.conectando = false;
+        m.falhas     = 0;
         m.ultima_msg = Clock::now();
         return;
     }
+    ++m.falhas;
     BOOST_LOG_TRIVIAL(info) << "Filuna ao vivo: " << dev << " sem conexão (" << status << "): " << motivo;
     desligar(m);
     m.proxima_tentativa = Clock::now() + std::chrono::seconds(60);
@@ -194,12 +203,42 @@ void ligar(const std::string& dev, const Acesso& a, unsigned geracao)
     }
 }
 
+// Na linha da tela: a impressora cadastrada pelo IP tem o nome "K2-48A7 (192.168.1.3)"; a busca da Creality acha
+// "K2-48A7" no endereço novo. Mesmo nome e outro endereço: atualiza o cadastro (o cliente não refaz nada).
+void seguir_endereco_novo(const std::string& dev, const std::string& ip_antigo, const std::vector<CrealityHost>& achadas)
+{
+    DeviceManager* dm = wxGetApp().getDeviceManager();
+    MachineObject* o  = dm != nullptr ? dm->get_local_machine(dev) : nullptr;
+    if (o == nullptr)
+        return;
+    std::string nome = o->get_dev_name(), base = nome.substr(0, nome.find(" ("));
+    boost::algorithm::trim(base);
+    const std::string antigo = ip_antigo.substr(0, ip_antigo.find(':'));
+    for (const CrealityHost& h : achadas) {
+        if (h.ip.empty() || h.ip == antigo || h.hostname.empty() || !boost::iequals(h.hostname, base))
+            continue;
+        BOOST_LOG_TRIVIAL(info) << "Filuna ao vivo: " << dev << " (" << base << ") achada em " << h.ip << ", antes " << antigo;
+        const std::string porta = ip_antigo.find(':') != std::string::npos ? ip_antigo.substr(ip_antigo.find(':')) : std::string();
+        const json r = FilunaDispositivos::atualizar_endereco(dev, h.ip + porta);
+        if (r.contains("erro"))
+            return;
+        if (const auto p = nome.find("(" + antigo + ")"); p != std::string::npos) {
+            nome.replace(p, antigo.size() + 2, "(" + h.ip + ")");
+            o->set_dev_name(nome);
+            dm->update_local_machine(*o);
+        }
+        lembrar(o); // o acompanhamento em segundo plano passa a usar o endereço novo
+        return;
+    }
+}
+
 void gerente()
 {
     for (;;) {
         std::this_thread::sleep_for(std::chrono::seconds(5));
         std::vector<std::tuple<std::string, Acesso, unsigned>> conectar;
         std::vector<std::pair<std::shared_ptr<IPrinterAgent>, std::string>> pedir_tudo;
+        std::vector<std::pair<std::string, std::string>>                    buscar; // (dev, IP antigo)
         {
             std::lock_guard<std::mutex> l(mtx());
             const auto                  agora = Clock::now();
@@ -212,7 +251,15 @@ void gerente()
                 // agente que não conectou em 2 min e não avisou (o Moonraker não avisa falha): desiste e tenta depois
                 if (m.agente && !m.conectada && !m.conectando && agora - m.inicio_conexao > std::chrono::minutes(2)) {
                     desligar(m);
+                    ++m.falhas;
                     m.proxima_tentativa = agora + std::chrono::seconds(60);
+                }
+                // Creality cadastrada pelo IP ("ip-192.168.1.3") que parou de responder: o roteador pode ter trocado o
+                // endereço (caso Jeff, K2-48A7, 19/12). Procura na rede pelo nome dela, no máximo a cada 10 min.
+                if (m.falhas >= 3 && dev.rfind("ip-", 0) == 0 && agente_moonraker(m.acesso.agente) &&
+                    (m.ultima_busca == Clock::time_point{} || agora - m.ultima_busca > std::chrono::minutes(10))) {
+                    m.ultima_busca = agora;
+                    buscar.emplace_back(dev, m.acesso.ip);
                 }
                 // conectada mas muda há 5 min: refaz a conexão
                 if (m.agente && m.conectada && agora - m.ultima_msg > std::chrono::minutes(5)) {
@@ -231,6 +278,19 @@ void gerente()
                     conectar.emplace_back(dev, m.acesso, m.geracao);
                 }
             }
+        }
+        for (auto& [dev, ip_antigo] : buscar) {
+            const std::string d = dev, antigo = ip_antigo;
+            std::thread([d, antigo] {
+                std::vector<CrealityHost> achadas;
+                try {
+                    achadas = CrealityHostDiscovery::scan(false);
+                } catch (const std::exception& e) {
+                    BOOST_LOG_TRIVIAL(warning) << "Filuna ao vivo: procura da Creality " << d << ": " << e.what();
+                }
+                if (!achadas.empty())
+                    wxGetApp().CallAfter([d, antigo, achadas] { seguir_endereco_novo(d, antigo, achadas); });
+            }).detach();
         }
         for (auto& [ag, dev] : pedir_tudo)
             ag->send_message_to_printer(dev, R"({"pushing":{"sequence_id":"0","command":"pushall","version":1,"push_target":1}})", 0, 0);
