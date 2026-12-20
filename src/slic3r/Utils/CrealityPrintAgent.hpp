@@ -79,6 +79,12 @@ protected:
 private:
     // Set by upload_gcode when the vendor transport sent the file, which also starts the print.
     bool m_sent_over_lan_transport = false;
+    // Filuna 2.5.117: o último arquivo enviado, para a segunda tentativa quando o Moonraker recusa começar.
+    std::string m_ultimo_arquivo;
+    std::string m_ultimo_nome;
+    std::string m_ultima_chave;
+    bool send_over_lan_transport(const std::string& local_path, const std::string& filename, const std::string& api_key,
+                                 OnUpdateStatusFn update_fn, WasCancelledFn cancel_fn);
 };
 
 } // namespace Slic3r

@@ -1795,6 +1795,11 @@ void GCodeViewer::load_as_gcode(const GCodeProcessorResult& gcode_result, const 
     m_settings_ids = gcode_result.settings_ids;
     m_filament_diameters = gcode_result.filament_diameters;
     m_filament_densities = gcode_result.filament_densities;
+    // Filuna (achado do teste de 18/12): perfil sem densidade ("Default Filament") mostrava 0,00 g no painel enquanto o
+    // rodapé mostrava o peso certo. Só para mostrar: densidade 0 vale a do PLA (1,24 g/cm³), como no rodapé.
+    for (float& d : m_filament_densities)
+        if (d <= 0.f)
+            d = 1.24f;
     m_sequential_view.m_show_marker = false;
 
     //BBS: always load shell at preview
@@ -3484,6 +3489,9 @@ void GCodeViewer::render_all_plates_stats(const std::vector<const GCodeProcessor
 
     std::vector<float> filament_diameters = gcode_result_list.front()->filament_diameters;
     std::vector<float> filament_densities = gcode_result_list.front()->filament_densities;
+    for (float& d : filament_densities) // Filuna: sem densidade no perfil, a do PLA (só para mostrar o peso)
+        if (d <= 0.f)
+            d = 1.24f;
     std::vector<ColorRGBA> filament_colors;
     decode_colors(wxGetApp().plater()->get_extruder_colors_from_plater_config(gcode_result_list.back()), filament_colors);
 

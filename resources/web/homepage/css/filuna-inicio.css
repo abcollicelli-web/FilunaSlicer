@@ -1,17 +1,20 @@
 /* Filuna — tela Início (prévia aprovada pelo dono em 26/11/2026). Tudo cabe sem rolar a partir de ~1280 × 720;
    em janela menor a tela rola em vez de cortar. Cores da Direção Visual C (filuna.css). */
 #ContentBoard { padding: 0 !important; }
-#FlInicio { box-sizing: border-box; height: 100%; min-height: 660px; padding: 20px 28px; display: flex; flex-direction: column; gap: 16px;
+#FlInicio { box-sizing: border-box; flex: none; height: auto; min-height: max(100%, 660px); padding: 20px 28px; display: flex; flex-direction: column; gap: 16px;
 	color: var(--fg-color-text); font-family: inherit; }
 #FlInicio a { cursor: pointer; text-decoration: none; }
 #FlInicio .FiVazio { margin: 6px 0; font-size: 13px; color: var(--fg-color-label); }
 
+/* 2.5.117 (achado de 18/12): com "Seu dia" e janela baixa a faixa de baixo encolhia até sumir (cortava embaixo), e
+   numa janela média os botões passavam da borda ("Novo projeto" ficava atrás do painel). Agora a tela cresce e rola,
+   e os botões quebram de linha. */
 /* 1. saudação + as três ações (uma vez só) */
-.FiTopo { flex: none; height: 64px; display: flex; align-items: center; gap: 24px; }
-.FiOla { flex: 1; min-width: 0; }
+.FiTopo { flex: none; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+.FiOla { flex: 1 1 280px; min-width: 0; }
 .FiOla h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.4px; }
 .FiOla p { margin: 4px 0 0; font-size: 14.5px; color: var(--fg-color-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.FiAcoes { display: flex; gap: 10px; flex: none; }
+.FiAcoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; flex: 0 1 auto; min-width: 0; }
 .FiBtn { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 12px; background: var(--bg-color-sidebar);
 	border: 1px solid var(--border-color); color: var(--fg-color-text) !important; font-weight: 600; font-size: 15px; white-space: nowrap; }
 .FiBtn svg { width: 18px; height: 18px; fill: none; stroke: var(--filuna-framboesa); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -63,7 +66,7 @@
 .FiRec:hover .n { color: var(--filuna-framboesa); }
 
 /* 3. modelos 3D | ferramentas + paramétricos (uma linha) e o estoque */
-.FiBaixo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr); gap: 20px; padding-top: 4px; border-top: 1px solid var(--border-color); }
+.FiBaixo { flex: 1; min-height: 340px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr); gap: 20px; padding-top: 4px; border-top: 1px solid var(--border-color); }
 .FiDir { display: grid; grid-template-rows: minmax(150px, 1fr) minmax(150px, 1fr); gap: 14px; min-height: 0; }
 .FiLinha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; min-height: 0; }
 .FiCol { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }

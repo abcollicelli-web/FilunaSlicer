@@ -1,5 +1,7 @@
 #include "CrealityPrintAgent.hpp"
 
+#include <boost/filesystem.hpp>
+
 #include <thread>
 #include "CrealityPrint.hpp"
 #include "PrintHost.hpp"
@@ -408,16 +410,26 @@ bool CrealityPrintAgent::upload_gcode(const std::string& local_path, const std::
                                       OnUpdateStatusFn update_fn, WasCancelledFn cancel_fn)
 {
     m_sent_over_lan_transport = false;
+    // Filuna 2.5.117: guarda o arquivo para a segunda tentativa de print_uploaded_file.
+    m_ultimo_arquivo = local_path;
+    m_ultimo_nome    = filename;
+    m_ultima_chave   = api_key;
     if (MoonrakerPrinterAgent::upload_gcode(local_path, filename, base_url, api_key, update_fn, cancel_fn))
         return true;
 
     // No Moonraker on the printer: use the vendor's own LAN transport instead of failing the job.
+    BOOST_LOG_TRIVIAL(info) << "CrealityPrintAgent: Moonraker upload failed, falling back to the Creality LAN transport";
+    return send_over_lan_transport(local_path, filename, api_key, update_fn, cancel_fn);
+}
+
+bool CrealityPrintAgent::send_over_lan_transport(const std::string& local_path, const std::string& filename,
+                                                 const std::string& api_key, OnUpdateStatusFn update_fn, WasCancelledFn cancel_fn)
+{
     const std::string ip = device_info.dev_ip;
     if (ip.empty()) {
         BOOST_LOG_TRIVIAL(error) << "CrealityPrintAgent: no address for the LAN transport fallback";
         return false;
     }
-    BOOST_LOG_TRIVIAL(info) << "CrealityPrintAgent: Moonraker upload failed, falling back to the Creality LAN transport at " << ip;
 
     DynamicPrintConfig cfg;
     cfg.set_key_value("print_host", new ConfigOptionString(ip));
@@ -457,7 +469,19 @@ bool CrealityPrintAgent::print_uploaded_file(const PrintParams& params, const st
     // The vendor transport starts the print as part of the upload, so there is nothing left to send.
     if (m_sent_over_lan_transport)
         return true;
-    return MoonrakerPrinterAgent::print_uploaded_file(params, filename);
+    if (MoonrakerPrinterAgent::print_uploaded_file(params, filename))
+        return true;
+
+    // Filuna 2.5.117 (caso K2 do Jeff, key60 SDCARD_PRINT_FILE): o Moonraker recebeu o arquivo mas recusou começar.
+    // Em vez de parar, tenta uma vez pelo caminho da própria Creality (porta 80 + início pela 9999), o mesmo da
+    // janela "Enviar para a impressora". O caminho de hoje continua sendo o primeiro.
+    boost::system::error_code ec;
+    if (m_ultimo_arquivo.empty() || !boost::filesystem::exists(boost::filesystem::path(m_ultimo_arquivo), ec)) {
+        BOOST_LOG_TRIVIAL(warning) << "CrealityPrintAgent: Moonraker refused to start and the local file is gone, no second try";
+        return false;
+    }
+    BOOST_LOG_TRIVIAL(info) << "CrealityPrintAgent: Moonraker refused to start the print, trying the Creality LAN transport once";
+    return send_over_lan_transport(m_ultimo_arquivo, m_ultimo_nome.empty() ? filename : m_ultimo_nome, m_ultima_chave, nullptr, nullptr);
 }
 
 void CrealityPrintAgent::send_gcode_async(const std::string& dev_id, const std::string& gcode,

@@ -459,6 +459,23 @@ void camera_do_agente(json& c, const std::string& dev_id)
         c["camera_flv"] = repasse;
 }
 
+// Filuna 2.5.117 (caso K2 do Jeff): Creality pela rede não diz o modelo ao Orca, e a tela mostrava o nome do aparelho
+// ("K2-48A7") como modelo, com o aviso falso de perfil de outra impressora. O nome de fábrica começa pelo modelo.
+std::string modelo_creality_pelo_nome(const std::string& nome)
+{
+    std::string n;
+    for (char ch : nome)
+        if (std::isalnum(static_cast<unsigned char>(ch)))
+            n += static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+    static const std::vector<std::pair<std::string, std::string>> tabela = {
+        {"K2PLUS", "Creality K2 Plus"}, {"K2PRO", "Creality K2 Pro"}, {"K2SE", "Creality K2 SE"}, {"K2", "Creality K2"},
+        {"K1MAX", "Creality K1 Max"},   {"K1SE", "Creality K1 SE"},   {"K1C", "Creality K1C"},    {"K1", "Creality K1"}};
+    for (const auto& [prefixo, modelo] : tabela)
+        if (n.rfind(prefixo, 0) == 0)
+            return modelo;
+    return {};
+}
+
 json card(MachineObject* o)
 {
     json c = {{"dev_id", o->get_dev_id()}, {"nome", o->get_dev_name()}, {"ip", o->get_dev_ip()}, {"modelo", o->printer_type},
@@ -468,6 +485,12 @@ json card(MachineObject* o)
               {"progresso", o->mc_print_percent}, {"restante_s", o->mc_left_time}, {"etapa", o->stage_curr},
               {"camera", o->has_ipcam},          {"cores", cores_de(o)},
               {"sinc_filamentos", true}}; // a tela pode pedir "dispositivos.filamentos_projeto"
+    if (o->printer_agent_id == "crealityprint" || o->printer_agent_id == "moonraker") {
+        const std::string mn = c.value("modelo_nome", std::string());
+        if (mn.empty() || mn == "Desconhecido" || mn == "Unknown" || mn == o->get_dev_name())
+            if (const std::string m = modelo_creality_pelo_nome(o->get_dev_name()); !m.empty())
+                c["modelo_nome"] = m;
+    }
     // 2.5.110: Bambu em modo LAN — o cartão mostra "Trocar código de acesso" e pede o código quando a impressora o recusou
     // 17/12/2026: todas as impressoras pela rede local têm "Trocar endereço"; as que usam código ou chave têm também
     // "Trocar código de acesso" (antes só a Bambu)
