@@ -83,7 +83,7 @@ TEST_CASE("CC2 guarda de resultados: resposta, prazo e resposta atrasada", "[fil
     CHECK(r[0]["estado"] == "feito");
 }
 
-TEST_CASE("CC2 guarda de resultados fica só com os 8 últimos", "[filuna][cc2][resposta]")
+TEST_CASE("CC2 guarda de resultados fica so com os 8 ultimos", "[filuna][cc2][resposta]")
 {
     const std::string dev = "teste-cc2-oito";
     for (int i = 1; i <= 12; ++i)
@@ -95,7 +95,7 @@ TEST_CASE("CC2 guarda de resultados fica só com os 8 últimos", "[filuna][cc2][
     CHECK(FilunaElegooCC2Agent::resultados("teste-cc2-nenhum", 1.0).empty());
 }
 
-TEST_CASE("CC2 controle sem conexão volta erro na hora e fica sem_conexao", "[filuna][cc2][resposta]")
+TEST_CASE("CC2 controle sem conexao volta erro na hora e fica sem_conexao", "[filuna][cc2][resposta]")
 {
     FilunaElegooCC2Agent a("");
     const int r = a.send_message_to_printer("", json{{"filuna", {{"command", "luz"}, {"ligar", true}}}}.dump(), 0, 0);
@@ -111,7 +111,7 @@ TEST_CASE("CC2 controle sem conexão volta erro na hora e fica sem_conexao", "[f
     CHECK(a.send_message_to_printer("", json{{"filuna", {{"command", "extrudar"}}}}.dump(), 0, 0) == BAMBU_NETWORK_ERR_INVALID_HANDLE);
 }
 
-TEST_CASE("CC2 temperatura da câmara só para leitura", "[filuna][cc2][resposta]")
+TEST_CASE("CC2 temperatura da camara so para leitura", "[filuna][cc2][resposta]")
 {
     json s{{"ztemperature_sensor", {{"temperature", 31.5}, {"measured_max_temperature", 40}}}};
     json p = FilunaElegooCC2Agent::to_push_status(s)["print"];

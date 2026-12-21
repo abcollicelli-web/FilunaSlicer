@@ -262,7 +262,7 @@ TEST_CASE("Flashforge: modelo pelo pid do /detail", "[filuna][flashforge]")
     CHECK(FF::modelo_de(json::object()) == FF::Modelo::desconhecido);
 }
 
-TEST_CASE("Flashforge: tradução dos controles da AD5X", "[filuna][flashforge]")
+TEST_CASE("Flashforge: traducao dos controles da AD5X", "[filuna][flashforge]")
 {
     const json d = detalhe("0026");
     auto t = tr({{"command", "bico"}, {"valor", 210}}, d);
@@ -303,7 +303,7 @@ TEST_CASE("Flashforge: tradução dos controles da AD5X", "[filuna][flashforge]"
     CHECK(tr({{"command", "diagnostico"}}, d).via == Via::silencioso);
 }
 
-TEST_CASE("Flashforge: tradução dos controles da 5M, 5M Pro e Creator 5", "[filuna][flashforge]")
+TEST_CASE("Flashforge: traducao dos controles da 5M, 5M Pro e Creator 5", "[filuna][flashforge]")
 {
     const json m5 = detalhe("0023"), pro = detalhe("0024"), c5 = detalhe("0028");
     CHECK(tr({{"command", "home"}}, m5).gcode == std::vector<std::string>{"G28"});
@@ -329,7 +329,7 @@ TEST_CASE("Flashforge: tradução dos controles da 5M, 5M Pro e Creator 5", "[fi
     CHECK(tr({{"command", "arquivos"}}, nd).via == Via::leitura);
 }
 
-TEST_CASE("Flashforge: controles que existem em cada modelo (para o cartão)", "[filuna][flashforge]")
+TEST_CASE("Flashforge: controles que existem em cada modelo (para o cartao)", "[filuna][flashforge]")
 {
     using V = std::vector<std::string>;
     CHECK(FF::controles_existentes(detalhe("0026")) ==
@@ -341,7 +341,7 @@ TEST_CASE("Flashforge: controles que existem em cada modelo (para o cartão)", "
     CHECK(FF::controles_existentes(json{{"status", "ready"}}) == V{"arquivos"}); // modelo desconhecido
 }
 
-TEST_CASE("Flashforge: estado, câmera vazia, mapa de materiais, nome e dados pessoais", "[filuna][flashforge]")
+TEST_CASE("Flashforge: estado, camera vazia, mapa de materiais, nome e dados pessoais", "[filuna][flashforge]")
 {
     // a pausa da API se escreve "pause"
     CHECK(FF::to_push_status(json{{"detail", {{"status", "pause"}}}})["print"]["gcode_state"] == "PAUSE");
@@ -373,7 +373,7 @@ TEST_CASE("Flashforge: estado, câmera vazia, mapa de materiais, nome e dados pe
     CHECK(boost::contains(FF::motivo_da_api(-2, "Lan mode error"), "modo somente LAN"));
 }
 
-TEST_CASE("Flashforge: controles de verdade na impressora falsa (HTTP), com resultado e sem dado sensível no registro",
+TEST_CASE("Flashforge: controles de verdade na impressora falsa (HTTP), com resultado e sem dado sensivel no registro",
           "[filuna][flashforge]")
 {
     // registro do programa capturado para provar que série e código não aparecem
@@ -479,7 +479,7 @@ TEST_CASE("Flashforge AD5X: envio com Expect 100-continue, nome ASCII e mapa de 
 
 // Laboratório (escondido): roda todos os controles contra a Flashforge FALSA em Python do laboratório
 // (/root/trabalho/lab-120-flashforge/flashforge_falsa.py). FF_LAB_HTTP / FF_LAB_TCP = portas da falsa.
-TEST_CASE("Flashforge: laboratório com a falsa em Python", "[.lab][flashforge]")
+TEST_CASE("Flashforge: laboratorio com a falsa em Python", "[.lab][flashforge]")
 {
     const char* ph = std::getenv("FF_LAB_HTTP");
     const char* pt = std::getenv("FF_LAB_TCP");

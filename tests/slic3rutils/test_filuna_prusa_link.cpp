@@ -75,7 +75,7 @@ std::string arquivo_temp(const std::string& nome)
 
 } // namespace
 
-TEST_CASE("PrusaLink: pedidos da tela, botões de trabalho e automáticos", "[filuna_prusa][sem_rede]")
+TEST_CASE("PrusaLink: pedidos da tela, botoes de trabalho e automaticos", "[filuna_prusa][sem_rede]")
 {
     CHECK(classe(json{{"print", {{"command", "pause"}}}}) == Pedido::Pausar);
     CHECK(classe(json{{"print", {{"command", "resume"}}}}) == Pedido::Continuar);
@@ -100,7 +100,7 @@ TEST_CASE("PrusaLink: pedidos da tela, botões de trabalho e automáticos", "[fi
     CHECK(classe(json::array()) == Pedido::Automatico);
 }
 
-TEST_CASE("PrusaLink: motivo simples por código HTTP", "[filuna_prusa][sem_rede]")
+TEST_CASE("PrusaLink: motivo simples por codigo HTTP", "[filuna_prusa][sem_rede]")
 {
     CHECK(FilunaPrusaLinkAgent::motivo_http(204, "pausar") == "Impressão pausada.");
     CHECK(FilunaPrusaLinkAgent::motivo_http(204, "continuar") == "Impressão continuando.");
@@ -119,7 +119,7 @@ TEST_CASE("PrusaLink: motivo simples por código HTTP", "[filuna_prusa][sem_rede
             CHECK(FilunaPrusaLinkAgent::motivo_http(c, a).find(std::to_string(c)) == std::string::npos);
 }
 
-TEST_CASE("PrusaLink: armazenamento gravável e lista de arquivos", "[filuna_prusa][sem_rede]")
+TEST_CASE("PrusaLink: armazenamento gravavel e lista de arquivos", "[filuna_prusa][sem_rede]")
 {
     // Buddy (basic_gets.cpp:482-497): pendrive "/usb/" e memória interna
     CHECK(FilunaPrusaLinkAgent::escolher_armazenamento(json::parse(
@@ -147,7 +147,7 @@ TEST_CASE("PrusaLink: armazenamento gravável e lista de arquivos", "[filuna_pru
     CHECK(FilunaPrusaLinkAgent::arquivos_de(json::object()).empty());
 }
 
-TEST_CASE("PrusaLink falso (Buddy): pausar, continuar, parar, enviar, arquivos e não existe", "[filuna_prusa][lab]")
+TEST_CASE("PrusaLink falso (Buddy): pausar, continuar, parar, enviar, arquivos e nao existe", "[filuna_prusa][lab]")
 {
     const std::string porta = porta_lab("FILUNA_PRUSA_LAB_PORTA");
     if (porta.empty())

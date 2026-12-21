@@ -36,7 +36,7 @@ TEST_CASE("Recusas comuns do Klipper viram frases simples", "[FilunaKlipper]")
     CHECK(MoonrakerPrinterAgent::motivo_em_portugues("qualquer outra coisa") == "A impressora recusou o comando.");
 }
 
-TEST_CASE("A resposta do Moonraker vira feito, recusou, sem resposta ou sem conexão", "[FilunaKlipper]")
+TEST_CASE("A resposta do Moonraker vira feito, recusou, sem resposta ou sem conexao", "[FilunaKlipper]")
 {
     CHECK(MoonrakerPrinterAgent::ler_resposta_klipper(200, "{\"result\":\"ok\"}", "").estado == Resposta::Estado::Feito);
 
@@ -69,7 +69,7 @@ TEST_CASE("O prazo cobre os comandos que o Klipper demora para terminar", "[Filu
     CHECK(MoonrakerPrinterAgent::prazo_do_gcode("G91\nG1 X10 F3000\nG90") == 15);
 }
 
-TEST_CASE("Controles que dependem da configuração do Klipper", "[FilunaKlipper]")
+TEST_CASE("Controles que dependem da configuracao do Klipper", "[FilunaKlipper]")
 {
     // Snapmaker U1 (u1-klipper 2.2.0, lava/printer.cfg): [led cavity_led], [fan_generic cavity_fan], fan_generic por bico
     const nlohmann::json u1 = MoonrakerPrinterAgent::capacidades_dos_objetos(
@@ -234,7 +234,7 @@ TEST_CASE("Moonraker falso: aceita, recusa, demora e cai", "[FilunaKlipper][Moon
     }
 }
 
-TEST_CASE("Impressora desligada: sem conexão", "[FilunaKlipper][MoonrakerFalso]")
+TEST_CASE("Impressora desligada: sem conexao", "[FilunaKlipper][MoonrakerFalso]")
 {
     const char* base = std::getenv("FILUNA_MOONRAKER_FALSO");
     if (base == nullptr || *base == '\0')

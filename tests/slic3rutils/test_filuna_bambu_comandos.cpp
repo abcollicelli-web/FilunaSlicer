@@ -213,7 +213,7 @@ TEST_CASE("Com o comando xyz_ctrl anunciado, o eixo vai por ele, com passo de 1 
     CHECK(param_de(FilunaBambuLanAgent::comando_eixo("X", 1.0, 50.0, 3000, true, true, 9))["mode"] == 1);
 }
 
-TEST_CASE("A resposta do comando é lida do report, e o relatório nunca vira resposta", "[FilunaBambuComandos]")
+TEST_CASE("A resposta do comando e lida do report, e o relatorio nunca vira resposta", "[FilunaBambuComandos]")
 {
     auto ok = FilunaBambuLanAgent::ler_resposta(R"({"print":{"command":"gcode_line","param":"M83 \n","result":"success","sequence_id":"20005","reason":""}})");
     CHECK(ok.valida);
@@ -244,7 +244,7 @@ TEST_CASE("A resposta do comando é lida do report, e o relatório nunca vira re
     CHECK(FilunaBambuLanAgent::ler_resposta(R"({"system":{"command":"ledctrl","result":"success","sequence_id":"9"}})").grupo == "system");
 }
 
-TEST_CASE("Modo Desenvolvedor: lido do relatório como o ha-bambulab, só para avisar", "[FilunaBambuComandos]")
+TEST_CASE("Modo Desenvolvedor: lido do relatorio como o ha-bambulab, so para avisar", "[FilunaBambuComandos]")
 {
     CHECK(FilunaBambuLanAgent::ler_exige_assinatura("20000000", 0, false) == 1); // bit 29 ligado
     CHECK(FilunaBambuLanAgent::ler_exige_assinatura("3EC1DFFF9CFF", 0, false) == 0);
@@ -254,7 +254,7 @@ TEST_CASE("Modo Desenvolvedor: lido do relatório como o ha-bambulab, só para a
     CHECK(FilunaBambuLanAgent::ler_exige_assinatura("", 0, false) == -1);
 }
 
-TEST_CASE("Tipo da câmera por modelo do catálogo, sem o plug-in fechado", "[FilunaBambuComandos]")
+TEST_CASE("Tipo da camera por modelo do catalogo, sem o plug-in fechado", "[FilunaBambuComandos]")
 {
     for (const char* m : {"N1", "N2S", "N9", "C11", "C12"})
         CHECK(FilunaBambuLanAgent::tipo_camera(m, "disable") == "jpeg_6000");
@@ -264,7 +264,7 @@ TEST_CASE("Tipo da câmera por modelo do catálogo, sem o plug-in fechado", "[Fi
     CHECK(FilunaBambuLanAgent::tipo_camera("ZZZ", "") == "");
 }
 
-TEST_CASE("Comando e resposta real pelo MQTT: pular peça, extrudar e a recusa sem janela do Orca", "[FilunaBambuComandos]")
+TEST_CASE("Comando e resposta real pelo MQTT: pular peca, extrudar e a recusa sem janela do Orca", "[FilunaBambuComandos]")
 {
     const std::string   serie = "01P00A000000001";
     BrokerComandos      broker("12345678");
@@ -361,7 +361,7 @@ TEST_CASE("Comando e resposta real pelo MQTT: pular peça, extrudar e a recusa s
     agent.disconnect_printer();
 }
 
-TEST_CASE("Câmera RTSPS do X1 Carbon pelo relatório da impressora conectada", "[FilunaBambuComandos]")
+TEST_CASE("Camera RTSPS do X1 Carbon pelo relatorio da impressora conectada", "[FilunaBambuComandos]")
 {
     const std::string   serie = "00M00A000000001";
     BrokerComandos      broker("12345678");
@@ -378,7 +378,7 @@ TEST_CASE("Câmera RTSPS do X1 Carbon pelo relatório da impressora conectada", 
 
 // Ensaio com TLS contra o emulador do laboratório (escondido: só roda com "[lab_bambu]" e as variáveis abaixo).
 // FILUNA_LAB_BAMBU_PORTA, FILUNA_LAB_BAMBU_SERIE, FILUNA_LAB_BAMBU_CODIGO, FILUNA_LAB_BAMBU_TRAVA (1 = emulador com trava)
-TEST_CASE("Laboratório TLS: comando, resposta e trava contra o emulador", "[.][lab_bambu]")
+TEST_CASE("Laboratorio TLS: comando, resposta e trava contra o emulador", "[.][lab_bambu]")
 {
     const char* porta  = std::getenv("FILUNA_LAB_BAMBU_PORTA");
     const char* serie  = std::getenv("FILUNA_LAB_BAMBU_SERIE");
