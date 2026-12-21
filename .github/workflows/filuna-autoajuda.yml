@@ -42,3 +42,5 @@ jobs:
         run: node resources/web/filuna/moeda.test.js
       - name: Controles do cartão da impressora (dispositivo-controles.js)
         run: node resources/web/filuna/dispositivo-controles.test.js
+      - name: Teste das contas da Grafica e Papelaria em kits
+        run: node resources/web/filuna/papelaria-kits.test.js

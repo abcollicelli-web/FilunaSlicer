@@ -51,6 +51,7 @@
 		if (ps.artes == null) { el().innerHTML = titulo("Gráfica e Papelaria", "Suas artes, impressas do jeito certo", "") + '<div class="carregando">Carregando…</div>'; lerArtes().then(tela); return; }
 		var h = titulo("Gráfica e Papelaria", "Suas artes, impressas do jeito certo", "Traga a arte, escolha quantas cabem na folha e imprima a 100%, com sangria e marca de corte.") +
 			(ps.erro ? '<div class="erro">' + E(ps.erro) + "</div>" : "") + (ps.msg ? '<div class="pp-ok">' + E(ps.msg) + "</div>" : "") +
+			(window.papelariaKits ? '<button class="btn" id="ppKits" data-ajuda="espaco.papelaria.kits" style="margin-top:14px">Kits prontos</button>' : "") +
 			'<div class="pp-acoes">' +
 			'<label class="pp-acao" data-ajuda="espaco.papelaria.trazer"><span class="pp-ic">' + IC.subir + '</span><b>Trazer uma arte</b><span>PNG, JPG ou SVG. Do Canva, baixe em PNG.</span><input type="file" id="ppArq" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml" hidden></label>' +
 			'<button class="pp-acao" id="ppCanva" data-ajuda="espaco.papelaria.canva"><span class="pp-ic">' + IC.canva + '</span><b>Criar no Canva</b><span>Abre o Canva. Use Tamanho personalizado em mm e baixe em PNG.</span></button>' +
@@ -70,6 +71,7 @@
 			Filuna.api("GET", "/papelaria/artes/" + m.dataset.mini + "?json=1").then(function (a) { m.style.backgroundImage = "url(" + a.url + ")"; }, function () {});
 		});
 		el().querySelectorAll("[data-arte]").forEach(function (b) { b.onclick = function () { escolher(b.dataset.arte); }; });
+		var vk = document.getElementById("ppKits"); if (vk) vk.onclick = function () { ps.zero = false; window.papelaria(); };
 		document.getElementById("ppArq").onchange = function (ev) { trazer(ev.target.files[0]); };
 		document.getElementById("ppCanva").onclick = function () { como("canva"); Filuna.abrirLink("https://www.canva.com/"); };
 		document.getElementById("ppIa").onclick = function () { como("ia"); };
@@ -172,6 +174,8 @@
 		ia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>'
 	};
 
-	window.papelaria = tela;
+	// 2.5.120: a seção abre nos kits prontos (papelaria-kits.js); Minhas artes é o caminho do "Começar do zero".
+	window.papelariaArtes = function () { ps.zero = true; tela(); };
+	window.papelaria = function () { if (window.papelariaKits && !ps.zero) window.papelariaKits.tela(); else tela(); };
 	if (typeof module != "undefined") module.exports = { montarFolha: montarFolha, svgFolha: svgFolha };
 })();

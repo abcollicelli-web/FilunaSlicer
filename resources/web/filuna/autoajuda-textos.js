@@ -2271,6 +2271,150 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "titulo": "Cancelar",
   "texto": "Desiste de guardar esta arte."
  },
+ "espaco.papelaria.kits": {
+  "titulo": "Kits prontos",
+  "texto": "Volta para os kits prontos de festa, casamento e negócio."
+ },
+ "espaco.papelaria.passo": {
+  "titulo": "Passo",
+  "texto": "Os cinco passos do kit. Toque num passo já feito para voltar a ele; nada é apagado."
+ },
+ "espaco.papelaria.busca": {
+  "titulo": "Procurar kit",
+  "texto": "Escreva o que você precisa, como festa, casamento ou cartão, para achar o kit."
+ },
+ "espaco.papelaria.tema": {
+  "titulo": "Tema",
+  "texto": "Mostra só os kits deste tema."
+ },
+ "espaco.papelaria.zero": {
+  "titulo": "Começar do zero",
+  "texto": "Abre Minhas artes: traga a sua própria arte, crie no Canva ou peça à sua IA."
+ },
+ "espaco.papelaria.kit": {
+  "titulo": "Kit pronto",
+  "texto": "Abre este kit para você trocar os nomes e as cores e montar as folhas."
+ },
+ "espaco.papelaria.abrir_projeto": {
+  "titulo": "Abrir projeto",
+  "texto": "Abre um projeto que você já guardou, do jeito que deixou."
+ },
+ "espaco.papelaria.apagar_projeto": {
+  "titulo": "Apagar projeto",
+  "texto": "Apaga este projeto da sua conta. Toque duas vezes para confirmar."
+ },
+ "espaco.papelaria.peca": {
+  "titulo": "Peça do kit",
+  "texto": "Mostra esta peça no centro para você personalizar."
+ },
+ "espaco.papelaria.nome_projeto": {
+  "titulo": "Nome do projeto",
+  "texto": "O nome que aparece em Meus projetos, como Festa da Helena."
+ },
+ "espaco.papelaria.campo": {
+  "titulo": "Texto da peça",
+  "texto": "Troca este texto na peça. Se o texto for comprido, a letra diminui para caber."
+ },
+ "espaco.papelaria.quantidade": {
+  "titulo": "Quantidade",
+  "texto": "Quantas cópias desta peça você vai fazer. O Filuna calcula as folhas."
+ },
+ "espaco.papelaria.paleta": {
+  "titulo": "Cores prontas",
+  "texto": "Troca as três cores do kit de uma vez por uma combinação pronta."
+ },
+ "espaco.papelaria.cor": {
+  "titulo": "Escolher a cor",
+  "texto": "Escolhe esta cor do kit: a principal, o fundo ou o texto."
+ },
+ "espaco.papelaria.lista_campo": {
+  "titulo": "Uma cópia para cada",
+  "texto": "Faz cada cópia sair com um texto diferente, como o nome de cada convidado ou o número de cada mesa."
+ },
+ "espaco.papelaria.lista": {
+  "titulo": "Lista",
+  "texto": "Escreva um por linha. O Filuna faz uma cópia para cada linha."
+ },
+ "espaco.papelaria.voltar": {
+  "titulo": "Voltar aos kits",
+  "texto": "Guarda o projeto e volta para a lista de kits."
+ },
+ "espaco.papelaria.montar": {
+  "titulo": "Montar as folhas",
+  "texto": "Encaixa as peças no papel. Fica desligado enquanto faltar um texto ou um texto não couber."
+ },
+ "espaco.papelaria.folha_mini": {
+  "titulo": "Folha",
+  "texto": "Mostra esta folha no centro."
+ },
+ "espaco.papelaria.papel": {
+  "titulo": "Papel",
+  "texto": "O tamanho do papel da sua impressora. Ao trocar, o Filuna encaixa as peças de novo."
+ },
+ "espaco.papelaria.guia": {
+  "titulo": "Linha de corte",
+  "texto": "Imprime uma linha fina no contorno de cada peça, para cortar na tesoura. Desligue se for cortar na cortadora."
+ },
+ "espaco.papelaria.teste": {
+  "titulo": "Folha de teste",
+  "texto": "Imprime só esta folha para você conferir as cores e o tamanho antes de fazer tudo."
+ },
+ "espaco.papelaria.voltar_passo": {
+  "titulo": "Voltar",
+  "texto": "Volta para o passo anterior. Nada é apagado."
+ },
+ "espaco.papelaria.produzir": {
+  "titulo": "Produzir",
+  "texto": "Abre a lista de folhas para imprimir e cortar, uma de cada vez."
+ },
+ "espaco.papelaria.imprimir_folha": {
+  "titulo": "Imprimir a 100%",
+  "texto": "Abre a impressão desta folha. Na janela da impressora, deixe a escala em 100%."
+ },
+ "espaco.papelaria.arquivo_corte": {
+  "titulo": "Arquivo de corte",
+  "texto": "Baixa o contorno das peças desta folha, na mesma posição da impressão, para abrir no programa da cortadora."
+ },
+ "espaco.papelaria.feito": {
+  "titulo": "Folha feita",
+  "texto": "Marque quando esta folha estiver impressa e cortada."
+ },
+ "espaco.papelaria.custo_folha": {
+  "titulo": "Custo por folha",
+  "texto": "Quanto custa cada folha do papel que você usa. Serve para calcular o custo do kit."
+ },
+ "espaco.papelaria.entregar": {
+  "titulo": "Entregar",
+  "texto": "Vai para a conferência final, a legenda e o orçamento."
+ },
+ "espaco.papelaria.legenda": {
+  "titulo": "Legenda",
+  "texto": "Texto pronto para postar. Pode mudar antes de copiar."
+ },
+ "espaco.papelaria.copiar_legenda": {
+  "titulo": "Copiar a legenda",
+  "texto": "Copia a legenda para você colar no Instagram ou no WhatsApp."
+ },
+ "espaco.papelaria.conferir": {
+  "titulo": "Conferência",
+  "texto": "Marque depois de conferir este ponto, antes de entregar o kit."
+ },
+ "espaco.papelaria.preco": {
+  "titulo": "Preço",
+  "texto": "Quanto você vai cobrar pelo kit. O Filuna mostra a sobra depois do papel."
+ },
+ "espaco.papelaria.data_entrega": {
+  "titulo": "Data de entrega",
+  "texto": "Quando o kit fica pronto. Vai junto no orçamento."
+ },
+ "espaco.papelaria.copiar_orcamento": {
+  "titulo": "Copiar o orçamento",
+  "texto": "Copia o orçamento com as peças, o total e a entrega, para colar no WhatsApp do cliente."
+ },
+ "espaco.papelaria.novo_kit": {
+  "titulo": "Fazer outro kit",
+  "texto": "Guarda este projeto e volta para os kits."
+ },
  "comunidade.publicar": {
   "titulo": "Publicar meu projeto",
   "texto": "Publica o projeto que está na Preparação nos Arquivos da comunidade, com o nome que você escolher."
