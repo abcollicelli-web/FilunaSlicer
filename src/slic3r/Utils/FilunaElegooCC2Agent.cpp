@@ -6,8 +6,11 @@
 #include <boost/algorithm/string.hpp>
 #include <atomic>
 #include <chrono>
+#include <deque>
 #include <fstream>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <thread>
 #include <vector>
 
@@ -68,7 +71,156 @@ std::string hex_rgba(std::string c)
     return c.size() == 8 ? c : std::string("FFFFFFFF");
 }
 
+// Resultados dos controles por impressora (dev_id). Guardados aqui até existir a guarda única
+// Utils/FilunaResultados.hpp (pedido em FILUNA/MARCAS/elegoo-cc2.md).
+struct ResultadoControle
+{
+    int         pedido = 0;
+    std::string controle, estado, motivo;
+    int         codigo   = 0;
+    int         prazo_ms = 0;
+    double      prazo_s  = 0; // relógio steady, em segundos
+};
+std::mutex& resultados_mutex()
+{
+    static std::mutex m;
+    return m;
+}
+std::map<std::string, std::deque<ResultadoControle>>& resultados_map()
+{
+    static std::map<std::string, std::deque<ResultadoControle>> m;
+    return m;
+}
+constexpr std::size_t RESULTADOS_GUARDADOS = 8;
+
 } // namespace
+
+int FilunaElegooCC2Agent::prazo_ms(const std::string& c)
+{
+    // Prazos do aplicativo da Elegoo para a CC2 (pacote Elegoo Link, só lido): zerar 50 s, mover 25 s, carregar e
+    // descarregar pelo Canvas 5 min, continuar 60 s. Nos demais, 15 s (plano, seção 4.2).
+    if (c == "home")
+        return 50000;
+    if (c == "mover")
+        return 25000;
+    if (c == "carregar" || c == "descarregar")
+        return 300000;
+    if (c == "continuar")
+        return 60000;
+    return 15000;
+}
+
+std::string FilunaElegooCC2Agent::motivo_da_recusa(int ec)
+{
+    // Códigos de resposta a pedido da CC2 (lista do SDK aberto Elegoo-Link, convertRequestErrorToElegooError, e do
+    // pacote Elegoo Link). Texto nosso, em português simples, sem o número.
+    switch (ec) {
+    case 0: return std::string();
+    case 109: return "Sem filamento. Coloque filamento e tente de novo.";
+    case 1000: return "A impressora não aceitou o código de acesso. Confira o código na tela dela e conecte de novo.";
+    case 1001: return "Esta impressora não conhece este comando. A versão dela pode não ter este controle.";
+    case 1003: return "A impressora não aceitou o valor enviado. Confira o número e tente de novo.";
+    case 1009: return "A impressora está ocupada agora. Espere ela terminar o que está fazendo e tente de novo.";
+    case 1010: return "A impressora não está imprimindo, então este comando não vale agora.";
+    case 1012: return "A impressora não achou esse trabalho.";
+    case 1014: return "O arquivo de impressão não é válido. Fatie de novo e envie.";
+    case 1017: return "A impressora não achou o pen drive.";
+    case 1018: return "O pen drive foi retirado.";
+    case 1021: return "A impressora não achou o arquivo para imprimir. Envie de novo.";
+    case 1026: return "Falta o nivelamento da mesa. Faça o nivelamento na impressora e tente de novo.";
+    case 1036: return "Uma parte da impressora precisa ser atualizada antes. Atualize pela tela dela.";
+    default: return "A impressora recusou o comando. Olhe a tela dela para ver o motivo.";
+    }
+}
+
+json FilunaElegooCC2Agent::ler_resposta(const json& result)
+{
+    if (!result.is_object() || !result.contains("error_code") || !result["error_code"].is_number_integer())
+        return json{{"estado", "incerto"}, {"motivo", "A impressora respondeu, mas não disse se fez. Confira na tela dela."}, {"codigo", 0}};
+    const int ec = result["error_code"].get<int>();
+    if (ec == 0)
+        return json{{"estado", "feito"}, {"motivo", "Feito."}, {"codigo", 0}};
+    return json{{"estado", "recusou"}, {"motivo", "A impressora recusou: " + motivo_da_recusa(ec)}, {"codigo", ec}};
+}
+
+double FilunaElegooCC2Agent::agora_s()
+{
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+void FilunaElegooCC2Agent::registrar_pedido(const std::string& dev, int pedido, const std::string& controle, int prazo, double agora)
+{
+    ResultadoControle r;
+    r.pedido   = pedido;
+    r.controle = controle;
+    r.estado   = "esperando";
+    r.motivo   = "Pedido enviado. Esperando a impressora…";
+    r.prazo_ms = prazo;
+    r.prazo_s  = agora + prazo / 1000.0;
+    std::lock_guard<std::mutex> g(resultados_mutex());
+    auto& lista = resultados_map()[dev];
+    lista.push_front(r);
+    while (lista.size() > RESULTADOS_GUARDADOS)
+        lista.pop_back();
+}
+
+bool FilunaElegooCC2Agent::registrar_resposta(const std::string& dev, int pedido, const json& result)
+{
+    const json lido = ler_resposta(result);
+    std::lock_guard<std::mutex> g(resultados_mutex());
+    auto it = resultados_map().find(dev);
+    if (it == resultados_map().end())
+        return false;
+    for (auto& r : it->second)
+        if (r.pedido == pedido && r.estado == "esperando") {
+            // resposta depois do prazo ainda vale: a impressora disse o que fez
+            r.estado = lido.value("estado", std::string());
+            r.motivo = lido.value("motivo", std::string());
+            r.codigo = lido.value("codigo", 0);
+            BOOST_LOG_TRIVIAL(info) << "FilunaElegooCC2Agent: controle " << r.controle << " (pedido " << pedido << "): " << r.estado
+                                    << (r.codigo ? " código " + std::to_string(r.codigo) : std::string());
+            return true;
+        } else if (r.pedido == pedido && r.estado == "sem_resposta") {
+            r.estado = lido.value("estado", std::string());
+            r.motivo = lido.value("motivo", std::string()) + " (a resposta chegou depois do prazo)";
+            r.codigo = lido.value("codigo", 0);
+            return true;
+        }
+    return false;
+}
+
+void FilunaElegooCC2Agent::registrar_sem_conexao(const std::string& dev, int pedido)
+{
+    std::lock_guard<std::mutex> g(resultados_mutex());
+    auto it = resultados_map().find(dev);
+    if (it == resultados_map().end())
+        return;
+    for (auto& r : it->second)
+        if (r.pedido == pedido) {
+            r.estado = "sem_conexao";
+            r.motivo = "Sem conexão com a impressora. Confira se ela está ligada e na mesma rede.";
+        }
+}
+
+json FilunaElegooCC2Agent::resultados(const std::string& dev, double agora)
+{
+    json saida = json::array();
+    std::lock_guard<std::mutex> g(resultados_mutex());
+    auto it = resultados_map().find(dev);
+    if (it == resultados_map().end())
+        return saida;
+    for (auto& r : it->second) {
+        if (r.estado == "esperando" && agora > r.prazo_s) {
+            r.estado = "sem_resposta";
+            r.motivo = "A impressora não respondeu em " + std::to_string((r.prazo_ms + 999) / 1000) + " s. Confira na tela dela.";
+            BOOST_LOG_TRIVIAL(warning) << "FilunaElegooCC2Agent: controle " << r.controle << " (pedido " << r.pedido << ") sem resposta no prazo";
+        }
+        saida.push_back({{"pedido", r.pedido}, {"controle", r.controle}, {"estado", r.estado}, {"motivo", r.motivo}, {"codigo", r.codigo}});
+    }
+    return saida;
+}
+
+json FilunaElegooCC2Agent::resultados(const std::string& dev) { return resultados(dev, agora_s()); }
 
 AgentInfo FilunaElegooCC2Agent::get_agent_info_static()
 {
@@ -130,6 +282,10 @@ json FilunaElegooCC2Agent::to_push_status(const json& s)
     p["nozzle_target_temper"] = ex.value("target", 0.0);
     p["bed_temper"]           = hb.value("temperature", 0.0);
     p["bed_target_temper"]    = hb.value("target", 0.0);
+    // Câmara: a CC2 só informa (não tem aquecedor de câmara); o SDK aberto lê "ztemperature_sensor" como câmara.
+    if (s.contains("ztemperature_sensor") && s["ztemperature_sensor"].is_object() && s["ztemperature_sensor"].contains("temperature") &&
+        s["ztemperature_sensor"]["temperature"].is_number())
+        p["chamber_temper"] = s["ztemperature_sensor"]["temperature"].get<double>();
     // luz real da câmara (led.status)
     if (s.contains("led") && s["led"].is_object() && s["led"].contains("status") && s["led"]["status"].is_number())
         p["lights_report"] = json::array({json{{"node", "chamber_light"}, {"mode", s["led"]["status"].get<int>() ? "on" : "off"}}});
@@ -207,6 +363,21 @@ bool FilunaElegooCC2Agent::request(int method, const json& params)
     return m_mqtt->publish("elegoo/" + m_topico + "/" + m_client_id + "/api_request", r.dump());
 }
 
+bool FilunaElegooCC2Agent::pedir_com_resposta(const std::string& controle, int method, const json& params)
+{
+    std::lock_guard<std::recursive_mutex> l(m_mutex);
+    const int id    = m_next_id++;
+    const int prazo = m_prazo_fixo_ms > 0 ? m_prazo_fixo_ms : prazo_ms(controle);
+    // registra antes de publicar: a resposta pode chegar pela linha do MQTT antes de publish() voltar
+    registrar_pedido(m_sn, id, controle, prazo, agora_s());
+    json r{{"id", id}, {"method", method}, {"params", params}};
+    if (!m_mqtt || !m_mqtt->connected() || !m_mqtt->publish("elegoo/" + m_topico + "/" + m_client_id + "/api_request", r.dump())) {
+        registrar_sem_conexao(m_sn, id);
+        return false;
+    }
+    return true;
+}
+
 bool FilunaElegooCC2Agent::request_wait(int method, const json& params, int timeout_ms, json& result)
 {
     int id = 0;
@@ -240,23 +411,37 @@ void FilunaElegooCC2Agent::on_mqtt(const std::string& topic, const std::string& 
     if (!j.is_object())
         return;
     // resposta esperada por request_wait (mesmo id do pedido)
+    bool resposta_de_controle = false;
     if (j.contains("id") && j.contains("result") && (j["id"].is_number_integer() || j["id"].is_string())) {
         int rid = -1;
         try {
             rid = j["id"].is_string() ? std::stoi(j["id"].get<std::string>()) : j["id"].get<int>();
         } catch (...) {}
-        std::lock_guard<std::mutex> w(m_wait_mutex);
-        auto it = m_wait.find(rid);
-        if (it != m_wait.end()) {
-            it->second = j["result"].is_null() ? json::object() : j["result"];
-            m_wait_cv.notify_all();
+        {
+            std::lock_guard<std::mutex> w(m_wait_mutex);
+            auto it = m_wait.find(rid);
+            if (it != m_wait.end()) {
+                it->second = j["result"].is_null() ? json::object() : j["result"];
+                m_wait_cv.notify_all();
+            }
         }
+        // resposta a um controle da tela: vira "feito" / "recusou" com o motivo
+        std::string dev;
+        {
+            std::lock_guard<std::recursive_mutex> l(m_mutex);
+            dev = m_sn;
+        }
+        resposta_de_controle = registrar_resposta(dev, rid, j["result"]);
     }
     if (topic.size() >= 18 && topic.compare(topic.size() - 18, 18, "/register_response") == 0)
         return;
     // resposta a pedido (api_response) ou empurrão de estado (api_status, método 6000)
     json result = j.contains("result") ? j["result"] : (j.contains("params") ? j["params"] : json());
     if (!result.is_object())
+        return;
+    // A resposta de um controle é só {"error_code": N}: não é estado da impressora (antes entrava no estado mesclado).
+    // A lista de arquivos (1044) segue abaixo.
+    if (resposta_de_controle && !result.contains("file_list"))
         return;
     json snapshot;
     {
@@ -591,7 +776,9 @@ int FilunaElegooCC2Agent::send_message_to_printer(std::string, std::string json_
         if (!metodo)
             return BAMBU_NETWORK_ERR_INVALID_HANDLE;
         BOOST_LOG_TRIVIAL(info) << "FilunaElegooCC2Agent: controle " << c << " -> método " << metodo << " " << params.dump();
-        if (!request(metodo, params))
+        // Não espera aqui (esta é a linha da tela): o pedido fica "esperando" e a resposta da impressora o completa
+        // (resultados(dev_id)). Sem conexão volta erro na hora.
+        if (!pedir_com_resposta(c, metodo, params))
             return BAMBU_NETWORK_ERR_CONNECT_FAILED;
         request(1002, json::object()); // estado atualizado depois do comando
         return BAMBU_NETWORK_SUCCESS;
@@ -601,7 +788,10 @@ int FilunaElegooCC2Agent::send_message_to_printer(std::string, std::string json_
         // comando que esta marca não tem (o programa manda vários por conta própria): ignora em silêncio.
         // Devolver "não suportado" abria a cada vez a janela "controle não suportado", que travava o programa.
         return BAMBU_NETWORK_SUCCESS;
-    if (!request(r["method"].get<int>(), r["params"]))
+    const int         metodo_dm = r["method"].get<int>();
+    const std::string nome_dm   = metodo_dm == 1021 ? "pausar" : metodo_dm == 1023 ? "continuar" : metodo_dm == 1022 ? "parar" : "";
+    // pausar / continuar / parar também ganham resposta real; o "pedir tudo" (1002) não
+    if (!(nome_dm.empty() ? request(metodo_dm, r["params"]) : pedir_com_resposta(nome_dm, metodo_dm, r["params"])))
         return BAMBU_NETWORK_ERR_CONNECT_FAILED;
     if (r["method"].get<int>() == 1002)
         request(2005, json::object());
@@ -892,9 +1082,10 @@ int FilunaElegooCC2Agent::start_local_print(PrintParams p, OnUpdateStatusFn upda
         ec = ok && resp.is_object() ? resp.value("error_code", 0) : 0;
     }
     if (!ok || ec != 0) {
+        // o cliente vê o motivo em português simples; o número fica só no registro
         const std::string motivo = !ok ? "a impressora não respondeu ao pedido de impressão (arquivo enviado: " + remote + ")" :
-                                         "a impressora recusou iniciar a impressão (código " + std::to_string(ec) + ")";
-        BOOST_LOG_TRIVIAL(error) << "FilunaElegooCC2Agent: StartPrint: " << motivo << " resposta=" << resp.dump();
+                                         "a impressora recusou iniciar a impressão: " + motivo_da_recusa(ec);
+        BOOST_LOG_TRIVIAL(error) << "FilunaElegooCC2Agent: StartPrint: " << motivo << " código=" << ec << " resposta=" << resp.dump();
         if (update_fn)
             update_fn(PrintingStageERROR, BAMBU_NETWORK_ERR_CONNECT_FAILED, motivo);
         return BAMBU_NETWORK_ERR_CONNECT_FAILED;
@@ -919,9 +1110,19 @@ int FilunaElegooCC2Agent::start_send_gcode_to_sdcard(PrintParams p, OnUpdateStat
 
 int FilunaElegooCC2Agent::start_sdcard_print(PrintParams p, OnUpdateStatusFn u, WasCancelledFn)
 {
-    const bool ok = request(1020, json{{"filename", p.dst_file.empty() ? p.ftp_file : p.dst_file}, {"storage_media", "local"}, {"config", json::object()}});
+    // Imprimir arquivo que já está na impressora: espera a resposta (antes dizia "pronto" só por ter publicado).
+    // Esta função roda na linha do envio, não na da tela.
+    json       resp;
+    const bool chegou = request_wait(1020, json{{"filename", p.dst_file.empty() ? p.ftp_file : p.dst_file}, {"storage_media", "local"}, {"config", json::object()}},
+                                     20000, resp);
+    const int  ec     = chegou && resp.is_object() ? resp.value("error_code", 0) : 0;
+    const bool ok     = chegou && ec == 0;
+    const std::string motivo = ok ? std::string() : !chegou ? std::string("a impressora não respondeu ao pedido de impressão") :
+                                                              "a impressora recusou iniciar a impressão: " + motivo_da_recusa(ec);
+    if (!ok)
+        BOOST_LOG_TRIVIAL(error) << "FilunaElegooCC2Agent: StartPrint (arquivo na impressora): " << motivo << " código=" << ec;
     if (u)
-        u(ok ? PrintingStageFinished : PrintingStageERROR, 0, "");
+        u(ok ? PrintingStageFinished : PrintingStageERROR, ok ? 0 : BAMBU_NETWORK_ERR_CONNECT_FAILED, motivo);
     return ok ? BAMBU_NETWORK_SUCCESS : BAMBU_NETWORK_ERR_CONNECT_FAILED;
 }
 

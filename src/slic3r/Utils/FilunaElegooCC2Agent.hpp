@@ -91,7 +91,33 @@ public:
     // Lê a resposta ao {"method":7000} e devolve o JSON de descoberta do DeviceManager.
     static std::string discovery_reply_to_json(const std::string& reply, const std::string& sender_ip);
 
+    // ---- Resposta real dos controles (etapa E3, FILUNA/MOTOR-ORCA-SEGUNDO-PLANO.md seção 4) ----
+    // Cada controle da tela vai com um número de pedido; a CC2 responde em api_response com o mesmo id e
+    // {"error_code": N}. Nada aqui espera na linha da tela: o pedido fica "esperando" e vira "feito", "recusou",
+    // "incerto" (respondeu sem dizer se fez) ou "sem_resposta" (passou do prazo) — este último é calculado na
+    // leitura, sem linha extra. Fonte dos códigos e prazos: FILUNA/MARCAS/elegoo-cc2.md.
+    // Prazo de espera de cada controle, em ms (15 s; mais onde o aplicativo da Elegoo espera mais).
+    static int prazo_ms(const std::string& controle);
+    // Motivo da recusa em português simples, sem número (o número fica em "codigo", só para o registro).
+    static std::string motivo_da_recusa(int error_code);
+    // Lê o "result" da resposta: {"estado": "feito"|"recusou"|"incerto", "motivo": ..., "codigo": N}.
+    static nlohmann::json ler_resposta(const nlohmann::json& result);
+    // Guarda dos resultados por impressora (os 8 últimos). agora_s = relógio steady em segundos.
+    static void registrar_pedido(const std::string& dev_id, int pedido, const std::string& controle, int prazo_ms, double agora_s);
+    // true se o id era de um controle esperando (a resposta foi guardada).
+    static bool registrar_resposta(const std::string& dev_id, int pedido, const nlohmann::json& result);
+    static void registrar_sem_conexao(const std::string& dev_id, int pedido);
+    // Lista do mais novo para o mais velho: [{"pedido","controle","estado","motivo","codigo"}]. Lida pela tela sem esperar.
+    static nlohmann::json resultados(const std::string& dev_id, double agora_s);
+    static nlohmann::json resultados(const std::string& dev_id);
+    static double         agora_s();
+    // Só para o laboratório: prazo fixo para todos os controles (0 = tabela de prazo_ms).
+    void set_prazo_fixo_ms(int ms) { m_prazo_fixo_ms = ms; }
+
 private:
+    // Publica o controle já registrado como "esperando". false = sem conexão (o resultado vira "sem_conexao").
+    bool pedir_com_resposta(const std::string& controle, int method, const nlohmann::json& params);
+    int  m_prazo_fixo_ms = 0;
     bool upload_http(const std::string& local_path, const std::string& remote_name, OnUpdateStatusFn update_fn,
                      WasCancelledFn cancel_fn, std::string& error);
     bool request(int method, const nlohmann::json& params);
