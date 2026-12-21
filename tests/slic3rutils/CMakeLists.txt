@@ -45,6 +45,7 @@ add_executable(${_TEST_NAME}_tests
     test_filuna_bambu_lan.cpp
     test_filuna_anycubic_lan.cpp
     test_filuna_sdcp_cc1.cpp
+    test_filuna_anycubic_camera.cpp
     test_filuna_gcode_ferramentas.cpp
     test_plugin_install.cpp
     test_plugin_lifecycle.cpp

@@ -18,6 +18,7 @@
 #include <memory>
 #include <mutex>
 #include <chrono>
+#include <condition_variable>
 #include <string>
 #include <thread>
 
@@ -84,6 +85,26 @@ public:
     static std::string    descrever_flv(const std::string& inicio);
     static std::string    info_to_discovery_json(const nlohmann::json& info, const std::string& ip);
 
+    // --- Câmera (2.5.120, Kobra X: decisão do dono de 21/12 — ler o endereço que a impressora informa no Modo LAN) ---
+    // Esconde o que não pode ir para registro: o código depois de "/live/", valores de token=/s=/sign= e o IP de
+    // qualquer endereço http(s)/rtsp ("http://<ip>:18088/live/***"). Serve para qualquer texto (linha de registro inteira).
+    static std::string    mascarar_url(const std::string& texto);
+    // Endereço do vídeo que a própria impressora informa (rtspUrl no relatório "video" ou em info.urls), usado
+    // exatamente como veio. Só vale se for http:// no MESMO IP da impressora e sem caracteres estranhos; senão, vazio.
+    static std::string    video_informado(const nlohmann::json& estado, const std::string& ip);
+    // Tipo do vídeo pelo começo da resposta (cabeçalho + primeiros bytes): "flv", "mjpeg", "jpeg" ou "" (não é vídeo).
+    static std::string    tipo_do_video(const std::string& inicio);
+    // Por que um endereço não deu vídeo: 1ª linha HTTP, Content-Type e 3 primeiros bytes (em hexadecimal).
+    static std::string    motivo_sem_video(const std::string& inicio);
+    // Pede um caminho de vídeo e lê só o começo. true com 'tipo' preenchido; false com 'motivo' ("conexão recusada",
+    // "tempo esgotado", ou o motivo_sem_video da resposta).
+    static bool           testar_video(const std::string& ip, unsigned short porta, const std::string& caminho, std::string& tipo,
+                                       std::string& motivo, int prazo_conexao_ms = 2000, std::string* inicio = nullptr);
+    // Último tipo de vídeo verificado nesta conexão ("" = ainda não verificado). Também vai em ajustes.camera_tipo.
+    std::string           camera_tipo();
+    // Prazo de espera por uma conexão em andamento antes de um controle (testes usam um valor curto).
+    void                  set_espera_conexao_ms(int ms) { m_espera_conexao_ms = ms; }
+
     struct Sessao
     {
         std::string broker_host, usuario, senha, device_id, model_id, serie, modelo;
@@ -119,6 +140,18 @@ private:
     std::thread                         m_sonda;
     std::atomic<bool>                   m_sonda_parar{false};
     void                                sondar_camera(std::string ip, std::string serie);
+    std::string                         m_camera_tipo;            // tipo verificado (sob m_mutex)
+    void                                guardar_camera(const std::string& serie, const std::string& url, const std::string& tipo);
+    // Luz com erro -2 (5 casos, Kobra X e Kobra 3 V2): a tela manda acender a luz assim que o cartão abre, enquanto a
+    // conexão (feita numa linha separada pelo DeviceManager) ainda está no aperto de mão. Um controle que chega nesse
+    // meio-tempo espera a conexão terminar (no máximo m_espera_conexao_ms) em vez de falhar na hora.
+    std::atomic<bool>                   m_conectando{false};
+    std::mutex                          m_conexao_mx;
+    std::condition_variable             m_conexao_cv;
+    std::string                         m_motivo_queda;           // última queda informada pelo MQTT (sob m_mutex)
+    std::atomic<int>                    m_espera_conexao_ms{4000};
+    void                                fim_da_conexao();
+    bool                                pronta_para(const std::string& dev_id, const char* controle);
     // Tipo da luz que a própria impressora informa na consulta (lights[].type); -1 = ainda não informou (usa 2).
     std::atomic<int>                    m_luz_tipo{-1};
     int                                 tipo_da_luz() const { return m_luz_tipo >= 0 ? int(m_luz_tipo) : 2; }

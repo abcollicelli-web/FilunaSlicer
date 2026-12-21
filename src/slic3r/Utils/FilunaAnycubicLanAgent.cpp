@@ -455,6 +455,226 @@ std::string FilunaAnycubicLanAgent::descrever_flv(const std::string& inicio)
     return r;
 }
 
+std::string FilunaAnycubicLanAgent::mascarar_url(const std::string& texto)
+{
+    std::string r = texto;
+    auto        corte = [](char c) {
+        return c == ' ' || c == '"' || c == '\'' || c == '?' || c == '&' || c == '#' || c == '/' || c == '\\' || c == '\r' ||
+               c == '\n' || c == '\t' || c == '<' || c == '>' || c == ',' || c == ';' || c == '}' || c == ']' || c == ')';
+    };
+    // 1) código do vídeo: /live/<token> -> /live/***
+    for (std::size_t p = r.find("/live/"); p != std::string::npos; p = r.find("/live/", p + 1)) {
+        const std::size_t ini = p + 6;
+        std::size_t       fim = ini;
+        while (fim < r.size() && !corte(r[fim]))
+            ++fim;
+        if (fim > ini)
+            r.replace(ini, fim - ini, "***");
+    }
+    // 2) valores de consulta que são chave: token=, s= (envio), sign=
+    for (const char* k : {"token=", "s=", "sign="}) {
+        const std::string chave = k;
+        for (std::size_t p = r.find(chave); p != std::string::npos; p = r.find(chave, p + 1)) {
+            if (p == 0 || (r[p - 1] != '?' && r[p - 1] != '&'))
+                continue;
+            const std::size_t ini = p + chave.size();
+            std::size_t       fim = ini;
+            while (fim < r.size() && !corte(r[fim]))
+                ++fim;
+            if (fim > ini)
+                r.replace(ini, fim - ini, "***");
+        }
+    }
+    // 3) IP (ou nome) de qualquer endereço http://, https://, rtsp:// -> <ip>
+    for (const char* esq : {"http://", "https://", "rtsp://", "rtsps://", "mqtts://"}) {
+        const std::string e = esq;
+        for (std::size_t p = r.find(e); p != std::string::npos; p = r.find(e, p + 1)) {
+            const std::size_t ini = p + e.size();
+            std::size_t       fim = ini;
+            while (fim < r.size() && r[fim] != ':' && !corte(r[fim]))
+                ++fim;
+            if (fim > ini && r.compare(ini, fim - ini, "<ip>") != 0)
+                r.replace(ini, fim - ini, "<ip>");
+        }
+    }
+    return r;
+}
+
+std::string FilunaAnycubicLanAgent::video_informado(const json& estado, const std::string& ip)
+{
+    if (ip.empty() || !estado.is_object())
+        return {};
+    std::vector<std::string> candidatos;
+    auto                     pegar = [&](const json& o) {
+        if (o.is_object() && o.contains("rtspUrl") && o["rtspUrl"].is_string())
+            candidatos.push_back(o["rtspUrl"].get<std::string>());
+    };
+    // 1º o relatório "video" (resposta ao startCapture: a Kobra X manda o endereço novo a cada sessão), depois info.urls
+    const json video = estado.value("video", json::object());
+    if (video.is_object()) {
+        pegar(video.value("urls", json::object()));
+        pegar(video);
+    }
+    pegar(estado.value("info", json::object()).value("urls", json::object()));
+    for (const std::string& u : candidatos) {
+        // mesmo IP da impressora (regra de sempre: o que ela devolve só diz ONDE nesse mesmo endereço)
+        if (u.rfind("http://" + ip + ":", 0) != 0 && u.rfind("http://" + ip + "/", 0) != 0)
+            continue;
+        // vai direto numa linha "GET ... HTTP/1.1": nada de espaço, quebra de linha ou caractere de controle
+        bool limpo = u.size() < 512;
+        for (unsigned char c : u)
+            if (!(std::isalnum(c) || std::string("-._~:/?&=%+").find(char(c)) != std::string::npos))
+                limpo = false;
+        if (limpo)
+            return u;
+    }
+    return {};
+}
+
+std::string FilunaAnycubicLanAgent::tipo_do_video(const std::string& inicio)
+{
+    const auto fim = inicio.find("\r\n\r\n");
+    if (inicio.compare(0, 5, "HTTP/") != 0 || fim == std::string::npos)
+        return {};
+    const std::string linha = inicio.substr(0, inicio.find("\r\n"));
+    if (linha.find(" 200") == std::string::npos && linha.find(" 206") == std::string::npos)
+        return {};
+    std::string cab = inicio.substr(0, fim);
+    std::transform(cab.begin(), cab.end(), cab.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+    const std::string corpo = inicio.substr(fim + 4);
+    if (corpo.size() >= 3) {
+        if (corpo.compare(0, 3, "FLV") == 0)
+            return "flv";
+        if (static_cast<unsigned char>(corpo[0]) == 0xFF && static_cast<unsigned char>(corpo[1]) == 0xD8)
+            return cab.find("multipart/x-mixed-replace") != std::string::npos ? "mjpeg" : "jpeg";
+        // MJPEG: o corpo começa pela fronteira ("--boundary") e o cabeçalho diz multipart
+        if (corpo.compare(0, 2, "--") == 0 && cab.find("multipart/x-mixed-replace") != std::string::npos)
+            return "mjpeg";
+        return {};
+    }
+    // sem bytes do corpo ainda: vale o tipo do cabeçalho
+    if (cab.find("video/x-flv") != std::string::npos)
+        return "flv";
+    if (cab.find("multipart/x-mixed-replace") != std::string::npos)
+        return "mjpeg";
+    if (cab.find("image/jpeg") != std::string::npos)
+        return "jpeg";
+    return {};
+}
+
+std::string FilunaAnycubicLanAgent::motivo_sem_video(const std::string& inicio)
+{
+    if (inicio.empty())
+        return "sem resposta";
+    std::string linha = inicio.substr(0, inicio.find("\r\n"));
+    if (linha.compare(0, 5, "HTTP/") != 0)
+        linha = "resposta que não é HTTP";
+    if (linha.size() > 60)
+        linha = linha.substr(0, 60);
+    std::string tipo = "sem Content-Type";
+    const auto  fim  = inicio.find("\r\n\r\n");
+    {
+        std::string cab = inicio.substr(0, fim == std::string::npos ? inicio.size() : fim);
+        std::string min = cab;
+        std::transform(min.begin(), min.end(), min.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+        const auto p = min.find("\r\ncontent-type:");
+        if (p != std::string::npos) {
+            const auto ini = p + 15;
+            tipo           = "Content-Type " + cab.substr(ini, cab.find("\r\n", ini) - ini);
+            while (tipo.size() > 13 && tipo[13] == ' ')
+                tipo.erase(13, 1);
+            if (tipo.size() > 60)
+                tipo = tipo.substr(0, 60);
+        }
+    }
+    std::string bytes = "sem corpo";
+    if (fim != std::string::npos && inicio.size() > fim + 4) {
+        const std::string corpo = inicio.substr(fim + 4, 3);
+        bytes = "primeiros bytes " + hex(reinterpret_cast<const unsigned char*>(corpo.data()), unsigned(corpo.size()));
+    }
+    return linha + "; " + tipo + "; " + bytes;
+}
+
+bool FilunaAnycubicLanAgent::testar_video(const std::string& ip, unsigned short porta, const std::string& caminho, std::string& tipo,
+                                          std::string& motivo, int prazo_conexao_ms, std::string* inicio_out)
+{
+    tipo.clear();
+    motivo.clear();
+    std::string inicio;
+    struct Copia { std::string& de; std::string* para; ~Copia() { if (para) *para = de; } } copia{inicio, inicio_out};
+    try {
+        net::io_context        ioc;
+        net::ip::tcp::resolver res(ioc);
+        beast::tcp_stream      s(ioc);
+        s.expires_after(std::chrono::milliseconds(prazo_conexao_ms));
+        beast::error_code cec;
+        s.connect(res.resolve(ip, std::to_string(porta)), cec);
+        if (cec) {
+            motivo = cec == net::error::connection_refused ? "conexão recusada" :
+                     cec == beast::error::timeout          ? "tempo esgotado" :
+                                                             "falha de rede (" + cec.message() + ")";
+            return false;
+        }
+        s.expires_after(std::chrono::seconds(4));
+        const std::string get = "GET " + caminho + " HTTP/1.1\r\nHost: " + ip + ":" + std::to_string(porta) +
+                                "\r\nAccept: */*\r\nConnection: close\r\n\r\n";
+        net::write(s, net::buffer(get));
+        char buf[4096];
+        beast::error_code lec;
+        while (inicio.size() < 64 * 1024) {
+            const std::size_t n = s.read_some(net::buffer(buf), lec);
+            if (n)
+                inicio.append(buf, n);
+            if (lec)
+                break;
+            const auto fim = inicio.find("\r\n\r\n");
+            if (fim != std::string::npos && inicio.size() >= fim + 4 + 3)
+                break;
+        }
+        beast::error_code ec;
+        s.socket().shutdown(net::ip::tcp::socket::shutdown_both, ec);
+        if (inicio.empty() && lec == beast::error::timeout) {
+            motivo = "tempo esgotado";
+            return false;
+        }
+    } catch (const std::exception&) {
+        if (inicio.empty()) {
+            motivo = "falha de rede";
+            return false;
+        }
+    }
+    tipo = tipo_do_video(inicio);
+    if (tipo.empty())
+        motivo = motivo_sem_video(inicio);
+    return !tipo.empty();
+}
+
+std::string FilunaAnycubicLanAgent::camera_tipo()
+{
+    std::lock_guard<std::recursive_mutex> l(m_mutex);
+    return m_camera_tipo;
+}
+
+// Guarda o endereço que a tela toca e o tipo verificado. O tipo também vai em ajustes.camera_tipo (o cartão já leva
+// "ajustes" para a tela; pedido no FILUNA/MARCAS/anycubic.md para um campo próprio).
+void FilunaAnycubicLanAgent::guardar_camera(const std::string& serie, const std::string& url, const std::string& tipo)
+{
+    json aj;
+    {
+        std::lock_guard<std::recursive_mutex> l(m_mutex);
+        m_camera_tipo = tipo;
+        aj            = json::parse(Filuna::ajustes(serie), nullptr, false);
+    }
+    if (!aj.is_object())
+        aj = json::object();
+    if (tipo.empty())
+        aj.erase("camera_tipo");
+    else
+        aj["camera_tipo"] = tipo;
+    Filuna::set_camera_url(serie, url);
+    Filuna::set_ajustes(serie, aj.dump());
+}
+
 // Pede http://<ip>:<porta>/flv e lê só o começo (o vídeo não termina): é FLV?
 bool FilunaAnycubicLanAgent::video_responde(const std::string& ip, unsigned short porta, std::string* como)
 {
@@ -534,45 +754,108 @@ bool FilunaAnycubicLanAgent::camera_responde(const std::string& ip, unsigned sho
 
 void FilunaAnycubicLanAgent::sondar_camera(std::string ip, std::string serie)
 {
-    // até ~1 min: testa o vídeo; sem vídeo, a cada 2 tentativas fecha e reabre a captura (startCapture esquecido
-    // depois de reinício, sessão antiga presa, resposta que não chegou)
-    for (int t = 1; t <= 12 && !m_sonda_parar; ++t) {
+    // 2.5.120 (Kobra X, decisão do dono de 21/12): a cada tentativa relê o endereço que a impressora informa (rtspUrl:
+    // http://<ip>:18088/live/<código>, o código muda quando ela reinicia ou abre outra sessão) e testa esse primeiro,
+    // depois os caminhos fixos. Verificado, guarda o tipo pelos primeiros bytes e fica só de olho: se a impressora
+    // informar um endereço novo, verifica de novo. O código nunca vai para o registro (mascarar_url).
+    struct Cand { unsigned short porta; std::string caminho; std::string url; bool informado; };
+    static const std::pair<unsigned short, const char*> FIXOS[] = {
+        {18088, "/flv"},                    // Kobra 2/3/S1 (HTTP-FLV) — o que já funciona
+        {8080, "/?action=stream"},          // mjpg-streamer (Klipper)
+        {80, "/webcam/?action=stream"},
+        {4408, "/webcam/?action=stream"},
+        {8554, "/?action=stream"},
+    };
+    int                                tentativa  = 0;
+    bool                               verificado = false;
+    std::map<std::string, std::string> ja_dito; // endereço (mascarado) -> último motivo registrado
+    while (!m_sonda_parar) {
         for (int i = 0; i < 10 && !m_sonda_parar; ++i)
             std::this_thread::sleep_for(std::chrono::milliseconds(500));
         if (m_sonda_parar)
             return;
-        // Caminhos em paralelo: FLV de sempre primeiro, depois os MJPEG das Anycubic novas (Kobra X, base Klipper).
-        // A que responder vence; a gente guarda qual foi para, no próximo update, manter só essa.
-        struct Cand { unsigned short porta; const char* caminho; bool flv; };
-        static const Cand candidatos[] = {
-            {18088, "/flv", true},                 // Kobra 2/3 (LAN FLV) — o que já funciona
-            {8080,  "/?action=stream", false},      // mjpg-streamer (Klipper)
-            {80,    "/webcam/?action=stream", false},
-            {4408,  "/webcam/?action=stream", false},
-            {8554,  "/?action=stream", false},
-        };
-        for (const Cand& c : candidatos) {
-            std::string como;
-            if (c.flv ? video_responde(ip, c.porta, &como) : camera_responde(ip, c.porta, c.caminho, false, &como)) {
-                const std::string url = "http://" + ip + ":" + std::to_string(c.porta) + c.caminho;
-                if (!m_video_ok || m_camera_url_ok != url)
-                    BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: respondeu em " << url << " (tentativa " << t
-                                            << "; " << como << ")";
-                m_video_ok = true;
-                m_camera_url_ok = url;
-                Filuna::set_camera_url(serie, url);
+        std::string informado, ja_ok;
+        {
+            std::lock_guard<std::recursive_mutex> l(m_mutex);
+            informado = video_informado(m_estado, ip);
+            ja_ok     = m_camera_url_ok;
+        }
+        if (verificado) {
+            if (informado.empty() || informado == ja_ok)
+                continue;
+            BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: a impressora informou um endereço novo ("
+                                    << mascarar_url(informado) << "); verificando";
+            verificado = false;
+            tentativa  = 0;
+            ja_dito.clear();
+        }
+        if (tentativa >= 12)
+            continue; // desistiu: só volta se a impressora informar um endereço novo
+        ++tentativa;
+        std::vector<Cand> lista;
+        if (!informado.empty()) {
+            unsigned short porta;
+            std::string    caminho, consulta;
+            partes_da_url(informado, 80, porta, caminho, consulta);
+            lista.push_back({porta, caminho + (consulta.empty() ? std::string() : "?" + consulta), informado, true});
+        }
+        for (const auto& f : FIXOS) {
+            const std::string url = "http://" + ip + ":" + std::to_string(f.first) + f.second;
+            if (url != informado)
+                lista.push_back({f.first, f.second, url, false});
+        }
+        bool porta_video_atende = false; // a porta 18088 respondeu HTTP (mesmo que sem vídeo)
+        for (const Cand& c : lista) {
+            if (m_sonda_parar)
                 return;
+            std::string tipo, motivo, inicio;
+            if (testar_video(ip, c.porta, c.caminho, tipo, motivo, 2000, &inicio)) {
+                BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: respondeu em " << mascarar_url(c.url)
+                                        << (c.informado ? " (endereço informado pela impressora)" : "") << " (tentativa " << tentativa
+                                        << "; tipo " << tipo << (tipo == "flv" ? "; " + descrever_flv(inicio) : std::string()) << ")";
+                {
+                    std::lock_guard<std::recursive_mutex> l(m_mutex);
+                    m_camera_url_ok = c.url;
+                }
+                m_video_ok = true;
+                guardar_camera(serie, c.url, tipo);
+                verificado = true;
+                break;
+            }
+            if (c.porta == 18088 && motivo != "conexão recusada" && motivo != "tempo esgotado" && motivo.rfind("falha de rede", 0) != 0)
+                porta_video_atende = true;
+            // registra o informado e a porta 18088 (os outros caminhos são palpites e encheriam o registro); só quando muda
+            if (c.informado || c.porta == 18088) {
+                const std::string chave = mascarar_url(c.url);
+                if (ja_dito[chave] != motivo) {
+                    ja_dito[chave] = motivo;
+                    BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: sem vídeo em " << chave << " (tentativa " << tentativa
+                                            << "): " << mascarar_url(motivo);
+                }
             }
         }
-        if (t % 2 == 0) {
-            BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera sem vídeo (tentativa " << t << "): reabrindo a captura";
-            pedir("video", "stopCapture", nullptr);
-            std::this_thread::sleep_for(std::chrono::seconds(1));
-            pedir("video", "startCapture", nullptr);
+        if (verificado)
+            continue;
+        if (tentativa % 2 == 0) {
+            if (!porta_video_atende) {
+                // porta do vídeo fechada: a captura não está aberta (startCapture esquecido depois de reinício, sessão
+                // antiga presa, resposta que não chegou). Fecha e reabre.
+                BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera sem vídeo (tentativa " << tentativa
+                                        << "): porta do vídeo fechada, reabrindo a captura";
+                pedir("video", "stopCapture", nullptr);
+                std::this_thread::sleep_for(std::chrono::seconds(1));
+                pedir("video", "startCapture", nullptr);
+            } else {
+                // A porta atende: a captura está aberta. Cada sessão nova da Kobra X vem com outro rtspUrl (fonte
+                // pública: anycubic_ha_local, coordinator.py), então reabrir só troca o código: relê o endereço.
+                BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera sem vídeo (tentativa " << tentativa
+                                        << "): a porta do vídeo atende; relendo o endereço sem reabrir a captura";
+            }
         }
+        pedir("info", "query", nullptr); // releitura do endereço para a próxima tentativa
+        if (tentativa == 12)
+            BOOST_LOG_TRIVIAL(warning) << "FilunaAnycubicLanAgent: câmera: nenhum caminho respondeu depois de 12 tentativas";
     }
-    if (!m_video_ok)
-        BOOST_LOG_TRIVIAL(warning) << "FilunaAnycubicLanAgent: câmera: nenhum caminho respondeu em " << ip << " depois de 12 tentativas";
 }
 
 int FilunaAnycubicLanAgent::id_real_da_unidade(const json& e, int unidade)
@@ -703,7 +986,23 @@ void FilunaAnycubicLanAgent::on_mqtt(const std::string& topic, const std::string
             std::lock_guard<std::recursive_mutex> l(m_mutex);
             ip = m_ip, serie = m_s.serie;
         }
-        BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: " << st << " " << payload.substr(0, 300);
+        BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: câmera: " << st << " " << mascarar_url(payload.substr(0, 300));
+        // Kobra X: a resposta ao startCapture traz o endereço da sessão (urls.rtspUrl, com código). Guarda para a sonda
+        // e para escolher o endereço abaixo (video_informado: só http:// no mesmo IP, usado como veio).
+        std::string informado, verificado, tipo_ok;
+        {
+            std::lock_guard<std::recursive_mutex> l(m_mutex);
+            json& v = m_estado["video"];
+            if (!v.is_object())
+                v = json::object();
+            if (j.contains("data") && j["data"].is_object())
+                v.merge_patch(j["data"]);
+            if (j.contains("urls") && j["urls"].is_object())
+                v["urls"] = j["urls"];
+            informado = video_informado(m_estado, ip);
+            verificado = m_camera_url_ok;
+            tipo_ok    = m_camera_tipo;
+        }
         // a impressora pode dizer onde está o vídeo (data.url); só vale no mesmo endereço da impressora
         std::string url;
         if (j.contains("data") && j["data"].is_object())
@@ -717,10 +1016,16 @@ void FilunaAnycubicLanAgent::on_mqtt(const std::string& topic, const std::string
                            (j.contains("code") && j["code"].is_number() && j["code"].get<int>() == 200 && j.value("action", std::string()) == "startCapture");
         if (abriu && !ip.empty()) {
             m_video_ok = true;
-            Filuna::set_camera_url(serie, url.empty() ? "http://" + ip + ":18088/flv" : url);
+            // ordem: o endereço informado (rtspUrl), o data.url, o que a sonda já verificou, e o /flv de sempre
+            const std::string alvo = !informado.empty() ? informado :
+                                     !url.empty()       ? url :
+                                     !verificado.empty() ? verificado :
+                                                           "http://" + ip + ":18088/flv";
+            // tipo só quando é o endereço verificado; endereço novo fica sem tipo até a sonda conferir os bytes
+            guardar_camera(serie, alvo, alvo == verificado ? tipo_ok : std::string());
         } else if (st == "pushStopped") {
             m_video_ok = false;
-            Filuna::set_camera_url(serie, std::string());
+            guardar_camera(serie, std::string(), std::string());
         }
         return;
     }
@@ -916,10 +1221,19 @@ void FilunaAnycubicLanAgent::on_mqtt(const std::string& topic, const std::string
             else if (inf.contains(c.first) && inf[c.first].is_number())
                 aj[c.second] = inf[c.first].get<int>();
         }
+        std::string serie_aj;
+        {
+            std::lock_guard<std::recursive_mutex> l(m_mutex);
+            serie_aj = m_s.serie;
+            if (!m_camera_tipo.empty())
+                aj["camera_tipo"] = m_camera_tipo; // tipo do vídeo verificado (guardar_camera)
+        }
         if (!aj.empty())
-            Filuna::set_ajustes(m_s.serie, aj.dump());
+            Filuna::set_ajustes(serie_aj, aj.dump());
     }
-    Filuna::set_bruto(m_s.serie, retrato.dump()); // Raio X: relatórios do Modo LAN juntos (info, print, ACE, ventiladores)
+    // Raio X: relatórios do Modo LAN juntos (info, print, ACE, ventiladores). Só lido pelo Raio X, que manda ao site:
+    // sai sem o código do vídeo (/live/<token>), sem o código do envio (?s=) e sem IP (info.urls).
+    Filuna::set_bruto(m_s.serie, mascarar_url(retrato.dump()));
     dispatch(to_push_status(retrato).dump());
 }
 
@@ -966,9 +1280,70 @@ int FilunaAnycubicLanAgent::send_message(std::string dev_id, std::string json_st
     return send_message_to_printer(std::move(dev_id), std::move(json_str), qos, flag);
 }
 
+void FilunaAnycubicLanAgent::fim_da_conexao()
+{
+    {
+        std::lock_guard<std::mutex> l(m_conexao_mx);
+        m_conectando = false;
+    }
+    m_conexao_cv.notify_all();
+}
+
+// Antes de um controle: a conexão aberta é desta impressora? Se o aperto de mão ainda está em andamento, espera ele
+// terminar (no máximo m_espera_conexao_ms). Registra o motivo quando não dá (sem IP nem código).
+bool FilunaAnycubicLanAgent::pronta_para(const std::string& dev_id, const char* controle)
+{
+    std::string serie;
+    {
+        std::lock_guard<std::recursive_mutex> l(m_mutex);
+        serie = m_s.serie;
+    }
+    if (!dev_id.empty() && !serie.empty() && dev_id != serie) {
+        // a conexão deste agente é de outra impressora (troca de impressora ainda na fila): não manda para a errada
+        BOOST_LOG_TRIVIAL(warning) << "FilunaAnycubicLanAgent: controle " << controle << " recusado: a conexão aberta é de outra impressora";
+        return false;
+    }
+    auto conectada = [this] {
+        std::lock_guard<std::recursive_mutex> l(m_mutex);
+        return m_mqtt && m_mqtt->connected();
+    };
+    if (conectada())
+        return true;
+    if (m_conectando) {
+        const auto inicio = std::chrono::steady_clock::now();
+        {
+            std::unique_lock<std::mutex> l(m_conexao_mx);
+            m_conexao_cv.wait_for(l, std::chrono::milliseconds(int(m_espera_conexao_ms)), [this] { return !m_conectando.load(); });
+        }
+        if (conectada()) {
+            BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: controle " << controle << " esperou a conexão terminar ("
+                                    << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - inicio).count()
+                                    << " ms)";
+            return true;
+        }
+    }
+    std::string motivo;
+    {
+        std::lock_guard<std::recursive_mutex> l(m_mutex);
+        motivo = m_motivo_queda;
+    }
+    BOOST_LOG_TRIVIAL(warning) << "FilunaAnycubicLanAgent: controle " << controle << " sem conexão com a impressora ("
+                               << (m_conectando ? std::string("ainda conectando") :
+                                   motivo.empty() ? std::string("não conectada") : "conexão perdida: " + motivo)
+                               << ")";
+    return false;
+}
+
 int FilunaAnycubicLanAgent::connect_printer(const PrinterConnectionParams& p)
 {
     disconnect_printer();
+    {
+        std::lock_guard<std::mutex> l(m_conexao_mx);
+        m_conectando = true;
+    }
+    // Avisa quem espera (pronta_para) só no FIM, depois das consultas e da pausa de 1 s da câmera: assim a resposta do
+    // light/query já chegou e a luz sai com o tipo que a impressora informou (Kobra X/Kobra 3: 3), não o 2 de reserva.
+    struct Fim { FilunaAnycubicLanAgent* a; ~Fim() { a->fim_da_conexao(); } } fim{this};
     std::string ip = p.host;
     {
         std::lock_guard<std::recursive_mutex> l(m_mutex);
@@ -981,6 +1356,9 @@ int FilunaAnycubicLanAgent::connect_printer(const PrinterConnectionParams& p)
         m_s      = Sessao();
         m_s.serie = p.dev_id; // para os avisos de falha chegarem na impressora certa
         m_ip     = ip;
+        m_motivo_queda.clear();
+        m_camera_url_ok.clear();
+        m_camera_tipo.clear();
     }
     if (ip.empty()) {
         dispatch_connect(ConnectStatusFailed, "Informe o IP da impressora.");
@@ -989,7 +1367,10 @@ int FilunaAnycubicLanAgent::connect_printer(const PrinterConnectionParams& p)
     Sessao      s;
     std::string erro;
     if (!aperto_de_mao(ip, s, erro)) {
-        BOOST_LOG_TRIVIAL(error) << "FilunaAnycubicLanAgent: " << erro;
+        std::string reg = erro; // a mensagem da tela leva o IP; o registro não
+        for (std::size_t q = reg.find(ip); !ip.empty() && q != std::string::npos; q = reg.find(ip, q))
+            reg.replace(q, ip.size(), "<ip>");
+        BOOST_LOG_TRIVIAL(error) << "FilunaAnycubicLanAgent: " << reg;
         dispatch_connect(ConnectStatusFailed, erro);
         return BAMBU_NETWORK_ERR_CONNECT_FAILED;
     }
@@ -1007,9 +1388,16 @@ int FilunaAnycubicLanAgent::connect_printer(const PrinterConnectionParams& p)
     auto              c    = std::make_unique<Filuna::MqttClient>();
     const std::string base = std::string(PREFIXO) + "/printer/public/" + s.model_id + "/" + s.device_id;
     const bool        ok   = c->connect(o, {base + "/#"}, [this](const std::string& t, const std::string& pl) { on_mqtt(t, pl); },
-                                        [this](const std::string& why) { dispatch_connect(ConnectStatusLost, why); }, erro);
+                                        [this](const std::string& why) {
+                                            {
+                                                std::lock_guard<std::recursive_mutex> l(m_mutex);
+                                                m_motivo_queda = why;
+                                            }
+                                            BOOST_LOG_TRIVIAL(warning) << "FilunaAnycubicLanAgent: conexão local caiu: " << why;
+                                            dispatch_connect(ConnectStatusLost, why);
+                                        }, erro);
     if (!ok) {
-        BOOST_LOG_TRIVIAL(error) << "FilunaAnycubicLanAgent: MQTT " << ip << ":" << s.broker_port << " falhou: " << erro;
+        BOOST_LOG_TRIVIAL(error) << "FilunaAnycubicLanAgent: MQTT na porta " << s.broker_port << " falhou: " << erro;
         {
             std::lock_guard<std::recursive_mutex> l(m_mutex);
             m_s = s;
@@ -1024,7 +1412,7 @@ int FilunaAnycubicLanAgent::connect_printer(const PrinterConnectionParams& p)
         if (m_selected.empty())
             m_selected = s.serie;
     }
-    BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: conectado a " << s.modelo << " em " << ip << " (modelId " << s.model_id << ")";
+    BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: conectado a " << s.modelo << " (modelId " << s.model_id << ")";
     pedir("info", "query", nullptr);
     pedir("tempature", "query", nullptr);
     pedir("multiColorBox", "getInfo", nullptr); // "query" não devolve a caixa; "getInfo" devolve
@@ -1067,7 +1455,7 @@ int FilunaAnycubicLanAgent::disconnect_printer()
     return BAMBU_NETWORK_SUCCESS;
 }
 
-int FilunaAnycubicLanAgent::send_message_to_printer(std::string, std::string json_str, int, int)
+int FilunaAnycubicLanAgent::send_message_to_printer(std::string dev_id, std::string json_str, int, int)
 {
     json cmd = json::parse(json_str, nullptr, false);
     if (!cmd.is_object())
@@ -1076,6 +1464,8 @@ int FilunaAnycubicLanAgent::send_message_to_printer(std::string, std::string jso
     if (cmd.contains("filuna") && cmd["filuna"].is_object()) {
         const json&       f  = cmd["filuna"];
         const std::string fc = f.value("command", std::string());
+        if (!pronta_para(dev_id, fc.c_str()))
+            return BAMBU_NETWORK_ERR_CONNECT_FAILED;
         const char*       chave = fc == "bico" ? "target_nozzle_temp" : fc == "mesa" ? "target_hotbed_temp" :
                                   fc == "ventilador" ? "fan_speed_pct" : fc == "ventilador_aux" ? "aux_fan_speed_pct" :
                                   fc == "ventilador_caixa" ? "box_fan_level" : fc == "velocidade" ? "print_speed_mode" : nullptr;
@@ -1177,6 +1567,8 @@ int FilunaAnycubicLanAgent::send_message_to_printer(std::string, std::string jso
             if (s.value("led_node", std::string()) != "chamber_light")
                 return BAMBU_NETWORK_SUCCESS;
             const bool on = s.value("led_mode", std::string()) != "off";
+            if (!pronta_para(dev_id, "luz (painel)"))
+                return BAMBU_NETWORK_ERR_CONNECT_FAILED;
             const bool ok = pedir("light", "control", json{{"type", tipo_da_luz()}, {"status", on ? 1 : 0}, {"brightness", on ? 100 : 0}});
             BOOST_LOG_TRIVIAL(info) << "FilunaAnycubicLanAgent: painel luz " << (on ? "ligar" : "desligar") << (ok ? " enviado" : " falhou");
             return ok ? BAMBU_NETWORK_SUCCESS : BAMBU_NETWORK_ERR_CONNECT_FAILED;
@@ -1219,8 +1611,11 @@ int FilunaAnycubicLanAgent::send_message_to_printer(std::string, std::string jso
     else if (cmd.contains("pushing") && cmd["pushing"].is_object())
         c = cmd["pushing"].value("command", std::string());
     bool ok = false;
-    if (c == "pause" || c == "resume" || c == "stop")
+    if (c == "pause" || c == "resume" || c == "stop") {
+        if (!pronta_para(dev_id, c.c_str()))
+            return BAMBU_NETWORK_ERR_CONNECT_FAILED;
         ok = pedir("print", c, json{{"taskid", "-1"}});
+    }
     else if (c == "pushall") {
         ok = pedir("info", "query", nullptr);
         pedir("multiColorBox", "getInfo", nullptr);
