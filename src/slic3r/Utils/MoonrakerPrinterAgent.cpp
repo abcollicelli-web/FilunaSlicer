@@ -72,6 +72,7 @@
 #include <ios>
 #include <functional>
 #include <exception>
+#include <deque>
 #include <map>
 #include <string>
 #include <string_view>
@@ -159,6 +160,48 @@ Slic3r::Http::ProgressFn cancel_when(std::function<bool()> cancelled)
         return {};
     }
     return [cancelled = std::move(cancelled)](Slic3r::Http::Progress, bool& cancel) { cancel = cancelled(); };
+}
+
+// Filuna (E3): resultados dos pedidos por impressora, para a tela buscar pelo número do pedido. Guarda os 200 últimos.
+std::mutex& resultados_mutex()
+{
+    static std::mutex m;
+    return m;
+}
+std::map<std::string, nlohmann::json>& resultados_mapa()
+{
+    static std::map<std::string, nlohmann::json> m;
+    return m;
+}
+std::deque<std::string>& resultados_ordem()
+{
+    static std::deque<std::string> d;
+    return d;
+}
+void guardar_resultado(const std::string& dev_id, const std::string& pedido, const nlohmann::json& resultado)
+{
+    std::lock_guard<std::mutex> l(resultados_mutex());
+    const std::string           chave = dev_id + "\n" + pedido;
+    auto&                       mapa  = resultados_mapa();
+    if (mapa.find(chave) == mapa.end()) {
+        resultados_ordem().push_back(chave);
+        while (resultados_ordem().size() > 200) {
+            mapa.erase(resultados_ordem().front());
+            resultados_ordem().pop_front();
+        }
+    }
+    mapa[chave] = resultado;
+}
+std::atomic<unsigned> proximo_pedido_klipper{1};
+
+// Nome de objeto do Klipper que é uma luz de iluminação (não um LED de estado)
+bool parece_luz(const std::string& nome)
+{
+    const std::string n = boost::algorithm::to_lower_copy(nome);
+    if (n.find("status") != std::string::npos || n.find("sb_led") != std::string::npos || n.find("logo") != std::string::npos)
+        return false;
+    return n.find("light") != std::string::npos || n.find("lamp") != std::string::npos || n.find("luz") != std::string::npos ||
+           n.find("led") != std::string::npos;
 }
 
 uint64_t steady_now_ms()
@@ -1299,6 +1342,9 @@ int MoonrakerPrinterAgent::handle_request(const std::string& dev_id, const std::
         }).detach();
         return BAMBU_NETWORK_SUCCESS;
     }
+    // Filuna: os outros pedidos da tela do Filuna (luz, ventiladores, extrudar...) com resposta real ou "não existe"
+    if (json.contains("filuna") && json["filuna"].is_object())
+        return handle_filuna(dev_id, json["filuna"]);
 
     // Handle info commands
     if (json.contains("info") && json["info"].contains("command")) {
@@ -1347,22 +1393,24 @@ int MoonrakerPrinterAgent::handle_request(const std::string& dev_id, const std::
             }
             response["print"]["param"] = gcode;
 
-            send_gcode_async(dev_id, gcode, [this, dev_id, response](bool success) mutable {
-                response["print"]["result"] = success ? "success" : "failed";
-                dispatch_message(dev_id, response.dump());
-            });
+            // Filuna (E3): espera o Klipper executar (com prazo) e devolve o resultado real e o motivo da recusa
+            enviar_com_resposta(dev_id, "gcode_line", sequence_id, gcode, response);
             return BAMBU_NETWORK_SUCCESS;
         }
 
+        std::string pedido;
+        if (json["print"].contains("sequence_id") && json["print"]["sequence_id"].is_string())
+            pedido = json["print"]["sequence_id"].get<std::string>();
+
         // Print control commands
         if (cmd == "pause") {
-            return pause_print(dev_id);
+            return pause_print(dev_id, pedido);
         }
         if (cmd == "resume") {
-            return resume_print(dev_id);
+            return resume_print(dev_id, pedido);
         }
         if (cmd == "stop") {
-            return cancel_print(dev_id);
+            return cancel_print(dev_id, pedido);
         }
 
         // Bed temperature - UI sends "temp" field
@@ -1370,7 +1418,7 @@ int MoonrakerPrinterAgent::handle_request(const std::string& dev_id, const std::
             if (json["print"].contains("temp") && json["print"]["temp"].is_number()) {
                 int         temp  = json["print"]["temp"].get<int>();
                 std::string gcode = "SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=" + std::to_string(temp);
-                send_gcode_async(dev_id, gcode);
+                enviar_com_resposta(dev_id, cmd, pedido, gcode);
                 return BAMBU_NETWORK_SUCCESS;
             }
         }
@@ -1385,18 +1433,326 @@ int MoonrakerPrinterAgent::handle_request(const std::string& dev_id, const std::
                 }
                 std::string heater = (extruder_idx == 0) ? "extruder" : "extruder" + std::to_string(extruder_idx);
                 std::string gcode  = "SET_HEATER_TEMPERATURE HEATER=" + heater + " TARGET=" + std::to_string(temp);
-                send_gcode_async(dev_id, gcode);
+                enviar_com_resposta(dev_id, cmd, pedido, gcode);
                 return BAMBU_NETWORK_SUCCESS;
             }
         }
 
         if (cmd == "home") {
-            send_gcode_async(dev_id, "G28");
+            enviar_com_resposta(dev_id, cmd, pedido, "G28");
             return BAMBU_NETWORK_SUCCESS;
         }
+        // Filuna: outros comandos do motor do Orca (pedidos automáticos do painel nativo, que não aparece) seguem
+        // respondendo sucesso sem fazer nada, como antes: devolver "não existe" aqui abriria a janela do Orca
+        // (MachineObject::publish_json -> show_unsupported_dlg). O "não existe" vale só para os pedidos da tela do
+        // Filuna ({"filuna": ...}, handle_filuna).
+        BOOST_LOG_TRIVIAL(debug) << "MoonrakerPrinterAgent: comando do motor sem tradução, ignorado: " << cmd;
     }
 
     return BAMBU_NETWORK_SUCCESS;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Filuna (E3): resposta real do Klipper
+// ---------------------------------------------------------------------------------------------------------------------
+
+void MoonrakerPrinterAgent::RetornoDetalhado::operator()(bool ok) const
+{
+    if (!fn || !*fn)
+        return;
+    RespostaKlipper r;
+    r.estado = ok ? RespostaKlipper::Estado::Feito : RespostaKlipper::Estado::Recusou;
+    if (!ok)
+        r.motivo = "A impressora não aceitou o comando.";
+    (*fn)(r);
+}
+
+const char* MoonrakerPrinterAgent::nome_do_estado(RespostaKlipper::Estado estado)
+{
+    switch (estado) {
+    case RespostaKlipper::Estado::Feito: return "feito";
+    case RespostaKlipper::Estado::Recusou: return "recusou";
+    case RespostaKlipper::Estado::SemResposta: return "sem_resposta";
+    case RespostaKlipper::Estado::SemConexao: return "sem_conexao";
+    case RespostaKlipper::Estado::NaoExiste: return "nao_existe";
+    }
+    return "sem_conexao";
+}
+
+std::string MoonrakerPrinterAgent::motivo_em_portugues(const std::string& texto_klipper)
+{
+    const std::string t = boost::algorithm::to_lower_copy(texto_klipper);
+    auto              tem = [&t](const char* parte) { return t.find(parte) != std::string::npos; };
+    // A ordem importa: o mais específico primeiro
+    if (tem("must home"))
+        return "Zere os eixos antes (botão Home).";
+    if (tem("extrude below minimum temp"))
+        return "Aqueça o bico antes de extrudar (mínimo de 170 °C).";
+    if (tem("extrude only move too long"))
+        return "Extrusão longa demais para fazer de uma vez.";
+    if (tem("temperature") && tem("out of range"))
+        return "Temperatura fora do limite da impressora.";
+    if (tem("move out of range") || tem("out of range"))
+        return "Esse movimento passa do limite da impressora.";
+    if (tem("unknown command"))
+        return "A impressora não conhece este comando.";
+    if (tem("emergency stop"))
+        return "A impressora está em parada de emergência. Reinicie o firmware pela tela dela.";
+    if (tem("shutdown") || tem("halted") || tem("timer too close") || tem("lost communication"))
+        return "O Klipper da impressora parou por um erro. Reinicie o firmware pela tela dela.";
+    if (tem("klippy") || tem("not ready") || tem("startup"))
+        return "O Klipper da impressora ainda não está pronto. Confira a tela dela.";
+    if (tem("already paused"))
+        return "A impressão já está pausada.";
+    if (tem("not paused"))
+        return "A impressão não está pausada.";
+    if (tem("no active print") || tem("not printing") || tem("no print in progress"))
+        return "Não há impressão em andamento.";
+    if (tem("busy"))
+        return "A impressora está ocupada. Tente de novo em instantes.";
+    return "A impressora recusou o comando.";
+}
+
+MoonrakerPrinterAgent::RespostaKlipper MoonrakerPrinterAgent::ler_resposta_klipper(unsigned           http,
+                                                                                   const std::string& corpo,
+                                                                                   const std::string& erro_rede)
+{
+    RespostaKlipper r;
+    r.http = http;
+    if ((http >= 200 && http < 300) || http == 304) {
+        r.estado = RespostaKlipper::Estado::Feito;
+        return r;
+    }
+    if (http == 0) {
+        // Erro de rede. O texto do curl pode trazer o endereço da impressora: só o número do erro é lido.
+        // Http::priv::curl_error escreve "[Error <CURLcode>]"; 28 = CURLE_OPERATION_TIMEDOUT.
+        int                codigo = -1;
+        const std::size_t  p      = erro_rede.rfind("[Error ");
+        if (p != std::string::npos)
+            codigo = std::atoi(erro_rede.c_str() + p + 7);
+        if (codigo == 28 || boost::algorithm::icontains(erro_rede, "timeout was reached")) {
+            r.estado = RespostaKlipper::Estado::SemResposta;
+            r.motivo = "A impressora não respondeu a tempo. Ela pode estar desligada ou ainda fazendo o comando: confira na tela dela.";
+        } else {
+            r.estado = RespostaKlipper::Estado::SemConexao;
+            r.motivo = "Não deu para falar com a impressora. Confira se ela está ligada e na mesma rede.";
+        }
+        r.texto_klipper = codigo >= 0 ? "curl " + std::to_string(codigo) : std::string("erro de rede");
+        return r;
+    }
+    r.estado = RespostaKlipper::Estado::Recusou;
+    // Moonraker: {"error": {"code": 400, "message": "Must home axis first: 0.000 0.000 0.000 [0.000]", ...}}
+    const auto j = nlohmann::json::parse(corpo, nullptr, false);
+    if (j.is_object()) {
+        if (j.contains("error") && j["error"].is_object() && j["error"].contains("message") && j["error"]["message"].is_string())
+            r.texto_klipper = j["error"]["message"].get<std::string>();
+        else if (j.contains("error") && j["error"].is_string())
+            r.texto_klipper = j["error"].get<std::string>();
+        else if (j.contains("message") && j["message"].is_string())
+            r.texto_klipper = j["message"].get<std::string>();
+    }
+    std::replace(r.texto_klipper.begin(), r.texto_klipper.end(), '\n', ' ');
+    boost::algorithm::trim(r.texto_klipper);
+    if (r.texto_klipper.size() > 300)
+        r.texto_klipper.resize(300);
+    if (http == 401 || http == 403)
+        r.motivo = "A impressora pediu uma chave de acesso (API key) diferente. Confira a chave no cadastro da impressora.";
+    else if (http == 404 && r.texto_klipper.empty())
+        r.motivo = "Esta impressora não aceita comandos por este caminho (Moonraker).";
+    else if (!r.texto_klipper.empty())
+        r.motivo = motivo_em_portugues(r.texto_klipper);
+    else if (http >= 500)
+        r.motivo = "A impressora teve um erro ao receber o comando. Confira a tela dela.";
+    else
+        r.motivo = "A impressora recusou o comando.";
+    return r;
+}
+
+long MoonrakerPrinterAgent::prazo_do_gcode(const std::string& gcode)
+{
+    // O Moonraker só responde a /printer/gcode/script quando o Klipper termina o G-code. Zerar, aquecer esperando,
+    // pausar/continuar/cancelar (estacionam a cabeça) e macros de filamento demoram; o resto é rápido.
+    const std::string g = boost::algorithm::to_upper_copy(gcode);
+    static const char* const DEMORADOS[] = {"G28", "M109", "M190", "PAUSE", "RESUME", "CANCEL_PRINT", "BED_MESH", "QUAD_GANTRY",
+                                            "Z_TILT", "SCREWS_TILT", "FEEDING", "UNLOAD", "LOAD_FILAMENT", "TEMPERATURE_WAIT"};
+    for (const char* d : DEMORADOS)
+        if (g.find(d) != std::string::npos)
+            return 120;
+    return 15;
+}
+
+nlohmann::json MoonrakerPrinterAgent::resultado_do_pedido(const std::string& dev_id, const std::string& pedido)
+{
+    std::lock_guard<std::mutex> l(resultados_mutex());
+    auto                        it = resultados_mapa().find(dev_id + "\n" + pedido);
+    return it == resultados_mapa().end() ? nlohmann::json::object() : it->second;
+}
+
+nlohmann::json MoonrakerPrinterAgent::capacidades_dos_objetos(const std::set<std::string>& objetos)
+{
+    nlohmann::json c = nlohmann::json::object();
+    if (objetos.count("extruder") != 0)
+        c["extrudar"] = true;
+    for (const auto& o : objetos) {
+        const std::size_t esp = o.find(' ');
+        if (esp == std::string::npos)
+            continue;
+        const std::string tipo = o.substr(0, esp), nome = o.substr(esp + 1);
+        if (nome.empty() || nome.find_first_of(" \t\n\"'=") != std::string::npos)
+            continue;
+        const std::string n = boost::algorithm::to_lower_copy(nome);
+        if (!c.contains("luz") && tipo == "led" && parece_luz(nome)) {
+            c["luz"]          = "SET_LED LED=" + nome + " WHITE=1";
+            c["luz_desligar"] = "SET_LED LED=" + nome + " WHITE=0";
+        } else if (!c.contains("luz") && tipo == "output_pin" && parece_luz(nome)) {
+            c["luz"]          = "SET_PIN PIN=" + nome + " VALUE=1";
+            c["luz_desligar"] = "SET_PIN PIN=" + nome + " VALUE=0";
+        } else if (tipo == "fan_generic") {
+            const bool caixa = n.find("cavity") != std::string::npos || n.find("chamber") != std::string::npos ||
+                               n.find("exhaust") != std::string::npos || n.find("enclosure") != std::string::npos ||
+                               n.find("caixa") != std::string::npos;
+            const bool aux = n.find("aux") != std::string::npos || n.find("side") != std::string::npos;
+            if (caixa && !c.contains("ventilador_caixa"))
+                c["ventilador_caixa"] = nome;
+            else if (aux && !c.contains("ventilador_aux"))
+                c["ventilador_aux"] = nome;
+        }
+    }
+    return c;
+}
+
+nlohmann::json MoonrakerPrinterAgent::capacidades_filuna() const
+{
+    std::set<std::string> objetos;
+    {
+        std::lock_guard<std::recursive_mutex> lock(payload_mutex);
+        objetos = available_objects;
+    }
+    return capacidades_dos_objetos(objetos);
+}
+
+std::string MoonrakerPrinterAgent::gcode_extrudar(double mm)
+{
+    char e[32];
+    std::snprintf(e, sizeof(e), "%.1f", mm);
+    // SAVE/RESTORE_GCODE_STATE devolvem o modo de extrusão (M82/M83) que a impressora tinha antes
+    return std::string("SAVE_GCODE_STATE NAME=filuna_extrudar\nM83\nG1 E") + e + " F300\nRESTORE_GCODE_STATE NAME=filuna_extrudar";
+}
+
+void MoonrakerPrinterAgent::enviar_com_resposta(const std::string& dev_id,
+                                                const std::string& comando,
+                                                std::string        pedido,
+                                                const std::string& gcode,
+                                                nlohmann::json     ack_print)
+{
+    if (pedido.empty() || pedido == "0")
+        pedido = "k" + std::to_string(proximo_pedido_klipper++);
+    const auto agora = [] { return (long long) std::time(nullptr); };
+    guardar_resultado(dev_id, pedido, {{"estado", "esperando"}, {"comando", comando}, {"em", agora()}});
+
+    // As funções de entrega são copiadas agora: a resposta pode chegar depois de o agente ser desligado
+    OnMessageFn   local_fn;
+    OnMessageFn   cloud_fn;
+    QueueOnMainFn queue_fn;
+    {
+        std::lock_guard<std::recursive_mutex> lock(state_mutex);
+        local_fn = on_local_message_fn;
+        cloud_fn = on_message_fn;
+        queue_fn = queue_on_main_fn;
+    }
+    auto fn = std::make_shared<AoResponderKlipper>(
+        [dev_id, comando, pedido, ack_print, local_fn, cloud_fn, queue_fn, agora](const RespostaKlipper& r) mutable {
+            nlohmann::json res = {{"pedido", pedido}, {"comando", comando}, {"estado", nome_do_estado(r.estado)}, {"ok", r.ok()},
+                                  {"motivo", r.motivo}, {"em", agora()}};
+            guardar_resultado(dev_id, pedido, res);
+            if (!r.ok())
+                BOOST_LOG_TRIVIAL(warning) << "MoonrakerPrinterAgent: " << comando << " " << nome_do_estado(r.estado) << " (HTTP " << r.http
+                                           << ") " << r.texto_klipper;
+            // A mensagem só vai quando o Moonraker respondeu e o pedido tinha ack (gcode_line, como antes): toda mensagem
+            // entregue marca a impressora como viva no MachineObject (last_update_time), e sem resposta ela não está.
+            // Os outros pedidos ficam só na guarda (resultado_do_pedido).
+            if (r.http == 0 || !ack_print.is_object() || !ack_print.contains("print"))
+                return;
+            nlohmann::json msg     = {{"filuna_resultado", res}};
+            msg["print"]           = ack_print["print"]; // o mesmo ack de antes (result success/failed), agora com o motivo
+            msg["print"]["result"] = r.ok() ? "success" : "failed";
+            if (!r.ok())
+                msg["print"]["reason"] = r.motivo;
+            const std::string payload  = msg.dump();
+            auto              entregar = [dev_id, payload, local_fn, cloud_fn]() {
+                if (local_fn)
+                    local_fn(dev_id, payload);
+                else if (cloud_fn)
+                    cloud_fn(dev_id, payload);
+            };
+            if (queue_fn)
+                queue_fn(entregar);
+            else
+                entregar();
+        });
+    send_gcode_async(dev_id, gcode, RetornoDetalhado{fn});
+}
+
+int MoonrakerPrinterAgent::handle_filuna(const std::string& dev_id, const nlohmann::json& f)
+{
+    const std::string comando = f.value("command", std::string());
+    std::string       pedido;
+    if (f.contains("pedido") && f["pedido"].is_string())
+        pedido = f["pedido"].get<std::string>();
+    else if (f.contains("pedido") && f["pedido"].is_number_integer())
+        pedido = std::to_string(f["pedido"].get<long long>());
+    if (pedido.empty())
+        pedido = "k" + std::to_string(proximo_pedido_klipper++);
+    const auto recusar = [&](RespostaKlipper::Estado estado, const std::string& motivo) {
+        guardar_resultado(dev_id, pedido,
+                          {{"pedido", pedido}, {"comando", comando}, {"estado", nome_do_estado(estado)}, {"ok", false}, {"motivo", motivo},
+                           {"em", (long long) std::time(nullptr)}});
+    };
+    const nlohmann::json caps = capacidades_filuna();
+
+    if (comando == "extrudar" || comando == "recuar") {
+        const double mm = std::max(1.0, std::min(50.0, f.contains("mm") && f["mm"].is_number() ? f["mm"].get<double>() : 10.0));
+        std::string  estado_impressao, ferramenta;
+        double       temperatura = -1;
+        {
+            std::lock_guard<std::recursive_mutex> lock(payload_mutex);
+            if (status_cache.contains("print_stats") && status_cache["print_stats"].is_object())
+                estado_impressao = status_cache["print_stats"].value("state", std::string());
+            if (status_cache.contains("toolhead") && status_cache["toolhead"].is_object() && status_cache["toolhead"].contains("extruder") &&
+                status_cache["toolhead"]["extruder"].is_string())
+                ferramenta = status_cache["toolhead"]["extruder"].get<std::string>();
+            if (status_cache.contains("extruder") && status_cache["extruder"].is_object() &&
+                status_cache["extruder"].contains("temperature") && status_cache["extruder"]["temperature"].is_number())
+                temperatura = status_cache["extruder"]["temperature"].get<double>();
+        }
+        if (estado_impressao == "printing" || estado_impressao == "paused") {
+            recusar(RespostaKlipper::Estado::Recusou, "Não dá para extrudar ou recuar durante uma impressão.");
+            return BAMBU_NETWORK_SUCCESS;
+        }
+        // Só a temperatura da ferramenta 0 é acompanhada; com outra ferramenta ativa quem confere é o próprio Klipper
+        // (min_extrude_temp devolve "Extrude below minimum temp", que vira a mesma frase).
+        if ((ferramenta.empty() || ferramenta == "extruder") && temperatura >= 0 && temperatura < 170) {
+            recusar(RespostaKlipper::Estado::Recusou, "Aqueça o bico antes de extrudar (mínimo de 170 °C).");
+            return BAMBU_NETWORK_SUCCESS;
+        }
+        enviar_com_resposta(dev_id, comando, pedido, gcode_extrudar(comando == "recuar" ? -mm : mm));
+        return BAMBU_NETWORK_SUCCESS;
+    }
+    if (comando == "luz" && caps.contains("luz")) {
+        const bool ligar = f.value("ligar", false);
+        enviar_com_resposta(dev_id, comando, pedido, caps[ligar ? "luz" : "luz_desligar"].get<std::string>());
+        return BAMBU_NETWORK_SUCCESS;
+    }
+    if ((comando == "ventilador_caixa" || comando == "ventilador_aux") && caps.contains(comando)) {
+        const int valor = std::max(0, std::min(100, f.contains("valor") && f["valor"].is_number() ? f["valor"].get<int>() : 0));
+        char      v[16];
+        std::snprintf(v, sizeof(v), "%.2f", valor / 100.0);
+        enviar_com_resposta(dev_id, comando, pedido, "SET_FAN_SPEED FAN=" + caps[comando].get<std::string>() + " SPEED=" + v);
+        return BAMBU_NETWORK_SUCCESS;
+    }
+    // Pedido da tela do Filuna que esta impressora não tem: diz a verdade (a tela mostra "Não existe nesta impressora")
+    recusar(RespostaKlipper::Estado::NaoExiste, "Não existe nesta impressora.");
+    return ORCA_NETWORK_ERR_CMD_NOT_SUPPORTED;
 }
 
 bool MoonrakerPrinterAgent::init_device_info(const std::string& dev_id, const std::string& dev_ip, const std::string& username, const std::string& password, bool use_ssl, const std::string& port)
@@ -1514,6 +1870,19 @@ void MoonrakerPrinterAgent::send_gcode_async(const std::string& dev_id, const st
     (void) dev_id;
     const std::string base_url = device_info.base_url;
     const std::string api_key  = device_info.api_key;
+    // Filuna (E3): o Moonraker só responde quando o Klipper termina o G-code; o prazo cobre zerar/aquecer/pausar
+    const long prazo = prazo_gcode_teste > 0 ? prazo_gcode_teste : prazo_do_gcode(gcode);
+    // Quem pediu com RetornoDetalhado recebe a resposta inteira (com o motivo); os outros, só deu certo / não deu
+    auto entregar = [on_result](const RespostaKlipper& r) {
+        if (!on_result)
+            return;
+        if (const auto* detalhado = on_result.target<RetornoDetalhado>()) {
+            if (detalhado->fn && *detalhado->fn)
+                (*detalhado->fn)(r);
+            return;
+        }
+        on_result(r.ok());
+    };
     auto http = Http::post(join_url(base_url, "/printer/gcode/script"));
     if (!api_key.empty()) {
         http.header("X-Api-Key", api_key);
@@ -1521,27 +1890,14 @@ void MoonrakerPrinterAgent::send_gcode_async(const std::string& dev_id, const st
     http.header("Content-Type", "application/json")
         .set_post_body(nlohmann::json{{"script", gcode}}.dump())
         .timeout_connect(5)
-        .timeout_max(10)
-        .on_complete([on_result](std::string body, unsigned status_code) {
-            (void) body;
-            const bool success = status_code == 200;
-            if (!success) {
-                BOOST_LOG_TRIVIAL(error) << "MoonrakerPrinterAgent: send_gcode failed: HTTP error " << status_code;
-            }
-            if (on_result) {
-                on_result(success);
-            }
-        })
-        .on_error([on_result](std::string body, std::string err, unsigned status_code) {
-            (void) body;
-            std::string error = err;
-            if (status_code > 0) {
-                error += " (HTTP " + std::to_string(status_code) + ")";
-            }
-            BOOST_LOG_TRIVIAL(error) << "MoonrakerPrinterAgent: send_gcode failed: " << error;
-            if (on_result) {
-                on_result(false);
-            }
+        .timeout_max(prazo)
+        .on_complete([entregar](std::string body, unsigned status_code) { entregar(ler_resposta_klipper(status_code, body, {})); })
+        .on_error([entregar](std::string body, std::string err, unsigned status_code) {
+            // Nada do texto do curl vai para o registro (ele pode trazer o endereço da impressora)
+            const RespostaKlipper r = ler_resposta_klipper(status_code, body, err);
+            BOOST_LOG_TRIVIAL(error) << "MoonrakerPrinterAgent: send_gcode " << nome_do_estado(r.estado) << " (HTTP " << status_code
+                                     << ") " << r.texto_klipper;
+            entregar(r);
         })
         .perform();
 }
@@ -1573,10 +1929,9 @@ bool MoonrakerPrinterAgent::send_gcode_sync(const std::string& dev_id, const std
             }
         })
         .on_error([&](std::string body, std::string err, unsigned status_code) {
-            http_error = err;
-            if (status_code > 0) {
-                http_error += " (HTTP " + std::to_string(status_code) + ")";
-            }
+            // Filuna: o texto do curl pode trazer o endereço da impressora; no registro vai só o estado e o motivo do Klipper
+            const RespostaKlipper r = ler_resposta_klipper(status_code, body, err);
+            http_error = std::string(nome_do_estado(r.estado)) + " (HTTP " + std::to_string(status_code) + ") " + r.texto_klipper;
         })
         .perform_sync();
 
@@ -2528,8 +2883,9 @@ bool MoonrakerPrinterAgent::upload_gcode(const std::string& local_path,
             (void) status;
         })
         .on_error([&](std::string body, std::string err, unsigned status) {
-            BOOST_LOG_TRIVIAL(error) << "MoonrakerPrinterAgent: Upload error: " << err << " HTTP " << status;
-            http_error = err;
+            // Filuna: sem o texto do curl (pode trazer o endereço da impressora)
+            BOOST_LOG_TRIVIAL(error) << "MoonrakerPrinterAgent: Upload error: " << nome_do_estado(ler_resposta_klipper(status, body, err).estado) << " HTTP " << status;
+            http_error = std::string(nome_do_estado(ler_resposta_klipper(status, body, err).estado)) + " HTTP " + std::to_string(status);
             result     = false;
         })
         .on_progress([&](Http::Progress progress, bool& cancel) {
@@ -2555,21 +2911,21 @@ bool MoonrakerPrinterAgent::upload_gcode(const std::string& local_path,
     return true;
 }
 
-int MoonrakerPrinterAgent::pause_print(const std::string& dev_id)
+int MoonrakerPrinterAgent::pause_print(const std::string& dev_id, const std::string& pedido)
 {
-    send_gcode_async(dev_id, "PAUSE");
+    enviar_com_resposta(dev_id, "pause", pedido, "PAUSE");
     return BAMBU_NETWORK_SUCCESS;
 }
 
-int MoonrakerPrinterAgent::resume_print(const std::string& dev_id)
+int MoonrakerPrinterAgent::resume_print(const std::string& dev_id, const std::string& pedido)
 {
-    send_gcode_async(dev_id, "RESUME");
+    enviar_com_resposta(dev_id, "resume", pedido, "RESUME");
     return BAMBU_NETWORK_SUCCESS;
 }
 
-int MoonrakerPrinterAgent::cancel_print(const std::string& dev_id)
+int MoonrakerPrinterAgent::cancel_print(const std::string& dev_id, const std::string& pedido)
 {
-    send_gcode_async(dev_id, "CANCEL_PRINT");
+    enviar_com_resposta(dev_id, "stop", pedido, "CANCEL_PRINT");
     return BAMBU_NETWORK_SUCCESS;
 }
 
@@ -2601,7 +2957,7 @@ bool MoonrakerPrinterAgent::send_jsonrpc_command(const std::string&    base_url,
                 http_error = "HTTP " + std::to_string(status);
             }
         })
-        .on_error([&](std::string body, std::string err, unsigned status) { http_error = err; })
+        .on_error([&](std::string body, std::string err, unsigned status) { http_error = std::string(nome_do_estado(ler_resposta_klipper(status, body, err).estado)) + " HTTP " + std::to_string(status); })
         .perform_sync();
 
     if (!success) {

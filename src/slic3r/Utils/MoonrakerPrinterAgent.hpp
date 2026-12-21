@@ -71,6 +71,36 @@ public:
     FilamentSyncMode get_filament_sync_mode() const override { return FilamentSyncMode::pull; }
     bool fetch_filament_info(std::string dev_id, FilamentSyncMode sync_mode = FilamentSyncMode::pull) override;
 
+    // Filuna (E3, resposta real do Klipper): o resultado de cada pedido à impressora, já com o motivo em português
+    // simples para a tela. "texto_klipper" é a mensagem original do Klipper (só para o registro; nunca leva endereço
+    // nem chave). Ver FILUNA/MARCAS/klipper-snapmaker.md.
+    struct RespostaKlipper
+    {
+        enum class Estado { Feito, Recusou, SemResposta, SemConexao, NaoExiste };
+        Estado      estado = Estado::SemConexao;
+        unsigned    http   = 0;
+        std::string motivo;
+        std::string texto_klipper;
+        bool        ok() const { return estado == Estado::Feito; }
+    };
+    // Lê o que o Moonraker devolveu (código HTTP, corpo e o erro de rede do curl, como o Http entrega)
+    static RespostaKlipper ler_resposta_klipper(unsigned http, const std::string& corpo, const std::string& erro_rede);
+    // Recusa do Klipper ("Must home axis first: ...") -> frase simples ("Zere os eixos antes (botão Home).")
+    static std::string motivo_em_portugues(const std::string& texto_klipper);
+    // Quanto tempo esperar a resposta (o Moonraker só responde quando o Klipper termina o G-code), em segundos
+    static long        prazo_do_gcode(const std::string& gcode);
+    static const char* nome_do_estado(RespostaKlipper::Estado estado);
+    // Último resultado guardado de um pedido ({} se não existe; {"estado":"esperando"} enquanto não volta)
+    static nlohmann::json resultado_do_pedido(const std::string& dev_id, const std::string& pedido);
+    // O que a configuração do Klipper tem (lista de /printer/objects/list) para os controles da tela do Filuna:
+    // {"luz": "<G-code para ligar>", "luz_desligar": ..., "ventilador_caixa": "<nome>", "ventilador_aux": "<nome>",
+    //  "extrudar": true}. Sem o objeto, a chave não aparece (= não existe nesta impressora).
+    static nlohmann::json capacidades_dos_objetos(const std::set<std::string>& objetos);
+    // O mesmo, para a impressora conectada
+    nlohmann::json capacidades_filuna() const;
+    // G-code de extrudar (mm > 0) ou recuar (mm < 0) sem deixar a impressora em extrusão relativa depois
+    static std::string gcode_extrudar(double mm);
+
     // JSON helper methods
     static std::string safe_json_string(const nlohmann::json& obj, const char* key);
     static int safe_json_int(const nlohmann::json& obj, const char* key);
@@ -128,6 +158,17 @@ protected:
     // Moonraker (Creality KE) can fall back to its own channel when this one fails.
     virtual void send_gcode_async(const std::string& dev_id, const std::string& gcode,
                                   std::function<void(bool)> on_result = {}) const;
+    // Filuna: um on_result que também quer o motivo. A implementação base de send_gcode_async reconhece este tipo e
+    // entrega a RespostaKlipper inteira; quem sobrescreve send_gcode_async e embrulha o on_result num lambda próprio
+    // continua funcionando (chama operator()(bool)), só perde o texto do Klipper.
+    using AoResponderKlipper = std::function<void(const RespostaKlipper&)>;
+    struct RetornoDetalhado
+    {
+        std::shared_ptr<AoResponderKlipper> fn;
+        void                                operator()(bool ok) const;
+    };
+    // Prazo fixo para os testes (segundos); 0 = prazo_do_gcode()
+    long prazo_gcode_teste = 0;
 
     // Methods that derived classes may need to override or access
     virtual bool init_device_info(const std::string& dev_id, const std::string& dev_ip, const std::string& username, const std::string& password, bool use_ssl, const std::string& port);
@@ -170,6 +211,13 @@ protected:
 
 private:
     int handle_request(const std::string& dev_id, const std::string& json_str);
+    // Filuna: manda o G-code e, quando o Klipper responder (ou o prazo passar), guarda o resultado do pedido
+    // (resultado_do_pedido). Com ack_print (gcode_line) e resposta do Moonraker, entrega também o ack {"print": ...} com
+    // "filuna_resultado", pela mesma via das outras mensagens.
+    void enviar_com_resposta(const std::string& dev_id, const std::string& comando, std::string pedido, const std::string& gcode,
+                             nlohmann::json ack_print = nullptr);
+    // Pedidos da tela do Filuna ({"filuna": {"command": ...}}) que não são o diagnóstico
+    int handle_filuna(const std::string& dev_id, const nlohmann::json& pedido);
     int send_version_info(const std::string& dev_id);
     int send_access_code(const std::string& dev_id);
 
@@ -203,9 +251,9 @@ private:
     nlohmann::json build_print_payload_locked() const;
 
     // Print control helpers
-    int pause_print(const std::string& dev_id);
-    int resume_print(const std::string& dev_id);
-    int cancel_print(const std::string& dev_id);
+    int pause_print(const std::string& dev_id, const std::string& pedido = {});
+    int resume_print(const std::string& dev_id, const std::string& pedido = {});
+    int cancel_print(const std::string& dev_id, const std::string& pedido = {});
 
     // Connection thread management
     void perform_connection_async(const std::string& dev_id,

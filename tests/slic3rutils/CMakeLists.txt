@@ -43,6 +43,7 @@ add_executable(${_TEST_NAME}_tests
     test_filuna_bambu_lan.cpp
     test_filuna_anycubic_lan.cpp
     test_filuna_gcode_ferramentas.cpp
+    test_filuna_klipper_resposta.cpp
     test_plugin_install.cpp
     test_plugin_lifecycle.cpp
     test_plugin_resource_texture.cpp
