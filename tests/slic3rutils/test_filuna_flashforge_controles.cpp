@@ -15,6 +15,8 @@
 #include <boost/log/core.hpp>
 #include <boost/log/sinks/sync_frontend.hpp>
 #include <boost/log/sinks/text_ostream_backend.hpp>
+#include <boost/log/expressions.hpp>
+#include <boost/log/trivial.hpp>
 #include <boost/smart_ptr/make_shared_object.hpp>
 
 #include <atomic>
@@ -383,6 +385,13 @@ TEST_CASE("Flashforge: controles de verdade na impressora falsa (HTTP), com resu
     sink->locked_backend()->add_stream(texto);
     sink->locked_backend()->auto_flush(true);
     boost::log::core::get()->add_sink(sink);
+    // O programa do Windows (e o libslic3r ao carregar) deixa o registro só em aviso e erro; a linha
+    // "controle luz" é informação. Liga a informação só durante este teste e volta para aviso no fim.
+    boost::log::core::get()->set_filter(boost::log::trivial::severity >= boost::log::trivial::info);
+    struct VoltaFiltro
+    {
+        ~VoltaFiltro() { boost::log::core::get()->set_filter(boost::log::trivial::severity >= boost::log::trivial::warning); }
+    } volta_filtro;
 
     Falsa f(detalhe("0026"));
     {
