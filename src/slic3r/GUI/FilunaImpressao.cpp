@@ -29,6 +29,7 @@
 #include "libslic3r/PresetBundle.hpp"
 #include "slic3r/Utils/NetworkAgent.hpp"
 #include "slic3r/Utils/FilunaCameraUrls.hpp"
+#include "slic3r/Utils/FilunaTelaRegras.hpp"
 #include "slic3r/Utils/FilunaGcodeFerramentas.hpp"
 #include <ctime>
 #include "slic3r/Utils/bambu_networking.hpp"
@@ -467,8 +468,13 @@ std::string host_da_conectada()
 {
     if (wxGetApp().preset_bundle == nullptr)
         return {};
-    const auto* ph = wxGetApp().preset_bundle->printers.get_edited_preset().config.option<ConfigOptionString>("print_host");
-    if (ph != nullptr && !ph->value.empty())
+    // 2.5.120 (plano seção 13.8): o print_host do perfil só vence a impressora conectada quando é de verdade — não o IP
+    // de exemplo da Creality (172.23.209.71, perfis Hi e Ender-3 V3/V3 Plus 0.8) nem o de um perfil de sistema que o
+    // cliente não editou. Antes o envio ia para o IP de exemplo e falhava por tempo.
+    const auto&  colecao = wxGetApp().preset_bundle->printers;
+    const Preset& perfil = colecao.get_edited_preset();
+    const auto*   ph     = perfil.config.option<ConfigOptionString>("print_host");
+    if (ph != nullptr && ::Slic3r::Filuna::Tela::print_host_vale(ph->value, perfil.is_system, colecao.current_is_dirty()))
         return {};
     DeviceManager* dev = wxGetApp().getDeviceManager();
     MachineObject* o   = dev != nullptr ? dev->get_selected_machine() : nullptr;

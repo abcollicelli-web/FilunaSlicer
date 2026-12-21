@@ -4524,6 +4524,12 @@ std::string GUI_App::resolve_printer_agent_id(const std::string& stored_id) cons
     if (preset_bundle && app_config) {
         const Preset& p = preset_bundle->printers.get_edited_preset();
         if (p.vendor != nullptr) {
+            // 2.5.120 (plano seção 13.1): primeiro o vínculo do modelo (uma Centauri Carbon e uma Neptune 4 do mesmo
+            // cliente usam agentes diferentes); sem ele, o do fabricante, como antes.
+            const std::string modelo = p.config.has("printer_model") ? p.config.opt_string("printer_model") : std::string();
+            const std::string por_modelo = modelo.empty() ? std::string() : app_config->get("filuna_agente_" + p.vendor->id + "_" + modelo);
+            if (!por_modelo.empty() && NetworkAgentFactory::is_printer_agent_registered(por_modelo))
+                return por_modelo;
             const std::string filuna = app_config->get("filuna_agente_" + p.vendor->id);
             if (!filuna.empty() && NetworkAgentFactory::is_printer_agent_registered(filuna))
                 return filuna;

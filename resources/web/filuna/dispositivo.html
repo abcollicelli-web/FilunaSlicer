@@ -479,8 +479,11 @@ function unidade(app, u) {
 		if (tem("bico")) painel += '<div class="lin"><label>Bico</label><input type="number" id="cBico" min="0" max="320" value="' + (v.bico && v.bico.alvo ? Math.round(v.bico.alvo) : 200) + '"><span>°C</span>' + bt("Aquecer", "bico", " data-ajuda='dispositivo.aquecer_bico'", bicoOn) + bt("Desligar", "bico0", " data-ajuda='dispositivo.desligar_bico'", !bicoOn && mem.bico === 0) + marca(bicoOn ? "aquecendo · alvo " + Math.round(v.bico.alvo) + " °C" : "") + "</div>";
 		if (tem("mesa")) painel += '<div class="lin"><label>Mesa</label><input type="number" id="cMesa" min="0" max="120" value="' + (mem.mesa > 0 ? mem.mesa : 60) + '"><span>°C</span>' + bt("Aquecer", "mesa", " data-ajuda='dispositivo.aquecer_mesa'", mesaOn) + bt("Desligar", "mesa0", " data-ajuda='dispositivo.desligar_mesa'", mem.mesa === 0) + marca(mesaOn ? "aquecendo · alvo " + mem.mesa + " °C" : "") + "</div>";
 		if (tem("home")) painel += '<div class="lin"><label>Eixos</label>' + bt("Zerar tudo (home)", "home") +
-			(tem("mover") ? '<select id="cPasso"><option value="1">1 mm</option><option value="10" selected>10 mm</option><option value="50">50 mm</option></select>' +
+			(tem("mover") ? '<select id="cPasso">' + DispositivoControles.passosMover(v).map(function (p) { return '<option value="' + p + '"' + (p == 10 ? " selected" : "") + ">" + p + " mm</option>"; }).join("") + "</select>" +
 				["x", "y", "z"].map(function (e) { return bt(e.toUpperCase() + " −", "mover", ' data-ajuda="dispositivo.mover_eixo" data-e="' + e + '" data-s="-1"') + bt(e.toUpperCase() + " +", "mover", ' data-ajuda="dispositivo.mover_eixo" data-e="' + e + '" data-s="1"'); }).join("") : "") + "</div>";
+		// 2.5.120 (seção 13.3): extrudar e recuar (com confirmação) e o aquecedor da câmara; só aparecem com a chave
+		if (tem("extrudar") || tem("recuar")) painel += '<div class="lin"><label>Filamento</label><input type="number" id="cExt" min="1" max="50" value="10"><span>mm</span>' + (tem("extrudar") ? bt("Extrudar", "extrudar") : "") + (tem("recuar") ? bt("Recuar", "recuar") : "") + "</div>";
+		if (tem("camara")) painel += '<div class="lin"><label>Câmara</label><input type="number" id="cCamara" min="0" max="65" value="' + (mem.camara > 0 ? mem.camara : 45) + '"><span>°C</span>' + bt("Aquecer", "camara", "", mem.camara > 0) + bt("Desligar", "camara0", "", mem.camara === 0) + marca(mem.camara > 0 ? "alvo " + mem.camara + " °C" : "") + "</div>";
 		if (tem("luz")) painel += '<div class="lin"><label>Luz</label>' + bt("Ligar", "luz", ' data-ajuda="dispositivo.ligar_luz" data-on="1"', mem.luz === true) + bt("Desligar", "luz", ' data-ajuda="dispositivo.desligar_luz" data-on="0"', mem.luz === false) + marca(mem.luz === true ? "ligada" : mem.luz === false ? "desligada" : "") + "</div>";
 		[["ventilador", "Ventilador da peça"], ["ventilador_aux", "Ventilador auxiliar"], ["ventilador_caixa", "Ventilador da câmara"]].forEach(function (f) {
 			if (tem(f[0])) painel += '<div class="lin"><label>' + f[1] + '</label><input type="number" id="cFan_' + f[0] + '" min="0" max="100" value="' + (mem[f[0]] || 0) + '"><span>%</span>' + bt("Aplicar", f[0], " data-ajuda='dispositivo.aplicar_ventilador'", mem[f[0]] > 0) + marca(mem[f[0]] > 0 ? "em " + mem[f[0]] + "%" : mem[f[0]] === 0 ? "parado" : "") + "</div>";
@@ -489,7 +492,9 @@ function unidade(app, u) {
 			(v.agente == "filuna_anycubic_lan" ? '<option value="1">Silencioso</option><option value="2" selected>Padrão</option><option value="3">Esportivo</option>'
 				: '<option value="0">Silencioso</option><option value="1" selected>Equilibrado</option><option value="2">Esportivo</option><option value="3">Máximo</option>') + "</select>" + bt("Aplicar", "velocidade", " data-ajuda='dispositivo.aplicar_velocidade'", mem.velocidade != null) + marca(mem.velocidade != null ? "aplicada" : "") + "</div>";
 		if (tem("emergencia")) painel += '<div class="lin">' + bt("Parada de emergência", "emergencia", ' data-ajuda="dispositivo.emergencia" style="color:#B00020"') + "</div>";
-		if (v.controles_impressao && v.controles_impressao.length) painel += '<div class="lin" style="color:#8a817a;font-size:12.5px">Velocidade: este modelo só aceita o ajuste durante uma impressão.</div>';
+		var soImp = DispositivoControles.linhaSoImprimindo(v);
+		if (v.controles_impressao && v.controles_impressao.length) painel += '<div class="lin" style="color:#8a817a;font-size:12.5px">' + (soImp ? E(soImp) : "Velocidade: este modelo só aceita o ajuste durante uma impressão.") + "</div>";
+		if (v.aviso_controles) painel += '<div class="lin" style="color:#D9480F;font-size:12.5px">' + E(v.aviso_controles) + "</div>";
 		if (naoExiste) painel += '<div class="lin" style="color:#8a817a;font-size:12.5px">' + E(naoExiste) + "</div>";
 		painel += (estado.ctlMsg ? '<div class="okmsg">' + E(estado.ctlMsg) + "</div>" : "") + "</div>";
 	}
@@ -573,7 +578,9 @@ function unidade(app, u) {
 	}
 	if (i.camera_em) camera(i.id);
 	// ao conectar: luz, foto da mesa limpa e filamentos (uma vez por impressora); depois, só o estoque
-	if (ativa && !prep.adiado && !prepFeito(v.dev_id)) prepararImpressora(v, !!(camVivo || flv));
+	// 2.5.120 (seção 13.5, pedido C da Anycubic): a preparação só começa com a impressora ligada (a luz não sai durante o
+	// aperto de mão)
+	if (ativa && v.ligada && !prep.adiado && !prepFeito(v.dev_id)) prepararImpressora(v, !!(camVivo || flv));
 	else if (ativa) estoqueIdentificar(v);
 	// Filuna 2.5.118 (#17): o teste de itens/sensores só acontece DEPOIS da impressora online e conectada (depois do
 	// código LAN). Antes ele rodava assim que conectava e caía antes de a impressora estar pronta.
@@ -596,6 +603,9 @@ function unidade(app, u) {
 		if (k == "bico0") { d.tipo = "bico"; d.valor = 0; } else if (k == "mesa0") { d.tipo = "mesa"; d.valor = 0; }
 		else if (k == "bico") d.valor = q("#cBico"); else if (k == "mesa") d.valor = q("#cMesa");
 		else if (k == "mover") { d.eixo = b.dataset.e; d.distancia = (+b.dataset.s) * q("#cPasso"); }
+		else if (k == "extrudar" || k == "recuar") d.distancia = q("#cExt") || 10;
+		else if (k == "camara") d.valor = q("#cCamara");
+		else if (k == "camara0") { d.tipo = "camara"; d.valor = 0; }
 		else if (k == "luz") d.ligar = b.dataset.on == "1";
 		else if (k.indexOf("ventilador") == 0) d.valor = q("#cFan_" + k);
 		else if (k == "velocidade") d.valor = q("#cVel");
@@ -605,13 +615,20 @@ function unidade(app, u) {
 			if (estado.confEmerg != v.dev_id) { estado.confEmerg = v.dev_id; estado.ctlMsg = "Clique de novo em Parada de emergência para confirmar."; desenhar(); return; }
 			estado.confEmerg = null;
 		}
-		estado.ctlMsg = "Enviando…"; desenhar();
+		// 2.5.120: extrudar, recuar e aquecer a câmara pedem um segundo clique (o programa recusa sem "confirmado")
+		if (DispositivoControles.precisaConfirmar(d.tipo, d.tipo == "camara" ? d.valor : 1)) {
+			var chaveConf = v.dev_id + "|" + d.tipo + "|" + (d.valor != null ? d.valor : d.distancia);
+			if (estado.confCtl != chaveConf) { estado.confCtl = chaveConf; estado.ctlMsg = DispositivoControles.perguntaConfirmacao(d.tipo, d.tipo == "camara" ? d.valor : d.distancia, i.nome); desenhar(); return; }
+			estado.confCtl = null; d.confirmado = true;
+		}
+		estado.ctlMsg = "Enviando…"; estado.ctlPedido = null; desenhar();
 		Filuna.nativo("dispositivos.controle", d).then(function (r) {
 			if (r && r.erro) { estado.ctlMsg = DispositivoControles.textoDepoisDoControle(r); desenhar(); return; }
 			var m = estado.ctlSel[v.dev_id] = estado.ctlSel[v.dev_id] || {};
-			if (d.tipo == "luz") m.luz = !!d.ligar; else if (d.tipo == "secar") { m.secar = !!d.ligar; m.secT = d.temperatura; m.secH = Math.round(d.minutos / 60); } else if (d.tipo == "home" || d.tipo == "mover" || d.tipo == "carregar" || d.tipo == "descarregar" || d.tipo == "emergencia" || d.tipo == "arquivos") { /* ação única, sem estado */ } else m[d.tipo] = d.valor;
+			if (d.tipo == "luz") m.luz = !!d.ligar; else if (d.tipo == "secar") { m.secar = !!d.ligar; m.secT = d.temperatura; m.secH = Math.round(d.minutos / 60); } else if (d.tipo == "home" || d.tipo == "mover" || d.tipo == "carregar" || d.tipo == "descarregar" || d.tipo == "emergencia" || d.tipo == "arquivos" || d.tipo == "extrudar" || d.tipo == "recuar") { /* ação única, sem estado */ } else m[d.tipo] = d.valor;
 			guardarCtl(estado.ctlSel);
 			estado.ctlMsg = DispositivoControles.textoDepoisDoControle(r); desenhar();
+			if (DispositivoControles.deveConsultar(r)) acompanharPedido(v.dev_id, r); // 2.5.120: a resposta real chega depois
 		}, function (e) { estado.ctlMsg = e.message; desenhar(); });
 	}; });
 	var filProj = app.querySelector("#filProj"); if (filProj) filProj.onclick = function () {
@@ -898,6 +915,24 @@ function estoqueIdentificar(v) {
 	}, function () { estq.aberto = false; });
 }
 
+// 2.5.120 (seção 13.3): pergunta o resultado de um controle a cada 1 s até a impressora responder ou o prazo passar.
+// Só lê (dispositivos.resultado não manda nada à impressora). Um controle novo encerra a consulta do anterior.
+function acompanharPedido(dev, r) {
+	var id = r.pedido, fimEm = Date.now() + (+r.prazo_s || 30) * 1000;
+	estado.ctlPedido = id;
+	var acabar = function (res) { if (estado.ctlPedido != id) return; estado.ctlPedido = null; estado.ctlMsg = DispositivoControles.textoDoResultado(res); desenhar(); };
+	var passo = function () {
+		if (estado.ctlPedido != id) return;
+		Filuna.nativo("dispositivos.resultado", { dev_id: dev, pedido: id, tipo: r.tipo || "" }).then(function (res) {
+			if (estado.ctlPedido != id) return;
+			if (res && res.fim) return acabar(res);
+			if (Date.now() > fimEm) return acabar({ estado: "sem_resposta" });
+			setTimeout(passo, 1000);
+		}, function () { acabar({ estado: "sem_resposta" }); });
+	};
+	setTimeout(passo, 1000);
+}
+
 // ---------- Preparar a impressora (ao conectar) ----------
 // Três passos, uma vez por impressora: 1) o Filuna acende a luz e o cliente confirma; 2) com a mesa vazia e
 // limpa, o Filuna guarda a foto de referência; 3) confere os filamentos e liga ao estoque. Depois disso o Filuna
@@ -906,6 +941,11 @@ var prep = { aberto: false };
 function prepFeito(dev) { try { return localStorage.getItem("fl.prep." + dev) == "1"; } catch (e) { return false; } }
 function prepararImpressora(v, temCamera) {
 	if (prep.aberto || estq.aberto || !v || !v.selecionada || prepFeito(v.dev_id)) return false;
+	// 2.5.120 (seção 13.5): Flashforge 5M/5M Pro com câmera (MJPEG, só com a chave): liga o vídeo uma vez
+	if (v.agente == "filuna_flashforge_lan" && v.camera_tipo == "mjpeg" && !(prep.camLigada || {})[v.dev_id]) {
+		prep.camLigada = prep.camLigada || {}; prep.camLigada[v.dev_id] = true;
+		Filuna.nativo("dispositivos.controle", { dev_id: v.dev_id, tipo: "camera", ligar: true }).catch(function () {});
+	}
 	var temLuz = (v.controles || []).indexOf("luz") >= 0;
 	var passos = [];
 	if (temLuz) passos.push("luz");

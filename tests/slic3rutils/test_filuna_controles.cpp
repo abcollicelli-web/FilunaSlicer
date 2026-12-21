@@ -32,8 +32,8 @@ const V KLIPPER = {"bico", "mesa", "home", "mover", "ventilador", "velocidade", 
 const V PADRAO  = {"bico", "mesa", "home", "mover", "luz", "ventilador", "ventilador_aux", "ventilador_caixa", "velocidade"};
 const V PADRAO_CORES = {"bico", "mesa", "home", "mover", "luz", "ventilador", "ventilador_aux", "ventilador_caixa", "velocidade",
                         "carregar", "descarregar"};
-const V TODOS_11 = {"bico", "mesa", "home", "mover", "luz", "ventilador", "ventilador_aux", "ventilador_caixa", "velocidade",
-                    "carregar", "descarregar"};
+const V TODOS_13 = {"bico", "mesa", "home", "mover", "extrudar", "recuar", "luz", "ventilador", "ventilador_aux", "ventilador_caixa",
+                    "velocidade", "carregar", "descarregar"};
 
 std::string g(const nlohmann::json& f) { return gcode_moonraker(f); }
 
@@ -161,41 +161,66 @@ TEST_CASE("G-code do Klipper igual a 2.5.119", "[FilunaControles]")
 
 TEST_CASE("Botoes honestos com a chave motor_unico", "[FilunaControles]")
 {
-    CHECK(TODOS == TODOS_11);
-    for (const char* ag : {"filuna_flashforge_lan", "filuna_prusalink", "filuna_elegoo_sdcp", "orca"})
+    // 2.5.120 "juntar a tela" (plano, seção 13.2): extrudar e recuar entram em TODOS; cada marca com a lista do documento
+    CHECK(TODOS == TODOS_13);
+    for (const char* ag : {"filuna_flashforge_lan", "orca"}) // Flashforge sem o /detail ainda: nada (a lista vem do agente)
         for (const bool cores : {false, true})
             for (const bool imp : {false, true}) {
                 const Lista l = lista_do_cartao(ag, cores, imp, true);
                 CHECK(l.controles.empty());
                 CHECK(l.controles_impressao.empty());
-                CHECK(l.nao_existem == TODOS_11);
+                CHECK(l.nao_existem == TODOS_13);
             }
+    {
+        const Lista l = lista_do_cartao("filuna_prusalink", false, false, true);
+        CHECK(l.controles == V{"arquivos"});
+        CHECK(l.nao_existem == TODOS_13); // arquivos não é de TODOS
+    }
+    {
+        const Lista l = lista_do_cartao("filuna_elegoo_sdcp", false, false, true);
+        CHECK(l.controles == V{"bico", "mesa", "luz", "ventilador", "ventilador_aux", "ventilador_caixa", "arquivos"});
+        CHECK(l.controles_impressao == V{"velocidade"});
+        CHECK(l.nao_existem == V{"home", "mover", "extrudar", "recuar", "carregar", "descarregar"});
+        CHECK(lista_do_cartao("filuna_elegoo_sdcp", false, true, true).controles ==
+              V{"bico", "mesa", "luz", "ventilador", "ventilador_aux", "ventilador_caixa", "velocidade", "arquivos"});
+    }
     {
         const Lista l = lista_do_cartao("filuna_elegoo_cc2", false, false, true);
         CHECK(l.controles == CC2);
-        CHECK(l.nao_existem.empty());
+        CHECK(l.nao_existem == V{"extrudar", "recuar"}); // a CC2 não tem extrusão por distância
     }
     {
         const Lista l = lista_do_cartao("filuna_anycubic_lan", false, false, true);
         CHECK(l.controles == ANY_PAR);
         CHECK(l.controles_impressao == V{"velocidade"});
-        CHECK(l.nao_existem.empty()); // velocidade existe (só imprimindo): não entra em "não existe"
+        CHECK(l.nao_existem == V{"extrudar", "recuar"}); // velocidade existe (só imprimindo): não entra em "não existe"
         CHECK(lista_do_cartao("filuna_anycubic_lan", false, true, true).controles == ANY_IMP);
     }
-    for (const char* ag : {"snapmaker", "qidi", "crealityprint", "moonraker"}) {
+    for (const char* ag : {"snapmaker", "qidi", "moonraker"}) { // sem o Klipper conectado: só os comuns
         const Lista l = lista_do_cartao(ag, false, false, true);
         CHECK(l.controles == KLIPPER);
-        CHECK(l.nao_existem == V{"luz", "ventilador_aux", "ventilador_caixa", "carregar", "descarregar"});
+        CHECK(l.nao_existem == V{"extrudar", "recuar", "luz", "ventilador_aux", "ventilador_caixa", "carregar", "descarregar"});
+    }
+    {
+        const Lista l = lista_do_cartao("crealityprint", false, false, true);
+        CHECK(l.controles == V{"bico", "mesa", "home", "mover", "extrudar", "recuar", "luz", "ventilador", "ventilador_aux",
+                               "ventilador_caixa", "velocidade", "emergencia"});
+        CHECK(l.nao_existem == V{"carregar", "descarregar"});
     }
     for (const char* ag : {"filuna_bambu_lan", "bbl"}) {
         CHECK(lista_do_cartao(ag, false, false, true).controles == PADRAO);
         CHECK(lista_do_cartao(ag, true, false, true).controles == PADRAO_CORES);
         CHECK(lista_do_cartao(ag, true, false, true).nao_existem.empty());
     }
-    // a tabela honesta é a antiga mais as quatro entradas vazias
+    // a tabela honesta é a antiga mais quatro entradas; CC2 e Anycubic sem mudança
     CHECK(CONTROLES_HONESTOS.size() == CONTROLES.size() + 4);
-    for (const auto& [ag, lista] : CONTROLES)
-        CHECK(CONTROLES_HONESTOS.at(ag) == lista);
+    CHECK(CONTROLES_HONESTOS.at("filuna_elegoo_cc2") == CONTROLES.at("filuna_elegoo_cc2"));
+    CHECK(CONTROLES_HONESTOS.at("filuna_anycubic_lan") == CONTROLES.at("filuna_anycubic_lan"));
+    // sem a chave, Extras não muda nada (2.5.119)
+    Extras ex;
+    ex.lista = {"luz", "extrudar"};
+    CHECK(lista_do_cartao("snapmaker", false, false, false, ex).controles == KLIPPER);
+    CHECK(lista_do_cartao("snapmaker", false, false, false, ex).nao_existem.empty());
 }
 
 TEST_CASE("Eixos da Bambu pelo comando padrao", "[FilunaEixos]")
@@ -232,7 +257,8 @@ TEST_CASE("Arquitetura de cada Bambu lida de resources/printers", "[FilunaEixos]
     CHECK(DevPrinterConfigUtil::get_printer_arch("N1") == PrinterArch::ARCH_I3);  // A1 mini
     CHECK(DevPrinterConfigUtil::get_printer_arch("N2S") == PrinterArch::ARCH_I3); // A1
     CHECK(DevPrinterConfigUtil::get_printer_arch("N9") == PrinterArch::ARCH_I3);  // A2L
-    for (const char* m : {"BL-P001", "BL-P002", "C11", "C12", "C13", "O1D", "N7"}) // X1C, X1, P1P, P1S, X1E, H2D, P2S
+    // N10 = H3C (resources/printers/N10.json copiado do Bambu Studio, AGPL, 2.5.120)
+    for (const char* m : {"BL-P001", "BL-P002", "C11", "C12", "C13", "O1D", "N7", "N10"}) // X1C, X1, P1P, P1S, X1E, H2D, P2S, H3C
         CHECK(DevPrinterConfigUtil::get_printer_arch(m) == PrinterArch::ARCH_CORE_XY);
     // modelo desconhecido (série fora da tabela): o programa trata como CoreXY, sem inverter
     CHECK(DevPrinterConfigUtil::get_printer_arch("") == PrinterArch::ARCH_CORE_XY);

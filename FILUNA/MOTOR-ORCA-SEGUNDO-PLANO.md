@@ -1,9 +1,9 @@
 # Motor de impressoras do Orca em segundo plano, tela única do Filuna
 
-Versão do documento: 21/12/2026, revisão 3 (revisão 2 + etapas E0 e E1 programadas e testadas no laboratório, seção 12,
-e a decisão do dono sobre a sincronização da conta, seção 11) · ramo `filuna/2.5.120-motor-orca` · plano lido no HEAD
-`7a49eb7172` (2.5.119). As seções 1 a 11 descrevem e planejam; o que foi programado está na seção 12. Nada foi
-compilado como programa inteiro e nenhuma impressora recebeu comando.
+Versão do documento: 21/12/2026, revisão 4 (revisão 3 + "juntar a tela" da 2.5.120: pedidos das marcas aplicados nos
+arquivos compartilhados, seções 13 e 14) · ramos `filuna/2.5.120-motor-orca` e `filuna/2.5.120-junta-tela` · plano lido
+no HEAD `7a49eb7172` (2.5.119). As seções 1 a 11 descrevem e planejam; o que foi programado está nas seções 12 a 14. Nada
+foi compilado como programa inteiro e nenhuma impressora real recebeu comando.
 
 **Decisão do dono (Anderson):** "não vamos ter o painel nativo do Orca; ele vai abrir em 2º plano e o Filuna coletar os
 controles, câmera, tudo". O cliente nunca vê a aba do Orca. A tela única do Filuna (`dispositivo.html`, servida por
@@ -876,3 +876,221 @@ build `teste-fisico`, sem o PCH, e roda), `objeto-gui.sh` (um `.cpp` de `src/sli
   há teste de unidade com `MachineObject`).
 - Nenhuma impressora real: o teste real antes do estável segue o da E1 (Flashforge, PrusaLink e CC1 com alguém
   presente). A tela foi vista só no Chromium de laboratório, não no WebView do programa.
+
+---
+
+## 13. Juntar a tela (2.5.120)
+
+Escrita **antes** de programar (regra do dono: função nova só compila depois de documentada). Junta na tela única os
+pedidos que os nove agentes de marca deixaram em `FILUNA/MARCAS/*.md`. Ramo `filuna/2.5.120-junta-tela`, base
+`4ff1e4e5c4` (motor + 9 marcas + #19). Nenhum comando vai a impressora real; tudo foi provado no laboratório (13.10).
+
+**Chave.** Tudo que muda a tela ou o caminho dos controles fica atrás de `motor_unico` (desligada = igual à 2.5.119,
+byte a byte no cartão e no `controle()`). **Fora da chave** (vale com 0 e com 1): o filtro do que vai ao site (13.7,
+plano E1b), o token da Kobra X fora do `conexao_json` (13.7), o IP de exemplo da Creality no envio (13.8), o
+acompanhamento ao vivo que deixa de misturar resposta com relatório (13.6), o roteamento da Elegoo e o vínculo do
+agente por modelo (13.1) e a preparação só com a impressora ligada (13.5, item 6). Motivo: são correções de erro que
+não mostram botão novo nem mandam comando novo.
+
+### 13.1 Roteamento por modelo (`agente_da_marca`)
+
+Regra (função pura `Filuna::Tela::agente_da_marca(modulo, modelo)` em `Utils/FilunaTelaRegras.hpp`, usada por
+`GUI/FilunaDispositivos.cpp`):
+
+| Modelo Elegoo (nome do perfil, sem espaço no fim) | Agente |
+|---|---|
+| contém `CC2`, ou contém `Centauri` e termina em `2` (Centauri 2, Centauri Carbon 2) | `filuna_elegoo_cc2` |
+| outra `Centauri` (Centauri, Centauri Carbon) | `filuna_elegoo_sdcp` |
+| `Neptune 4`, `Neptune 4 Pro/Plus/Max`, `OrangeStorm Giga` | `moonraker` (Klipper) |
+| Neptune 1/2/2D/2S/3/3 Pro/3 Plus/3 Max/X e o resto | `orca` (sem rede: a tela não mostra controles) |
+
+As outras marcas seguem a tabela `AGENTE` de sempre. `modulo_do_agente(agente, modelo)` faz o caminho de volta (o
+`moonraker` de uma Neptune 4 é da Elegoo), usado ao abrir o cartão (`ativar_marca_de`) e ao cadastrar.
+
+**Achado "um agente por fabricante" — corrigido.** `filuna_agente_<Fabricante>` guardava um agente só por marca: com
+uma Centauri Carbon e uma Neptune 4, a última instalada valia para as duas quando o perfil era trocado pela aba
+Preparar. Agora o Filuna grava também `filuna_agente_<Fabricante>_<printer_model>` (por modelo) e
+`GUI_App::resolve_printer_agent_id` lê primeiro o do modelo do perfil ativo e, se não houver, o do fabricante (como
+antes). É seguro: só acrescenta uma consulta; quem só tem a chave antiga continua igual.
+
+Caminho de uso: Dispositivos › Adicionar impressora › Elegoo › Neptune 4 Pro → `preparar` grava as duas chaves e liga o
+agente Klipper; abrir o cartão de uma CC1 depois troca para o SDCP sem perder o vínculo da Neptune.
+
+### 13.2 Lista de controles por agente (só com a chave)
+
+`Utils/FilunaControles.hpp`. `CONTROLES_HONESTOS` passa a ser:
+
+| Agente | Controles (`dispositivos.controle`) | Só imprimindo |
+|---|---|---|
+| `filuna_prusalink` | arquivos | — |
+| `filuna_elegoo_sdcp` (CC1, Centauri) | bico, mesa, luz, ventilador, ventilador_aux, ventilador_caixa, velocidade, arquivos | velocidade |
+| `filuna_flashforge_lan` | a lista do próprio agente pelo `/detail` (`FilunaFlashforgeAgent::controles_existentes`): AD5X, 5M e 5M Pro diferentes | ventilador, ventilador_caixa, velocidade |
+| `crealityprint` | bico, mesa, home, mover, extrudar, recuar, luz, ventilador, ventilador_aux, ventilador_caixa, velocidade, emergencia | — |
+| `qidi` | comuns do Klipper (bico, mesa, home, mover, ventilador, velocidade, emergencia) + `FilunaQidi::controles_proprios(modelo)` (luz, ventilador_aux, ventilador_caixa, camara conforme o modelo) + extrudar/recuar se o Klipper tiver `extruder` | — |
+| `snapmaker`, `moonraker` | comuns do Klipper + o que `capacidades_filuna()` achar no Klipper conectado (luz, ventilador_caixa, ventilador_aux; extrudar e recuar se houver `extruder`) | — |
+| `filuna_elegoo_cc2` | igual à E1 (sem extrudar, recuar e pular peça: a CC2 não tem) | — |
+| `filuna_anycubic_lan` | igual à E1 | velocidade |
+| `orca` (sem rede) | nenhum | — |
+| Bambu (`filuna_bambu_lan`, `bbl`) | padrão do programa (sem entrada; igual à E1) | — |
+
+`TODOS` (o que a tela desenha e a linha "Não existe nesta impressora") ganha `extrudar` e `recuar`. `camara` não entra
+em `TODOS`: só aparece onde existe (Qidi), para a linha não ficar comprida em todas as marcas.
+
+Listas que dependem da impressora conectada entram por `Extras` (`lista_do_cartao(agente, cores, imprimindo, honesto,
+extras)`): `substitui` (Flashforge) ou `acrescenta` (Klipper e Qidi). Sem a chave, `Extras` é ignorado.
+
+### 13.3 Controle com resposta real (só com a chave)
+
+`GUI/FilunaDispositivos.cpp`, `controle()`:
+
+1. Cada pedido ganha um número único (`pedido`, ex. `fil17-1734800000`), que vai junto no `{"filuna": …}` e no
+   `sequence_id` do `gcode_line`.
+2. Controles `{"filuna": …}` vão por `o->get_agent()->send_message(dev, json, 1, 0)` — **nunca** `publish_json`, que
+   abre a janela do Orca com −7010. O `gcode_line` do Klipper também (mesmo motivo).
+3. Extrudar, recuar e aquecer a câmara (> 0 °C) exigem `"confirmado": true`; sem isso a resposta é
+   `{"erro":"Confirme antes…","precisa_confirmar":true}` e nada sai.
+4. Resposta imediata: `{"ok":true,"pedido":id,"esperando":true,"prazo_s":n}` quando o agente responde depois
+   (Klipper, Qidi, Creality, CC2, Flashforge "conferindo"); `{"ok":true,"estado":"feito","texto":"Feito."}` quando
+   o agente já esperou (CC1/SDCP, PrusaLink, Flashforge HTTP); `{"erro": motivo}` em português, **sem número de
+   código** (o número vai só para o registro).
+5. Ação nova **só leitura** `dispositivos.resultado` (`{dev_id, pedido, tipo}`), em `GUI/FilunaPanel.cpp`, que lê:
+   Klipper/Qidi `MoonrakerPrinterAgent::resultado_do_pedido`; Creality `CrealityPrintAgent::ultimo_resultado` (controles
+   próprios) ou `resultado_do_pedido` (G-code); CC2 `FilunaElegooCC2Agent::resultados`; Flashforge
+   `FilunaFlashforgeAgent::resultado_de`; CC1 `FilunaElegooSDCPAgent::resultado_de`; PrusaLink `ultimo_resultado`.
+   Tudo passa por `Filuna::Tela::resultado_*` (`Utils/FilunaTelaRegras.hpp`), que devolve sempre
+   `{"estado", "texto", "fim"}` com `estado` ∈ esperando, feito, enviado, recusou, incerto, sem_resposta,
+   sem_conexao, nao_existe.
+6. Bambu: os comandos continuam pelos `command_*` do programa e a tela diz "Comando enviado" (a resposta real da
+   Bambu pela tela é da E3, ainda não ligada; o agente já guarda a resposta).
+7. Prazo da tela: `prazo_s` = prazo do agente + 2 s (Klipper: `prazo_do_gcode`, 120 s para home; CC2: `prazo_ms` do
+   controle; Flashforge: 12 s, ou 45 s pela porta 8899; Creality G28: 180 s).
+
+Tela (`web/dispositivo.html` + `web/dispositivo-controles.js`): com `esperando`, mostra "Pedido enviado — esperando a
+impressora…" e pergunta `dispositivos.resultado` a cada 1 s até `fim` ou `prazo_s`; mostra "Feito.", "Enviado. A
+impressora não confirma quando termina.", "A impressora recusou: <motivo>" ou "A impressora não respondeu. Confira
+na tela dela.". Antes de extrudar/recuar e de aquecer a câmara, pergunta com o nome da impressora. Qidi X-Max 4:
+aviso "Nesta impressora, ligar o ventilador da câmara desliga o aquecimento da câmara." (campo `aviso_controles` do
+cartão). Linha "Só durante uma impressão: …" quando há mais de um controle nessa situação.
+
+Caminhos de uso: abrir o cartão da impressora ativa › Controles da impressora › (Aquecer, Zerar, X+, Luz, Extrudar
+10 mm, Câmara…) › a frase embaixo do painel muda de "esperando" para o resultado.
+
+### 13.4 Bambu: sinal do mover nas i3 e passos (só com a chave)
+
+O agente segue o painel da Bambu, que inverte Y e Z em máquina que não é CoreXY (A1, A1 mini, A2L). A tela usa a
+coordenada da máquina ("Z +" afasta bico e mesa, igual ao Klipper). Com a chave, `controle()` desfaz a inversão:
+`Filuna::Tela::distancia_bambu(eixo, d, core_xy)` = `-d` para Y/Z em i3. Resultado: na A1, "Z +" manda `G1 Z-…` ao
+agente, que inverte de novo → `G1 Z+10` → **o bico sobe**. **[CONFERIR COM IMPRESSORA REAL]** numa A1 ou A1 mini com
+alguém presente. Com `xyz_ctrl` (fun bit 38) a impressora só anda 1 ou 10 mm: o cartão manda `passos_mover = [1, 10]`
+e a tela tira o 50 mm. `resources/printers/N10.json` (H3C, CoreXY) copiado do Bambu Studio (AGPL-3.0, commit
+`9d78c04efd`).
+
+### 13.5 Câmera (só com a chave, salvo o item 6)
+
+1. `camera_do_agente`: com a chave, marca FLV quando `ajustes.camera_tipo == "flv"` (tipo verificado pelos bytes no
+   agente Anycubic; a Kobra X entrega FLV em `/live/<código>`, sem `/flv`) e manda `camera_tipo` ao cartão.
+2. A tela escolhe o tocador por `camera_tipo` (`flv` → tocador FLV; `mjpeg`/`jpeg` → imagem); sem o campo, a regra
+   antiga.
+3. Flashforge 5M Pro: o endereço `http://<ip>:8080/?action=stream` que o agente informa vira câmera MJPEG pelo repasse
+   local (`camera_tipo = mjpeg`); a preparação da tela liga o vídeo (`camera`, só na 5M/5M Pro) uma vez.
+4. Bambu fora da impressora ativa (acompanhamento ao vivo): o repasse local é registrado com o IP e o código que o
+   ao vivo já guarda; o cartão da lista recebe `camera_repasse` (JPEG, porta 6000) ou `camera_flv` (RTSPS). O código
+   nunca vai para a página nem para o site. Entra depois do filtro 13.7.
+5. Não muda: Creality WebRTC, Bambu da ativa, Detetive.
+6. **Fora da chave:** a preparação ao abrir o cartão (`prepararImpressora`) só começa com `v.ligada` (pedido C da
+   Anycubic): a luz não sai durante o aperto de mão.
+
+### 13.6 Acompanhamento ao vivo (`GUI/FilunaAoVivo.cpp`, fora da chave)
+
+- `ao_receber`: mensagem `print` com `result` que não é `push_status` é resposta de comando e **não** entra no
+  relatório.
+- Bambu ao vivo: `FilunaBambuLanAgent::set_on_resposta_fn` ligado; o resultado vai só para o registro (grupo, comando,
+  resultado e motivo, sem IP nem série). A tela ainda não comanda a impressora não ativa (E2).
+
+### 13.7 O que sai do computador para o site (E1b, fora da chave)
+
+Função pura `Filuna::para_o_site(json)` + `Filuna::mascarar_texto(texto)` (`Utils/FilunaParaOSite.hpp`):
+
+- tira as chaves: `ip`, `ip_addr`/`ipAddr`/`ip_address`, `dev_ip`, `host`, `print_host`, `mac`/`macAddr`, `codigo`,
+  `access_code`, `checkCode`, `password`, `senha`, `token`, `api_key`, `camera_url`, `camera_repasse`, `camera_flv`,
+  `rtspUrl`/`rtsp_url`, `flv_url`, `stream_url`, `cameraStreamUrl`, `urls`, `sn`, `serial`, `serialNumber`,
+  `MainboardID`, `flashRegisterCode`, `polarRegisterCode`, `location`;
+- em todo texto que sobra: `/live/<x>` → `/live/***`; `token=`, `s=`, `sign=` → `***`; o endereço de
+  `http(s)://`, `rtsp(s)://`, `mqtts://` → `<ip>`; IP solto (quatro números sem zero à esquerda) → `<ip>`; MAC →
+  `<mac>`;
+- mantém `camera` (sim/não), `camera_tipo` e `dev_id` (o site precisa dele para achar a impressora no Raio X; ele já
+  chega ao site pela sincronização). `dev_id` com IP (`ip-192.168.…`) sai mascarado.
+
+Usado em: Raio X (`FilunaDiagnostico::registrar`), Autoverificação (`enviar_relatorio`), diagnóstico do programa
+(`FilunaManutencao::diagnostico`, inclusive o fim do registro) e Detetive.
+
+**Sincronização da conta: fica fora** (decisão do dono, seção 11). `conexao_json` continua com IP e código; só passa
+por `Filuna::para_a_conta(json)`, que tira qualquer texto com `/live/` (o token do vídeo da Kobra X nunca é guardado).
+
+### 13.8 Envio da Creality com IP de exemplo (`FilunaImpressao::host_da_conectada`, fora da chave)
+
+`Filuna::Tela::print_host_vale(host, perfil_de_sistema, editado)`: o `print_host` do perfil só vence a impressora
+conectada quando não está vazio, **não** é o IP de exemplo `172.23.209.71` e não é o de um perfil de sistema sem
+edição. Caso: Creality Hi e Ender-3 V3/V3 Plus 0.8 mandavam para o IP de exemplo e o envio falhava por tempo.
+
+### 13.9 Linhas mexidas em agentes de marca (pedido exigiu)
+
+- `Utils/QidiPrinterAgent.cpp`: o `gcode_line` dos controles próprios usa o `pedido` da tela como `sequence_id`
+  (antes `"0"`), para `resultado_do_pedido` achar o resultado. 1 linha.
+- `Utils/CrealityPrintAgent.cpp`, `send_gcode_async` (trecho pedido em `klipper-snapmaker.md` 2.3): quando quem pediu
+  quer o motivo (`RetornoDetalhado`), entrega o motivo do resultado da Creality em vez de só sim/não.
+
+- `GUI/GUI_App.cpp`, `resolve_printer_agent_id` (não é agente de marca; registrado aqui por ser fora da lista da
+  tela): lê primeiro `filuna_agente_<Fabricante>_<printer_model>` e, sem ele, o vínculo antigo por fabricante.
+
+### 13.10 Testes desta etapa
+
+Ver seção 14 (resultado). Planejados: sintaxe de cada `.cpp`; Catch2 `test_filuna_tela.cpp` (roteamento, listas por
+agente, sinal do eixo, resultado, prazo, `print_host_vale`, `para_o_site`/`para_a_conta`) e `test_filuna_controles.cpp`
+atualizado; JS (`dispositivo-controles.test.js` e os outros), i18n, autoajuda; tela no Chromium de laboratório com a
+chave desligada (cartão igual ao da 2.5.119) e ligada (Flashforge, CC2, Klipper); ponta a ponta com impressoras falsas
+dos laboratórios pelos agentes reais + `resultado_*`, sem o programa inteiro.
+
+## 14. Resultado do "juntar a tela" (21/12/2026, laboratório)
+
+O que foi feito (ramo `filuna/2.5.120-junta-tela`, base `4ff1e4e5c4`):
+
+| Item | Onde | Chave `motor_unico` |
+|---|---|---|
+| Elegoo pelo modelo (CC2 / SDCP / Klipper / sem rede) e vínculo por modelo | `Utils/FilunaTelaRegras.hpp`, `GUI/FilunaDispositivos.cpp` (preparar, ativar_marca_de, estado), `GUI/GUI_App.cpp` | fora |
+| Listas de cada marca + Extras (Flashforge pelo `/detail`, Qidi pelo modelo, Klipper pelas capacidades) | `Utils/FilunaControles.hpp`, `card()` | dentro |
+| `controle()` com número de pedido, `send_message`, confirmação, resposta real; `dispositivos.resultado` | `FilunaDispositivos.cpp` (`controle_honesto`, `resultado`), `FilunaPanel.cpp` | dentro |
+| Sinal do mover da Bambu i3 e passos 1/10 mm com xyz_ctrl | `controle_honesto`, `card()` | dentro |
+| `camera_tipo` (Kobra X FLV em `/live/`), câmera MJPEG da 5M Pro, câmera da Bambu ao vivo | `camera_do_agente`, `card()`, `FilunaAoVivo::estado_de` | dentro |
+| Preparação só com a impressora ligada | `dispositivo.html` | fora |
+| Resposta de comando fora do relatório ao vivo; resposta da Bambu ao vivo só no registro | `FilunaAoVivo.cpp` | fora |
+| Filtro do que vai ao site (Raio X, Autoverificação, diagnóstico, Detetive); conta sem o token da Kobra X | `Utils/FilunaParaOSite.hpp` + 4 chamadas, `salvar_autoconfig` | fora |
+| IP de exemplo da Creality não vence a impressora conectada | `FilunaImpressao::host_da_conectada` | fora |
+| Qidi: `sequence_id` = pedido (1 linha); Creality: motivo no `RetornoDetalhado` | `QidiPrinterAgent.cpp`, `CrealityPrintAgent.cpp` | — |
+| `N10.json` (H3C) | `resources/printers/` | — |
+
+Testes (saídas em `/root/trabalho/tela-120/final/` no servidor):
+
+- Sintaxe (`sintaxe-120-junta-tela.sh`), rc=0 em: FilunaDispositivos, FilunaPanel, GUI_App, FilunaImpressao,
+  FilunaManutencao, QidiPrinterAgent, CrealityPrintAgent; FilunaAoVivo, FilunaDiagnostico, FilunaAutoverificacao e
+  FilunaDetetive com as opções do alvo de FilunaDispositivos (eles são mais novos que o build `teste-fisico`).
+- Catch2: `test_filuna_tela` — 198 conferências em 7 casos, tudo certo; `test_filuna_controles`
+  (`[FilunaControles],[FilunaEixos]`, atualizado para TODOS com 13 itens e N10) — 197 conferências em 5 casos, tudo certo.
+- JS: `dispositivo-controles.test.js` 72 conferências; autoajuda, detetive, moeda, papelaria-kits, i18n.test.js e
+  `scripts/filuna-i18n/testar.js` (4771 frases, 615 padrões) sem falha; `autoajuda_cobertura.py --verificar` "ok: tudo
+  coberto nos 3 idiomas". `extrair.py`: nenhuma frase nova sem tradução (1616 faltando antes e depois; o script leva
+  mais de 10 min por causa de `terminal/xterm.js` e `ia/ort/ort.wasm.min.js`, já da base — no laboratório esses três
+  arquivos de terceiros foram pulados só na medição).
+- Tela no Chromium de laboratório: chave desligada — cartões Flashforge, CC2 e Klipper com o `dispositivo.html` da base
+  e o novo: saída **idêntica**. Chave ligada — Flashforge 5M Pro (extrudar pede o 2º clique, "esperando", "Feito.",
+  câmera MJPEG como imagem, prep liga a câmera uma vez), CC2 (recusa com motivo, sem número), Klipper/U1 (X+ recusado
+  "Zere os eixos antes"), Qidi X-Max 4 (aviso da câmara, confirmação ao aquecer, "não respondeu"), Bambu A1 (só 1 e
+  10 mm; "Comando enviado"); preparação não abre com a impressora desligada. Nenhum erro de página.
+- Ponta a ponta sem o programa inteiro: agente Klipper real + Moonraker falso (home feito; mover e extrudar recusados
+  com o motivo do Klipper; luz "não existe"; porta fechada "não está conectada") e agente CC2 real + CC2 falsa (luz
+  feito, bico recusado com motivo, mesa sem resposta, velocidade incerto): "PROVA OK" nos dois.
+
+Fica para a impressora real: sinal do Z na A1/A1 mini **[CONFERIR]**; prazos de cada marca; câmera da 5M Pro ligada pela
+preparação; X-Max 4 aquecendo a câmara; Kobra X FLV em `/live/`; Neptune 4 pelo Moonraker; Creality com o motivo do
+Moonraker. Não ligado: resposta real da Bambu na tela (E3); comandar a impressora não ativa (E2); Flashforge, SDCP e
+PrusaLink ponta a ponta (só pela regra pura e pela tela de laboratório).

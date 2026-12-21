@@ -68,7 +68,7 @@ bool QidiPrinterAgent::pedido_qidi(const std::string& json_str, std::string& gco
         return true;
     }
     BOOST_LOG_TRIVIAL(info) << "QidiPrinterAgent: controle " << tipo << " -> " << t.gcode;
-    gcode_line = nlohmann::json{{"print", {{"command", "gcode_line"}, {"param", t.gcode}, {"sequence_id", "0"}}}}.dump();
+    gcode_line = nlohmann::json{{"print", {{"command", "gcode_line"}, {"param", t.gcode}, {"sequence_id", json["filuna"].contains("pedido") && json["filuna"]["pedido"].is_string() ? json["filuna"]["pedido"].get<std::string>() : std::string("0")}}}}.dump(); // 2.5.120: pedido da tela (plano 13.9)
     resultado  = BAMBU_NETWORK_SUCCESS;
     return true;
 }
