@@ -49,6 +49,48 @@ AgentInfo QidiPrinterAgent::get_agent_info_static()
     return AgentInfo{"qidi", "Qidi", QidiPrinterAgent_VERSION, "Qidi printer agent"};
 }
 
+bool QidiPrinterAgent::pedido_qidi(const std::string& json_str, std::string& gcode_line, int& resultado) const
+{
+    const auto json = nlohmann::json::parse(json_str, nullptr, false);
+    if (json.is_discarded() || !json.is_object() || !json.contains("filuna") || !json["filuna"].is_object())
+        return false;
+    // Modelo pelo perfil da impressora (printer_model, ex. "Qidi X-Plus 4"); sem ele, pelo tipo
+    const FilunaQidi::Modelo modelo = FilunaQidi::modelo_de(device_info.model_name.empty() ? device_info.model_id
+                                                                                          : device_info.model_name);
+    const FilunaQidi::Traducao t = FilunaQidi::traduzir(modelo, json["filuna"]);
+    if (t.gcode.empty() && t.erro.empty())
+        return false; // não é um controle próprio da Qidi (ex.: diagnóstico do Raio X)
+    const std::string tipo = json["filuna"].value("command", std::string());
+    if (t.gcode.empty()) {
+        // Só o tipo do controle e o motivo; nada de endereço ou chave no registro
+        BOOST_LOG_TRIVIAL(warning) << "QidiPrinterAgent: controle " << tipo << " recusado: " << t.erro;
+        resultado = t.existe ? BAMBU_NETWORK_ERR_INVALID_RESULT : ORCA_NETWORK_ERR_CMD_NOT_SUPPORTED;
+        return true;
+    }
+    BOOST_LOG_TRIVIAL(info) << "QidiPrinterAgent: controle " << tipo << " -> " << t.gcode;
+    gcode_line = nlohmann::json{{"print", {{"command", "gcode_line"}, {"param", t.gcode}, {"sequence_id", "0"}}}}.dump();
+    resultado  = BAMBU_NETWORK_SUCCESS;
+    return true;
+}
+
+int QidiPrinterAgent::send_message(std::string dev_id, std::string json_str, int qos, int flag)
+{
+    std::string gcode_line;
+    int         resultado = BAMBU_NETWORK_SUCCESS;
+    if (pedido_qidi(json_str, gcode_line, resultado))
+        return gcode_line.empty() ? resultado : MoonrakerPrinterAgent::send_message(dev_id, gcode_line, qos, flag);
+    return MoonrakerPrinterAgent::send_message(dev_id, json_str, qos, flag);
+}
+
+int QidiPrinterAgent::send_message_to_printer(std::string dev_id, std::string json_str, int qos, int flag)
+{
+    std::string gcode_line;
+    int         resultado = BAMBU_NETWORK_SUCCESS;
+    if (pedido_qidi(json_str, gcode_line, resultado))
+        return gcode_line.empty() ? resultado : MoonrakerPrinterAgent::send_message_to_printer(dev_id, gcode_line, qos, flag);
+    return MoonrakerPrinterAgent::send_message_to_printer(dev_id, json_str, qos, flag);
+}
+
 bool QidiPrinterAgent::fetch_filament_info(std::string dev_id, FilamentSyncMode /*sync_mode*/)
 {
     std::string error;

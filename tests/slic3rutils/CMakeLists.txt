@@ -39,6 +39,7 @@ add_executable(${_TEST_NAME}_tests
     test_plugin_status.cpp
     test_printer_agent.cpp
     test_qidi_printer_agent.cpp
+    test_filuna_qidi_controles.cpp
     test_filuna_module_store.cpp
     test_filuna_bambu_lan.cpp
     test_filuna_anycubic_lan.cpp
