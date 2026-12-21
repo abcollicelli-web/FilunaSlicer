@@ -1,7 +1,9 @@
 #include "FilunaBambuLanAgent.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <sstream>
 
@@ -306,7 +308,7 @@ void FilunaBambuLanAgent::varrer_rede()
         j["bind_state"]   = "free";
         j["sec_link"]     = "secure";
         j["ssdp_version"] = "v1";
-        BOOST_LOG_TRIVIAL(info) << "FilunaBambuLanAgent: achada pela porta 8883 " << serie << " em " << ip;
+        BOOST_LOG_TRIVIAL(info) << "FilunaBambuLanAgent: impressora achada pela porta 8883 (modelo " << modelo_pela_serie(serie) << ")";
         anunciar(j.dump());
     }
 }
@@ -400,12 +402,12 @@ bool FilunaBambuLanAgent::upload_ftps(const PrintParams& p, const std::string& l
         e.progresso = [&update_fn](int pct) { update_fn(PrintingStageUpload, pct, ""); };
     if (cancel_fn)
         e.cancelado = [&cancel_fn] { return cancel_fn(); };
-    e.registro = [ip = e.ip](const std::string& etapa) { BOOST_LOG_TRIVIAL(info) << "Filuna Bambu FTPS " << ip << ": " << etapa; };
+    e.registro = [](const std::string& etapa) { BOOST_LOG_TRIVIAL(info) << "Filuna Bambu FTPS: " << etapa; };
     error      = FilunaFtps::enviar(e);
     if (error.empty())
         return true;
     error = "falha no envio FTPS: " + error;
-    BOOST_LOG_TRIVIAL(error) << "Filuna Bambu FTPS " << e.ip << ": " << error;
+    BOOST_LOG_TRIVIAL(error) << "Filuna Bambu FTPS: " << error;
     return false;
 }
 
@@ -424,12 +426,12 @@ bool FilunaBambuLanAgent::upload_emmc(const PrintParams& p, const std::string& l
         e.progresso = [&update_fn](int pct) { update_fn(PrintingStageUpload, pct, ""); };
     if (cancel_fn)
         e.cancelado = [&cancel_fn] { return cancel_fn(); };
-    e.registro = [ip = e.ip](const std::string& etapa) { BOOST_LOG_TRIVIAL(info) << "Filuna Bambu memória interna " << ip << ": " << etapa; };
+    e.registro = [](const std::string& etapa) { BOOST_LOG_TRIVIAL(info) << "Filuna Bambu memória interna: " << etapa; };
     error      = FilunaBambuEmmc::enviar(e);
     if (error.empty())
         return true;
     error = "falha no envio para a memória interna: " + error;
-    BOOST_LOG_TRIVIAL(error) << "Filuna Bambu memória interna " << e.ip << ": " << error;
+    BOOST_LOG_TRIVIAL(error) << "Filuna Bambu memória interna: " << error;
     return false;
 }
 
@@ -662,6 +664,10 @@ void FilunaBambuLanAgent::dispatch_message(const std::string& dev_id, const std:
         else if (payload.find("\"sdcard\":true") != std::string::npos || payload.find("\"sdcard\": true") != std::string::npos)
             m_sem_cartao = false;
     }
+    // Modo Desenvolvedor e câmera (relatório), e a resposta real de qualquer comando (result/reason/err_code).
+    if (payload.find("\"push_status\"") != std::string::npos)
+        ler_relatorio(payload);
+    const std::string entregue = tratar_resposta(dev_id, payload);
     OnMessageFn   local, cloud;
     QueueOnMainFn q;
     {
@@ -670,7 +676,7 @@ void FilunaBambuLanAgent::dispatch_message(const std::string& dev_id, const std:
         cloud = m_on_message;
         q     = m_queue_on_main;
     }
-    auto call = [local, cloud, dev_id, payload] {
+    auto call = [local, cloud, dev_id, payload = entregue] {
         if (local)
             local(dev_id, payload);
         else if (cloud)
@@ -681,6 +687,292 @@ void FilunaBambuLanAgent::dispatch_message(const std::string& dev_id, const std:
 
 namespace {
 std::atomic<bool> s_apagar_apos_imprimir{true};
+std::atomic<bool> s_erro_so_no_filuna{false};
+
+std::string texto_json(const nlohmann::json& v)
+{
+    if (v.is_string())
+        return v.get<std::string>();
+    if (v.is_number_integer())
+        return std::to_string(v.get<long long>());
+    if (v.is_number())
+        return v.dump();
+    return std::string();
+}
+
+long long numero_json(const nlohmann::json& v)
+{
+    if (v.is_number_integer())
+        return v.get<long long>();
+    if (v.is_number())
+        return (long long) v.get<double>();
+    if (v.is_string()) {
+        const std::string s = v.get<std::string>();
+        char*             fim = nullptr;
+        const long long   n   = std::strtoll(s.c_str(), &fim, 0); // aceita "0x05024007" e decimal
+        return fim != s.c_str() ? n : 0;
+    }
+    return 0;
+}
+
+// Grupos de comando do protocolo (OpenBambuAPI mqtt.md): a resposta volta no mesmo grupo do pedido.
+const char* const GRUPOS[] = {"print", "system", "info", "camera", "xcam", "upgrade", "pushing"};
+} // namespace
+
+std::string FilunaBambuLanAgent::comando_eixo(const std::string& axis, double unit, double input_val, int speed, bool is_core_xy,
+                                              bool supports_mqtt_axis_control, int sequence_id)
+{
+    if (axis != "X" && axis != "Y" && axis != "Z" && axis != "E")
+        return std::string();
+    nlohmann::json j;
+    // Igual ao Bambu Studio (src/slic3r/GUI/DeviceCore/DevAxisCtrl.cpp, DevAxis::Ctrl_Axis).
+    if (supports_mqtt_axis_control) { // como o Bambu Studio: vale também para o E
+        int dir = input_val > 0 ? 1 : -1;
+        if (!is_core_xy && (axis == "Y" || axis == "Z"))
+            dir = -dir;
+        j["print"]["command"]     = "xyz_ctrl";
+        j["print"]["axis"]        = axis;
+        j["print"]["dir"]         = dir;
+        j["print"]["mode"]        = std::abs(input_val) >= 10 ? 1 : 0; // 1 = passo de 10 mm, 0 = passo de 1 mm
+        j["print"]["sequence_id"] = std::to_string(sequence_id);
+        return j.dump();
+    }
+    double value = input_val;
+    if (!is_core_xy && (axis == "Y" || axis == "Z"))
+        value = -input_val;
+    char cmd[256];
+    if (axis == "E")
+        std::snprintf(cmd, sizeof(cmd), "M83 \nG0 %s%0.1f F%d\n", axis.c_str(), value * unit, speed);
+    else
+        std::snprintf(cmd, sizeof(cmd), "M211 S \nM211 X1 Y1 Z1\nM1002 push_ref_mode\nG91 \nG1 %s%0.1f F%d\nM1002 pop_ref_mode\nM211 R\n",
+                      axis.c_str(), value * unit, speed);
+    j["print"]["command"]     = "gcode_line";
+    j["print"]["param"]       = std::string(cmd);
+    j["print"]["sequence_id"] = std::to_string(sequence_id);
+    return j.dump();
+}
+
+int FilunaBambuLanAgent::command_axis_control(std::string dev_id, std::string axis, double unit, double input_val, int speed, bool is_core_xy,
+                                              bool supports_mqtt_axis_control, int sequence_id, bool lan_mode)
+{
+    const std::string cmd = comando_eixo(axis, unit, input_val, speed, is_core_xy, supports_mqtt_axis_control, sequence_id);
+    if (cmd.empty())
+        return -1;
+    return lan_mode ? send_message_to_printer(dev_id, cmd, 0, 0) : send_message(dev_id, cmd, 0, 0);
+}
+
+std::string FilunaBambuLanAgent::RespostaComando::texto() const
+{
+    if (!valida)
+        return motivo.empty() ? std::string("A impressora não respondeu ao comando.") : motivo;
+    if (ok)
+        return "A impressora confirmou o comando.";
+    if (precisa_modo_desenvolvedor)
+        return "A impressora recusou: ligue o Modo LAN e o Modo Desenvolvedor na tela da impressora para o Filuna comandar.";
+    return motivo.empty() ? std::string("A impressora recusou o comando.") : "A impressora recusou o comando: " + motivo;
+}
+
+FilunaBambuLanAgent::RespostaComando FilunaBambuLanAgent::ler_resposta(const std::string& payload)
+{
+    RespostaComando r;
+    if (payload.find("\"result\"") == std::string::npos)
+        return r;
+    const nlohmann::json j = nlohmann::json::parse(payload, nullptr, false);
+    if (!j.is_object())
+        return r;
+    for (const char* g : GRUPOS) {
+        if (!j.contains(g) || !j[g].is_object())
+            continue;
+        const nlohmann::json& p = j[g];
+        const std::string     comando = p.contains("command") ? texto_json(p["command"]) : std::string();
+        if (comando == "push_status" || !p.contains("result"))
+            continue; // relatório não é resposta
+        r.valida      = true;
+        r.grupo       = g;
+        r.comando     = comando;
+        r.sequence_id = p.contains("sequence_id") ? texto_json(p["sequence_id"]) : std::string();
+        const std::string res = boost::to_lower_copy(texto_json(p["result"]));
+        r.ok          = res == "success" || res == "ok";
+        r.motivo      = p.contains("reason") ? texto_json(p["reason"]) : std::string();
+        r.err_code    = p.contains("err_code") ? numero_json(p["err_code"]) : 0;
+        if (r.ok && r.err_code != 0)
+            r.ok = false;
+        r.precisa_modo_desenvolvedor = !r.ok && (r.err_code == 0x05024007 || r.err_code == 0x05024009 ||
+                                                 boost::icontains(r.motivo, "verify failed"));
+        return r;
+    }
+    return r;
+}
+
+int FilunaBambuLanAgent::ler_exige_assinatura(const std::string& fun_hex, long long flag3, bool tem_flag3)
+{
+    std::string hex = fun_hex;
+    if (boost::istarts_with(hex, "0x"))
+        hex = hex.substr(2);
+    if (!hex.empty()) {
+        // bit 29 (MQTT_SIGNATURE_REQUIRED, ha-bambulab const.py): dígito hexadecimal 7 a partir do fim, bit 1 dele
+        const std::size_t pos = 29 / 4;
+        if (hex.size() <= pos)
+            return 0;
+        const char c = hex[hex.size() - 1 - pos];
+        int        v = 0;
+        if (c >= '0' && c <= '9')
+            v = c - '0';
+        else if (c >= 'a' && c <= 'f')
+            v = c - 'a' + 10;
+        else if (c >= 'A' && c <= 'F')
+            v = c - 'A' + 10;
+        else
+            return -1;
+        return (v >> (29 % 4)) & 1;
+    }
+    if (tem_flag3)
+        return (flag3 & 0x10) != 0 ? 1 : 0; // AUTHORIZATION_CONTROL_ENABLED (ha-bambulab const.py)
+    return -1;
+}
+
+void FilunaBambuLanAgent::ler_relatorio(const std::string& payload)
+{
+    const nlohmann::json j = nlohmann::json::parse(payload, nullptr, false);
+    if (!j.is_object() || !j.contains("print") || !j["print"].is_object())
+        return;
+    const nlohmann::json& p = j["print"];
+    if (p.value("command", std::string()) != "push_status")
+        return;
+    std::lock_guard<std::recursive_mutex> lock(m_mutex);
+    if (p.contains("fun") && p["fun"].is_string())
+        m_fun = p["fun"].get<std::string>();
+    if (p.contains("flag3") && p["flag3"].is_number()) {
+        m_flag3     = numero_json(p["flag3"]);
+        m_tem_flag3 = true;
+    }
+    if (p.contains("fun") || p.contains("flag3")) {
+        const int antes = m_exige_assinatura.exchange(ler_exige_assinatura(m_fun, m_flag3, m_tem_flag3));
+        if (antes != m_exige_assinatura.load())
+            BOOST_LOG_TRIVIAL(info) << "Filuna Bambu: Modo Desenvolvedor "
+                                    << (m_exige_assinatura.load() == 1 ? "desligado (a impressora só aceita comando assinado)" :
+                                        m_exige_assinatura.load() == 0 ? "ligado ou firmware sem trava" : "desconhecido");
+    }
+    if (p.contains("ipcam") && p["ipcam"].is_object() && p["ipcam"].contains("rtsp_url") && p["ipcam"]["rtsp_url"].is_string())
+        m_rtsp_url = p["ipcam"]["rtsp_url"].get<std::string>();
+}
+
+std::string FilunaBambuLanAgent::tipo_camera(const std::string& modelo, const std::string& rtsp_url)
+{
+    // Modelos do catálogo do Filuna. Fontes: OpenBambuAPI video.md; ha-bambulab models.py (CAMERA_RTSP / CAMERA_IMAGE).
+    static const char* const jpeg[] = {"N1", "N2S", "N9", "C11", "C12"};                                     // A1 mini, A1, A2L, P1P, P1S
+    static const char* const rtsp[] = {"BL-P001", "BL-P002", "C13", "N7", "N6", "N10", "O1C", "O1C2", "O1D", "O1E", "O1S"}; // X1C, X1, X1E, P2S, X2D, H3C, H2C, H2D, H2D Pro, H2S
+    for (const char* m : jpeg)
+        if (modelo == m)
+            return "jpeg_6000";
+    for (const char* m : rtsp)
+        if (modelo == m)
+            return boost::istarts_with(rtsp_url, "rtsps://") || rtsp_url.empty() ? "rtsps_322" : "desligada";
+    // Modelo fora da lista: o relatório decide (rtsps:// = RTSPS; o resto não se sabe sem a impressora).
+    return boost::istarts_with(rtsp_url, "rtsps://") ? "rtsps_322" : std::string();
+}
+
+std::string FilunaBambuLanAgent::tipo_camera() const
+{
+    std::lock_guard<std::recursive_mutex> lock(const_cast<std::recursive_mutex&>(m_mutex));
+    return tipo_camera(modelo_pela_serie(m_dev_id), m_rtsp_url);
+}
+
+void FilunaBambuLanAgent::set_on_resposta_fn(OnRespostaFn fn)
+{
+    std::lock_guard<std::mutex> l(m_cmd_mtx);
+    m_on_resposta = std::move(fn);
+}
+
+void FilunaBambuLanAgent::set_erro_so_no_filuna(bool ligar) { s_erro_so_no_filuna = ligar; }
+
+bool FilunaBambuLanAgent::resposta_de(const std::string& sequence_id, RespostaComando& r)
+{
+    std::lock_guard<std::mutex> l(m_cmd_mtx);
+    auto                        it = m_respostas.find(sequence_id);
+    if (it == m_respostas.end())
+        return false;
+    r = it->second;
+    return true;
+}
+
+std::string FilunaBambuLanAgent::tratar_resposta(const std::string& dev_id, const std::string& payload)
+{
+    const RespostaComando r = ler_resposta(payload);
+    if (!r.valida)
+        return payload;
+    // Registro sem dado da impressora (série, IP): só o comando e o resultado.
+    BOOST_LOG_TRIVIAL(info) << "Filuna Bambu resposta: " << r.grupo << "." << r.comando << " " << (r.ok ? "aceito" : "recusado")
+                            << (r.motivo.empty() ? std::string() : " (" + r.motivo + ")")
+                            << (r.err_code ? " código " + std::to_string(r.err_code) : std::string());
+    OnRespostaFn fn;
+    {
+        std::lock_guard<std::mutex> l(m_cmd_mtx);
+        if (!r.sequence_id.empty()) {
+            if (m_respostas.find(r.sequence_id) == m_respostas.end())
+                m_ordem_respostas.push_back(r.sequence_id);
+            m_respostas[r.sequence_id] = r;
+            while (m_ordem_respostas.size() > 64) {
+                m_respostas.erase(m_ordem_respostas.front());
+                m_ordem_respostas.pop_front();
+            }
+        }
+        fn = m_on_resposta;
+    }
+    m_cmd_cv.notify_all();
+    if (fn)
+        fn(dev_id, r);
+    if (!s_erro_so_no_filuna || r.err_code == 0)
+        return payload;
+    // A tela do Filuna mostra o erro: tira o err_code do que vai ao DeviceManager (que abriria a janela do Orca).
+    nlohmann::json j = nlohmann::json::parse(payload, nullptr, false);
+    if (j.is_object() && j.contains(r.grupo) && j[r.grupo].is_object()) {
+        j[r.grupo].erase("err_code");
+        j[r.grupo].erase("err_index");
+        return j.dump();
+    }
+    return payload;
+}
+
+FilunaBambuLanAgent::RespostaComando FilunaBambuLanAgent::enviar_e_esperar(const std::string& dev_id, const std::string& json_cmd, int prazo_ms)
+{
+    RespostaComando r;
+    nlohmann::json  j = nlohmann::json::parse(json_cmd, nullptr, false);
+    std::string     grupo;
+    if (j.is_object())
+        for (const char* g : GRUPOS)
+            if (j.contains(g) && j[g].is_object()) {
+                grupo = g;
+                break;
+            }
+    if (grupo.empty()) {
+        r.motivo = "Comando inválido.";
+        return r;
+    }
+    std::string seq = j[grupo].contains("sequence_id") ? texto_json(j[grupo]["sequence_id"]) : std::string();
+    if (seq.empty()) {
+        static std::atomic<unsigned> n{unsigned(std::time(nullptr) % 100000) * 10 + 7};
+        seq                         = std::to_string(++n);
+        j[grupo]["sequence_id"] = seq;
+    }
+    {
+        std::lock_guard<std::mutex> l(m_cmd_mtx);
+        m_respostas.erase(seq); // uma resposta velha com o mesmo número não vale para este pedido
+    }
+    if (send_message_to_printer(dev_id, j.dump(), 0, 0) != BAMBU_NETWORK_SUCCESS) {
+        r.motivo = "A impressora está desconectada.";
+        return r;
+    }
+    std::unique_lock<std::mutex> l(m_cmd_mtx);
+    m_cmd_cv.wait_for(l, std::chrono::milliseconds(std::max(0, prazo_ms)), [&] { return m_respostas.count(seq) > 0; });
+    auto it = m_respostas.find(seq);
+    if (it != m_respostas.end())
+        return it->second;
+    r.sequence_id = seq;
+    r.comando     = j[grupo].value("command", std::string());
+    r.grupo       = grupo;
+    r.motivo      = "A impressora não respondeu ao comando a tempo.";
+    return r;
 }
 
 void FilunaBambuLanAgent::set_apagar_apos_imprimir(bool ligar) { s_apagar_apos_imprimir = ligar; }
@@ -702,7 +994,7 @@ void FilunaBambuLanAgent::apagar_do_cartao(const std::string& nome)
     // Fora da linha das mensagens: o FTPS leva alguns segundos. Se falhar, o arquivo só fica no cartão (nada quebra).
     std::thread([e] {
         const std::string erro = FilunaFtps::enviar(e);
-        BOOST_LOG_TRIVIAL(info) << "Filuna Bambu cartão " << e.ip << ": " << e.nome_remoto
+        BOOST_LOG_TRIVIAL(info) << "Filuna Bambu cartão: " << e.nome_remoto
                                 << (erro.empty() ? " apagado depois da impressão" : " não apagado: " + erro);
     }).detach();
 }
