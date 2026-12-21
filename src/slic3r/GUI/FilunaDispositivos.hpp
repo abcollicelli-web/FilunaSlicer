@@ -72,6 +72,8 @@ json excluir(const std::string& dev_id, const std::string& cadastro_id);
 json esquecer(const std::string& dev_id);
 json comando(const std::string& dev_id, const std::string& cmd);
 json controle(const std::string& dev_id, const nlohmann::json& dados);
+// 2.5.120 (plano seção 13.3): resultado atual de um pedido de controle() ({"estado","texto","fim"}); só leitura.
+json resultado(const std::string& dev_id, const std::string& pedido, const std::string& tipo);
 // Liga o vigia das impressoras (uma vez; independe da aba aberta): avisa impressão concluída e envia o estado.
 // o cliente respondeu a pergunta do estoque sobre as entradas com filamento trocado
 json troca_vista(const std::string& dev_id);

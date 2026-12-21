@@ -21,6 +21,7 @@
 #include "slic3r/Utils/FilunaDetetiveOlheiro.hpp"
 #include "slic3r/Utils/FilunaDetetiveTabela.hpp"
 #include "slic3r/Utils/Http.hpp"
+#include "slic3r/Utils/FilunaParaOSite.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -451,7 +452,8 @@ void avisar_site(const Pedido& p, const json& c, const json& mapa, const json& f
                            {"versao", versao.empty() ? std::string(SLIC3R_VERSION) : versao},
                            {"build", FilunaManutencao::build_local()}};
     const std::string url   = filuna_site_base() + "/api/slicer/v1/detetive";
-    const std::string texto = corpo.dump(-1, ' ', false, json::error_handler_t::replace);
+    // 2.5.120 (E1b, plano seção 13.7): nome com IP, endereços e chaves não vão ao site
+    const std::string texto = ::Slic3r::Filuna::para_o_site(corpo).dump(-1, ' ', false, json::error_handler_t::replace);
     std::thread([url, token, texto] {
         Http::post(url)
             .header("Authorization", "Bearer " + token)

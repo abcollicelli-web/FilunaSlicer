@@ -14,6 +14,7 @@
 #include "slic3r/Utils/FilunaCameraUrls.hpp"
 #include "slic3r/Utils/PrintHost.hpp"
 #include "slic3r/Utils/Http.hpp"
+#include "slic3r/Utils/FilunaParaOSite.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -289,7 +290,8 @@ json enviar_relatorio(const json& relatorio)
     Http::post(filuna_site_base() + "/api/slicer/v1/autoverificacao")
         .header("Authorization", "Bearer " + tk)
         .header("Content-Type", "application/json")
-        .set_post_body(relatorio.dump(-1, ' ', false, json::error_handler_t::replace))
+        // 2.5.120 (E1b, plano seção 13.7): nada de IP, código, série ou token de vídeo vai ao site
+        .set_post_body(::Slic3r::Filuna::para_o_site(relatorio).dump(-1, ' ', false, json::error_handler_t::replace))
         .timeout_connect(5)
         .timeout_max(30)
         .on_complete([&](std::string body, unsigned) {

@@ -1576,6 +1576,9 @@ json FilunaPanel::handle(const std::string& action, const json& d)
     }
     if (action == "dispositivos.controle")
         return FD::controle(d.value("dev_id", std::string()), d);
+    // 2.5.120 (plano seção 13.3): a tela pergunta o resultado de um controle (só leitura, nada vai à impressora)
+    if (action == "dispositivos.resultado")
+        return FD::resultado(d.value("dev_id", std::string()), d.value("pedido", std::string()), d.value("tipo", std::string()));
     if (action == "dispositivos.comando")
         return FD::comando(d.value("dev_id", std::string()), d.value("cmd", std::string()));
     if (action == "dispositivos.selecionar")

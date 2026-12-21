@@ -1,3 +1,5 @@
+#include <boost/asio.hpp> // no Windows o boost precisa vir antes dos cabeçalhos do wxWidgets (como em FilunaDispositivos.cpp)
+#include "slic3r/Utils/FilunaCameraRelay.hpp"
 #include "FilunaAoVivo.hpp"
 
 #include "DeviceManager.hpp"
@@ -10,6 +12,9 @@
 #include "slic3r/Utils/bambu_networking.hpp"
 #include "slic3r/Utils/CrealityHostDiscovery.hpp"
 #include "FilunaDispositivos.hpp"
+#include "FilunaChaves.hpp"
+#include "slic3r/Utils/FilunaBambuLanAgent.hpp"
+#include "slic3r/Utils/Http.hpp"
 
 #include <boost/algorithm/string.hpp>
 
@@ -115,6 +120,10 @@ void ao_receber(const std::string& dev, unsigned geracao, const std::string& msg
     const json j = json::parse(msg, nullptr, false);
     if (!j.is_object() || !j.contains("print") || !j["print"].is_object())
         return;
+    // 2.5.120 (plano seção 13.6): "print" com "result" que não é push_status é resposta de comando (gcode_line,
+    // ack do Klipper com motivo...), não relatório: misturar punha "command"/"result"/"reason" no estado da impressora.
+    if (j["print"].contains("result") && j["print"].value("command", std::string()) != "push_status")
+        return;
     std::lock_guard<std::mutex> l(mtx());
     auto                        it = mapa().find(dev);
     if (it == mapa().end() || it->second.geracao != geracao)
@@ -170,6 +179,13 @@ void ligar(const std::string& dev, const Acesso& a, unsigned geracao)
     ag->set_on_message_fn(receber);
     ag->set_on_local_message_fn(receber);
     ag->set_on_local_connect_fn([dev, geracao](int status, std::string, std::string motivo) { ao_conectar(dev, geracao, status, motivo); });
+    // 2.5.120 (seção 13.6): Bambu — a resposta a cada comando vai só para o registro (grupo, comando, resultado e a
+    // frase simples; sem IP, série ou código). A tela ainda não comanda a impressora não ativa (E2).
+    if (auto bambu = std::dynamic_pointer_cast<FilunaBambuLanAgent>(ag))
+        bambu->set_on_resposta_fn([](const std::string&, const FilunaBambuLanAgent::RespostaComando& r) {
+            BOOST_LOG_TRIVIAL(info) << "Filuna ao vivo: resposta Bambu " << r.grupo << "/" << r.comando << " "
+                                    << (r.ok ? "ok" : "recusada: " + r.texto());
+        });
     {
         std::lock_guard<std::mutex> l(mtx());
         auto                        it = mapa().find(dev);
@@ -407,6 +423,24 @@ json estado_de(const std::string& dev_id)
             }
         }
     r["cores"] = cores;
+    // 2.5.120 (seção 13.5, só com a chave): Bambu acompanhada ao vivo — câmera pelo repasse local, com o IP e o código
+    // que o ao vivo já guarda (nunca vão à página nem ao site): JPEG pela porta 6000 ou RTSPS convertido em FLV.
+    if (FilunaChaves::motor_unico() && m.acesso.agente == "filuna_bambu_lan" && !m.acesso.codigo.empty() && m.acesso.codigo != "lan" &&
+        !m.acesso.ip.empty()) {
+        const std::string rtsp = p.contains("ipcam") && p["ipcam"].is_object() ? p["ipcam"].value("rtsp_url", std::string()) : std::string();
+        const int         porta = Filuna::CameraRelay::porta();
+        if (porta > 0) {
+            Filuna::CameraRelay::set_bambu(dev_id, m.acesso.ip, m.acesso.codigo);
+            if (boost::algorithm::starts_with(rtsp, "rtsps://")) {
+                Filuna::CameraRelay::set_bambu_rtsp(dev_id, rtsp);
+                r["camera"]     = true;
+                r["camera_flv"] = "http://127.0.0.1:" + std::to_string(porta) + "/bambu-rtsp?d=" + Http::url_encode(dev_id);
+            } else if (!boost::algorithm::starts_with(rtsp, "rtsp")) {
+                r["camera"]         = true;
+                r["camera_repasse"] = "http://127.0.0.1:" + std::to_string(porta) + "/bambu?d=" + Http::url_encode(dev_id);
+            }
+        }
+    }
     return r;
 }
 

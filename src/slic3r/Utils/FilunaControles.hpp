@@ -11,6 +11,9 @@
 // E1 (2.5.120, atrás da chave "motor_unico" do FilunaChaves): CONTROLES_HONESTOS, TODOS e Lista::nao_existem. Com a
 // chave desligada (honesto = false) tudo sai exatamente como na 2.5.119.
 //
+// Juntar a tela (2.5.120, seção 13.2 do plano): listas de cada marca, SO_IMPRIMINDO_HONESTO, Extras (Flashforge pelo
+// /detail, Qidi pelo modelo, Klipper pelos objetos do Klipper), controle_permitido e so_imprimindo.
+//
 // Quem usa: GUI/FilunaDispositivos.cpp (card e controle). Na E2, o Despachante.
 
 #include <algorithm>
@@ -92,22 +95,85 @@ const std::map<std::string, std::vector<std::string>> SO_IMPRIMINDO = {
     {"filuna_anycubic_lan", {"velocidade"}},
 };
 
-// E1 (chave motor_unico): a tabela honesta. Igual a CONTROLES, mais as marcas cujo agente devolve sucesso sem fazer
-// nada nos controles (Utils/FilunaFlashforgeAgent.cpp, FilunaPrusaLinkAgent.cpp, FilunaElegooSDCPAgent.cpp,
-// OrcaPrinterAgent.cpp): lista vazia. Para elas a tela mostra só Pausar/Continuar/Parar (que funcionam) e a linha
-// "Não existe nesta impressora: ...". Bambu/bbl continuam no padrão (sem entrada aqui).
+// E1 (chave motor_unico): a tabela honesta. Igual a CONTROLES, mais as marcas cujo agente devolvia sucesso sem fazer
+// nada nos controles. 2.5.120 "juntar a tela" (FILUNA/MOTOR-ORCA-SEGUNDO-PLANO.md, seção 13.2): cada marca passou a ter
+// a lista do próprio documento (FILUNA/MARCAS/*.md). Flashforge, Qidi e Klipper completam a lista com o que a
+// impressora conectada tem (Extras). Bambu/bbl continuam no padrão (sem entrada aqui).
+// Comuns do Klipper: o G-code de gcode_moonraker que todo Klipper entende.
+const std::vector<std::string> KLIPPER_COMUNS = {"bico", "mesa", "home", "mover", "ventilador", "velocidade", "emergencia"};
+
 const std::map<std::string, std::vector<std::string>> CONTROLES_HONESTOS = [] {
     std::map<std::string, std::vector<std::string>> m = CONTROLES;
+    // Flashforge: a lista vem do agente pelo /detail (FilunaFlashforgeAgent::controles_existentes), por modelo
     m["filuna_flashforge_lan"] = {};
-    m["filuna_prusalink"]      = {};
-    m["filuna_elegoo_sdcp"]    = {};
-    m["orca"]                  = {};
+    // PrusaLink: só pausar/continuar/parar (Controle local) e a lista de arquivos (FILUNA/MARCAS/prusa.md)
+    m["filuna_prusalink"] = {"arquivos"};
+    // CC1 e Centauri pelo SDCP (FILUNA/MARCAS/elegoo-cc1-sdcp.md, pedido 2)
+    m["filuna_elegoo_sdcp"] = {"bico", "mesa", "luz", "ventilador", "ventilador_aux", "ventilador_caixa", "velocidade", "arquivos"};
+    // Creality (FILUNA/MARCAS/creality.md, pedido A): luz pela porta 9999, o resto com espera do Moonraker
+    m["crealityprint"] = {"bico", "mesa", "home", "mover", "extrudar", "recuar", "luz", "ventilador", "ventilador_aux",
+                         "ventilador_caixa", "velocidade", "emergencia"};
+    // Qidi, Snapmaker, Klipper genérico: comuns + o que o modelo/Klipper conectado tem (Extras)
+    m["qidi"]      = KLIPPER_COMUNS;
+    m["snapmaker"] = KLIPPER_COMUNS;
+    m["moonraker"] = KLIPPER_COMUNS;
+    m["orca"]      = {};
     return m;
 }();
 
+// "Só imprimindo" com a chave: Anycubic (velocidade), Flashforge (ventiladores e velocidade, FilunaFlashforgeAgent::
+// so_imprimindo) e CC1 (velocidade). Sem a chave vale SO_IMPRIMINDO (2.5.119).
+const std::map<std::string, std::vector<std::string>> SO_IMPRIMINDO_HONESTO = {
+    {"filuna_anycubic_lan", {"velocidade"}},
+    {"filuna_flashforge_lan", {"ventilador", "ventilador_caixa", "velocidade"}},
+    {"filuna_elegoo_sdcp", {"velocidade"}},
+};
+
 // O que a tela sabe desenhar no painel "Controles da impressora" (e a ordem da linha "Não existe nesta impressora").
-const std::vector<std::string> TODOS = {"bico",           "mesa",             "home",       "mover",    "luz",        "ventilador",
-                                        "ventilador_aux", "ventilador_caixa", "velocidade", "carregar", "descarregar"};
+// 2.5.120: extrudar e recuar entram (a tela tem os botões). "camara" não entra: só aparece onde existe (Qidi).
+const std::vector<std::string> TODOS = {"bico",           "mesa",       "home",     "mover",       "extrudar", "recuar", "luz",
+                                        "ventilador",     "ventilador_aux", "ventilador_caixa", "velocidade", "carregar", "descarregar"};
+
+// Controles que dependem da impressora conectada (só com a chave). substitui = a lista do agente vale no lugar da
+// tabela (Flashforge); senão os itens são acrescentados à tabela (Qidi, Klipper). so_imprimindo vazio = tabela.
+struct Extras
+{
+    bool                     substitui = false;
+    std::vector<std::string> lista;
+    std::vector<std::string> so_imprimindo;
+};
+
+// Klipper conectado (MoonrakerPrinterAgent::capacidades_filuna): {"luz": "SET_LED…", "ventilador_caixa": "cavity_fan",
+// "ventilador_aux": …, "extrudar": true} -> controles a acrescentar, na ordem da tela.
+inline std::vector<std::string> extras_do_klipper(const nlohmann::json& caps)
+{
+    std::vector<std::string> r;
+    if (!caps.is_object())
+        return r;
+    if (caps.contains("extrudar")) {
+        r.push_back("extrudar");
+        r.push_back("recuar");
+    }
+    for (const char* k : {"luz", "ventilador_aux", "ventilador_caixa"})
+        if (caps.contains(k))
+            r.push_back(k);
+    return r;
+}
+
+// A lista base de um agente com a chave (tabela honesta + Extras). Usada pelo cartão e por controle() (o que pode).
+inline std::vector<std::string> honesta_do_agente(const std::string& agente, const Extras& ex, bool& tem_entrada)
+{
+    auto ctl    = CONTROLES_HONESTOS.find(agente);
+    tem_entrada = ctl != CONTROLES_HONESTOS.end();
+    if (!tem_entrada)
+        return CONTROLES_PADRAO;
+    std::vector<std::string> l = ex.substitui ? ex.lista : ctl->second;
+    if (!ex.substitui)
+        for (const std::string& k : ex.lista)
+            if (std::find(l.begin(), l.end(), k) == l.end())
+                l.push_back(k);
+    return l;
+}
 
 struct Lista
 {
@@ -116,28 +182,72 @@ struct Lista
     std::vector<std::string> nao_existem;         // E1: só com honesto = true e agente com entrada em CONTROLES_HONESTOS
 };
 
-// A lista do cartão (GUI/FilunaDispositivos.cpp, card). honesto = false é a regra da 2.5.119 sem mudança.
-inline Lista lista_do_cartao(const std::string& agente, bool tem_cores, bool imprimindo, bool honesto = false)
+// A lista do cartão (GUI/FilunaDispositivos.cpp, card). honesto = false é a regra da 2.5.119 sem mudança (Extras é
+// ignorado).
+inline Lista lista_do_cartao(const std::string& agente, bool tem_cores, bool imprimindo, bool honesto, const Extras& ex)
 {
-    const std::map<std::string, std::vector<std::string>>& tabela = honesto ? CONTROLES_HONESTOS : CONTROLES;
-    auto ctl = tabela.find(agente);
     Lista r;
-    auto so = SO_IMPRIMINDO.find(agente);
-    std::vector<std::string> lista = ctl != tabela.end() ? ctl->second : CONTROLES_PADRAO;
-    if (ctl == tabela.end() && tem_cores) { // padrão + sistema de cores: carregar/descarregar
+    bool                     entrada = false;
+    std::vector<std::string> lista;
+    if (honesto)
+        lista = honesta_do_agente(agente, ex, entrada);
+    else {
+        auto ctl = CONTROLES.find(agente);
+        entrada  = ctl != CONTROLES.end();
+        lista    = entrada ? ctl->second : CONTROLES_PADRAO;
+    }
+    if (!entrada && tem_cores) { // padrão + sistema de cores: carregar/descarregar
         lista.push_back("carregar");
         lista.push_back("descarregar");
     }
+    const std::map<std::string, std::vector<std::string>>& so_tab = honesto ? SO_IMPRIMINDO_HONESTO : SO_IMPRIMINDO;
+    std::vector<std::string> so;
+    if (auto it = so_tab.find(agente); it != so_tab.end())
+        so = it->second;
+    if (honesto && !ex.so_imprimindo.empty())
+        so = ex.so_imprimindo;
     for (const std::string& k : lista) {
-        const bool precisa = so != SO_IMPRIMINDO.end() && std::find(so->second.begin(), so->second.end(), k) != so->second.end();
+        const bool precisa = std::find(so.begin(), so.end(), k) != so.end();
         (precisa && !imprimindo ? r.controles_impressao : r.controles).push_back(k);
     }
-    if (honesto && ctl != tabela.end())
+    if (honesto && entrada)
         for (const std::string& k : TODOS)
             if (std::find(r.controles.begin(), r.controles.end(), k) == r.controles.end() &&
                 std::find(r.controles_impressao.begin(), r.controles_impressao.end(), k) == r.controles_impressao.end())
                 r.nao_existem.push_back(k);
     return r;
+}
+
+inline Lista lista_do_cartao(const std::string& agente, bool tem_cores, bool imprimindo, bool honesto = false)
+{
+    return lista_do_cartao(agente, tem_cores, imprimindo, honesto, Extras{});
+}
+
+// O controle pode ser pedido a este agente? (controle(): com a chave, a tabela honesta + Extras; sem, a da 2.5.119).
+// "padrao" = o agente não tem entrada (comandos padrão do programa, Bambu).
+inline bool controle_permitido(const std::string& agente, const std::string& tipo, bool honesto, const Extras& ex, bool& padrao)
+{
+    if (honesto) {
+        bool                           entrada = false;
+        const std::vector<std::string> l       = honesta_do_agente(agente, ex, entrada);
+        padrao                                 = !entrada;
+        return padrao || std::find(l.begin(), l.end(), tipo) != l.end();
+    }
+    auto ctl = CONTROLES.find(agente);
+    padrao   = ctl == CONTROLES.end();
+    return padrao || std::find(ctl->second.begin(), ctl->second.end(), tipo) != ctl->second.end();
+}
+
+// Só imprimindo (para controle() recusar com a impressora parada).
+inline bool so_imprimindo(const std::string& agente, const std::string& tipo, bool honesto, const Extras& ex)
+{
+    std::vector<std::string> so;
+    const auto&              tab = honesto ? SO_IMPRIMINDO_HONESTO : SO_IMPRIMINDO;
+    if (auto it = tab.find(agente); it != tab.end())
+        so = it->second;
+    if (honesto && !ex.so_imprimindo.empty())
+        so = ex.so_imprimindo;
+    return std::find(so.begin(), so.end(), tipo) != so.end();
 }
 
 }}} // namespace Slic3r::Filuna::Controles

@@ -11,6 +11,7 @@
 #include "libslic3r/AppConfig.hpp"
 #include "slic3r/Utils/FilunaCameraUrls.hpp"
 #include "slic3r/Utils/Http.hpp"
+#include "slic3r/Utils/FilunaParaOSite.hpp"
 
 #include <boost/log/trivial.hpp>
 #include <wx/notifmsg.h>
@@ -207,7 +208,8 @@ json registrar(const json& corpo)
     Http        http = Http::post(std::string(SITE) + "/api/slicer/v1/raiox/diagnostico/registrar");
     http.header("Authorization", "Bearer " + tk)
         .header("Content-Type", "application/json")
-        .set_post_body(corpo.dump(-1, ' ', false, json::error_handler_t::replace))
+        // 2.5.120 (E1b, plano seção 13.7): nada de IP, código, série ou token de vídeo vai ao site
+        .set_post_body(::Slic3r::Filuna::para_o_site(corpo).dump(-1, ' ', false, json::error_handler_t::replace))
         .timeout_connect(5)
         .timeout_max(40)
         .on_complete([&](std::string body, unsigned) {

@@ -46,6 +46,14 @@
 #include "slic3r/Utils/FilunaIp.hpp"
 #include "slic3r/Utils/FilunaMqttClient.hpp"
 #include "slic3r/Utils/FilunaFlashforgeAgent.hpp"
+#include "slic3r/Utils/FilunaElegooCC2Agent.hpp"
+#include "slic3r/Utils/FilunaElegooSDCPAgent.hpp"
+#include "slic3r/Utils/FilunaPrusaLinkAgent.hpp"
+#include "slic3r/Utils/MoonrakerPrinterAgent.hpp"
+#include "slic3r/Utils/CrealityPrintAgent.hpp"
+#include "slic3r/Utils/QidiPrinterAgent.hpp"
+#include "slic3r/Utils/FilunaTelaRegras.hpp"
+#include "slic3r/Utils/FilunaParaOSite.hpp"
 
 #include <boost/algorithm/string.hpp>
 #include <wx/utils.h>
@@ -101,17 +109,9 @@ const std::map<std::string, std::string> VENDOR = {
     {"flashforge", "Flashforge"}, {"qidi", "Qidi"}, {"prusa", "Prusa"},     {"snapmaker", "Snapmaker"},
 };
 
-// módulo -> agente de rede da marca (ids em NetworkAgentFactory::register_all_agents)
-const std::map<std::string, std::string> AGENTE = {
-    {"anycubic", "filuna_anycubic_lan"}, // Modo LAN de fábrica (porta 18910 + MQTT/TLS); Moonraker só existe com Rinkhals
-    {"bambu", "filuna_bambu_lan"},      // LAN aberto (MQTT/FTPS), sem plug-in fechado
-    {"creality", "crealityprint"},
-    {"elegoo", "filuna_elegoo_cc2"},    // Centauri Carbon 2; CC/Neptune: SDCP (ver agente_da_marca)
-    {"flashforge", "filuna_flashforge_lan"},
-    {"qidi", "qidi"},
-    {"prusa", "filuna_prusalink"},
-    {"snapmaker", "snapmaker"},
-};
+// módulo -> agente de rede da marca (ids em NetworkAgentFactory::register_all_agents). 2.5.120: a tabela mora em
+// Utils/FilunaTelaRegras.hpp (testada); a Elegoo é decidida pelo modelo (agente_da_marca, plano seção 13.1).
+const std::map<std::string, std::string>& AGENTE = ::Slic3r::Filuna::Tela::AGENTE_DA_MARCA();
 
 // Controles por agente, G-code do Klipper e os "só imprimindo": moram em Utils/FilunaControles.hpp (sem wx, testados em
 // tests/slic3rutils/test_filuna_controles.cpp). Plano FILUNA/MOTOR-ORCA-SEGUNDO-PLANO.md, etapas E0 e E1.
@@ -417,8 +417,19 @@ void camera_do_agente(json& c, const std::string& dev_id)
         return;
     const std::string repasse = "http://127.0.0.1:" + std::to_string(porta) + "/cam?u=" + Http::url_encode(cam);
     c["camera_repasse"]       = repasse;
-    if (cam.find("/flv") != std::string::npos)
+    if (!FilunaChaves::motor_unico()) {
+        if (cam.find("/flv") != std::string::npos)
+            c["camera_flv"] = repasse;
+        return;
+    }
+    // 2.5.120 (seção 13.5, pedido A da Anycubic): tipo verificado pelo agente pelos primeiros bytes
+    // (ajustes.camera_tipo). A Kobra X entrega FLV em /live/<código>, sem "/flv" no endereço.
+    const json        ajc  = json::parse(Filuna::ajustes(dev_id), nullptr, false);
+    const std::string tipo = ajc.is_object() ? ajc.value("camera_tipo", std::string()) : std::string();
+    if (tipo == "flv" || (tipo.empty() && cam.find("/flv") != std::string::npos))
         c["camera_flv"] = repasse;
+    if (!tipo.empty())
+        c["camera_tipo"] = tipo;
 }
 
 // Filuna 2.5.117 (caso K2 do Jeff): Creality pela rede não diz o modelo ao Orca, e a tela mostrava o nome do aparelho
@@ -436,6 +447,41 @@ std::string modelo_creality_pelo_nome(const std::string& nome)
         if (n.rfind(prefixo, 0) == 0)
             return modelo;
     return {};
+}
+
+// 2.5.120 (plano seção 13.2): o agente Klipper/Qidi/Snapmaker/Creality da impressora aberta agora. O agente de rede do
+// programa é um só; o que depende dele (capacidades lidas da configuração do Klipper) só vale para a impressora ativa.
+std::shared_ptr<MoonrakerPrinterAgent> klipper_conectado(MachineObject* o)
+{
+    DeviceManager* dev = wxGetApp().getDeviceManager();
+    if (o == nullptr || dev == nullptr || dev->get_selected_machine() != o || o->get_agent() == nullptr)
+        return nullptr;
+    return std::dynamic_pointer_cast<MoonrakerPrinterAgent>(o->get_agent()->get_printer_agent());
+}
+
+// O que a impressora conectada tem além da tabela (só com a chave motor_unico): Flashforge pela leitura do /detail
+// (a lista do agente substitui a tabela), Qidi pelo modelo (FilunaQidi::controles_proprios) e Klipper pelas capacidades.
+::Slic3r::Filuna::Controles::Extras extras_do_cartao(MachineObject* o, const std::string& modelo)
+{
+    ::Slic3r::Filuna::Controles::Extras ex;
+    const std::string& ag = o->printer_agent_id;
+    if (ag == "filuna_flashforge_lan") {
+        const json detail = json::parse(Filuna::bruto(o->get_dev_id()), nullptr, false);
+        if (detail.is_object() && !detail.empty()) {
+            ex.substitui = true;
+            ex.lista         = FilunaFlashforgeAgent::controles_existentes(detail); // "camera": a preparação liga o vídeo
+            ex.so_imprimindo = FilunaFlashforgeAgent::so_imprimindo();
+        }
+        return ex;
+    }
+    if (ag == "qidi")
+        ex.lista = FilunaQidi::controles_proprios(FilunaQidi::modelo_de(modelo));
+    if (ag == "qidi" || ag == "snapmaker" || ag == "moonraker")
+        if (auto k = klipper_conectado(o))
+            for (const std::string& x : ::Slic3r::Filuna::Controles::extras_do_klipper(k->capacidades_filuna()))
+                if (std::find(ex.lista.begin(), ex.lista.end(), x) == ex.lista.end())
+                    ex.lista.push_back(x);
+    return ex;
 }
 
 json card(MachineObject* o)
@@ -489,17 +535,28 @@ json card(MachineObject* o)
     json controles = json::array(), espera = json::array();
     {
         const bool honesto = FilunaChaves::motor_unico();
+        // 2.5.120 (seção 13.2): com a chave, a lista é a de cada marca mais o que a impressora conectada tem (Extras)
+        const std::string modelo = c.value("modelo_nome", std::string()) + " " + o->printer_type;
+        const ::Slic3r::Filuna::Controles::Extras ex = honesto ? extras_do_cartao(o, modelo) : ::Slic3r::Filuna::Controles::Extras{};
         const ::Slic3r::Filuna::Controles::Lista l =
-            ::Slic3r::Filuna::Controles::lista_do_cartao(o->printer_agent_id, !cores_de(o).empty(), o->is_in_printing(), honesto);
+            ::Slic3r::Filuna::Controles::lista_do_cartao(o->printer_agent_id, !cores_de(o).empty(), o->is_in_printing(), honesto, ex);
         for (const std::string& k : l.controles)
-            controles.push_back(k);
+            if (k != "camera") // Flashforge: a câmera não é botão; a preparação da tela liga o vídeo (seção 13.5)
+                controles.push_back(k);
         for (const std::string& k : l.controles_impressao)
             espera.push_back(k);
         json nao_existem = json::array();
         for (const std::string& k : l.nao_existem)
             nao_existem.push_back(k);
-        if (honesto) // chave desligada: o cartão sai igual ao da 2.5.119, sem o campo novo
+        if (honesto) { // chave desligada: o cartão sai igual ao da 2.5.119, sem os campos novos
             c["controles_nao_existem"] = nao_existem; // E1: a tela diz "Não existe nesta impressora: ..."
+            // Qidi X-Max 4: o ventilador da câmara desliga o aquecedor da câmara (FILUNA/MARCAS/qidi.md)
+            if (const std::string aviso = ::Slic3r::Filuna::Tela::aviso_controles(o->printer_agent_id, modelo); !aviso.empty())
+                c["aviso_controles"] = aviso;
+            // Bambu com xyz_ctrl (fun bit 38): a impressora só anda 1 ou 10 mm por pedido (seção 13.4)
+            if ((o->printer_agent_id == "filuna_bambu_lan" || o->printer_agent_id == "bbl") && o->m_support_mqtt_axis_control)
+                c["passos_mover"] = json::array({1, 10});
+        }
     }
     // estado real da luz, para as marcas cujo protocolo informa (a tela usa no lugar do "último comando enviado")
     {
@@ -531,6 +588,19 @@ json card(MachineObject* o)
         }
     }
     camera_do_agente(c, o->get_dev_id());
+    // 2.5.120 (seção 13.5): Flashforge 5M/5M Pro com câmera informa http://<ip>:8080/?action=stream (MJPEG) em
+    // ipcam.rtsp_url; a tela mostra pelo repasse local, como imagem. Só com a chave.
+    if (FilunaChaves::motor_unico() && o->printer_agent_id == "filuna_flashforge_lan" && !c.contains("camera_repasse") &&
+        boost::algorithm::starts_with(o->local_rtsp_url, "http://")) {
+        std::string h, pt, cm;
+        if (const int porta = Filuna::CameraRelay::porta();
+            porta > 0 && Filuna::CameraRelay::destino_valido(o->local_rtsp_url, h, pt, cm)) {
+            c["camera"]         = true;
+            c["camera_url"]     = o->local_rtsp_url;
+            c["camera_repasse"] = "http://127.0.0.1:" + std::to_string(porta) + "/cam?u=" + Http::url_encode(o->local_rtsp_url);
+            c["camera_tipo"]    = "mjpeg";
+        }
+    }
     // Detetive (2.5.118): sem câmera no cartão, o motivo em palavras simples (quando o Detetive sabe)
     if (!c.value("camera", false))
         if (const std::string aviso = FilunaDetetive::camera_aviso(o->get_dev_id()); !aviso.empty())
@@ -689,13 +759,23 @@ std::string vendor_orca(const std::string& modulo_id)
     return it == VENDOR.end() ? std::string() : it->second;
 }
 
+// Elegoo pelo modelo: Centauri 2 e Centauri Carbon 2 = CC2; outra Centauri = SDCP; Neptune 4 e OrangeStorm Giga =
+// Klipper/Moonraker; Neptune Marlin = sem rede (plano seção 13.1; regra testada em test_filuna_tela.cpp).
 std::string agente_da_marca(const std::string& modulo_id, const std::string& modelo)
 {
-    const std::string id = minusculas(modulo_id);
-    if (id == "elegoo" && modelo.find("Carbon 2") == std::string::npos && modelo.find("CC2") == std::string::npos)
-        return "filuna_elegoo_sdcp"; // Centauri Carbon / Neptune 4: SDCP v3
-    auto it = AGENTE.find(id);
-    return it == AGENTE.end() ? std::string("orca") : it->second;
+    return ::Slic3r::Filuna::Tela::agente_da_marca(modulo_id, modelo);
+}
+
+// Vínculo do agente por modelo (plano seção 13.1): GUI_App::resolve_printer_agent_id lê primeiro
+// "filuna_agente_<Fabricante>_<printer_model>" e, sem ele, "filuna_agente_<Fabricante>" (o de antes). Uma Centauri Carbon
+// e uma Neptune 4 do mesmo cliente deixam de dividir um agente só.
+void gravar_vinculo(AppConfig* cfg, const std::string& vid, const std::string& model_id, const std::string& agente)
+{
+    if (cfg == nullptr || vid.empty())
+        return;
+    cfg->set("filuna_agente_" + vid, agente);
+    if (!model_id.empty())
+        cfg->set("filuna_agente_" + vid + "_" + model_id, agente);
 }
 
 json fabricantes()
@@ -826,8 +906,7 @@ json preparar(const std::string& modulo_id, const std::string& modelo)
         bundle->load_installed_printers(*cfg);
     }
     const std::string agente = agente_da_marca(modulo_id, modelo);
-    if (cfg != nullptr)
-        cfg->set("filuna_agente_" + vid, agente); // GUI_App::resolve_printer_agent_id respeita este vínculo
+    gravar_vinculo(cfg, vid, model_id, agente); // GUI_App::resolve_printer_agent_id respeita este vínculo
     Tab* tab = wxGetApp().get_tab(Preset::TYPE_PRINTER);
     if (tab != nullptr)
         tab->select_preset(p->name);
@@ -894,8 +973,11 @@ void ativar_marca_de(MachineObject* o)
 {
     // perfil de máquina do modelo em Preparar (se o fabricante for conhecido pelo agente)
     const std::string agente = o->printer_agent_id;
+    // o "moonraker" é da Elegoo quando o modelo é uma Neptune 4/OrangeStorm (código ou nome do modelo)
+    const std::string modulo = ::Slic3r::Filuna::Tela::modulo_do_agente(
+        agente, o->printer_type + " " + std::string(o->get_printer_type_display_str().ToUTF8().data()));
     for (const auto& [mid, ag] : AGENTE)
-        if (ag == agente || (agente == "filuna_elegoo_sdcp" && mid == "elegoo")) {
+        if (mid == modulo) {
             const std::string vid = vendor_orca(mid);
             // a impressora diz "Centauri Carbon 2"; o perfil chama "Elegoo Centauri Carbon 2"
             const Preset* p = preset_do_modelo(vid, o->printer_type);
@@ -909,8 +991,8 @@ void ativar_marca_de(MachineObject* o)
             }
             // O programa mantém UMA impressora ativa: abrir o cartão dela traz de volta o agente de rede e o
             // perfil da marca dela (antes ficava no da última marca usada e ela aparecia desconectada).
-            if (AppConfig* cfg = wxGetApp().app_config)
-                cfg->set("filuna_agente_" + vid, agente);
+            gravar_vinculo(wxGetApp().app_config, vid,
+                           p != nullptr && p->config.has("printer_model") ? p->config.opt_string("printer_model") : std::string(), agente);
             if (p != nullptr)
                 if (Tab* tab = wxGetApp().get_tab(Preset::TYPE_PRINTER))
                     tab->select_preset(p->name);
@@ -1560,7 +1642,9 @@ json salvar_autoconfig(const std::string& dev_id, const json& extra)
             if (!cod.empty() && cod != "lan")
                 c.codigo = cod;
         }
-        c.conexao_json = atual.dump();
+        // 2.5.120 (seção 13.7, decisão do dono): a conta continua com IP, código e conexão; só o token do vídeo da Kobra X
+        // (/live/<código>) não é guardado. Neste computador a câmera segue com o endereço completo (abaixo).
+        c.conexao_json = ::Slic3r::Filuna::para_a_conta(atual).dump();
         filuna_db().gravar_conexao(c);
         filuna_sync_avisar();
         if (atual.contains("camera_url") && atual["camera_url"].is_string() && Filuna::camera_url(dev_id).empty())
@@ -1709,12 +1793,9 @@ json estado()
         const bool ligada_ao_fundo = !c["selecionada"].get<bool>() && c.value("ao_vivo", false) && c.value("ligada", false);
         if (cfg != nullptr && c["cadastro_id"].get<std::string>().empty() &&
             ((c["selecionada"].get<bool>() && o->is_connected()) || ligada_ao_fundo)) {
-            std::string modulo;
-            for (const auto& [mid, ag] : AGENTE)
-                if (ag == o->printer_agent_id || (o->printer_agent_id == "filuna_elegoo_sdcp" && mid == "elegoo"))
-                    modulo = mid;
+            const std::string modelo = std::string(o->get_printer_type_display_str().ToUTF8().data());
+            const std::string modulo = ::Slic3r::Filuna::Tela::modulo_do_agente(o->printer_agent_id, modelo);
             if (!modulo.empty()) {
-                const std::string modelo = std::string(o->get_printer_type_display_str().ToUTF8().data());
                 c["cadastro_id"] = registrar(o->get_dev_name(), modulo, modelo, o->get_dev_id()).value("id", std::string());
             }
         }
@@ -1874,6 +1955,336 @@ json comando(const std::string& dev_id, const std::string& cmd)
 
 // Controle direto da impressora ATIVA: temperatura, eixos, luz, ventiladores, velocidade, carregar/descarregar.
 // O pedido vai como {"filuna": {"command": tipo, ...}} para o motor de rede da marca, que traduz para o protocolo dela.
+// ---------------------------------------------------------------------------------------------------------------------
+// 2.5.120 "juntar a tela" (plano seção 13.3): controle com resposta real, só com a chave motor_unico. Sem a chave,
+// controle() segue o caminho da 2.5.119 sem mudança.
+namespace {
+
+namespace Tela = ::Slic3r::Filuna::Tela;
+
+// Pedido da tela à espera da resposta da impressora (dispositivos.resultado lê por aqui).
+struct PedidoTela
+{
+    std::string dev;
+    std::string agente;
+    std::string tipo;
+    std::string via;   // klipper | creality | cc2 | flashforge
+    std::string chave; // Klipper: o pedido; Creality: o comando que o agente guarda (G-code ou tipo)
+    long long   ref    = -1; // CC2: número do pedido no agente
+    long long   inicio = 0;  // segundos unix
+    int         prazo_s = 0;
+};
+
+std::mutex& pedidos_mutex()
+{
+    static std::mutex m;
+    return m;
+}
+
+std::map<std::string, PedidoTela>& pedidos_tela()
+{
+    static std::map<std::string, PedidoTela> m;
+    return m;
+}
+
+void guardar_pedido(const std::string& id, const PedidoTela& p)
+{
+    std::lock_guard<std::mutex> g(pedidos_mutex());
+    auto& m = pedidos_tela();
+    // guarda só os recentes (a tela pergunta por no máximo alguns minutos)
+    for (auto it = m.begin(); it != m.end();)
+        it = (p.inicio - it->second.inicio > 600) ? m.erase(it) : std::next(it);
+    m[id] = p;
+}
+
+std::string novo_pedido()
+{
+    static std::atomic<unsigned> n{0};
+    return "fil" + std::to_string(++n) + "-" + std::to_string((long long) std::time(nullptr));
+}
+
+long long agora_s() { return (long long) std::time(nullptr); }
+
+// Resultado atual de um pedido guardado, na forma da tela ({"estado","texto","fim"}).
+json ler_resultado(const PedidoTela& p)
+{
+    json r;
+    if (p.via == "klipper")
+        r = Tela::resultado_klipper(MoonrakerPrinterAgent::resultado_do_pedido(p.dev, p.chave));
+    else if (p.via == "cc2")
+        r = Tela::resultado_cc2(FilunaElegooCC2Agent::resultados(p.dev), p.ref);
+    else if (p.via == "flashforge") {
+        const FilunaFlashforgeAgent::Resultado f = FilunaFlashforgeAgent::resultado_de(p.dev);
+        r = (f.pedido == p.tipo && f.em >= p.inicio) ? Tela::resultado_flashforge(f.estado, f.motivo) : Tela::resultado("esperando");
+    } else if (p.via == "creality") {
+        r = Tela::resultado("esperando");
+        DeviceManager* dev = wxGetApp().getDeviceManager();
+        MachineObject* o   = dev != nullptr ? dev->get_selected_machine() : nullptr;
+        if (o != nullptr && o->get_dev_id() == p.dev && o->get_agent() != nullptr)
+            if (auto c = std::dynamic_pointer_cast<CrealityPrintAgent>(o->get_agent()->get_printer_agent())) {
+                const CrealityPrintAgent::UltimoComando u = c->ultimo_resultado();
+                if (u.comando == p.chave)
+                    r = Tela::resultado_creality(u.pronto, u.resultado.ok, u.resultado.confirmado, u.resultado.motivo);
+            }
+    } else
+        r = Tela::resultado("sem_resposta");
+    // passou do prazo sem resposta final: a tela para de esperar
+    if (!r.value("fim", false) && agora_s() > p.inicio + p.prazo_s)
+        r = Tela::resultado("sem_resposta");
+    return r;
+}
+
+// Resposta de controle(): final já agora, ou "esperando" com o número do pedido e o prazo da tela.
+json responder(const std::string& id, const PedidoTela& p)
+{
+    const json r = ler_resultado(p);
+    if (r.value("fim", false)) {
+        if (r.value("estado", std::string()) == "nao_existe")
+            return {{"erro", r["texto"]}, {"nao_existe", true}};
+        if (r.value("estado", std::string()) == "feito" || r.value("estado", std::string()) == "enviado")
+            return {{"ok", true}, {"estado", r["estado"]}, {"texto", r["texto"]}};
+        return {{"erro", r["texto"]}, {"estado", r["estado"]}};
+    }
+    guardar_pedido(id, p);
+    return {{"ok", true}, {"pedido", id}, {"esperando", true}, {"prazo_s", p.prazo_s}, {"texto", r["texto"]}};
+}
+
+json controle_honesto(MachineObject* o, const json& d)
+{
+    namespace FC          = ::Slic3r::Filuna::Controles;
+    const std::string tipo = d.value("tipo", std::string());
+    const std::string ag   = o->printer_agent_id;
+    const std::string dev  = o->get_dev_id();
+    const std::string modelo = std::string(o->get_printer_type_display_str().ToUTF8().data()) + " " + o->printer_type;
+    const FC::Extras  ex     = extras_do_cartao(o, modelo);
+    bool              padrao = false;
+    if (!FC::controle_permitido(ag, tipo, true, ex, padrao))
+        return {{"erro", "Este controle não existe nesta impressora."}, {"nao_existe", true}};
+    auto limitar = [&](const char* k, double lo, double hi, double pad) {
+        double v = d.contains(k) && d[k].is_number() ? d[k].get<double>() : pad;
+        return std::max(lo, std::min(hi, v));
+    };
+    json f = {{"command", tipo}};
+    if (tipo == "bico")
+        f["valor"] = int(limitar("valor", 0, 320, 0));
+    else if (tipo == "mesa")
+        f["valor"] = int(limitar("valor", 0, 120, 0));
+    else if (tipo == "camara")
+        f["valor"] = int(limitar("valor", 0, 65, 0));
+    else if (tipo == "ventilador" || tipo == "ventilador_aux" || tipo == "ventilador_caixa")
+        f["valor"] = int(limitar("valor", 0, 100, 0));
+    else if (tipo == "velocidade")
+        f["valor"] = int(limitar("valor", 0, 3, 1));
+    else if (tipo == "luz" || tipo == "camera")
+        f["ligar"] = d.value("ligar", false);
+    else if (tipo == "home") {
+        std::string e = minusculas(d.value("eixos", std::string("xyz")));
+        if (e.empty() || e.find_first_not_of("xyz") != std::string::npos)
+            e = "xyz";
+        f["eixos"] = e;
+    } else if (tipo == "mover") {
+        const std::string e = minusculas(d.value("eixo", std::string()));
+        if (e != "x" && e != "y" && e != "z")
+            return {{"erro", "Eixo inválido."}};
+        f["eixo"]      = e;
+        f["distancia"] = limitar("distancia", -100, 100, 0);
+    } else if (tipo == "extrudar" || tipo == "recuar") {
+        const double mm = limitar("distancia", 1, 50, 10);
+        f["distancia"]  = mm; // Flashforge e Creality
+        f["mm"]         = mm; // Klipper (MoonrakerPrinterAgent::handle_filuna)
+    } else if (tipo == "carregar" || tipo == "descarregar") {
+        f["unidade"] = int(limitar("unidade", 0, 15, 0));
+        f["slot"]    = int(limitar("slot", 0, 15, 0));
+    } else if (tipo == "secar") {
+        f["ligar"]       = d.value("ligar", false);
+        f["unidade"]     = int(limitar("unidade", 0, 15, 0));
+        f["temperatura"] = int(limitar("temperatura", 35, 65, 45));
+        f["minutos"]     = int(limitar("minutos", 30, 1440, 240));
+    }
+    // extrudar, recuar e aquecer a câmara: só com o sim do cliente (a tela pergunta e manda "confirmado")
+    if (Tela::precisa_confirmar(tipo, f.value("valor", 0)) && !d.value("confirmado", false))
+        return {{"erro", "Confirme antes: este comando mexe no filamento ou aquece a câmara."}, {"precisa_confirmar", true}};
+    if (d.value("confirmado", false))
+        f["confirmado"] = true;
+    if (!o->is_in_printing() && FC::so_imprimindo(ag, tipo, true, ex))
+        return {{"erro", "Esta impressora só aceita este ajuste durante uma impressão."}, {"so_imprimindo", true}};
+
+    if (padrao) {
+        // Bambu e o resto: comandos padrão do programa (mesmos do painel nativo). A resposta real da Bambu pela tela é da
+        // E3; aqui a tela continua com "Comando enviado".
+        int r = 0;
+        if (tipo == "bico")
+            r = o->command_set_nozzle(f.value("valor", 0));
+        else if (tipo == "mesa")
+            r = o->command_set_bed(f.value("valor", 0));
+        else if (tipo == "home")
+            r = o->command_go_home();
+        else if (tipo == "mover") {
+            // seção 13.4: a tela usa a coordenada da máquina ("Z +" sobe o bico); o agente da Bambu inverte Y/Z nas i3
+            // como o painel da Bambu, então aqui se desfaz. [CONFERIR COM IMPRESSORA REAL] numa A1/A1 mini.
+            const std::string e = f.value("eixo", std::string("x"));
+            double            dist = f.value("distancia", 0.0);
+            if (ag == "filuna_bambu_lan" || ag == "bbl") {
+                dist = Tela::distancia_bambu(e, dist, o->is_core_xy());
+                if (o->m_support_mqtt_axis_control) // xyz_ctrl: só 1 ou 10 mm
+                    dist = std::abs(dist) >= 10 ? (dist < 0 ? -10.0 : 10.0) : (dist < 0 ? -1.0 : 1.0);
+            }
+            r = o->command_axis_control(boost::to_upper_copy(e), 1.0, dist, e == "z" ? 900 : 3000);
+        } else if (tipo == "luz") {
+            if (o->GetLamp() == nullptr)
+                r = -1;
+            else
+                o->GetLamp()->CtrlSetChamberLight(f.value("ligar", false) ? DevLamp::LIGHT_EFFECT_ON : DevLamp::LIGHT_EFFECT_OFF);
+        } else if (tipo == "ventilador" || tipo == "ventilador_aux" || tipo == "ventilador_caixa")
+            r = o->GetFan() != nullptr ? o->GetFan()->command_control_fan(tipo == "ventilador" ? 1 : tipo == "ventilador_aux" ? 2 : 3,
+                                                                          f.value("valor", 0) * 255 / 100) : -1;
+        else if (tipo == "velocidade")
+            r = o->command_set_printing_speed(DevPrintingSpeedLevel(std::max(1, std::min(4, f.value("valor", 2) + 1))));
+        else if (tipo == "carregar" || tipo == "descarregar")
+            r = o->command_ams_change_filament(tipo == "carregar", std::to_string(f.value("unidade", 0)), std::to_string(f.value("slot", 0)));
+        else
+            return {{"erro", "Este controle não existe nesta impressora."}, {"nao_existe", true}};
+        if (r != 0) {
+            BOOST_LOG_TRIVIAL(warning) << "Filuna controle " << tipo << " (" << ag << "): retorno " << r; // número só no registro
+            return Tela::erro_do_retorno(r);
+        }
+        return {{"ok", true}};
+    }
+
+    NetworkAgent* rede = o->get_agent();
+    if (rede == nullptr)
+        return Tela::erro_do_retorno(-2);
+    const std::string id = novo_pedido();
+    PedidoTela        p;
+    p.dev    = dev;
+    p.agente = ag;
+    p.tipo   = tipo;
+    p.inicio = agora_s();
+    f["pedido"] = id;
+
+    if (agente_moonraker(ag)) {
+        // Klipper (Snapmaker, Qidi, Creality, Moonraker): G-code comum por gcode_line com o pedido no sequence_id; os
+        // controles que dependem da configuração (luz, ventiladores extras, extrudar, câmara) pelo {"filuna": ...}.
+        const bool        pelo_filuna = tipo == "extrudar" || tipo == "recuar" || tipo == "luz" || tipo == "ventilador_aux" ||
+                                 tipo == "ventilador_caixa" || tipo == "camara";
+        const std::string g           = pelo_filuna ? std::string() : gcode_moonraker(f);
+        if (!pelo_filuna && g.empty())
+            return {{"erro", "Este controle não existe nesta impressora."}, {"nao_existe", true}};
+        const json msg = pelo_filuna ? json{{"filuna", f}}
+                                     : json{{"print", {{"command", "gcode_line"}, {"param", g}, {"sequence_id", id}}}};
+        // Creality: os controles próprios (luz, extrudar, ventiladores) e o G-code ficam no resultado do agente da
+        // Creality (com "confirmado": só o Moonraker confirma; o canal 9999 não)
+        if (ag == "crealityprint") {
+            p.via   = "creality";
+            p.chave = pelo_filuna ? tipo : g;
+        } else {
+            p.via   = "klipper";
+            p.chave = id;
+        }
+        const long prazo = pelo_filuna ? (tipo == "extrudar" || tipo == "recuar" ? 60 : 30) : MoonrakerPrinterAgent::prazo_do_gcode(g);
+        p.prazo_s        = int(std::max(10L, ag == "crealityprint" && g.rfind("G28", 0) == 0 ? 180L : prazo)) + 2;
+        const int r      = rede->send_message(dev, msg.dump(), 1, 0);
+        if (r != 0) {
+            BOOST_LOG_TRIVIAL(warning) << "Filuna controle " << tipo << " (" << ag << "): retorno " << r;
+            const json lido = ler_resultado(p); // o agente pode ter guardado o motivo da recusa
+            if (lido.value("fim", false) && lido.value("estado", std::string()) != "sem_resposta")
+                return responder(id, p);
+            return Tela::erro_do_retorno(r);
+        }
+        return responder(id, p);
+    }
+
+    if (ag == "filuna_elegoo_cc2") {
+        // o agente numera o pedido (pedir_com_resposta) e guarda o resultado em resultados(dev), o mais novo primeiro
+        const json antes = FilunaElegooCC2Agent::resultados(dev);
+        const long long ultimo = antes.is_array() && !antes.empty() ? antes[0].value("pedido", -1LL) : -1LL;
+        const int r = rede->send_message(dev, json{{"filuna", f}}.dump(), 1, 0);
+        const json depois = FilunaElegooCC2Agent::resultados(dev);
+        if (depois.is_array())
+            for (const auto& x : depois)
+                if (x.value("pedido", -1LL) > ultimo) {
+                    p.ref = x.value("pedido", -1LL);
+                    break;
+                }
+        if (p.ref < 0) {
+            BOOST_LOG_TRIVIAL(warning) << "Filuna controle " << tipo << " (CC2): retorno " << r;
+            return r == 0 ? json{{"ok", true}} : Tela::erro_do_retorno(r);
+        }
+        p.via     = "cc2";
+        p.prazo_s = FilunaElegooCC2Agent::prazo_ms(tipo) / 1000 + 2;
+        return responder(id, p);
+    }
+
+    if (ag == "filuna_flashforge_lan") {
+        p.via     = "flashforge";
+        p.prazo_s = 47; // 12 s pela API HTTP; 45 s pela porta 8899 (FILUNA/MARCAS/flashforge.md)
+        const int r = rede->send_message(dev, json{{"filuna", f}}.dump(), 1, 0);
+        const FilunaFlashforgeAgent::Resultado fr = FilunaFlashforgeAgent::resultado_de(dev);
+        if (r != 0 && !(fr.pedido == tipo && fr.em >= p.inicio)) {
+            BOOST_LOG_TRIVIAL(warning) << "Filuna controle " << tipo << " (Flashforge): retorno " << r;
+            return Tela::erro_do_retorno(r);
+        }
+        return responder(id, p);
+    }
+
+    if (ag == "filuna_elegoo_sdcp") {
+        // o agente já esperou a resposta (até 3 s) antes de voltar
+        const int  r = rede->send_message(dev, json{{"filuna", f}}.dump(), 1, 0);
+        const json u = FilunaElegooSDCPAgent::resultado_de(dev);
+        const json t = Tela::resultado_sdcp(u.is_object() && u.value("pedido", std::string()) == tipo ? u : json::object(), r);
+        if (r != 0)
+            BOOST_LOG_TRIVIAL(warning) << "Filuna controle " << tipo << " (SDCP): retorno " << r;
+        if (t.value("estado", std::string()) == "feito" || t.value("estado", std::string()) == "enviado")
+            return {{"ok", true}, {"estado", t["estado"]}, {"texto", t["texto"]}};
+        if (t.value("estado", std::string()) == "nao_existe")
+            return {{"erro", t["texto"]}, {"nao_existe", true}};
+        return {{"erro", t["texto"]}, {"estado", t["estado"]}};
+    }
+
+    if (ag == "filuna_prusalink") {
+        const int r = rede->send_message(dev, json{{"filuna", f}}.dump(), 1, 0);
+        if (auto pl = std::dynamic_pointer_cast<FilunaPrusaLinkAgent>(rede->get_printer_agent())) {
+            const FilunaPrusaLinkAgent::Resultado u = pl->ultimo_resultado();
+            if (u.http != -1 || r == 0) {
+                const json t = Tela::resultado_prusa(u.ok || (r == 0 && u.http == -1), u.http, u.motivo);
+                if (t.value("estado", std::string()) == "feito")
+                    return {{"ok", true}, {"estado", "feito"}, {"texto", t["texto"]}};
+                return {{"erro", t["texto"]}, {"estado", t["estado"]}};
+            }
+        }
+        return r == 0 ? json{{"ok", true}} : Tela::erro_do_retorno(r);
+    }
+
+    // Anycubic e outros agentes da Filuna: o pedido vai ao agente; sem resultado guardado, a tela diz "Comando enviado"
+    const int r = rede->send_message(dev, json{{"filuna", f}}.dump(), 1, 0);
+    if (r != 0) {
+        BOOST_LOG_TRIVIAL(warning) << "Filuna controle " << tipo << " (" << ag << "): retorno " << r;
+        return Tela::erro_do_retorno(r);
+    }
+    return {{"ok", true}};
+}
+
+} // namespace
+
+// Ação "dispositivos.resultado" (só leitura): o resultado atual de um pedido feito por controle().
+json resultado(const std::string& dev_id, const std::string& pedido, const std::string& /*tipo*/)
+{
+    PedidoTela p;
+    {
+        std::lock_guard<std::mutex> g(pedidos_mutex());
+        auto it = pedidos_tela().find(pedido);
+        if (it == pedidos_tela().end() || (!dev_id.empty() && it->second.dev != dev_id))
+            return {{"estado", "sem_resposta"}, {"texto", Tela::texto_do_estado("sem_resposta", "")}, {"fim", true}};
+        p = it->second;
+    }
+    json r = ler_resultado(p);
+    if (r.value("fim", false)) {
+        std::lock_guard<std::mutex> g(pedidos_mutex());
+        pedidos_tela().erase(pedido);
+    }
+    return r;
+}
+
 json controle(const std::string& dev_id, const json& d)
 {
     DeviceManager* dev = wxGetApp().getDeviceManager();
@@ -1882,6 +2293,9 @@ json controle(const std::string& dev_id, const json& d)
     MachineObject* o = dev->get_selected_machine();
     if (o == nullptr || (!dev_id.empty() && o->get_dev_id() != dev_id))
         return {{"erro", "Abra o cartão da impressora antes de comandar."}};
+    // 2.5.120 (seção 13.3): com a chave, pedido com número, resposta real e confirmação; sem ela, o caminho da 2.5.119
+    if (FilunaChaves::motor_unico())
+        return controle_honesto(o, d);
     const std::string tipo = d.value("tipo", std::string());
     // E1 (chave motor_unico): tabela honesta; o que a marca não faz é recusado com "nao_existe" em vez de um
     // "Comando enviado" falso. Desligada, a tabela e o texto são os da 2.5.119.
@@ -2464,14 +2878,10 @@ void sincronizar_estado(const json& estado, const std::string& token)
 // 2.5.107, item 4a: Diagnosticar. Só lê; corrige apenas pela lista fechada abaixo e só quando o cliente clica.
 namespace {
 
-std::string modulo_do_agente(const std::string& agente)
+// 2.5.120 (seção 13.1): regra única em Utils/FilunaTelaRegras.hpp (o "moonraker" é da Elegoo na Neptune 4/OrangeStorm)
+std::string modulo_do_agente(const std::string& agente, const std::string& modelo = std::string())
 {
-    if (agente == "filuna_elegoo_sdcp")
-        return "elegoo";
-    for (const auto& [mid, ag] : AGENTE)
-        if (ag == agente)
-            return mid;
-    return {};
+    return ::Slic3r::Filuna::Tela::modulo_do_agente(agente, modelo);
 }
 
 // Portas que a marca usa para conversar com o programa (as mesmas da busca na rede).
@@ -2543,7 +2953,7 @@ json diagnosticar_dados(const std::string& dev_id)
     d["nome"]       = o->get_dev_name();
     d["ip"]         = o->get_dev_ip();
     d["agente"]     = o->printer_agent_id;
-    d["modulo"]     = modulo_do_agente(o->printer_agent_id);
+    d["modulo"]     = modulo_do_agente(o->printer_agent_id, o->printer_type + " " + std::string(o->get_printer_type_display_str().ToUTF8().data()));
     d["conectada"]  = o->is_connected() || o->is_online();
     d["firmware"]   = o->get_ota_version();
     d["modelo"]     = std::string(o->get_printer_type_display_str().ToUTF8().data());

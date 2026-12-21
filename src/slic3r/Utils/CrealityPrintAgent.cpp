@@ -658,7 +658,16 @@ void CrealityPrintAgent::executar_async(const std::string& comando, const std::s
             std::lock_guard<std::mutex> lk(guarda->mtx);
             guarda->ultimo = UltimoComando{comando, res, true};
         }
-        if (on_result)
+        // 2.5.120 (plano 13.9; klipper-snapmaker.md 2.3): quem pediu com RetornoDetalhado (gcode_line da tela) recebe o
+        // motivo da Creality, não só sim/não
+        if (const auto* d = on_result.target<RetornoDetalhado>(); d != nullptr && d->fn && *d->fn) {
+            RespostaKlipper rk;
+            rk.estado = res.ok ? RespostaKlipper::Estado::Feito
+                               : (res.caminho == "nenhum" ? RespostaKlipper::Estado::SemResposta : RespostaKlipper::Estado::Recusou);
+            rk.http   = res.caminho == "nenhum" ? 0 : 200;
+            rk.motivo = res.motivo;
+            (*d->fn)(rk);
+        } else if (on_result)
             on_result(res.ok);
     }).detach();
 }

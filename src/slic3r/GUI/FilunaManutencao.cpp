@@ -18,6 +18,7 @@
 #include "slic3r/Filuna/FilunaCalculos.hpp"
 #include "slic3r/Filuna/FilunaRecursos.hpp"
 #include "slic3r/Utils/Http.hpp"
+#include "slic3r/Utils/FilunaParaOSite.hpp"
 
 #include <boost/filesystem.hpp>
 #include <boost/filesystem/fstream.hpp>
@@ -1105,6 +1106,7 @@ void diagnostico(const std::string& etapa, const std::string& mensagem, const js
                   {"contexto", contexto.is_object() ? sem_segredos(contexto) : json::object()}};
     std::thread([corpo, token]() mutable {
         corpo["log"] = fim_do_registro(12000);
+        corpo        = ::Slic3r::Filuna::para_o_site(corpo); // 2.5.120 (E1b, seção 13.7): mensagem, contexto e registro sem IP, código, série
         Http http = Http::post(std::string(SITE) + "/api/slicer/v1/diagnostico");
         http.header("Authorization", "Bearer " + token).header("Content-Type", "application/json")
             .set_post_body(corpo.dump(-1, ' ', false, json::error_handler_t::replace))
