@@ -4637,7 +4637,18 @@
   "Pegue o código de acesso na tela da impressora e conecte a impressora de novo com ele.": "Get the access code on the printer screen and connect the printer again with it.",
   "Se a impressora tem câmera, confira na tela dela se a câmera está ligada. Depois toque em Investigar de novo.": "If the printer has a camera, check on its screen that the camera is turned on. Then tap Investigate again.",
   "Confira se ela está ligada e na mesma rede deste computador. Depois toque em Investigar de novo.": "Check that it is turned on and on the same network as this computer. Then tap Investigate again.",
-  "Confira se ela está ligada, na mesma rede deste computador e com o modo LAN ativo. Se o endereço mudou, conecte a impressora de novo.": "Check that it is turned on, on the same network as this computer and with LAN mode active. If the address changed, connect the printer again."
+  "Confira se ela está ligada, na mesma rede deste computador e com o modo LAN ativo. Se o endereço mudou, conecte a impressora de novo.": "Check that it is turned on, on the same network as this computer and with LAN mode active. If the address changed, connect the printer again.",
+  "Este controle não existe nesta impressora.": "This control doesn't exist on this printer.",
+  "aquecer o bico": "heat the nozzle",
+  "aquecer a mesa": "heat the bed",
+  "zerar os eixos": "home the axes",
+  "mover os eixos": "move the axes",
+  "ventilador da peça": "part cooling fan",
+  "ventilador auxiliar": "aux fan",
+  "ventilador da câmara": "chamber fan",
+  "carregar filamento": "load filament",
+  "descarregar filamento": "unload filament",
+  "Não existe nesta impressora:": "Not available on this printer:"
  },
  "padroes": {
   "por {0}": "by {0}",
@@ -5242,7 +5253,10 @@
   "entrada {0}: {1}": "slot {0}: {1}",
   "A impressora não disse o material de algumas entradas. Usei o do seu estoque ({0}). Para ficar exato, escolha o material na tela da impressora.": "The printer didn't say the material of some slots. I used the one from your stock ({0}). To be exact, choose the material on the printer's screen.",
   "{0} está ligada, mas o Filuna não está conectado a ela": "{0} is turned on, but Filuna is not connected to it",
-  "{0}: o Filuna achou um problema na conexão": "{0}: Filuna found a connection problem"
+  "{0}: o Filuna achou um problema na conexão": "{0}: Filuna found a connection problem",
+  "Não existe nesta impressora: {0}.": "Not available on this printer: {0}.",
+  "{0}, aquecer a mesa{1}": "{0}, heat the bed{1}",
+  "aquecer a mesa{0}": "heat the bed{0}"
  },
  "trechos": {
   "bobinas no estoque": "spools in inventory",
@@ -5255,6 +5269,8 @@
   "bobinas": "spools",
   "bobina": "spool",
   "nenhuma": "none",
-  "nenhum": "none"
+  "nenhum": "none",
+  "luz": "light",
+  "velocidade": "speed"
  }
 }

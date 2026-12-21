@@ -1,7 +1,7 @@
 name: Filuna autoajuda (cobertura e telas)
 
 # Confere que todo parâmetro visível, ferramenta, gizmo, aba, botão, menu e tela Filuna tem cartão de autoajuda em
-# português, inglês e espanhol, e roda os testes das telas (autoajuda, dicionários e moedas). Só lê o código:
+# português, inglês e espanhol, e roda os testes das telas (autoajuda, dicionários, moedas e controles do cartão). Só lê o código:
 # não compila, não publica e não mexe em nada.
 on:
   push:
@@ -13,6 +13,8 @@ on:
     paths:
       - 'resources/filuna/autoajuda/**'
       - 'resources/web/filuna/**'
+      - 'resources/web/filuna/dispositivo-controles.js'
+      - 'resources/web/filuna/dispositivo-controles.test.js'
       - 'resources/web/homepage/**'
       - 'src/libslic3r/PrintConfig.cpp'
       - 'src/slic3r/GUI/**'
@@ -38,3 +40,5 @@ jobs:
         run: node resources/web/filuna/i18n/i18n.test.js
       - name: Moedas das telas
         run: node resources/web/filuna/moeda.test.js
+      - name: Controles do cartão da impressora (dispositivo-controles.js)
+        run: node resources/web/filuna/dispositivo-controles.test.js

@@ -19,6 +19,9 @@
 //   camera_ia_fotos        item 7: mandar fotos para treino (desligada até o cliente ligar)
 //   detetive               2.5.118: Detetive das conexões da impressora, gatilhos automáticos e avisos (FilunaDetetive.cpp)
 //   detetive_operador      2.5.118: o Detetive registra a câmera achada que o agente da marca não anunciou
+//   motor_unico            2.5.120: motor do Orca em segundo plano, tela única do Filuna (FILUNA/MOTOR-ORCA-SEGUNDO-PLANO.md,
+//                          seção 7). Desligada (0, estável) = controles e textos da 2.5.119; ligada (1, beta) = botões
+//                          honestos (E1) e as etapas seguintes. Lida uma vez (motor_unico()), não no meio de um comando.
 
 #include <optional>
 #include <string>
@@ -29,6 +32,10 @@ namespace Slic3r { namespace GUI { namespace FilunaChaves {
 
 // A chave está ligada para esta conta (servidor) ou neste computador (configuração local)?
 bool ligada(const std::string& nome);
+
+// Chave "motor_unico" (2.5.120), guardada num std::atomic<bool>: lida na primeira consulta (ao abrir o programa) e de
+// novo quando atualizar() começa (troca de conta) e termina (resposta do servidor). Nenhum comando relê a chave no meio.
+bool motor_unico();
 
 // Todas as chaves conhecidas com o estado atual: {"nome": true|false}.
 nlohmann::json todas();

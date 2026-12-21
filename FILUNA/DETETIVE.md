@@ -42,6 +42,12 @@ As duas chaves nascem em `nenhum` (desligadas para todos). Valores possíveis: `
 Sem conta, ou sem resposta do servidor, as chaves valem desligadas: o programa fica igual à 2.5.117, mais o pedido
 do suporte remoto (o botão do cliente está escondido desde as telas 1.9.8).
 
+**Outra chave do programa, que não é do Detetive (2.5.120):** **`motor_unico`** — `0` (desligada) na versão
+**estável**, `1` (ligada) no **beta**. Mesmo esquema de valores no site (`slicer_chave.motor_unico`). Com 1, o cartão da
+impressora mostra só os controles que a marca faz de verdade e a linha "Não existe nesta impressora: …"; com 0, tudo
+igual à 2.5.119. Regra de uso completa: `FILUNA/MOTOR-ORCA-SEGUNDO-PLANO.md`, seção 7 ("Regra de uso da chave
+`motor_unico`") e seção 12.
+
 ### O que o Detetive NUNCA faz
 
 - Não manda comando, não aquece, não move, não pausa, não envia impressão nem G-code, não apaga nada.

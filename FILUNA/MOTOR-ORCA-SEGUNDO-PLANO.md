@@ -1,8 +1,9 @@
 # Motor de impressoras do Orca em segundo plano, tela única do Filuna
 
-Versão do documento: 21/12/2026, revisão 2 (depois da revisão de código e de risco e da decisão do dono sobre a
-Kobra X) · ramo `filuna/2.5.120-motor-orca` · lido no HEAD `7a49eb7172` (2.5.119). Este documento só descreve e
-planeja: nenhum código foi mudado, nada foi compilado, nenhuma impressora recebeu comando.
+Versão do documento: 21/12/2026, revisão 3 (revisão 2 + etapas E0 e E1 programadas e testadas no laboratório, seção 12,
+e a decisão do dono sobre a sincronização da conta, seção 11) · ramo `filuna/2.5.120-motor-orca` · plano lido no HEAD
+`7a49eb7172` (2.5.119). As seções 1 a 11 descrevem e planejam; o que foi programado está na seção 12. Nada foi
+compilado como programa inteiro e nenhuma impressora recebeu comando.
 
 **Decisão do dono (Anderson):** "não vamos ter o painel nativo do Orca; ele vai abrir em 2º plano e o Filuna coletar os
 controles, câmera, tudo". O cliente nunca vê a aba do Orca. A tela única do Filuna (`dispositivo.html`, servida por
@@ -32,10 +33,11 @@ registra as decisões do dono.
 3. **A tela para de mentir — é a primeira coisa a programar.** Flashforge, PrusaLink e Elegoo Centauri Carbon (1ª
    geração) mostram hoje botões de bico, mesa, eixos, luz, ventilador e carregar que não fazem nada, e a tela diz
    "Comando enviado". Esses botões saem e a tela diz "Não existe nesta impressora".
-4. **Antes da câmera da Kobra X, limpar o que vai ao site.** O Raio X e a sincronização da conta levam hoje endereço IP,
-   endereço da câmera e (no caso da conta) o código de acesso. A leitura do endereço de vídeo da Kobra X está
-   **aprovada** por você (21/12), com o token escondido; ela entra depois dessa limpeza. Falta sua decisão só sobre o
-   código de acesso na conta (seção 5.4).
+4. **Antes da câmera da Kobra X, limpar o que vai ao site.** O Raio X, a Autoverificação, o diagnóstico, o Detetive e os
+   registros levam hoje endereço IP e endereço da câmera. A leitura do endereço de vídeo da Kobra X está **aprovada** por
+   você (21/12), com o token escondido; ela entra depois dessa limpeza. A sincronização da conta **continua** levando
+   IP, código de acesso e `conexao_json` de propósito (decisão sua de 21/12: trocar de PC e tudo conecta sozinho); só o
+   token do vídeo da Kobra X fica fora dela (seções 5.4 e 11).
 5. **A trava da U1 não vale hoje no caminho da Farm** (Farm manda para a U1 pelo agente, sem conferir). A trava passa a
    ser uma função só, usada em todos os caminhos, **sem depender da chave nova**. O teste não vai exigir que os G-codes
    oficiais "passem" (um oficial da Snapmaker tem colisão real); vai mostrar o motivo de cada alarme linha a linha e
@@ -337,8 +339,10 @@ A frase da revisão 1 "o que vai ao site já é só verdadeiro/falso" estava **e
   (`GUI/FilunaAutoverificacao.cpp:179`, `:383-384`).
 - **Sincronização da conta**: a tabela `impressora_conexao` guarda `ip`, `codigo` e `conexao_json`
   (`src/slic3r/Filuna/FilunaDb.cpp:106`, `:506-520`; gravada em `GUI/FilunaDispositivos.cpp:1608-1624`, lida em `:1656`).
-  [INFORMADO] a sincronização copia essa tabela para a conta. **Pendente: decisão do dono** sobre o código de acesso da
-  impressora ir para a conta (fora deste plano). O token da Kobra X, esse sim, já está decidido: não vai (seção 11).
+  [INFORMADO] a sincronização copia essa tabela para a conta. **Decidido pelo dono em 21/12 (seção 11):** isso continua,
+  de propósito — o IP, o código de acesso e o `conexao_json` vão para a conta para que, se o cliente trocar de PC ou abrir
+  o Filuna em outro computador, tudo conecte sozinho. A sincronização fica **fora** da limpeza da E1b. Exceção mantida:
+  o token do vídeo da Kobra X não entra no `conexao_json`.
 
 Etapa **E1b — limpar o que vai ao site**, antes da Kobra X (seção 7).
 
@@ -403,6 +407,26 @@ interno por `filuna_chaves_local`). Lida **uma vez** ao abrir o programa (e ao t
 (seção 6.2, com chave própria), a máscara de token em registros, e correções dentro dos agentes que só passam a
 informar mais (ex.: o Moonraker devolver o motivo; o agente Anycubic ler `rtspUrl`). O efeito visível dessas últimas só
 aparece quando a tela (atrás da chave) as usa.
+
+**Regra de uso da chave `motor_unico`** (programada na 2.5.120, seção 12):
+
+- **Valores:** `0` = desligada = **versão estável** (tudo como a 2.5.119); `1` = ligada = **beta**. No servidor, a chave
+  segue o mesmo esquema das outras (`slicer_chave.motor_unico`: `nenhum`, `admin`, `plano_beta`, `todos`, ver
+  `FILUNA/DETETIVE.md` seção 2); ligar para `todos` só depois do teste real da E1 (Flashforge, PrusaLink e CC1 com alguém
+  presente). [SUPOSIÇÃO: o site ainda precisa aceitar o nome `motor_unico` na resposta de `/api/slicer/v1/chaves`; o
+  programa só conhece nomes da lista `CONHECIDAS`.]
+- **Teste interno num computador, sem o servidor:** `filuna_chaves_local = {"motor_unico": true}` na configuração do
+  programa, e abrir o programa de novo.
+- **Quando o programa lê:** `FilunaChaves::motor_unico()` guarda o valor num `std::atomic<bool>`: lê na primeira consulta
+  (ao abrir o cartão), de novo quando `FilunaChaves::atualizar()` começa (abrir o programa, trocar de conta, ou a tela
+  pedir as chaves depois de 10 minutos) e quando a resposta do servidor chega. Nenhum comando relê a chave no meio.
+- **O que muda com 1 (E1):** o cartão ganha `controles_nao_existem`; Flashforge, PrusaLink, Elegoo CC1 (SDCP) e o agente
+  `orca` ficam sem botões de controle (só Pausar/Continuar/Cancelar) e com a linha "Não existe nesta impressora: …";
+  Klipper mostra "Não existe nesta impressora: luz, ventilador auxiliar, ventilador da câmara, carregar filamento,
+  descarregar filamento."; `dispositivos.controle` recusa o que não existe com
+  `{"erro":"Este controle não existe nesta impressora.","nao_existe":true}`.
+- **Voltar atrás:** chave em 0 (ou tirar a linha de `filuna_chaves_local`). Com 0 o cartão não leva o campo novo e o
+  texto de recusa é o de antes ("Este controle ainda não existe para esta impressora.").
 
 Laboratório comum: sintaxe com `/root/trabalho/sintaxe-118-camwebrtc.sh` copiado para `sintaxe-120-motor.sh` com
 `W=/root/trabalho/wt-120-motor`; `ctest` no executável `slic3rutils_tests` (lista em `tests/slic3rutils/CMakeLists.txt`);
@@ -578,11 +602,13 @@ Bambu/`bbl`. **Voltar atrás:** chave em 0.
   `camera_repasse`, `camera_flv`, qualquer valor com `/live/` ou `token=`, e `info.urls` dos relatórios brutos; mantém
   "tem câmera" (verdadeiro/falso) e o tipo.
 - Usar no Raio X (`GUI/FilunaDiagnostico.cpp:862-873`), na Autoverificação (`GUI/FilunaAutoverificacao.cpp:283-292`), no
-  `conexao_json` antes da sincronização (`GUI/FilunaDispositivos.cpp:1608-1624`: pelo menos o token da câmera) e em todo
-  JSON que vai ao site a partir do cartão.
-- Teste: "nenhum JSON enviado contém `/live/`, `ip` ou `codigo`" sobre cartões falsos de cada marca e o bruto da
-  Anycubic com `info.urls.rtspUrl`; e o resumo do Detetive (`GUI/FilunaDetetive.cpp:142-150`) sem endereço de vídeo.
-  O código de acesso na conta (`impressora_conexao.codigo`) espera a decisão do dono (5.4).
+  diagnóstico, no Detetive e nos registros. **A sincronização da conta fica fora** (decisão do dono, seção 11): o
+  `conexao_json` (`GUI/FilunaDispositivos.cpp:1608-1624`) continua com IP e código; só o token do vídeo da Kobra X
+  (`/live/<token>`) não entra nele.
+- Teste: "nenhum JSON do Raio X, da Autoverificação, do diagnóstico ou do Detetive contém `/live/`, `ip` ou `codigo`"
+  sobre cartões falsos de cada marca e o bruto da Anycubic com `info.urls.rtspUrl`; o resumo do Detetive
+  (`GUI/FilunaDetetive.cpp:142-150`) sem endereço de vídeo; e o `conexao_json` da sincronização **com** IP e código, mas
+  sem `/live/` (decisão do dono, seção 11).
 - Fora da chave `motor_unico`. **Sem impressora física:** pode ir ao beta. **Teste real:** nenhum; conferir na
   homologação que o Raio X continua mostrando o diagnóstico.
 
@@ -729,4 +755,124 @@ Cada ponto foi conferido no código antes de aceitar.
 |---|---|---|
 | 21/12/2026 | Sem painel nativo do Orca: o motor roda em segundo plano e o Filuna coleta controles, câmera, tudo | Todo o documento |
 | 21/12/2026 | **Aprovado** ler o endereço de vídeo que a Kobra X informa no Modo LAN (`info.urls.rtspUrl`), usando exatamente como veio, só `http://` no mesmo IP da impressora, com o token escondido de registros, diagnóstico, Raio X, Autoverificação, Detetive e sincronização | Seção 5.3; pendência retirada; a câmera da Kobra X entra na E5, **depois** da E1b ("limpar o que vai ao site") |
-| pendente | O código de acesso da impressora (`impressora_conexao.codigo`) deve ir para a conta? | Seção 5.4; fora deste plano |
+| 21/12/2026 | A sincronização da conta **continua** levando o IP, o código de acesso e o `conexao_json` da impressora (`impressora_conexao`) para a conta do cliente, de propósito: se ele trocar de PC ou abrir o Filuna em outro computador, tudo conecta sozinho. A limpeza vale para Raio X, Autoverificação, diagnóstico, Detetive e registros. Exceção mantida: o token do vídeo da Kobra X não entra no `conexao_json` | Seções 0, 5.4 e E1b; pendência retirada |
+
+---
+
+## 12. Execução das etapas E0 e E1 (21/12/2026, laboratório)
+
+### 12.1 O que foi feito
+
+**E0 (sem mudar comportamento)**
+
+- `src/slic3r/Utils/FilunaControles.hpp` (novo, só cabeçalho, sem wx, `namespace Slic3r::Filuna::Controles`): `CONTROLES`,
+  `gcode_moonraker`, `CONTROLES_PADRAO`, `controles_do_agente` e `SO_IMPRIMINDO` copiados de
+  `GUI/FilunaDispositivos.cpp`, e `Lista` + `lista_do_cartao(agente, tem_cores, imprimindo, honesto = false)` com a regra
+  que o `card()` usava. `GUI/FilunaDispositivos.cpp` inclui o cabeçalho (declarações `using`), o `card()` chama
+  `lista_do_cartao` e o `controle()` usa as mesmas tabelas.
+- `tests/slic3rutils/test_filuna_controles.cpp` (novo, na lista do `CMakeLists.txt`): `[FilunaControles]` (tabelas da E0.2
+  e G-code do Klipper) e `[FilunaEixos]` (agente gravador + `command_axis_control` padrão + `get_printer_arch`).
+- `tests/slic3rutils/test_filuna_gcode_safety.cpp`: S1–S5, M1 (`[U1Oficial]`) e R1 (`[.][U1Relatorio]`).
+- `web/dispositivo-controles.js` + `web/dispositivo-controles.test.js` (novos): `tem`, `tocadorDaCamera`,
+  `textoDepoisDoControle`; `web/dispositivo.html` carrega o arquivo e chama as funções. Teste no workflow
+  `.github/workflows/filuna-autoajuda.yml` (passo novo; os dois arquivos também listados em `paths`, que já cobria
+  `resources/web/filuna/**`).
+
+**E1 (atrás da chave `motor_unico`)**
+
+- `GUI/FilunaChaves.cpp/.hpp`: `motor_unico` em `CONHECIDAS`, comentário no cabeçalho e `FilunaChaves::motor_unico()`
+  (valor num `std::atomic<bool>`, regra na seção 7).
+- `Utils/FilunaControles.hpp`: `CONTROLES_HONESTOS` (= `CONTROLES` + `filuna_flashforge_lan`, `filuna_prusalink`,
+  `filuna_elegoo_sdcp`, `orca` vazias), `TODOS` (11 itens) e `Lista::nao_existem`.
+- `GUI/FilunaDispositivos.cpp`: `card()` grava `controles_nao_existem` (só com a chave ligada); `controle()` com a chave
+  usa `CONTROLES_HONESTOS` e recusa com `{"erro":"Este controle não existe nesta impressora.","nao_existe":true}`.
+- `web/dispositivo-controles.js`: `NOMES` e `linhaNaoExiste(v)`; `web/dispositivo.html` mostra o painel também quando só
+  há a linha "Não existe nesta impressora: …" (estilo da linha "Velocidade: este modelo só aceita…"). O bloco "Controle
+  local" (Pausar/Continuar/Cancelar) não mudou.
+- Traduções en/es: frases "Este controle não existe nesta impressora.", "Não existe nesta impressora:" e os nomes em
+  minúsculas; padrões "Não existe nesta impressora: {0}.", "{0}, aquecer a mesa{1}" e "aquecer a mesa{0}"; trechos "luz"
+  e "velocidade". `scripts/filuna-i18n/ignorar.json` ganhou as chaves de JSON `controles_nao_existem` e `nao_existe`.
+
+### 12.2 Desvios da especificação (o código mandou)
+
+1. As funções movidas ganharam `inline` (cabeçalho incluído em mais de um arquivo); o resto é cópia sem mudança.
+2. `lista_do_cartao` tem `honesto` com valor padrão `false`: a chamada de 3 argumentos da E0 continua valendo.
+3. `card()`: com a chave **desligada** o campo `controles_nao_existem` **não é gravado** (a especificação mandava gravar
+   sempre); assim o cartão sai byte a byte igual ao da 2.5.119. Com a chave ligada o campo vai sempre (lista vazia
+   quando nada falta). `cores_de(o)` passou a ser lido sempre (antes só para agente sem tabela); é só leitura.
+4. `controle()`: com a chave ligada só a recusa da lista (`:1943-1946` da 2.5.119) muda de texto; as outras duas
+   recusas internas ("ainda não existe", ramo padrão e G-code vazio do Klipper) ficaram como estavam — não são
+   alcançadas por tipos da lista.
+5. `motor_unico()` é lido na primeira consulta (abrir o cartão), não exatamente "ao abrir o programa"; também é relido
+   no começo de `atualizar()` (troca de conta) e quando a resposta do servidor chega.
+6. E0.3: a especificação citava "CoreXY (X1, P1, H2D)" e "i3 (A1, A1 mini)". `resources/printers` confirma e acrescenta:
+   **N9 = Bambu Lab A2L também é i3** (inverte Y/Z); N7 = P2S é CoreXY; modelo desconhecido (série fora de
+   `modelo_pela_serie`, arquivo ausente) vale CoreXY (sem inverter).
+7. E0.3 no laboratório: o teste chama `DevPrinterConfigUtil::get_printer_arch` de verdade; para ligar sem o
+   `libslic3r_gui` inteiro, o roteiro do laboratório compila só `DevConfigUtil.cpp` e liga com
+   `--unresolved-symbols=ignore-all` (as funções de wx/`MachineObject` desse arquivo não são chamadas). No CI o teste
+   entra no `slic3rutils_tests`, que já liga o `libslic3r_gui`.
+8. M1: "último `G1` com `E` positivo" foi lido como o último `G1` com `E > 0` **e** com X e Y (senão não há X/Y para
+   copiar).
+9. S4 ganhou um segundo caso dentro de trecho crítico (depois de `T1`), porque o S4 original passa sem ser conferido
+   (`checked_travels == 0`) e não prova nada sobre a folga.
+10. Traduções: o padrão "Não existe nesta impressora: {0}." sozinho não basta — o padrão antigo "{0} mesa{1}" (de "3
+    mesas") pegava "aquecer o bico, aquecer a mesa" e saía "aquecer a plate". Por isso os dois padrões com "aquecer a
+    mesa"; conferido nas 2.047 combinações da linha em en e es (nenhuma palavra em português sobrando).
+11. Laboratório de tela: os botões do "Controle local" são Pausar (ou Continuar, se pausada) e **Cancelar impressão**
+    (não existe botão "Parar" separado).
+
+### 12.3 Achados (a regra da trava NÃO foi mudada)
+
+- **S1 não bloqueia.** Um deslocamento baixo (Z0.5) que atravessa a peça já impressa (topo Z1.0) **passa**: a regra só
+  confere deslocamentos em "trecho crítico" — depois de `; stop printing object`/`EXCLUDE_OBJECT_END` em comentário, até
+  25 linhas depois de um marcador de purga final, ou até 20 linhas depois de uma troca de ferramenta
+  (`FilunaGCodeSafety.hpp`, variável `critical`). Fora disso, `checked_travels` fica 0. S2 (troca de ferramenta) e S3
+  (cauda final) bloqueiam na linha 36, como o plano esperava. O teste fotografa o S1 como está ("ACHADO") até a etapa
+  "Trava".
+- **M1 não bloqueia** nos três casos: o deslocamento inserido depois da 10ª `;LAYER_CHANGE` de 073, 075 e 076
+  `cubo-oficial-A` não é conferido (mesmo motivo do S1). 073 e 075 dão `Pass`; 076 dá `Block`, mas pela colisão que o
+  arquivo já tinha (abaixo), não pela inserida.
+- **R1 (18 arquivos):** `cubo` 073 e 075 = `Pass` (0 deslocamentos conferidos); `cubo` 076 = `Block` com 1 colisão na
+  linha 3826 (camada 49, Z20, topo 20): é o movimento de limpeza (`;WIPE_START` … `G1 X126.837 Y127.417`, sem `E`) logo
+  antes de `EXCLUDE_OBJECT_END` — a exceção da limpeza só vale quando a própria linha recua filamento (`delta_e < 0`).
+  Todos os `cores` = `Block` com 32 colisões (o teto): são deslocamentos **na mesma altura da camada que acabou de ser
+  impressa** (Z − topo = 0,0 em 81 de 96 colisões dos três `oficial-A`; o resto entre 0,04 e 0,2), dentro das 20 linhas
+  depois de cada troca de ferramenta. Ou seja: a folga de 0,2 mm conta o próprio nível atual como "peça já impressa".
+  Esse é o motivo provável dos falsos positivos [INFORMADO] e é o que a etapa "Trava" precisa tratar. Oficial-A,
+  oficial-B e compilado dão o mesmo resultado em cada caso. Relatório completo, linha a linha:
+  `/root/trabalho/motor-120/final/r1-relatorio.log` (servidor do laboratório).
+
+### 12.4 Como foi testado (laboratório, sem impressora)
+
+Roteiros em `/root/trabalho/motor-120/` (cópias adaptadas; os originais dos outros não mudaram): `rodar-tudo.sh`
+(bateria inteira), `teste-catch.sh` (compila um `tests/slic3rutils/*.cpp` com as opções do alvo `slic3rutils_tests` do
+build `teste-fisico`, sem o PCH, e roda), `objeto-gui.sh` (um `.cpp` de `src/slic3r` em objeto), `tela-flashforge.js`
+(abre `dispositivo.html` no Chromium sem o programa, com uma Flashforge falsa imprimindo), `trad-todos.js`. Sintaxe com
+`/root/trabalho/sintaxe-120-motor.sh` (`FilunaChaves.cpp` com o 2º argumento `FilunaManutencao.cpp`, porque o build
+`teste-fisico` não tem esse arquivo).
+
+| Teste | Resultado |
+|---|---|
+| Sintaxe `FilunaDispositivos.cpp`, `FilunaChaves.cpp` | sem erro (rc=0) |
+| `[FilunaControles],[FilunaEixos]` | All tests passed (216 assertions in 5 test cases) |
+| `[FilunaGCodeSafety]` com `FILUNA_CASOS_U1` | All tests passed (36 assertions in 11 test cases) |
+| `[FilunaGCodeSafety]` sem a variável | 11 casos: 10 passaram, 1 pulado (M1); 24 assertions |
+| `[U1Relatorio]` (à mão) | 18 arquivos relatados (12.3) |
+| `dispositivo-controles.test.js` | 24 conferências, tudo certo |
+| `autoajuda`, `detetive`, `moeda`, `i18n` (testes que já existiam) | tudo certo |
+| `scripts/filuna-i18n/testar.js` | 4648 frases, 606 padrões; 0 frases que não voltam iguais |
+| Faltando tradução (`extrair.py --faltando`) | 1597 (igual ao de antes; limite 1597) |
+| `autoajuda_cobertura.py --verificar` | ok: tudo coberto nos 3 idiomas |
+| Tela, chave desligada | HTML do cartão da Flashforge **idêntico** ao da 2.5.119 |
+| Tela, chave ligada | painel só com "Não existe nesta impressora: …" (11 itens); nenhum botão `data-ctl`; Pausar e Cancelar impressão presentes |
+
+### 12.5 O que NÃO foi testado
+
+- O programa inteiro não foi compilado nem aberto; `slic3rutils_tests` completo e `ctest` não rodaram (o laboratório
+  compila só os arquivos de teste e liga com o Catch2).
+- `FilunaChaves::motor_unico()` lendo o servidor de verdade; o site ainda precisa conhecer a chave `motor_unico`.
+- `controle()` e `card()` só passaram pela checagem de sintaxe e pelos testes das funções puras que eles chamam (não
+  há teste de unidade com `MachineObject`).
+- Nenhuma impressora real: o teste real antes do estável segue o da E1 (Flashforge, PrusaLink e CC1 com alguém
+  presente). A tela foi vista só no Chromium de laboratório, não no WebView do programa.

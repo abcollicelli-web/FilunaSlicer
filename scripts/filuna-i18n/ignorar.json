@@ -326,5 +326,7 @@
 "sem_resposta",
 "detetive:{0}:reconectar",
 "webrtc://{0}:8000/call/webrtc_local",
-"o_que_fazer"
+"o_que_fazer",
+"controles_nao_existem",
+"nao_existe"
 ]

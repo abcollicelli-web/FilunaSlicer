@@ -16,6 +16,8 @@
 #include "FilunaDetetive.hpp"
 #include "FilunaImpressao.hpp"
 #include "FilunaPerfilBobina.hpp"
+#include "FilunaChaves.hpp"
+#include "slic3r/Utils/FilunaControles.hpp"
 #include "GUI_App.hpp"
 #include "HMS.hpp"
 #include "MainFrame.hpp"
@@ -111,73 +113,12 @@ const std::map<std::string, std::string> AGENTE = {
     {"snapmaker", "snapmaker"},
 };
 
-// Controles que cada motor de rede sabe executar na impressora (a tela só mostra os que existem).
-// CC2: métodos do SDK Elegoo-Link (1026 home, 1027 mover, 1028 temperatura, 1029 luz, 1030 ventiladores, 1031
-// velocidade, 2001/2002 carregar/descarregar pelo Canvas, 1007 parada). Anycubic Modo LAN: print/update e light/control.
-const std::map<std::string, std::vector<std::string>> CONTROLES = {
-    {"filuna_elegoo_cc2", {"bico", "mesa", "home", "mover", "luz", "ventilador", "ventilador_aux", "ventilador_caixa", "velocidade",
-                           "carregar", "descarregar", "emergencia", "arquivos"}},
-    {"filuna_anycubic_lan", {"bico", "mesa", "home", "mover", "luz", "ventilador", "ventilador_aux", "ventilador_caixa", "velocidade",
-                             "carregar", "descarregar", "secar", "arquivos"}},
-    // Klipper/Moonraker (Snapmaker U1, Qidi, Creality K): G-code pelo Moonraker (ver gcode_moonraker)
-    {"snapmaker", {"bico", "mesa", "home", "mover", "ventilador", "velocidade", "emergencia"}},
-    {"qidi", {"bico", "mesa", "home", "mover", "ventilador", "velocidade", "emergencia"}},
-    {"crealityprint", {"bico", "mesa", "home", "mover", "ventilador", "velocidade", "emergencia"}},
-    {"moonraker", {"bico", "mesa", "home", "mover", "ventilador", "velocidade", "emergencia"}},
-};
-
-// Controle da tela -> G-code do Klipper (o agente Moonraker executa "gcode_line" pelo /printer/gcode/script).
-std::string gcode_moonraker(const nlohmann::json& f)
-{
-    const std::string tipo = f.value("command", std::string());
-    if (tipo == "bico")
-        return "M104 S" + std::to_string(f.value("valor", 0));
-    if (tipo == "mesa")
-        return "M140 S" + std::to_string(f.value("valor", 0));
-    if (tipo == "home") {
-        std::string g = "G28";
-        for (char e : f.value("eixos", std::string("xyz")))
-            g += std::string(" ") + char(std::toupper(static_cast<unsigned char>(e)));
-        return f.value("eixos", std::string("xyz")) == "xyz" ? std::string("G28") : g;
-    }
-    if (tipo == "mover") {
-        const std::string e = f.value("eixo", std::string("x"));
-        std::ostringstream g;
-        g << "G91\nG1 " << char(std::toupper(static_cast<unsigned char>(e[0]))) << f.value("distancia", 0.0) << " F" << (e == "z" ? 600 : 3000)
-          << "\nG90";
-        return g.str();
-    }
-    if (tipo == "ventilador")
-        return "M106 S" + std::to_string(f.value("valor", 0) * 255 / 100);
-    if (tipo == "velocidade") { // 0 silencioso, 1 padrão, 2 esporte, 3 turbo (mesma escala da Bambu)
-        static const int pct[] = {50, 100, 124, 166};
-        return "M220 S" + std::to_string(pct[std::max(0, std::min(3, f.value("valor", 1)))]);
-    }
-    if (tipo == "emergencia")
-        return "M112";
-    return std::string();
-}
-
-// Marcas sem tabela própria acima falam os comandos padrão do programa (os mesmos do painel nativo): Bambu
-// (LAN ou conta), Snapmaker, QIDI, Creality, Klipper/Moonraker. Para elas os controles saem pelos comandos do
-// MachineObject, numa regra só — marca nova que fale o padrão já nasce com controles.
-const std::vector<std::string> CONTROLES_PADRAO = {"bico", "mesa", "home", "mover", "luz", "ventilador", "ventilador_aux",
-                                                   "ventilador_caixa", "velocidade"};
-
-const std::vector<std::string>& controles_do_agente(const std::string& agente)
-{
-    auto it = CONTROLES.find(agente);
-    return it != CONTROLES.end() ? it->second : CONTROLES_PADRAO;
-}
-
-// Controles que o protocolo da marca só aceita com uma impressão em andamento. Parada, a tela não os oferece
-// (e diz por quê) em vez de mostrar um botão que a impressora ignora.
-// Anycubic Modo LAN: a velocidade vai por print/update, que só vale durante o trabalho. Parada, a impressora aceita
-// aquecimento (tempature/set), ventiladores (fan/setSpeed), eixos (axis/move) e carregar/descarregar (feedFilament).
-
-const std::map<std::string, std::vector<std::string>> SO_IMPRIMINDO = {
-    {"filuna_anycubic_lan", {"velocidade"}},
-};
+// Controles por agente, G-code do Klipper e os "só imprimindo": moram em Utils/FilunaControles.hpp (sem wx, testados em
+// tests/slic3rutils/test_filuna_controles.cpp). Plano FILUNA/MOTOR-ORCA-SEGUNDO-PLANO.md, etapas E0 e E1.
+using ::Slic3r::Filuna::Controles::CONTROLES;
+using ::Slic3r::Filuna::Controles::CONTROLES_HONESTOS;
+using ::Slic3r::Filuna::Controles::SO_IMPRIMINDO;
+using ::Slic3r::Filuna::Controles::gcode_moonraker;
 
 std::string minusculas(std::string s)
 {
@@ -543,20 +484,22 @@ json card(MachineObject* o)
     c["pular_ok"] = o->is_support_partskip; // Bambu: a impressora deixa pular peça da mesa
     if (o->print_error != 0 && unsigned(o->print_error) != 0x0300400Cu && unsigned(o->print_error) != 0x0500400Eu)
         c["codigo_erro"] = o->get_print_error_str();
-    auto ctl = CONTROLES.find(o->printer_agent_id);
+    // Regra da lista em Utils/FilunaControles.hpp (lista_do_cartao). Chave motor_unico (E1): botões honestos e a linha
+    // "Não existe nesta impressora"; desligada, a lista é a da 2.5.119 e o campo controles_nao_existem não é gravado.
     json controles = json::array(), espera = json::array();
     {
-        auto so = SO_IMPRIMINDO.find(o->printer_agent_id);
-        const bool imprimindo = o->is_in_printing();
-        std::vector<std::string> lista = controles_do_agente(o->printer_agent_id);
-        if (ctl == CONTROLES.end() && !cores_de(o).empty()) { // padrão + sistema de cores: carregar/descarregar
-            lista.push_back("carregar");
-            lista.push_back("descarregar");
-        }
-        for (const std::string& k : lista) {
-            const bool precisa = so != SO_IMPRIMINDO.end() && std::find(so->second.begin(), so->second.end(), k) != so->second.end();
-            (precisa && !imprimindo ? espera : controles).push_back(k);
-        }
+        const bool honesto = FilunaChaves::motor_unico();
+        const ::Slic3r::Filuna::Controles::Lista l =
+            ::Slic3r::Filuna::Controles::lista_do_cartao(o->printer_agent_id, !cores_de(o).empty(), o->is_in_printing(), honesto);
+        for (const std::string& k : l.controles)
+            controles.push_back(k);
+        for (const std::string& k : l.controles_impressao)
+            espera.push_back(k);
+        json nao_existem = json::array();
+        for (const std::string& k : l.nao_existem)
+            nao_existem.push_back(k);
+        if (honesto) // chave desligada: o cartão sai igual ao da 2.5.119, sem o campo novo
+            c["controles_nao_existem"] = nao_existem; // E1: a tela diz "Não existe nesta impressora: ..."
     }
     // estado real da luz, para as marcas cujo protocolo informa (a tela usa no lugar do "último comando enviado")
     {
@@ -1940,10 +1883,17 @@ json controle(const std::string& dev_id, const json& d)
     if (o == nullptr || (!dev_id.empty() && o->get_dev_id() != dev_id))
         return {{"erro", "Abra o cartão da impressora antes de comandar."}};
     const std::string tipo = d.value("tipo", std::string());
-    auto ctl = CONTROLES.find(o->printer_agent_id);
-    const bool padrao = ctl == CONTROLES.end();
-    if (!padrao && std::find(ctl->second.begin(), ctl->second.end(), tipo) == ctl->second.end())
+    // E1 (chave motor_unico): tabela honesta; o que a marca não faz é recusado com "nao_existe" em vez de um
+    // "Comando enviado" falso. Desligada, a tabela e o texto são os da 2.5.119.
+    const bool honesto = FilunaChaves::motor_unico();
+    const auto& tabela = honesto ? CONTROLES_HONESTOS : CONTROLES;
+    auto ctl = tabela.find(o->printer_agent_id);
+    const bool padrao = ctl == tabela.end();
+    if (!padrao && std::find(ctl->second.begin(), ctl->second.end(), tipo) == ctl->second.end()) {
+        if (honesto)
+            return {{"erro", "Este controle não existe nesta impressora."}, {"nao_existe", true}};
         return {{"erro", "Este controle ainda não existe para esta impressora."}};
+    }
     auto limitar = [&](const char* k, double lo, double hi) {
         double v = d.contains(k) && d[k].is_number() ? d[k].get<double>() : 0.0;
         return std::max(lo, std::min(hi, v));

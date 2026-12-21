@@ -24,12 +24,15 @@ namespace {
 const char* const CONHECIDAS[] = {"rede_modulo_marca", "diagnosticar", "suporte_proposta", "perfis_fabricante",
                                   "camera_ia", "camera_ia_beta", "camera_ia_pausa", "camera_ia_fotos",
                                   "detetive",          // 2.5.118: gatilhos automáticos e avisos do Detetive das conexões
-                                  "detetive_operador"}; // 2.5.118: o Detetive registra a câmera que o agente não anunciou
+                                  "detetive_operador", // 2.5.118: o Detetive registra a câmera que o agente não anunciou
+                                  "motor_unico"};      // 2.5.120: motor do Orca em segundo plano, tela única (botões honestos, E1)
 
 constexpr const char* CFG_SERVIDOR = "filuna_chaves_servidor"; // {"conta": <hash do token>, "chaves": {...}}
 constexpr const char* CFG_LOCAL    = "filuna_chaves_local";    // {"nome": true} — teste interno
 
 std::atomic<bool> g_perguntando{false};
+std::atomic<bool> g_motor_unico{false};     // motor_unico(): valor guardado
+std::atomic<bool> g_motor_unico_lido{false}; // já foi lido ao menos uma vez?
 std::time_t       g_ultima{0};
 
 bool conhecida(const std::string& nome)
@@ -77,6 +80,13 @@ bool ligada(const std::string& nome)
     return verdadeiro(srv["chaves"], nome);
 }
 
+bool motor_unico()
+{
+    if (!g_motor_unico_lido.exchange(true))
+        g_motor_unico = ligada("motor_unico");
+    return g_motor_unico;
+}
+
 json todas()
 {
     json r = json::object();
@@ -89,6 +99,9 @@ void atualizar()
 {
     AppConfig* cfg = wxGetApp().app_config;
     const std::string token = cfg != nullptr ? cfg->get("filuna_token") : std::string();
+    // motor_unico: a conta pode ter mudado (ou saído); relê o que já está guardado para ela
+    g_motor_unico      = ligada("motor_unico");
+    g_motor_unico_lido = true;
     if (token.empty() || g_perguntando.exchange(true))
         return;
     g_ultima = std::time(nullptr);
@@ -122,6 +135,8 @@ void atualizar()
                 return;
             if (AppConfig* c = wxGetApp().app_config)
                 c->set(CFG_SERVIDOR, json({{"conta", conta}, {"chaves", chaves}}).dump());
+            g_motor_unico      = ligada("motor_unico"); // resposta nova do servidor
+            g_motor_unico_lido = true;
             FilunaPanel::broadcast("chaves", todas());
             FilunaPerfisFabricante::atualizar(); // item 5: catálogo assinado do servidor (só com a chave ligada)
             FilunaCameraIA::atualizar();         // item 7: modelo assinado da IA da câmera (só com a chave ligada)

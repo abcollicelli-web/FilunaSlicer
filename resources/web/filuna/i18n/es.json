@@ -4637,7 +4637,18 @@
   "Pegue o código de acesso na tela da impressora e conecte a impressora de novo com ele.": "Busca el código de acceso en la pantalla de la impresora y conecta la impresora de nuevo con él.",
   "Se a impressora tem câmera, confira na tela dela se a câmera está ligada. Depois toque em Investigar de novo.": "Si la impresora tiene cámara, comprueba en su pantalla que esté encendida. Luego toca Investigar de nuevo.",
   "Confira se ela está ligada e na mesma rede deste computador. Depois toque em Investigar de novo.": "Comprueba que esté encendida y en la misma red que esta computadora. Luego toca Investigar de nuevo.",
-  "Confira se ela está ligada, na mesma rede deste computador e com o modo LAN ativo. Se o endereço mudou, conecte a impressora de novo.": "Comprueba que esté encendida, en la misma red que esta computadora y con el modo LAN activo. Si la dirección cambió, conecta la impresora de nuevo."
+  "Confira se ela está ligada, na mesma rede deste computador e com o modo LAN ativo. Se o endereço mudou, conecte a impressora de novo.": "Comprueba que esté encendida, en la misma red que esta computadora y con el modo LAN activo. Si la dirección cambió, conecta la impresora de nuevo.",
+  "Este controle não existe nesta impressora.": "Este control no existe en esta impresora.",
+  "aquecer o bico": "calentar la boquilla",
+  "aquecer a mesa": "calentar la cama",
+  "zerar os eixos": "llevar los ejes a cero",
+  "mover os eixos": "mover los ejes",
+  "ventilador da peça": "ventilador de la pieza",
+  "ventilador auxiliar": "ventilador auxiliar",
+  "ventilador da câmara": "ventilador de la cámara",
+  "carregar filamento": "cargar filamento",
+  "descarregar filamento": "descargar filamento",
+  "Não existe nesta impressora:": "No existe en esta impresora:"
  },
  "padroes": {
   "por {0}": "por {0}",
@@ -5242,7 +5253,10 @@
   "entrada {0}: {1}": "entrada {0}: {1}",
   "A impressora não disse o material de algumas entradas. Usei o do seu estoque ({0}). Para ficar exato, escolha o material na tela da impressora.": "La impresora no dijo el material de algunas entradas. Usé el de tu inventario ({0}). Para que sea exacto, elige el material en la pantalla de la impresora.",
   "{0} está ligada, mas o Filuna não está conectado a ela": "{0} está encendida, pero Filuna no está conectado a ella",
-  "{0}: o Filuna achou um problema na conexão": "{0}: Filuna encontró un problema en la conexión"
+  "{0}: o Filuna achou um problema na conexão": "{0}: Filuna encontró un problema en la conexión",
+  "Não existe nesta impressora: {0}.": "No existe en esta impresora: {0}.",
+  "{0}, aquecer a mesa{1}": "{0}, calentar la cama{1}",
+  "aquecer a mesa{0}": "calentar la cama{0}"
  },
  "trechos": {
   "bobinas no estoque": "bobinas en el inventario",
@@ -5255,6 +5269,8 @@
   "bobinas": "bobinas",
   "bobina": "bobina",
   "nenhuma": "ninguna",
-  "nenhum": "ninguno"
+  "nenhum": "ninguno",
+  "luz": "luz",
+  "velocidade": "velocidad"
  }
 }

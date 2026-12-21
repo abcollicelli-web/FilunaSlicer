@@ -174,6 +174,7 @@ html.fl-noite .rede .ri{background:rgba(255,255,255,.04)}
 <script src="raiox.js"></script>
 <script src="conexao-diag.js"></script>
 <script src="detetive.js"></script>
+<script src="dispositivo-controles.js"></script>
 <script src="camera-ia.js"></script>
 <script>
 // Fluxo do Dispositivo: sem impressora → configuração (DEV-01); com impressoras → galeria de unidades (DEV-02);
@@ -448,7 +449,7 @@ function unidade(app, u) {
 	}
 	var grau = function (x) { return x == null || isNaN(x) ? "—" : Math.round(x) + " °C"; };
 	// Controles diretos (só os que o motor de rede desta marca executa de verdade)
-	var tem = function (k) { return ativa && (v.controles || []).indexOf(k) >= 0; };
+	var tem = function (k) { return DispositivoControles.tem(v, ativa, k); };
 	// O que está ligado: o alvo do bico vem da impressora; o resto é o último comando enviado por este Filuna
 	// (a impressora ainda não devolve luz, ventiladores e velocidade para a tela).
 	estado.ctlSel = estado.ctlSel || lerCtl();
@@ -469,7 +470,9 @@ function unidade(app, u) {
 				'<button data-ajuda="dispositivo.secar" class="btn peq' + (mem.secar ? " primario" : "") + '" data-ctl="secar" data-on="1"' + (mem.secar ? ' title="Ativo"' : "") + '>Secar</button><button data-ajuda="dispositivo.parar_secagem" class="btn peq" data-ctl="secar" data-on="0">Parar</button></div>' : "") + "</div>";
 	}
 	var painel = "";
-	if (ativa && v.controles && v.controles.length) {
+	// E1 (chave motor_unico): o painel também aparece só com a linha "Não existe nesta impressora" (controles_nao_existem)
+	var naoExiste = ativa ? DispositivoControles.linhaNaoExiste(v) : "";
+	if (ativa && ((v.controles && v.controles.length) || naoExiste)) {
 		var bt = function (rot, k, extra, on) { return '<button class="btn peq' + (on ? " primario" : "") + '" data-ctl="' + k + '"' + (extra || "") + (on ? ' title="Ativo"' : "") + " data-ajuda='dispositivo.controle'>" + rot + "</button>"; };
 		var marca = function (t) { return t ? '<span class="ctlon">' + t + "</span>" : ""; };
 		painel = '<div class="ctlvivo"><h4>Controles da impressora</h4>';
@@ -487,11 +490,13 @@ function unidade(app, u) {
 				: '<option value="0">Silencioso</option><option value="1" selected>Equilibrado</option><option value="2">Esportivo</option><option value="3">Máximo</option>') + "</select>" + bt("Aplicar", "velocidade", " data-ajuda='dispositivo.aplicar_velocidade'", mem.velocidade != null) + marca(mem.velocidade != null ? "aplicada" : "") + "</div>";
 		if (tem("emergencia")) painel += '<div class="lin">' + bt("Parada de emergência", "emergencia", ' data-ajuda="dispositivo.emergencia" style="color:#B00020"') + "</div>";
 		if (v.controles_impressao && v.controles_impressao.length) painel += '<div class="lin" style="color:#8a817a;font-size:12.5px">Velocidade: este modelo só aceita o ajuste durante uma impressão.</div>';
+		if (naoExiste) painel += '<div class="lin" style="color:#8a817a;font-size:12.5px">' + E(naoExiste) + "</div>";
 		painel += (estado.ctlMsg ? '<div class="okmsg">' + E(estado.ctlMsg) + "</div>" : "") + "</div>";
 	}
 	var t = i.trabalho, prog = t ? Math.round((t.progresso || 0) * (t.progresso <= 1 ? 100 : 1)) : 0;
-	var camVivo = ativa && v.camera_url && !/\/flv(\?|$)/.test(v.camera_url) ? (v.camera_repasse || v.camera_url) : ""; // FLV (Anycubic) ainda sem tocador
-	var flv = ativa && v.camera_flv && window.mpegts && mpegts.isSupported() ? v.camera_flv : "";
+	var tocador = DispositivoControles.tocadorDaCamera(v, ativa, !!(window.mpegts && mpegts.isSupported()));
+	var camVivo = tocador.camVivo; // FLV (Anycubic) ainda sem tocador
+	var flv = tocador.flv;
 	var foto = flv ? '<video data-cam="1" crossorigin="anonymous" data-src="' + E(flv) + '" muted autoplay playsinline style="width:100%;height:100%;object-fit:contain;background:#000"></video>' : camVivo ? '<img alt="" data-cam="1"' + (v.camera_repasse ? ' crossorigin="anonymous"' : "") + ' data-src="' + E(camVivo) + '" style="width:100%;height:100%;object-fit:contain;background:#000" src="' + E(camVivo) + '" onerror="this.style.display=\'none\'">' : i.camera_em ? '<img id="cam" alt="">' : '<div class="cena"><div class="gantry"></div><div class="rail"></div><div class="cab"></div><div class="mesa"></div><div class="peca" style="height:' + (20 + prog) + 'px;background:' + (t && t.cor ? E(t.cor) : "#a83557") + '"></div></div>';
 	var passos = ["Preparado", "Enviado", "Imprimindo", "Concluído"], nivel = !t ? -1 : ({ aguardando: 0, bloqueado: 0, enviado: 1, imprimindo: 2, concluido: 3 }[t.estado] || 0);
 	var html = '<div class="fl-voltar-linha" style="padding:16px 32px 0">' + FilunaVoltar.html("Voltar às impressoras", { id: "voltar" }) +
@@ -602,11 +607,11 @@ function unidade(app, u) {
 		}
 		estado.ctlMsg = "Enviando…"; desenhar();
 		Filuna.nativo("dispositivos.controle", d).then(function (r) {
-			if (r && r.erro) { estado.ctlMsg = r.erro; desenhar(); return; }
+			if (r && r.erro) { estado.ctlMsg = DispositivoControles.textoDepoisDoControle(r); desenhar(); return; }
 			var m = estado.ctlSel[v.dev_id] = estado.ctlSel[v.dev_id] || {};
 			if (d.tipo == "luz") m.luz = !!d.ligar; else if (d.tipo == "secar") { m.secar = !!d.ligar; m.secT = d.temperatura; m.secH = Math.round(d.minutos / 60); } else if (d.tipo == "home" || d.tipo == "mover" || d.tipo == "carregar" || d.tipo == "descarregar" || d.tipo == "emergencia" || d.tipo == "arquivos") { /* ação única, sem estado */ } else m[d.tipo] = d.valor;
 			guardarCtl(estado.ctlSel);
-			estado.ctlMsg = "Comando enviado para a impressora."; desenhar();
+			estado.ctlMsg = DispositivoControles.textoDepoisDoControle(r); desenhar();
 		}, function (e) { estado.ctlMsg = e.message; desenhar(); });
 	}; });
 	var filProj = app.querySelector("#filProj"); if (filProj) filProj.onclick = function () {
