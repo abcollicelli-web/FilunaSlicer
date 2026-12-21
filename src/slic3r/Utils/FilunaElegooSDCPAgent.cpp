@@ -3,6 +3,8 @@
 #include "FilunaCameraUrls.hpp"
 #include "FilunaRede.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <ctime>
 #include <deque>
@@ -147,7 +149,7 @@ void FilunaElegooSDCPAgent::vigia()
                 std::lock_guard<std::recursive_mutex> l(m_mutex);
                 p = m_params;
             }
-            BOOST_LOG_TRIVIAL(info) << "FilunaElegooSDCPAgent: conexão caiu, religando em " << p.host;
+            BOOST_LOG_TRIVIAL(info) << "FilunaElegooSDCPAgent: conexão caiu, religando"; // sem IP no registro
             if (conectar(p, true) == BAMBU_NETWORK_SUCCESS)
                 ultimo_ping = ultimo_estado = std::chrono::steady_clock::now();
         }
@@ -180,7 +182,175 @@ json FilunaElegooSDCPAgent::to_push_status(const json& msg)
     // erro informado pela impressora (PrintInfo.ErrorNumber, 0 = sem erro): texto para a tela e os alertas
     const int en = pi.contains("ErrorNumber") && pi["ErrorNumber"].is_number_integer() ? pi["ErrorNumber"].get<int>() : 0;
     p["filuna_erro"] = en != 0 ? "A impressora informou um erro (código " + std::to_string(en) + ")" : std::string();
+    // Câmara, ventiladores e luz como a impressora informa (nomes do relatório SDCP: TempOfBox, CurrentFanSpeed em
+    // 0-100, LightStatus.SecondLight), no formato que o motor do Orca já lê (DevFan: texto de 0 a 15; lights_report).
+    if (st.contains("TempOfBox") && st["TempOfBox"].is_number())
+        p["chamber_temper"] = st["TempOfBox"].get<double>();
+    const json fan = st.value("CurrentFanSpeed", json::object());
+    const std::pair<const char*, const char*> FANS[] = {{"ModelFan", "cooling_fan_speed"}, {"AuxiliaryFan", "big_fan1_speed"}, {"BoxFan", "big_fan2_speed"}};
+    for (const auto& f : FANS)
+        if (fan.is_object() && fan.contains(f.first) && fan[f.first].is_number())
+            p[f.second] = std::to_string(int(std::max(0.0, std::min(100.0, fan[f.first].get<double>())) * 15.0 / 100.0 + 0.5));
+    const json luz = st.value("LightStatus", json::object());
+    if (luz.is_object() && luz.contains("SecondLight") && luz["SecondLight"].is_number())
+        p["lights_report"] = json::array({{{"node", "chamber_light"}, {"mode", luz["SecondLight"].get<double>() != 0 ? "on" : "off"}}});
     return json{{"print", p}};
+}
+
+// Controle da tela -> pedido SDCP. Fontes (links e datas no FILUNA/MARCAS/elegoo-cc1-sdcp.md):
+//  [E] SDK oficial Elegoo-Link, adaptador elegoo_fdm_cc (formato do pedido; a própria Elegoo deixa 401/402/403 desligados)
+//  [P] pycentauri docs/PROTOCOL.md (testado na CC1, firmware V1.1.46 e OpenCentauri V0.3.0-o)
+//  [H] elegoo-homeassistant (integração usada na CC1 de fábrica)
+//  [S] SDCP V3.0.0 oficial (cbd-tech)
+FilunaElegooSDCPAgent::Traducao FilunaElegooSDCPAgent::traduzir_controle(const json& f)
+{
+    Traducao          t;
+    const std::string c = f.is_object() ? f.value("command", std::string()) : std::string();
+    auto num = [&](const char* k, double lo, double hi) {
+        const double v = f.contains(k) && f[k].is_number() ? f[k].get<double>() : 0.0;
+        return std::max(lo, std::min(hi, v));
+    };
+    auto ajuste = [&](json d) { t.cmd = 403, t.dados = std::move(d), t.provado = true; };
+    if (c == "bico")
+        ajuste({{"TempTargetNozzle", int(num("valor", 0, 320))}}); // [E][P][H]
+    else if (c == "mesa")
+        ajuste({{"TempTargetHotbed", int(num("valor", 0, 110))}}); // [E][P][H]; a mesa da CC1 vai até 110 °C
+    else if (c == "ventilador")
+        ajuste({{"TargetFanSpeed", {{"ModelFan", int(num("valor", 0, 100))}}}}); // [E][P][H]
+    else if (c == "ventilador_aux")
+        ajuste({{"TargetFanSpeed", {{"AuxiliaryFan", int(num("valor", 0, 100))}}}});
+    else if (c == "ventilador_caixa")
+        ajuste({{"TargetFanSpeed", {{"BoxFan", int(num("valor", 0, 100))}}}});
+    else if (c == "luz") {
+        const bool l = f.value("ligar", false);
+        ajuste({{"LightStatus", {{"SecondLight", l ? 1 : 0}, {"RgbLight", l ? json::array({255, 255, 255}) : json::array({0, 0, 0})}}}}); // [H][P]
+    } else if (c == "velocidade") {
+        // tela: 0 silencioso, 1 normal, 2 esporte, 3 máximo -> PrintSpeedPct 50/100/130/160 [P][E]; só vale imprimindo [P]
+        static const int PCT[] = {50, 100, 130, 160};
+        ajuste({{"PrintSpeedPct", PCT[int(num("valor", 0, 3))]}});
+        t.so_imprimindo = true;
+    } else if (c == "pausar")
+        t.cmd = 129, t.provado = true; // [S]
+    else if (c == "parar")
+        t.cmd = 130, t.provado = true;
+    else if (c == "continuar")
+        t.cmd = 131, t.provado = true;
+    else if (c == "arquivos")
+        t.cmd = 258, t.dados = {{"Url", "/local"}}, t.provado = true; // [S][P]; pedido vazio derruba o firmware [P]
+    else if (c == "camera")
+        t.cmd = 386, t.dados = {{"Enable", 1}}, t.provado = true; // [S][H]
+    else if (c == "home") {
+        // 402 existe só no SDK, desligado pela Elegoo, e a integração [H] marca como da CC2: sem prova na CC1, não sai.
+        std::string e = f.value("eixos", std::string("xyz"));
+        std::transform(e.begin(), e.end(), e.begin(), [](unsigned char ch) { return char(std::toupper(ch)); });
+        t.cmd = 402, t.dados = {{"Axis", e}};
+    } else if (c == "mover") {
+        std::string e = f.value("eixo", std::string("x"));
+        std::transform(e.begin(), e.end(), e.begin(), [](unsigned char ch) { return char(std::toupper(ch)); });
+        t.cmd = 401, t.dados = {{"Axis", e}, {"Step", num("distancia", -100, 100)}}; // idem: não sai
+    }
+    // camara (a CC1 não tem aquecedor de câmara), extrudar, recuar, carregar, descarregar (1024/1025 sem formato
+    // publicado), emergencia, pular_peca: não existem no SDCP da CC1 -> cmd -1.
+    return t;
+}
+
+std::string FilunaElegooSDCPAgent::motivo_ack(int cmd, int ack)
+{
+    if (ack == 0)
+        return {};
+    if (cmd == 128) // [S] e ElegooLink.cpp do Orca
+        switch (ack) {
+        case 1: return "A impressora está ocupada. Espere ela terminar o que está fazendo.";
+        case 2: return "A impressora não achou o arquivo enviado. Envie de novo.";
+        case 3: return "O arquivo chegou com defeito na impressora. Envie de novo.";
+        case 4: return "A impressora não conseguiu ler o arquivo. Envie de novo.";
+        case 5: return "O arquivo não serve para esta impressora.";
+        case 6: return "A impressora não reconhece o formato do arquivo.";
+        case 7: return "O arquivo foi preparado para outro modelo de impressora. Escolha a impressora certa e fatie de novo.";
+        default: break;
+        }
+    if (cmd == 386) // [S]
+        switch (ack) {
+        case 1: return "A câmera já está aberta no máximo de lugares. Feche a câmera em outro aparelho e tente de novo.";
+        case 2: return "Esta impressora não tem câmera ligada.";
+        default: return "A câmera da impressora deu um erro. Desligue e ligue a impressora se continuar.";
+        }
+    if (ack < 0)
+        return "A impressora respondeu sem confirmar o pedido.";
+    return "A impressora recusou o pedido. Confira na tela dela se está ocupada ou com algum aviso.";
+}
+
+std::string FilunaElegooSDCPAgent::camera_do_video(const std::string& video_url, const std::string& ip)
+{
+    // Só http:// no MESMO endereço da impressora (a mesma regra das outras marcas); o resto é descartado.
+    std::string u = video_url;
+    if (u.empty() || ip.empty())
+        return {};
+    if (u.find("://") == std::string::npos)
+        u = "http://" + u; // a CC1 pode responder "IP:3031/video" sem o começo [H]
+    if (u.rfind("http://", 0) != 0)
+        return {};
+    const std::string resto = u.substr(7);
+    const std::string host  = resto.substr(0, resto.find_first_of(":/"));
+    return host == ip ? u : std::string();
+}
+
+json FilunaElegooSDCPAgent::arquivos_do_258(const json& r)
+{
+    json lista = json::array();
+    if (!r.is_object() || !r.contains("FileList") || !r["FileList"].is_array())
+        return lista;
+    for (const auto& a : r["FileList"]) {
+        if (!a.is_object() || a.value("type", 1) != 1) // 0 = pasta, 1 = arquivo [S]
+            continue;
+        std::string n = a.value("name", std::string());
+        n             = n.substr(n.find_last_of('/') == std::string::npos ? 0 : n.find_last_of('/') + 1);
+        if (!n.empty())
+            lista.push_back({{"nome", n}});
+        if (lista.size() >= 20)
+            break;
+    }
+    return lista;
+}
+
+json FilunaElegooSDCPAgent::limpar_atributos(const json& a)
+{
+    if (!a.is_object())
+        return json::object();
+    json l = a;
+    for (const char* k : {"MainboardIP", "MainboardID", "MainboardMAC", "SerialNumber", "SN", "MacAddress", "IP", "Mac"})
+        l.erase(k);
+    return l;
+}
+
+json FilunaElegooSDCPAgent::ajustes_do_status(const json& msg)
+{
+    const json st = msg.contains("Status") ? msg["Status"] : msg;
+    json       aj = json::object();
+    const json fan = st.value("CurrentFanSpeed", json::object());
+    const std::pair<const char*, const char*> FANS[] = {{"ModelFan", "ventilador"}, {"AuxiliaryFan", "ventilador_aux"}, {"BoxFan", "ventilador_caixa"}};
+    for (const auto& f : FANS)
+        if (fan.is_object() && fan.contains(f.first) && fan[f.first].is_number())
+            aj[f.second] = int(std::max(0.0, std::min(100.0, fan[f.first].get<double>())) + 0.5);
+    const json pi = st.value("PrintInfo", json::object());
+    if (pi.is_object() && pi.contains("PrintSpeedPct") && pi["PrintSpeedPct"].is_number()) {
+        const int pct = int(pi["PrintSpeedPct"].get<double>());
+        if (pct > 0)
+            aj["velocidade"] = pct < 100 ? 0 : pct < 130 ? 1 : pct < 160 ? 2 : 3;
+    }
+    return aj;
+}
+
+int FilunaElegooSDCPAgent::codigo_de_retorno(const Resultado& r)
+{
+    switch (r.fim) {
+    case Fim::feito: return BAMBU_NETWORK_SUCCESS;
+    case Fim::recusou: return BAMBU_NETWORK_ERR_INVALID_RESULT;
+    case Fim::sem_resposta: return BAMBU_NETWORK_ERR_TIMEOUT;
+    case Fim::nao_existe: return ORCA_NETWORK_ERR_CMD_NOT_SUPPORTED;
+    case Fim::sem_conexao:
+    default: return BAMBU_NETWORK_ERR_CONNECT_FAILED;
+    }
 }
 
 std::string FilunaElegooSDCPAgent::discovery_to_json(const std::string& reply, const std::string& ip)
@@ -231,17 +401,133 @@ void FilunaElegooSDCPAgent::dispatch_connect(int state, const std::string& msg)
     q ? q(c) : c();
 }
 
-bool FilunaElegooSDCPAgent::send_cmd(int cmd, const json& data)
+bool FilunaElegooSDCPAgent::send_cmd(int cmd, const json& data) { return !enviar(cmd, data).empty(); }
+
+std::string FilunaElegooSDCPAgent::enviar(int cmd, const json& data, std::string rid)
 {
     std::lock_guard<std::recursive_mutex> l(m_mutex);
     if (!m_ws || !m_running)
-        return false;
+        return {};
+    if (rid.empty())
+        rid = hexid(16);
     const auto ts = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     json       req{{"Id", hexid(16)},
-                   {"Data", {{"Cmd", cmd}, {"Data", data}, {"RequestID", hexid(16)}, {"MainboardID", m_mainboard}, {"TimeStamp", ts}, {"From", 0}}},
+                   {"Data", {{"Cmd", cmd}, {"Data", data}, {"RequestID", rid}, {"MainboardID", m_mainboard}, {"TimeStamp", ts}, {"From", 0}}},
                    {"Topic", "sdcp/request/" + m_mainboard}};
     net::post(m_ws->ioc, [w = m_ws.get(), s = req.dump()]() mutable { w->send(std::move(s)); });
-    return true;
+    return rid;
+}
+
+void FilunaElegooSDCPAgent::entregar(const std::string& rid, int cmd, const json& dados)
+{
+    std::lock_guard<std::mutex> w(m_espera_mutex);
+    auto it = rid.empty() ? m_espera.end() : m_espera.find(rid);
+    if (it == m_espera.end() && rid.empty())
+        // resposta sem RequestID: entrega ao pedido mais antigo do mesmo Cmd (como o SDK da Elegoo faz). Com um
+        // RequestID que ninguém espera (pedido que já passou do prazo) não entrega a ninguém.
+        it = std::find_if(m_espera.begin(), m_espera.end(), [&](const auto& e) { return e.second.cmd == cmd && !e.second.chegou; });
+    if (it == m_espera.end())
+        return;
+    it->second.chegou = true;
+    it->second.dados  = dados;
+    m_espera_cv.notify_all();
+}
+
+FilunaElegooSDCPAgent::Resultado FilunaElegooSDCPAgent::pedir(int cmd, const json& dados, int prazo_ms)
+{
+    Resultado         r;
+    const std::string rid = hexid(16);
+    {
+        std::lock_guard<std::mutex> w(m_espera_mutex);
+        m_espera[rid].cmd = cmd;
+    }
+    if (enviar(cmd, dados, rid).empty()) {
+        std::lock_guard<std::mutex> w(m_espera_mutex);
+        m_espera.erase(rid);
+        r.fim    = Fim::sem_conexao;
+        r.motivo = "A impressora está desligada ou fora da rede.";
+        return r;
+    }
+    std::unique_lock<std::mutex> w(m_espera_mutex);
+    const bool chegou = m_espera_cv.wait_for(w, std::chrono::milliseconds(prazo_ms), [&] { return m_espera[rid].chegou || m_caiu.load(); }) &&
+                        m_espera[rid].chegou;
+    const json resp = m_espera[rid].dados;
+    m_espera.erase(rid);
+    if (!chegou) {
+        r.fim    = m_caiu ? Fim::sem_conexao : Fim::sem_resposta;
+        r.motivo = m_caiu ? "A conexão com a impressora caiu. O Filuna está religando." :
+                            "A impressora não respondeu em " + std::to_string(prazo_ms / 1000) + " s. Confira na tela dela.";
+        return r;
+    }
+    r.dados = resp.is_object() ? resp : json::object();
+    r.ack   = r.dados.contains("Ack") && r.dados["Ack"].is_number_integer() ? r.dados["Ack"].get<int>() : -1;
+    r.fim   = r.ack == 0 ? Fim::feito : Fim::recusou;
+    r.motivo = motivo_ack(cmd, r.ack);
+    return r;
+}
+
+namespace {
+std::mutex&                            resultados_mutex() { static std::mutex m; return m; }
+std::map<std::string, nlohmann::json>& resultados() { static std::map<std::string, nlohmann::json> m; return m; }
+} // namespace
+
+void FilunaElegooSDCPAgent::guardar_resultado(const std::string& pedido, const Resultado& r)
+{
+    const json  u = json{{"pedido", pedido}, {"ok", r.fim == Fim::feito}, {"motivo", r.motivo}, {"em", (long long) std::time(nullptr)}};
+    std::string dev;
+    {
+        std::lock_guard<std::recursive_mutex> l(m_mutex);
+        m_ultimo = u;
+        dev      = m_mainboard;
+    }
+    if (!dev.empty()) {
+        std::lock_guard<std::mutex> g(resultados_mutex());
+        resultados()[dev] = u;
+    }
+}
+
+json FilunaElegooSDCPAgent::resultado_de(const std::string& dev_id)
+{
+    std::lock_guard<std::mutex> g(resultados_mutex());
+    auto it = resultados().find(dev_id);
+    return it == resultados().end() ? json::object() : it->second;
+}
+
+json FilunaElegooSDCPAgent::ultimo_resultado()
+{
+    std::lock_guard<std::recursive_mutex> l(m_mutex);
+    return m_ultimo;
+}
+
+bool FilunaElegooSDCPAgent::imprimindo()
+{
+    json st;
+    {
+        std::lock_guard<std::recursive_mutex> l(m_mutex);
+        st = m_status;
+    }
+    const std::string gs = to_push_status(st)["print"].value("gcode_state", std::string());
+    return gs == "RUNNING" || gs == "PAUSE";
+}
+
+FilunaElegooSDCPAgent::Resultado FilunaElegooSDCPAgent::resultado_da_tela(const std::string& pedido, const json& f)
+{
+    Resultado      r;
+    const Traducao t = traduzir_controle(f);
+    if (t.cmd < 0 || !t.provado) {
+        r.fim    = Fim::nao_existe;
+        r.motivo = "Este controle não existe nesta impressora.";
+    } else if (t.so_imprimindo && !imprimindo()) {
+        r.fim    = Fim::recusou;
+        r.motivo = "Esta impressora só aceita este ajuste durante uma impressão.";
+    } else {
+        r = pedir(t.cmd, t.dados, PRAZO_CONTROLE_MS);
+        if (r.fim == Fim::feito && t.cmd == 403)
+            send_cmd(0, json::object()); // estado novo na tela logo depois do ajuste
+    }
+    guardar_resultado(pedido, r);
+    BOOST_LOG_TRIVIAL(info) << "FilunaElegooSDCPAgent: " << pedido << " -> Cmd " << t.cmd << ", resultado " << int(r.fim) << " ack " << r.ack;
+    return r;
 }
 
 int FilunaElegooSDCPAgent::send_message(std::string d, std::string j, int q, int f) { return send_message_to_printer(std::move(d), std::move(j), q, f); }
@@ -310,31 +596,65 @@ int FilunaElegooSDCPAgent::conectar(const PrinterConnectionParams& p, bool silen
                 dev = m_mainboard;
             }
             Filuna::set_erro(dev, ps["print"].value("filuna_erro", std::string()));
-            Filuna::set_bruto(dev, snap.dump()); // Raio X: relatório SDCP inteiro
+            Filuna::set_bruto(dev, snap.dump()); // Raio X: relatório SDCP inteiro (não tem IP nem série)
+            const json aj = ajustes_do_status(snap);
+            if (!aj.empty())
+                Filuna::set_ajustes(dev, aj.dump()); // ventiladores e velocidade lidos da impressora
             dispatch(ps.dump());
-        } else if ((topic.rfind("sdcp/attributes/", 0) == 0 && j.contains("Attributes")) ||
-                   (topic.rfind("sdcp/response/", 0) == 0 && j.contains("Data") && j["Data"].is_object() &&
-                    j["Data"].value("Cmd", -1) == 320)) {
-            // Raio X: atributos da impressora (firmware, placa, recursos) e histórico de tarefas com o motivo da falha
+            return;
+        }
+        if (topic.rfind("sdcp/response/", 0) == 0 && j.contains("Data") && j["Data"].is_object()) {
+            const json&       D   = j["Data"];
+            const int         c   = D.contains("Cmd") && D["Cmd"].is_number_integer() ? D["Cmd"].get<int>() : -1;
+            const json        dd  = D.contains("Data") && D["Data"].is_object() ? D["Data"] : json::object();
+            const std::string rid = D.contains("RequestID") && D["RequestID"].is_string() ? D["RequestID"].get<std::string>() : std::string();
+            const bool        ok  = dd.contains("Ack") && dd["Ack"].is_number_integer() && dd["Ack"].get<int>() == 0;
+            std::string       dev, ip;
+            {
+                std::lock_guard<std::recursive_mutex> l(m_mutex);
+                dev = m_mainboard, ip = m_ip;
+            }
+            if (c == 386) {
+                // câmera: VideoUrl só se for http:// no mesmo IP; o endereço não vai para registro nem diagnóstico
+                const std::string url = ok ? camera_do_video(dd.value("VideoUrl", std::string()), ip) : std::string();
+                if (!url.empty())
+                    Filuna::set_camera_url(dev, url);
+                BOOST_LOG_TRIVIAL(info) << "FilunaElegooSDCPAgent: câmera " << (url.empty() ? "sem endereço válido" : "pronta")
+                                        << (ok ? "" : " - " + motivo_ack(386, dd.value("Ack", -1)));
+            } else if (c == 258 && ok)
+                Filuna::set_arquivos(dev, arquivos_do_258(dd).dump());
+            else if (c == 320) {
+                json d = json::parse(Filuna::diag(dev), nullptr, false);
+                if (!d.is_object())
+                    d = json::object();
+                d["historico"] = dd; // Raio X: histórico de tarefas com o motivo da falha
+                d["em"]        = (long long) std::time(nullptr);
+                Filuna::set_diag(dev, d.dump());
+            }
+            entregar(rid, c, dd);
+            return;
+        }
+        if (topic.rfind("sdcp/attributes/", 0) == 0 && j.contains("Attributes")) {
+            // Raio X: atributos da impressora (firmware, placa, recursos), sem IP, MainboardID, MAC e série
             std::string dev;
-            json        d;
             {
                 std::lock_guard<std::recursive_mutex> l(m_mutex);
                 dev = m_mainboard;
-                d   = json::parse(Filuna::diag(dev), nullptr, false);
             }
+            json d = json::parse(Filuna::diag(dev), nullptr, false);
             if (!d.is_object())
                 d = json::object();
-            if (j.contains("Attributes"))
-                d["atributos"] = j["Attributes"];
-            else
-                d["historico"] = j["Data"].value("Data", json::object());
-            d["em"] = (long long) std::time(nullptr);
+            d["atributos"] = limpar_atributos(j["Attributes"]);
+            d["em"]        = (long long) std::time(nullptr);
             Filuna::set_diag(dev, d.dump());
         }
     };
     w->on_closed = [this](const std::string& why) {
         m_caiu = true; // o vigia religa em até 10 s
+        {
+            std::lock_guard<std::mutex> g(m_espera_mutex);
+            m_espera_cv.notify_all(); // quem espera resposta fica sabendo na hora
+        }
         dispatch_connect(ConnectStatusLost, why);
     };
     {
@@ -355,6 +675,9 @@ int FilunaElegooSDCPAgent::conectar(const PrinterConnectionParams& p, bool silen
     });
     send_cmd(1, json::object()); // atributos
     send_cmd(0, json::object()); // estado
+    // câmera (Cmd 386 do SDCP oficial, {"Enable":1}): a resposta traz o VideoUrl (MJPEG na porta 3031, /video).
+    // Uma vez por conexão: o servidor de vídeo da CC1 tem poucas vagas e perde vaga com abre-e-fecha.
+    send_cmd(386, json{{"Enable", 1}});
     dispatch_connect(ConnectStatusOk, "");
     if (m_on_connected)
         m_on_connected("sdcp/status/" + m_mainboard);
@@ -402,13 +725,20 @@ int FilunaElegooSDCPAgent::send_message_to_printer(std::string, std::string json
         send_cmd(320, json::object());
         return ok ? BAMBU_NETWORK_SUCCESS : BAMBU_NETWORK_ERR_CONNECT_FAILED;
     }
-    const std::string c = cmd.contains("print") ? cmd["print"].value("command", std::string()) : std::string();
-    int               n = c == "pause" ? 129 : c == "stop" ? 130 : c == "resume" ? 131 : -1;
-    if (n < 0)
-        // comando que esta marca não tem (o programa manda vários por conta própria): ignora em silêncio.
-        // Devolver "não suportado" abria a cada vez a janela "controle não suportado", que travava o programa.
+    if (cmd.contains("filuna") && cmd["filuna"].is_object()) {
+        // Pedido da tela do Filuna: resposta real (feito / recusou com o motivo / não respondeu / não existe).
+        const json& f = cmd["filuna"];
+        return codigo_de_retorno(resultado_da_tela(f.value("command", std::string()), f));
+    }
+    const std::string c = cmd.contains("print") && cmd["print"].is_object() ? cmd["print"].value("command", std::string()) : std::string();
+    const char*       t = c == "pause" ? "pausar" : c == "stop" ? "parar" : c == "resume" ? "continuar" : nullptr;
+    if (t == nullptr)
+        // comando automático do programa que esta marca não tem: ignora em silêncio. Devolver "não suportado" abria a
+        // cada vez a janela "controle não suportado", que travava o programa. Os botões da tela não passam mais por
+        // aqui: vêm como {"filuna": ...} e recebem a resposta de verdade.
         return BAMBU_NETWORK_SUCCESS;
-    return send_cmd(n, json::object()) ? BAMBU_NETWORK_SUCCESS : BAMBU_NETWORK_ERR_CONNECT_FAILED;
+    // pausar / parar / continuar (botões da tela e do programa): espera a confirmação da impressora
+    return codigo_de_retorno(resultado_da_tela(t, json{{"command", t}}));
 }
 
 bool FilunaElegooSDCPAgent::upload(const std::string& local, const std::string& remote, OnUpdateStatusFn u, std::string& error)
@@ -483,11 +813,15 @@ int FilunaElegooSDCPAgent::start_local_print(PrintParams p, OnUpdateStatusFn u, 
             u(PrintingStageERROR, BAMBU_NETWORK_ERR_FTP_UPLOAD_FAILED, err);
         return BAMBU_NETWORK_ERR_FTP_UPLOAD_FAILED;
     }
-    const bool ok = send_cmd(128, json{{"Filename", "/local/" + remote}, {"StartLayer", 0}, {"Calibration_switch", p.task_bed_leveling ? 1 : 0},
-                                       {"PrintPlatformType", 0}, {"Tlp_Switch", p.task_record_timelapse ? 1 : 0}});
+    // iniciar (128): espera a confirmação; a recusa vem com o motivo (ocupada, arquivo não achado, modelo errado...)
+    const Resultado r = pedir(128, json{{"Filename", "/local/" + remote}, {"StartLayer", 0}, {"Calibration_switch", p.task_bed_leveling ? 1 : 0},
+                                        {"PrintPlatformType", 0}, {"Tlp_Switch", p.task_record_timelapse ? 1 : 0}},
+                              PRAZO_INICIO_MS);
+    guardar_resultado("imprimir", r);
+    const int rc = codigo_de_retorno(r);
     if (u)
-        u(ok ? PrintingStageFinished : PrintingStageERROR, ok ? 0 : BAMBU_NETWORK_ERR_CONNECT_FAILED, "");
-    return ok ? BAMBU_NETWORK_SUCCESS : BAMBU_NETWORK_ERR_CONNECT_FAILED;
+        u(rc == 0 ? PrintingStageFinished : PrintingStageERROR, rc, r.motivo);
+    return rc;
 }
 int FilunaElegooSDCPAgent::start_print(PrintParams p, OnUpdateStatusFn u, WasCancelledFn c, OnWaitFn) { return start_local_print(std::move(p), std::move(u), std::move(c)); }
 int FilunaElegooSDCPAgent::start_local_print_with_record(PrintParams p, OnUpdateStatusFn u, WasCancelledFn c, OnWaitFn) { return start_local_print(std::move(p), std::move(u), std::move(c)); }
@@ -501,10 +835,12 @@ int FilunaElegooSDCPAgent::start_send_gcode_to_sdcard(PrintParams p, OnUpdateSta
 }
 int FilunaElegooSDCPAgent::start_sdcard_print(PrintParams p, OnUpdateStatusFn u, WasCancelledFn)
 {
-    const bool ok = send_cmd(128, json{{"Filename", "/local/" + (p.dst_file.empty() ? p.ftp_file : p.dst_file)}, {"StartLayer", 0}});
+    const Resultado r = pedir(128, json{{"Filename", "/local/" + (p.dst_file.empty() ? p.ftp_file : p.dst_file)}, {"StartLayer", 0}}, PRAZO_INICIO_MS);
+    guardar_resultado("imprimir", r);
+    const int rc = codigo_de_retorno(r);
     if (u)
-        u(ok ? PrintingStageFinished : PrintingStageERROR, 0, "");
-    return ok ? BAMBU_NETWORK_SUCCESS : BAMBU_NETWORK_ERR_CONNECT_FAILED;
+        u(rc == 0 ? PrintingStageFinished : PrintingStageERROR, rc, r.motivo);
+    return rc;
 }
 
 bool FilunaElegooSDCPAgent::start_discovery(bool start, bool)
