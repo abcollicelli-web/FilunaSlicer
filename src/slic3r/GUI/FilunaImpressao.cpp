@@ -30,6 +30,8 @@
 #include "slic3r/Utils/NetworkAgent.hpp"
 #include "slic3r/Utils/FilunaCameraUrls.hpp"
 #include "slic3r/Utils/FilunaGcodeFerramentas.hpp"
+#include "slic3r/Utils/FilunaGCodeSafety.hpp"
+#include "FilunaChaves.hpp"
 #include <ctime>
 #include "slic3r/Utils/bambu_networking.hpp"
 #include "slic3r/Utils/Http.hpp"
@@ -1500,6 +1502,27 @@ std::string farm_conferir(const json& t, const FarmMaquina& m)
     return {};
 }
 
+// Filuna U1 (2.5.120, etapa "Trava"): o que a Farm precisa para a conferência, lido na linha da tela.
+struct FarmTrava
+{
+    std::string modelo;          // modelo do cadastro da impressora (vazio = sem cadastro)
+    bool        conferir{true};  // opção do cliente "Conferir a geometria do G-code antes de enviar"
+};
+
+FarmTrava farm_trava(const std::string& dev_id)
+{
+    FarmTrava         r;
+    const std::string cad = FilunaDispositivos::cadastro_de(dev_id);
+    if (!cad.empty())
+        try {
+            for (const auto& imp : filuna_db().impressoras())
+                if (imp.id == cad)
+                    r.modelo = imp.modelo;
+        } catch (const std::exception&) {}
+    r.conferir = wxGetApp().app_config->get("filuna_u1_conferencia") != "0";
+    return r;
+}
+
 // Uma mesa: baixa, fatia, envia. Devolve vazio se deu certo ou o motivo.
 std::string farm_imprimir_mesa(const json& t, const std::string& token, const FarmMaquina& m, FarmAtivo& ativo)
 {
@@ -1612,21 +1635,54 @@ std::string farm_imprimir_mesa(const json& t, const std::string& token, const Fa
     p.task_flow_cali = p.task_vibration_cali = p.task_layer_inspect = p.task_record_timelapse = false;
     p.task_timelapse_use_internal = p.task_ext_change_assist = p.try_emmc_print = false;
     p.use_ssl_for_ftp = p.use_ssl_for_mqtt = false;
-    std::string msg_envio;
-    int         rc_envio = -1;
-    if (m.ao_vivo)
-        rc_envio = FilunaAoVivo::imprimir(m.dev_id, p, msg_envio);
-    else {
-        NetworkAgent* net = wxGetApp().getAgent();
-        if (net == nullptr)
-            return "sem conexão com a impressora";
-        try {
-            rc_envio = net->start_local_print(p, [&msg_envio](int etapa, int, std::string msg) { if (etapa == PrintingStageERROR) msg_envio = msg; },
-                                              [] { return false; });
-        } catch (const std::exception& e) {
-            msg_envio = e.what();
-        }
+    // Filuna U1 (2.5.120, etapa "Trava", FILUNA/MOTOR-ORCA-SEGUNDO-PLANO.md seção 14): a mesma conferência do Imprimir
+    // antes de mandar para a impressora (selecionada ou ao vivo). Modelo do cadastro, não do perfil aberto; sem cadastro,
+    // o do perfil usado para fatiar esta mesa. A conferência roda aqui, fora da linha da tela.
+    FarmTrava trava;
+    if (!na_janela<FarmTrava>([dev_id = m.dev_id] { return farm_trava(dev_id); }, trava))
+        trava = FarmTrava{}; // sem resposta da tela: confere (padrão), com o modelo do perfil
+    if (trava.modelo.empty()) {
+        fsf::ifstream mj(fsf::path(perf.maquina));
+        const json    mq = json::parse(std::string(std::istreambuf_iterator<char>(mj), std::istreambuf_iterator<char>()), nullptr, false);
+        if (mq.is_object() && mq.contains("printer_model") && mq["printer_model"].is_string())
+            trava.modelo = mq["printer_model"].get<std::string>();
     }
+    const Slic3r::Filuna::Safety::Regra regra = FilunaChaves::u1_regra_nova() ? Slic3r::Filuna::Safety::Regra::Nova :
+                                                                                  Slic3r::Filuna::Safety::Regra::Antiga;
+    std::string msg_envio;
+    int         rc_envio    = -1;
+    bool        sem_conexao = false;
+    const Slic3r::Filuna::Safety::Conferencia conf = Slic3r::Filuna::Safety::enviar_conferido(
+        trava.modelo, p.filename, trava.conferir, false, regra,
+        [&] {
+            if (m.ao_vivo)
+                rc_envio = FilunaAoVivo::imprimir(m.dev_id, p, msg_envio);
+            else {
+                NetworkAgent* net = wxGetApp().getAgent();
+                if (net == nullptr) {
+                    sem_conexao = true;
+                    return;
+                }
+                try {
+                    rc_envio = net->start_local_print(p, [&msg_envio](int etapa, int, std::string msg) { if (etapa == PrintingStageERROR) msg_envio = msg; },
+                                                      [] { return false; });
+                } catch (const std::exception& e) {
+                    msg_envio = e.what();
+                }
+            }
+        },
+        1, Slic3r::Filuna::Safety::leitor_do_programa());
+    if (conf.conferido)
+        BOOST_LOG_TRIVIAL(info) << "Filuna Farm: conferência da U1 (regra " << (regra == Slic3r::Filuna::Safety::Regra::Nova ? "nova" : "antiga")
+                                << "): " << conf.codigo << ", deslocamentos conferidos " << conf.relatorio.checked_travels;
+    else if (Slic3r::Filuna::Safety::eh_u1(trava.modelo))
+        BOOST_LOG_TRIVIAL(warning) << "Filuna Farm: conferência da U1 desligada pelo cliente; envio sem conferir";
+    if (!conf.liberado()) {
+        fsf::remove(modelo, ec);
+        return conf.texto; // nada foi para a impressora
+    }
+    if (sem_conexao)
+        return "sem conexão com a impressora";
     if (rc_envio != 0)
         return msg_envio.empty() ? "a impressora recusou a mesa: confira se ela está ligada, livre e com a mesa limpa"
                                  : "a impressora recusou a mesa (" + msg_envio + ")";

@@ -8,7 +8,9 @@
 #include <cctype>
 #include <cstdint>
 #include <cstdlib>
+#include <cstdio>
 #include <fstream>
+#include <functional>
 #include <limits>
 #include <sstream>
 #include <string>
@@ -36,11 +38,22 @@ struct Report {
     std::string explanation;
 };
 
+// Filuna 2.5.120 (etapa "Trava", FILUNA/MOTOR-ORCA-SEGUNDO-PLANO.md secao 14): qual regra de colisao usar.
+//   Antiga = a regra ate a 2.5.119, sem mudar nada (so confere 20 linhas depois de T<n>, a cauda final e a purga final;
+//            colisao = bico ate `clearance` ACIMA do topo impresso).
+//   Nova   = regra A-D: depois de T<n> X/Y ficam desconhecidos (A); confere todo deslocamento depois da primeira
+//            extrusao da peca e a descida so em Z (B); colisao = bico ABAIXO do topo impresso mais de `abaixo_do_topo`,
+//            em todos os pontos do caminho (C); chegada vinda de posicao desconhecida confere o ponto de chegada (D).
+// Quem escolhe e a chave "filuna_u1_regra" do servidor (FilunaChaves::u1_regra_nova; padrao: Nova).
+enum class Regra { Antiga, Nova };
+
 struct Policy {
     std::array<double, 3> max_xyz {{270, 270, 270}};
     double pitch = 0.5;
-    double clearance = 0.2;
+    double clearance = 0.2;      // so na regra Antiga
     bool bounds_known = true;
+    Regra regra = Regra::Nova;
+    double abaixo_do_topo = 0.05; // so na regra Nova: quanto abaixo do topo ja impresso conta como batida
 };
 
 inline std::string lower(std::string value)
@@ -94,7 +107,8 @@ inline Report inspect(const std::string& gcode, const Policy& policy = {})
         return report;
     }
     if (!(policy.pitch >= 0.1 && policy.pitch <= 2.0 &&
-          policy.clearance >= 0 && policy.clearance <= 3.0)) {
+          policy.clearance >= 0 && policy.clearance <= 3.0 &&
+          policy.abaixo_do_topo >= 0 && policy.abaixo_do_topo <= 1.0)) {
         report.explanation = "INVALID_POLICY";
         return report;
     }
@@ -117,6 +131,7 @@ inline Report inspect(const std::string& gcode, const Policy& policy = {})
 
     std::unordered_map<int64_t, Deposit> occupancy;
     const double nan = std::numeric_limits<double>::quiet_NaN();
+    const bool nova = policy.regra == Regra::Nova;
     std::array<double, 3> pos {{nan, nan, nan}};
     double epos = 0;
     bool relative_xyz = false, relative_e = false;
@@ -234,6 +249,8 @@ inline Report inspect(const std::string& gcode, const Policy& policy = {})
         if (op[0] == 't' && op.size() > 1 &&
             std::all_of(op.begin()+1, op.end(), [](unsigned char c){return std::isdigit(c);})) {
             if (prior_object) recent_tool = line_no;
+            // Regra nova (A): a cabeca vai buscar a ferramenta no suporte; o caminho nao esta no G-code.
+            if (nova) { pos[0] = nan; pos[1] = nan; }
             continue;
         }
         const auto args = words(code);
@@ -270,9 +287,25 @@ inline Report inspect(const std::string& gcode, const Policy& policy = {})
             delta_e = next - epos;
             epos = next;
         }
-        if (!std::all_of(pos.begin(),pos.end(),[](double v){return std::isfinite(v);}) ||
-            !std::all_of(old.begin(),old.end(),[](double v){return std::isfinite(v);}))
+        if (!std::all_of(pos.begin(),pos.end(),[](double v){return std::isfinite(v);}))
             continue;
+        if (!std::all_of(old.begin(),old.end(),[](double v){return std::isfinite(v);})) {
+            // Regra nova (D): chegada vinda de posicao desconhecida (depois de T<n>): o caminho nao e conhecido, entao
+            // confere so o ponto de chegada.
+            if (nova && prior_object && delta_e <= 1e-5) {
+                ++report.checked_travels;
+                const auto it = occupancy.find(cell_key(int32_t(std::floor(pos[0]/policy.pitch)),
+                                                        int32_t(std::floor(pos[1]/policy.pitch))));
+                if (it != occupancy.end() && it->second.line + 3 < line_no &&
+                    pos[2] < it->second.z - policy.abaixo_do_topo && report.collisions.size() < 32) {
+                    Risk event;
+                    event.line = line_no; event.layer = layer; event.xyz = pos;
+                    event.printed_z = it->second.z;
+                    report.collisions.emplace_back(event);
+                }
+            }
+            continue;
+        }
         const bool arc = op == "g2" || op == "g3";
         const auto points = walk(old,pos,args,op == "g2",arc);
         if (points.empty()) {
@@ -300,7 +333,9 @@ inline Report inspect(const std::string& gcode, const Policy& policy = {})
             }
         }
         const double xy = std::hypot(pos[0]-old[0], pos[1]-old[1]);
-        if (xy < 1e-4) continue;
+        // Regra nova (B): a descida so em Z tambem e conferida (no ponto final).
+        const bool desce_so_z = nova && xy < 1e-4 && pos[2] < old[2] - 1e-5 && delta_e <= 1e-5;
+        if (xy < 1e-4 && !desce_so_z) continue;
         if (delta_e > 1e-5) {
             prior_object = true;
             if (tower) { ++report.tower_extrusions; continue; }
@@ -327,18 +362,27 @@ inline Report inspect(const std::string& gcode, const Policy& policy = {})
         const bool critical = final_tail || (final_marker && line_no >= final_marker &&
                     line_no - final_marker <= 25) ||
                     (recent_tool && line_no >= recent_tool && line_no - recent_tool <= 20);
-        if (!critical || !prior_object || (in_wipe && delta_e < 0 && xy <= 5))
+        // Regra nova (B): todo deslocamento depois da primeira extrusao da peca, nao so os trechos criticos.
+        if ((!nova && !critical) || !prior_object || (in_wipe && delta_e < 0 && xy <= 5))
             continue;
         ++report.checked_travels;
-        for (size_t j = 1; j + 1 < points.size(); ++j) {
-            const double fraction = double(j) / double(points.size()-1);
-            if (fraction < 0.04 || fraction > 0.96) continue;
+        // Antiga: pontos internos, sem as pontas de 4 %. Nova (C): todos os pontos depois do inicio (descida so em Z:
+        // o ponto final).
+        const size_t primeiro = desce_so_z ? points.size() - 1 : 1;
+        const size_t fim      = nova ? points.size() : points.size() - 1;
+        for (size_t j = primeiro; j < fim; ++j) {
+            if (!nova) {
+                const double fraction = double(j) / double(points.size()-1);
+                if (fraction < 0.04 || fraction > 0.96) continue;
+            }
             const auto& q = points[j];
             const int32_t ix = int32_t(std::floor(q[0]/policy.pitch));
             const int32_t iy = int32_t(std::floor(q[1]/policy.pitch));
             const auto it = occupancy.find(cell_key(ix,iy));
-            if (it != occupancy.end() && it->second.line + 3 < line_no &&
-                q[2] <= it->second.z + policy.clearance) {
+            // Antiga: ate `clearance` acima do topo. Nova (C): abaixo do topo ja impresso.
+            const bool bate = it != occupancy.end() && (nova ? q[2] < it->second.z - policy.abaixo_do_topo :
+                                                               q[2] <= it->second.z + policy.clearance);
+            if (bate && it->second.line + 3 < line_no) {
                 if (report.collisions.size() < 32) {
                     Risk event;
                     event.line = line_no; event.layer = layer; event.xyz = q;
@@ -381,6 +425,162 @@ inline Report inspect_file(const std::string& path, const Policy& policy = {})
         return invalid;
     }
     return inspect(text.str(),policy);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Filuna 2.5.120 (etapa "Trava", FILUNA/MOTOR-ORCA-SEGUNDO-PLANO.md secao 14): conferencia UNICA antes de mandar um
+// G-code para a Snapmaker U1, usada pelo Imprimir (Utils/PrintHost.cpp) e pela Farm (GUI/FilunaImpressao.cpp).
+// Nunca altera o G-code. `texto` e para o cliente (portugues simples, sem codigo); `codigo` so vai para o registro.
+
+// Como ler o arquivo. Vazio = std::ifstream (laboratorio/teste). O programa passa leitor_do_programa() (caminho UTF-8 no
+// Windows e o G-code da placa de dentro de um 3MF). `codigo` recebe o motivo quando devolve false.
+struct Leitor {
+    std::function<bool(const std::string& caminho, std::string& conteudo, std::string& codigo)> arquivo;
+    std::function<bool(const std::string& caminho_3mf, int placa, std::string& gcode, std::string& codigo)> placa_3mf;
+};
+
+// Definido em Utils/PrintHost.cpp (usa o zip da libslic3r). So o programa chama; o teste usa o seu proprio Leitor.
+Leitor leitor_do_programa();
+
+struct Conferencia {
+    Report::Decision decisao = Report::Decision::Pass;
+    bool             conferido = false; // a trava rodou (modelo U1 e conferencia ligada)
+    Regra            regra = Regra::Nova;
+    std::string      texto;  // para o cliente; vazio quando libera
+    std::string      codigo; // para o registro/suporte
+    Report           relatorio;
+    bool liberado() const { return decisao == Report::Decision::Pass; }
+};
+
+inline bool eh_u1(std::string modelo)
+{
+    const auto a = modelo.find_first_not_of(" \t\r\n");
+    const auto b = modelo.find_last_not_of(" \t\r\n");
+    modelo = a == std::string::npos ? std::string() : modelo.substr(a, b - a + 1);
+    return lower(modelo) == "snapmaker u1";
+}
+
+// 0.5 -> "0,50" (numero como o cliente le)
+inline std::string numero_pt(double v, int casas = 2)
+{
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "%.*f", casas, v);
+    std::string s(buf);
+    for (char& c : s)
+        if (c == '.') c = ',';
+    return s;
+}
+
+inline std::string motivo_pt(const std::string& codigo)
+{
+    if (codigo == "GCODE_EMPTY_OR_TOO_LARGE") return "o G-code está vazio ou passa de 50 MB";
+    if (codigo == "INVALID_POLICY") return "a regra de conferência está com valores fora do limite";
+    if (codigo == "UNRESOLVED_GCODE_ARC") return "o G-code tem arcos (G2/G3) sem o centro, que não dá para medir";
+    if (codigo == "NO_PRINTED_OBJECT_GEOMETRY") return "não foi achada nenhuma peça impressa no G-code";
+    if (codigo == "GCODE_FILE_NOT_READABLE") return "o arquivo não foi encontrado ou não pôde ser aberto";
+    if (codigo == "GCODE_FILE_READ_ERROR") return "deu erro ao ler o arquivo";
+    if (codigo == "PLATE_GCODE_NOT_IN_3MF") return "o projeto 3MF não tem o G-code da placa (fatie a placa antes de enviar)";
+    return "o arquivo não pôde ser conferido";
+}
+
+inline const char* desligar_pt()
+{
+    return " Se você conferiu e quer enviar mesmo assim, abra Preparar › Impressora › Editar configurações, desligue "
+           "\"Conferir a geometria do G-code antes de enviar\" e envie de novo.";
+}
+
+// Texto para o cliente a partir do relatorio (vazio quando passa).
+inline std::string texto_para_cliente(const Report& r)
+{
+    if (r.decision == Report::Decision::Pass)
+        return {};
+    if (r.decision == Report::Decision::Block) {
+        std::string t = "Envio cancelado para proteger a impressora: ";
+        if (!r.collisions.empty()) {
+            const Risk& k = r.collisions.front();
+            t += "na linha " + std::to_string(k.line) + " do G-code (altura " + numero_pt(k.xyz[2]) +
+                 " mm), o bico passaria por dentro de uma parte da peça que já foi impressa (que chega a " +
+                 numero_pt(k.printed_z) + " mm) e poderia bater nela.";
+        } else
+            t += "um movimento do bico passaria por dentro de uma parte da peça que já foi impressa.";
+        return t + " O arquivo não foi alterado. Fatie de novo com \"Levantar Z\" ligado ou afaste as peças, e envie de novo.";
+    }
+    if (r.decision == Report::Decision::Warn) {
+        std::string t = "Envio cancelado: ";
+        if (!r.warnings.empty()) {
+            const Risk& k = r.warnings.front();
+            t += "na linha " + std::to_string(k.line) + " do G-code (altura " + numero_pt(k.xyz[2]) +
+                 " mm), um movimento sai da área de impressão de 270 mm.";
+        } else
+            t += "um movimento sai da área de impressão de 270 mm.";
+        return t + " O arquivo não foi alterado. Confira o \"Levantar Z\" e a posição das peças e fatie de novo." + desligar_pt();
+    }
+    return "Envio cancelado: não deu para conferir o arquivo, porque " + motivo_pt(r.explanation) +
+           ". O arquivo não foi alterado." + desligar_pt();
+}
+
+inline Conferencia fechar_conferencia(Conferencia c, Report r)
+{
+    c.decisao   = r.decision;
+    c.codigo    = r.explanation;
+    c.texto     = texto_para_cliente(r);
+    c.relatorio = std::move(r);
+    return c;
+}
+
+// O G-code ja lido (pura). Fora da U1 ou com a conferencia desligada: libera sem conferir.
+inline Conferencia conferir_gcode(const std::string& modelo, const std::string& gcode, bool conferir, Regra regra = Regra::Nova)
+{
+    Conferencia c;
+    c.regra = regra;
+    if (!eh_u1(modelo) || !conferir)
+        return c;
+    c.conferido = true;
+    Policy p;
+    p.regra = regra;
+    return fechar_conferencia(c, inspect(gcode, p));
+}
+
+// O arquivo que vai para a impressora. 3MF (use_3mf ou ".3mf" no nome): confere o G-code da placa de dentro dele.
+inline Conferencia conferir_envio(const std::string& modelo, const std::string& caminho, bool conferir, bool use_3mf,
+                                  Regra regra = Regra::Nova, int placa = 1, const Leitor& leitor = {})
+{
+    Conferencia c;
+    c.regra = regra;
+    if (!eh_u1(modelo) || !conferir)
+        return c;
+    c.conferido = true;
+    std::string gcode, codigo;
+    bool        leu = false;
+    const std::string nome = lower(caminho);
+    if (use_3mf || (nome.size() >= 4 && nome.compare(nome.size() - 4, 4, ".3mf") == 0)) {
+        leu = leitor.placa_3mf && leitor.placa_3mf(caminho, placa, gcode, codigo);
+        if (!leu && codigo.empty()) codigo = "PLATE_GCODE_NOT_IN_3MF";
+    } else if (leitor.arquivo) {
+        leu = leitor.arquivo(caminho, gcode, codigo);
+    } else {
+        const Report r = inspect_file(caminho, [&] { Policy p; p.regra = regra; return p; }());
+        return fechar_conferencia(c, r);
+    }
+    if (!leu) {
+        Report r;
+        r.explanation = codigo.empty() ? "GCODE_FILE_NOT_READABLE" : codigo;
+        return fechar_conferencia(c, r);
+    }
+    Policy p;
+    p.regra = regra;
+    return fechar_conferencia(c, inspect(gcode, p));
+}
+
+// Envio com a trava (Farm): confere e so chama enviar() quando libera. O G-code nunca e alterado.
+template<class Enviar>
+Conferencia enviar_conferido(const std::string& modelo, const std::string& caminho, bool conferir, bool use_3mf, Regra regra,
+                             Enviar&& enviar, int placa = 1, const Leitor& leitor = {})
+{
+    Conferencia c = conferir_envio(modelo, caminho, conferir, use_3mf, regra, placa, leitor);
+    if (c.liberado())
+        enviar();
+    return c;
 }
 
 }}} // namespace Slic3r::Filuna::Safety

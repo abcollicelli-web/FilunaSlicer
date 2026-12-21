@@ -4,6 +4,11 @@
 #include <boost/algorithm/string.hpp>
 #include <regex>
 #include "FilunaGCodeSafety.hpp"
+#include "slic3r/GUI/FilunaChaves.hpp"
+#include "libslic3r/miniz_extension.hpp"
+#include "libslic3r/Format/bbs_3mf.hpp"
+#include <boost/format.hpp>
+#include <algorithm>
 
 #include "libslic3r/Config.hpp"
 #include <map>
@@ -498,19 +503,78 @@ void PrintHostJobQueue::priv::remove_source()
     source_to_remove.clear();
 }
 
-// Filuna U1: o motivo que o cliente lê quando a conferência do G-code não consegue liberar o envio.
-// O código da conferência fica entre parênteses para o suporte.
-static std::string filuna_u1_motivo(const std::string& codigo)
+// Filuna U1 (2.5.120, etapa "Trava"): como o programa lê o arquivo para a conferência única
+// (Utils/FilunaGCodeSafety.hpp): caminho UTF-8 pelo boost (nomes com acento no Windows) e, num 3MF, o G-code da placa
+// (Metadata/plate_<n>.gcode; se não houver, o único plate_*.gcode). Nada é gravado em disco; o arquivo não muda.
+namespace Filuna { namespace Safety {
+Leitor leitor_do_programa()
 {
-    static const std::map<std::string, std::string> textos = {
-        {"GCODE_EMPTY_OR_TOO_LARGE", "o G-code está vazio ou passa de 50 MB"},
-        {"INVALID_POLICY", "a regra de conferência está fora dos limites"},
-        {"UNRESOLVED_GCODE_ARC", "o G-code tem arcos (G2/G3) que a conferência não consegue medir"},
-        {"NO_PRINTED_OBJECT_GEOMETRY", "nenhuma peça impressa foi encontrada no G-code"},
+    constexpr std::uintmax_t limite = 50u * 1024u * 1024u;
+    Leitor l;
+    l.arquivo = [limite](const std::string& caminho, std::string& conteudo, std::string& codigo) {
+        const boost::filesystem::path p(caminho);
+        boost::system::error_code     ec;
+        const std::uintmax_t          tam = boost::filesystem::file_size(p, ec);
+        if (!ec && tam > limite) {
+            codigo = "GCODE_EMPTY_OR_TOO_LARGE";
+            return false;
+        }
+        boost::filesystem::ifstream in(p, std::ios::binary);
+        if (!in) {
+            codigo = "GCODE_FILE_NOT_READABLE";
+            return false;
+        }
+        std::ostringstream texto;
+        texto << in.rdbuf();
+        if (!in.good() && !in.eof()) {
+            codigo = "GCODE_FILE_READ_ERROR";
+            return false;
+        }
+        conteudo = texto.str();
+        return true;
     };
-    const auto it = textos.find(codigo);
-    return it == textos.end() ? codigo : it->second + " (" + codigo + ")";
+    l.placa_3mf = [limite](const std::string& caminho, int placa, std::string& gcode, std::string& codigo) {
+        static const std::regex plate_gcode(R"(Metadata/plate_\d+\.gcode)");
+        mz_zip_archive zip;
+        mz_zip_zero_struct(&zip);
+        if (!open_zip_reader(&zip, caminho)) {
+            codigo = "GCODE_FILE_NOT_READABLE";
+            return false;
+        }
+        int indice = mz_zip_reader_locate_file(&zip, (boost::format(GCODE_FILE_FORMAT) % placa).str().c_str(), nullptr, 0);
+        if (indice < 0) {
+            int placas = 0;
+            for (mz_uint i = 0, n = mz_zip_reader_get_num_files(&zip); i < n; ++i) {
+                mz_zip_archive_file_stat st;
+                if (mz_zip_reader_file_stat(&zip, i, &st) && std::regex_match(st.m_filename, plate_gcode))
+                    indice = int(i), ++placas;
+            }
+            if (placas != 1) // o G-code de outra placa imprimiria outra peça
+                indice = -1;
+        }
+        bool ok = false;
+        mz_zip_archive_file_stat st;
+        if (indice < 0 || !mz_zip_reader_file_stat(&zip, mz_uint(indice), &st))
+            codigo = "PLATE_GCODE_NOT_IN_3MF";
+        else if (st.m_uncomp_size > limite)
+            codigo = "GCODE_EMPTY_OR_TOO_LARGE";
+        else {
+            size_t tam = 0;
+            void*  dados = mz_zip_reader_extract_to_heap(&zip, mz_uint(indice), &tam, 0);
+            if (dados == nullptr)
+                codigo = "GCODE_FILE_READ_ERROR";
+            else {
+                gcode.assign(static_cast<const char*>(dados), tam);
+                mz_free(dados);
+                ok = true;
+            }
+        }
+        close_zip_reader(&zip);
+        return ok;
+    };
+    return l;
 }
+}} // namespace Filuna::Safety
 
 bool PrintHostJobQueue::upload_job(PrintHostJob &job, PrintHost::ProgressFn progress_fn, PrintHost::ErrorFn error_fn, PrintHost::InfoFn info_fn)
 {
@@ -533,44 +597,30 @@ bool PrintHostJobQueue::upload_job(PrintHostJob &job, PrintHost::ProgressFn prog
         // This is an exact effective OEM *profile* scope, NOT proof of
         // hardware pairing. An unknown firmware/macro cannot be presumed safe.
         // Never repair/alter G-code, and never auto-accept a collision.
-        if (job.filuna_effective_printer_model == "Snapmaker U1" && !job.filuna_u1_conferir)
+        // 2.5.120: conferência única (a mesma da Farm), regra pela chave filuna_u1_regra (padrão: nova) e um 3MF é
+        // conferido pelo G-code da placa de dentro dele (antes era recusado). FILUNA/MOTOR-ORCA-SEGUNDO-PLANO.md seção 14.
+        if (Filuna::Safety::eh_u1(job.filuna_effective_printer_model) && !job.filuna_u1_conferir)
             BOOST_LOG_TRIVIAL(warning) << "Filuna U1: conferência da geometria desligada pelo cliente; envio sem conferir";
-        if (job.filuna_effective_printer_model == "Snapmaker U1" && job.filuna_u1_conferir) {
-            if (job.upload_data.use_3mf)
-                throw std::runtime_error("Filuna U1: não dá para enviar um 3MF, porque a conferência de segurança só lê arquivo .gcode. Envio cancelado.");
-            boost::filesystem::ifstream source(job.upload_data.source_path, std::ios::binary);
-            if (!source)
-                throw std::runtime_error("Filuna U1: o G-code não foi encontrado ou não pôde ser lido. Envio cancelado.");
-            std::ostringstream original_bytes;
-            original_bytes << source.rdbuf();
-            if (!source.good() && !source.eof())
-                throw std::runtime_error("Filuna U1: erro ao ler o G-code. Envio cancelado.");
-            const Filuna::Safety::Report safety = Filuna::Safety::inspect(original_bytes.str());
-            if (safety.decision == Filuna::Safety::Report::Decision::Block) {
-                std::ostringstream risk;
-                risk << "Filuna U1: um deslocamento do G-code pode bater numa parte já impressa.";
-                if (!safety.collisions.empty()) {
-                    const auto& hit = safety.collisions.front();
-                    risk << " Linha " << hit.line << ", camada " << hit.layer
-                         << ", X" << hit.xyz[0] << " Y" << hit.xyz[1]
-                         << " Z" << hit.xyz[2] << "; topo já impresso em Z" << hit.printed_z;
-                }
-                risk << ". O G-code não foi alterado. Envio cancelado até haver comparação oficial conferida e autorização consciente.";
-                throw std::runtime_error(risk.str());
-            }
-            if (safety.decision == Filuna::Safety::Report::Decision::Review)
-                throw std::runtime_error("Filuna U1: a geometria não pôde ser conferida: " + filuna_u1_motivo(safety.explanation) +
-                                         ". O G-code não foi alterado. Para enviar mesmo assim, abra Preparar › Impressora › Editar configurações "
-                                         "e desligue \"Conferir a geometria do G-code antes de enviar\"; depois envie de novo.");
-            if (safety.decision == Filuna::Safety::Report::Decision::Warn) {
-                // info_fn queues an asynchronous GUI event: it cannot obtain
-                // informed consent before upload() starts on this worker.
-                // Fail closed until an authenticated, per-file approval and
-                // audit trail exist. No OEM G-code is altered or re-exported.
-                info_fn(wxString::FromUTF8("filuna_u1_safety_warning"),
-                        wxString::FromUTF8("Um deslocamento pode sair do volume de 270 mm. Revise o ajuste de Z-hop e o movimento original do fabricante. O envio fica bloqueado até ser possível confirmar esse risco antes da transferência; o G-code não foi alterado."));
-                throw std::runtime_error("Filuna U1: um deslocamento pode sair do volume de 270 mm (revise o Z-hop). O G-code não foi alterado. Se você conferiu e quer enviar mesmo assim, abra Preparar › Impressora › Editar configurações e desligue \"Conferir a geometria do G-code antes de enviar\"; depois envie de novo.");
-            }
+        if (Filuna::Safety::eh_u1(job.filuna_effective_printer_model) && job.filuna_u1_conferir) {
+            const Filuna::Safety::Regra regra = GUI::FilunaChaves::u1_regra_nova() ? Filuna::Safety::Regra::Nova :
+                                                                                       Filuna::Safety::Regra::Antiga;
+            int placa = 1;
+            try {
+                placa = std::max(1, std::stoi(job.upload_data.extended("plateindex", "1")));
+            } catch (...) {}
+            const Filuna::Safety::Conferencia conf =
+                Filuna::Safety::conferir_envio(job.filuna_effective_printer_model, job.upload_data.source_path.string(), true,
+                                               job.upload_data.use_3mf, regra, placa, Filuna::Safety::leitor_do_programa());
+            BOOST_LOG_TRIVIAL(info) << "Filuna U1: conferência (regra " << (regra == Filuna::Safety::Regra::Nova ? "nova" : "antiga")
+                                    << (job.upload_data.use_3mf ? ", 3MF placa " + std::to_string(placa) : std::string())
+                                    << "): " << conf.codigo << ", deslocamentos conferidos " << conf.relatorio.checked_travels
+                                    << ", colisões " << conf.relatorio.collisions.size();
+            if (conf.decisao == Filuna::Safety::Report::Decision::Warn)
+                // info_fn queues an asynchronous GUI event: it cannot obtain informed consent before upload() starts on
+                // this worker. Fail closed. No OEM G-code is altered or re-exported.
+                info_fn(wxString::FromUTF8("filuna_u1_safety_warning"), wxString::FromUTF8(conf.texto));
+            if (!conf.liberado())
+                throw std::runtime_error(conf.texto);
         }
         // Filuna (2.5.114): Creality de fábrica (Ender-3 V3 KE e irmãs) cadastrada como OctoPrint/Klipper ou Moonraker
         // recebe 404, porque a placa não tem essa API (só o caminho da Creality: HTTP /upload/ e WebSocket 9999). Nesse

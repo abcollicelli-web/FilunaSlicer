@@ -205,6 +205,10 @@ Luban. Nenhum controle remoto. Sem pesquisa longa, a pedido do dono.
 
 ## 5. Trava da U1 — relatório R1 e regra corrigida (proposta, NÃO aplicada)
 
+> **Atualização (etapa "Trava", 2.5.120):** a regra A–D foi aplicada em `FilunaGCodeSafety.hpp` atrás da chave
+> `filuna_u1_regra` (padrão: regra nova), e a Farm passou a conferir antes de enviar. Ver
+> `FILUNA/MOTOR-ORCA-SEGUNDO-PLANO.md`, seção 14.
+
 Laboratório: `/root/trabalho/lab-120-snapmaker/r1/`. O programa `r1.cpp` inclui o `FilunaGCodeSafety.hpp` **do
 worktree, sem cópia** (regra atual). `gerar_regras.py` gera duas cópias só de laboratório: a regra atual sem o limite
 de 32 colisões (para contar todas) e a regra proposta. Saída completa: `r1-resumo.txt`, `r1-detalhe.txt` (todas as

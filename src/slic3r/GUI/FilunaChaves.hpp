@@ -22,6 +22,9 @@
 //   motor_unico            2.5.120: motor do Orca em segundo plano, tela única do Filuna (FILUNA/MOTOR-ORCA-SEGUNDO-PLANO.md,
 //                          seção 7). Desligada (0, estável) = controles e textos da 2.5.119; ligada (1, beta) = botões
 //                          honestos (E1) e as etapas seguintes. Lida uma vez (motor_unico()), não no meio de um comando.
+//   filuna_u1_regra        2.5.120: trava da Snapmaker U1 (Utils/FilunaGCodeSafety.hpp). 1 = regra nova A-D; 0 = regra até a
+//                          2.5.119. DIFERENTE das outras: sem resposta do servidor (ou resposta sem a chave) vale a regra
+//                          NOVA (FILUNA/MOTOR-ORCA-SEGUNDO-PLANO.md seção 14.3). Lida como a motor_unico (u1_regra_nova()).
 
 #include <optional>
 #include <string>
@@ -36,6 +39,10 @@ bool ligada(const std::string& nome);
 // Chave "motor_unico" (2.5.120), guardada num std::atomic<bool>: lida na primeira consulta (ao abrir o programa) e de
 // novo quando atualizar() começa (troca de conta) e termina (resposta do servidor). Nenhum comando relê a chave no meio.
 bool motor_unico();
+
+// Chave "filuna_u1_regra" (2.5.120): true = regra nova da trava da U1 (padrão, inclusive sem servidor); false = só quando
+// o servidor (ou filuna_chaves_local) manda 0. Guardada num std::atomic<bool> como a motor_unico.
+bool u1_regra_nova();
 
 // Todas as chaves conhecidas com o estado atual: {"nome": true|false}.
 nlohmann::json todas();

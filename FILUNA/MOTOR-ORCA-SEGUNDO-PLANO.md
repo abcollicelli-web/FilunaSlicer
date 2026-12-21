@@ -876,3 +876,135 @@ build `teste-fisico`, sem o PCH, e roda), `objeto-gui.sh` (um `.cpp` de `src/sli
   há teste de unidade com `MachineObject`).
 - Nenhuma impressora real: o teste real antes do estável segue o da E1 (Flashforge, PrusaLink e CC1 com alguém
   presente). A tela foi vista só no Chromium de laboratório, não no WebView do programa.
+
+---
+
+## 14. Trava da U1 corrigida (etapa "Trava", 2.5.120)
+
+Documentado **antes** de programar (regra do dono). Base: relatório R1 e regra proposta A–D em
+`FILUNA/MARCAS/klipper-snapmaker.md` (seções 5.1–5.6) e achados S1/M1/R1 da seção 12.3.
+
+### 14.1 Em palavras simples
+
+- **Problema 1 (falso alarme):** a trava de hoje recusa G-codes **oficiais** da Snapmaker com mais de uma cor (e um
+  cubo de uma cor, o 076). O motivo: depois de cada troca de ferramenta, o fatiador oficial passa o bico **na mesma
+  altura** (ou 0,1–0,2 mm acima) da camada que outro bico acabou de fazer, e a trava conta isso como batida. Não é
+  batida: o bico não desce para dentro da peça. Cliente com U1 não consegue imprimir peça de várias cores.
+- **Problema 2 (deixa passar):** a trava de hoje só olha 20 linhas depois de cada troca de ferramenta e o fim da peça.
+  Um deslocamento baixo no meio da peça (S1, M1, M2) ou uma descida só em Z para dentro da peça (S7) **passa**.
+- **Problema 3 (Farm sem trava):** a Farm manda para a U1 pelo agente (`start_local_print` / `FilunaAoVivo::imprimir`),
+  sem conferir nada.
+- **Correção:** a regra nova confere **todo** deslocamento depois que a peça começa, e só chama de batida quando o bico
+  passa **abaixo** do que já foi impresso (mais de 0,05 mm). A mesma conferência passa a valer no Imprimir e na Farm, e
+  um projeto 3MF é conferido pelo G-code da placa que vai dentro dele (antes era recusado).
+
+### 14.2 Regra nova (A–D) e por quê
+
+Em `src/slic3r/Utils/FilunaGCodeSafety.hpp`, escolhida por `Policy::regra` (`Regra::Antiga` = exatamente a de hoje;
+`Regra::Nova` = A–D). A regra antiga fica no código, sem mudar uma linha do comportamento, para a chave poder voltar.
+
+| | Regra antiga (até a 2.5.119) | Regra nova | Por quê |
+|---|---|---|---|
+| A — depois de `T<n>` | a posição X/Y continua a de antes | X/Y ficam **desconhecidos** até o próximo X/Y absoluto | a cabeça da U1 vai buscar a ferramenta no suporte; o caminho de verdade não está no G-code |
+| B — o que é conferido | só deslocamentos em "trecho crítico" (20 linhas depois de `T<n>`, a cauda final, 25 linhas depois de purga final) | **todo** deslocamento depois da primeira extrusão da peça, e também a **descida só em Z** | S1, S7, M1 e M2 passavam sem conferir; numa peça de uma cor nada era conferido |
+| C — o que é batida | bico até 0,2 mm **acima** do topo (`Z <= topo + 0,2`), sem olhar as pontas (4 %) do caminho | bico **abaixo** do topo já impresso: `Z < topo − 0,05`, em todos os pontos do caminho | passar rasante na altura da camada ou com Z-hop por cima não bate (R1: 1.016 alarmes por arquivo, nenhum abaixo do topo) |
+| D — chegada vinda de posição desconhecida | não conferida | confere o **ponto de chegada** (X/Y/Z) | depois de `T<n>`, chegar direto dentro da peça (S6) |
+
+O que **não** muda: limite de 50 MB, arcos G2/G3, volume de 270 mm (aviso = envio recusado), torre de limpeza fora
+do mapa da peça, limpeza com recuo na mesma linha, o G-code **nunca é alterado**.
+
+Limites que continuam (escritos para o cliente não achar que a trava vê tudo): não conhece o desvio de Z de cada
+ferramenta (calibração da U1) nem o que as macros da U1 fazem por dentro; passar rasante na altura da camada depois da
+troca **não** é bloqueado (é o comportamento normal do fatiador oficial — dúvida para a impressora real: deixa marca?).
+
+### 14.3 Chave `filuna_u1_regra`
+
+- Lista `CONHECIDAS` de `GUI/FilunaChaves.cpp`, lida como a `motor_unico` (guardada num `std::atomic`, lida ao abrir o
+  programa, ao trocar de conta e quando chega a resposta do servidor; nenhum envio relê no meio).
+- **Valores:** `0` (falso) = regra de hoje (antiga); `1` (verdadeiro) = regra nova. O servidor pode mandar booleano,
+  `0`/`1` ou `"antiga"`/`"nova"`.
+- **Padrão quando o servidor não responde ou não manda a chave: regra NOVA.** Diferente das outras chaves (que ficam
+  desligadas sem resposta), porque a regra de hoje **bloqueia impressão oficial** (todo G-code de várias cores da U1) e
+  deixa passar batida de verdade (S1, S7, M1, M2). A regra nova pega tudo que a antiga pegava nos casos de batida
+  (S2, S3, S6) e mais. Risco que fica: a regra nova confere mais deslocamentos e pode recusar um G-code de outro
+  fatiador que passe baixo por cima da peça; nesse caso a recusa diz a linha e a altura, e a chave em `0` volta à
+  antiga por conta, sem nova versão. Por isso a resposta guardada do servidor **só vira `0` quando o servidor manda a
+  chave** (uma resposta sem a chave não desliga a regra nova).
+- **Site:** quando o site passar a conhecer a chave, o padrão dela tem que ser `todos` (= regra nova); `nenhum` = todo
+  mundo volta à regra antiga.
+- **Teste interno sem o servidor:** `filuna_chaves_local = {"filuna_u1_regra": false}` (antiga) ou `true` (nova).
+- Independente de `motor_unico` (seção 6.2). Independente da opção do cliente `filuna_u1_conferencia` (desligar a
+  conferência), que continua valendo nos dois caminhos.
+
+### 14.4 Função única e caminhos de uso
+
+`Filuna::Safety::conferir_envio(modelo, caminho, conferir, use_3mf, regra, placa, ler_placa)` →
+`Conferencia {decisao, conferido, texto, codigo, relatorio}`. Só confere quando o modelo é `Snapmaker U1` e `conferir`
+está ligado; fora disso libera sem ler o arquivo. `texto` é a mensagem ao cliente; `codigo` só vai para o registro.
+`Filuna::Safety::enviar_conferido(..., enviar)` chama `conferir_envio` e só chama `enviar()` quando libera (é o que a
+Farm usa, e é o que o teste prova).
+
+| Caminho | Onde | Modelo usado | Arquivo conferido |
+|---|---|---|---|
+| **Imprimir** (botão Enviar, Klipper/Moonraker, inclusive impressora conectada sem host) | `Utils/PrintHost.cpp`, `PrintHostJobQueue::upload_job`, antes do envio (linha de trabalho do envio, fora da tela) | `job.filuna_effective_printer_model` (perfil do Plater, como antes; o `Plater.cpp` não é desta etapa) | o `.gcode` que vai subir |
+| **Imprimir com 3MF** (`use_3mf` no perfil: `.gcode.3mf`) | idem | idem | o `Metadata/plate_<n>.gcode` de dentro do 3MF (`n` = `plateindex`; se não houver, o único `plate_*.gcode`). **Antes: recusado sempre.** O 3MF que sobe não muda. Sem G-code da placa: recusa com motivo |
+| **Farm, impressora selecionada** | `GUI/FilunaImpressao.cpp`, `farm_imprimir_mesa`, em volta de `net->start_local_print` | o **do cadastro** da impressora (`FilunaDispositivos::cadastro_de` + `filuna_db`), lido na linha da tela; sem cadastro, o `printer_model` do perfil usado para fatiar a mesa | o `plate_1.gcode` fatiado da mesa (a Farm sempre manda G-code, inclusive de projeto 3MF: o fatiador sem tela extrai a placa) |
+| **Farm, impressora ao vivo** (não é a selecionada) | idem, em volta de `FilunaAoVivo::imprimir` | idem | idem |
+| Imprimir pelo cartão das marcas `filuna_*` (`FilunaImpressao.cpp:794`) | não muda | — | a U1 usa o agente `snapmaker`, que não é `filuna_*`: a U1 nunca passa por aí |
+
+A conferência da Farm roda na linha de trabalho da Farm (fora da tela); só o modelo do cadastro e a chave são lidos na
+linha da tela (`na_janela`). `FilunaAoVivo::imprimir` não muda (a Farm é a única que chama, e confere antes); o resto
+do `FilunaAoVivo.cpp` é de outro agente.
+
+Quando a Farm recusa, **nada vai para a impressora**; o texto da recusa segue o mesmo caminho dos outros motivos da Farm
+(`farm_avisar`: aviso "Farm: …" no programa e, com a janela escondida, no canto da tela; registro de diagnóstico
+`farm`), e a mesa não é tentada de novo por 10 minutos (`g_farm_recusadas`).
+
+### 14.5 Mensagens ao cliente (português simples, sem número de código)
+
+- **Batida:** "Envio cancelado para proteger a impressora: na linha L do G-code (altura Z mm), o bico passaria por
+  dentro de uma parte da peça que já foi impressa (que chega a T mm) e poderia bater nela. O arquivo não foi alterado.
+  Fatie de novo com \"Levantar Z\" ligado ou afaste as peças, e envie de novo."
+- **Fora da área de 270 mm:** linha e altura, revisar "Levantar Z" e posição; como desligar a conferência.
+- **Não deu para conferir:** o motivo em palavras (vazio ou mais de 50 MB, arco sem centro, nenhuma peça, arquivo não
+  abriu, 3MF sem o G-code da placa) e como desligar a conferência.
+- O código (`GCODE_TRAVEL_CROSSES_ALREADY_PRINTED_PART` etc.) vai só para o registro, com a regra usada.
+
+### 14.6 Testes (laboratório, sem impressora)
+
+Em `tests/slic3rutils/test_filuna_gcode_safety.cpp` (tag `[FilunaGCodeSafety]`): S1–S7, F1–F3 com a regra nova;
+os mesmos com a regra antiga (fotografia de hoje); M1/M2 e os 18 oficiais com `FILUNA_CASOS_U1`; `conferir_envio`
+(U1/não U1/desligada/arquivo/3MF) e `enviar_conferido` (a Farm não envia quando bloqueia). Resultados na seção 14.7.
+
+### 14.7 Resultado dos testes (21/12/2026, laboratório, sem impressora)
+
+Roteiros em `/root/trabalho/lab-120-snapmaker/trava/` (servidor do laboratório): `teste-catch.sh` (o mesmo do
+`motor-120`, apontando para este worktree: compila o teste com as opções do alvo `slic3rutils_tests`, sem o PCH),
+`leitor/montar.sh` (o `leitor_do_programa()` **de verdade**, extraído do `PrintHost.cpp`, com miniz),
+`farm_chama_trava.py` (prova de que todo envio da Farm passa pela conferência).
+
+| Teste | Resultado |
+|---|---|
+| Sintaxe `PrintHost.cpp`, `FilunaImpressao.cpp`, `FilunaChaves.cpp` | rc=0 nos três |
+| `[FilunaGCodeSafety]` com `FILUNA_CASOS_U1` | All tests passed (196 assertions in 20 test cases) |
+| `[FilunaGCodeSafety]` sem a variável | 20 casos: 18 passaram, 2 pulados (M1/M2 e os 18 oficiais); 88 assertions |
+| R1 (`[U1Relatorio]`), 18 arquivos | regra nova: Pass 18, Warn 0, Block 0, Review 0 (deslocamentos conferidos: 073 cubo 2.370, 073 cores 9.049, 075 cubo 453, 075 cores 1.786, 076 cubo 461, 076 cores 1.756 — iguais ao laboratório da seção 5.4). Regra antiga: Pass 6, Block 12, **saída idêntica, byte a byte, à do relatório R1 de antes** (`motor-120/final/r1-relatorio.log`) |
+| Sintéticos, regra nova | S1, S2, S3, S6, S7 = Block (linhas 35, 36, 36, 35, 36); S4 = Pass; S5 = Review; F1, F2, F3 = Pass |
+| Sintéticos, regra antiga (chave 0) | S1 Pass, S2 Block, S3 Block, S4 Pass, S5 Review, S6 Block, S7 Pass, F1–F3 Block (linha 37) — o comportamento de hoje |
+| M1 e M2 nos 073/075/076 | regra nova: Block apontando para a linha inserida; regra antiga: não aponta (como hoje) |
+| `conferir_envio` / `enviar_conferido` | não U1 e conferência desligada liberam sem ler; U1 com batida não chama o envio; mensagem com "na linha 35 do G-code (altura 0,50 mm)" e "chega a 1,00 mm", sem `GCODE_`; 3MF conferido pela placa pedida; 3MF sem o G-code da placa recusa com motivo |
+| Leitor do programa (miniz real) | nome com acento ("Caneca São João - mesa 1.gcode") lido; 3MF com duas placas lê a pedida e recusa a que não existe; 3MF de uma placa lê essa; 3MF sem G-code recusa; batida dentro do 3MF = Block linha 35 — 9 de 9 |
+| Farm chama a conferência | `FilunaAoVivo::imprimir` e `start_local_print` só dentro de `enviar_conferido`; nenhum envio fora; conferência antes de marcar o envio; `FilunaAoVivo::imprimir` só tem a Farm como chamador — 7 de 7 |
+
+Não testado: o programa inteiro não foi compilado nem aberto; `slic3rutils_tests` completo não foi ligado; a chave
+`filuna_u1_regra` lida do servidor de verdade (o site ainda não conhece a chave: sem ela vale a regra nova); a Farm
+rodando de verdade (só a prova estática e a função pura); nenhuma impressora real.
+
+### 14.8 Precisa de impressora real (alguém presente)
+
+1. Snapmaker U1, **peça simples** (uma cor) pelo **Imprimir** e pela **Farm**: o envio passa, a impressão começa.
+2. U1, **peça de 4 cores** (o 073 ou 075 "cores") pelo Imprimir e pela Farm: o envio passa (antes era recusado). Olhar
+   a passagem rasante depois de cada troca de ferramenta: **deixa marca na peça?** Se deixar, a resposta é ligar
+   "Levantar Z" no perfil, não mudar a trava.
+3. U1 com perfil `use_3mf` (envio `.gcode.3mf`) pelo Imprimir: conferido e enviado (antes era recusado).
+4. Uma recusa de verdade (G-code de laboratório com S1, **sem imprimir**: só ver que o envio é cancelado e a mensagem).
