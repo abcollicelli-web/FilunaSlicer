@@ -549,33 +549,156 @@ std::string CrealityPrintAgent::camera_padrao(const std::string& base_url) const
     return {};
 }
 
-void CrealityPrintAgent::send_gcode_async(const std::string& dev_id, const std::string& gcode,
+// Filuna 2.5.120: comando com resposta real. Antes: 10 s de espera para tudo e, em qualquer falha (até recusa do Klipper
+// ou home demorado), o mesmo G-code ia de novo pela porta 9999 — podia zerar duas vezes. Agora quem decide é
+// creality_regras::executar (CrealityPrintAgent.hpp): Moonraker primeiro; 9999 só quando não há Moonraker na impressora.
+void CrealityPrintAgent::send_gcode_async(const std::string& /*dev_id*/, const std::string& gcode,
                                           std::function<void(bool)> on_result) const
 {
-    const std::string ip      = device_info.dev_ip;
-    const std::string api_key = device_info.api_key;
-    MoonrakerPrinterAgent::send_gcode_async(dev_id, gcode, [ip, api_key, gcode, on_result](bool ok) {
-        if (ok || ip.empty()) {
-            if (on_result)
-                on_result(ok);
-            return;
-        }
-        // Moonraker did not take it: the vendor channel, off this callback's thread since it blocks for a few seconds
-        std::thread([ip, api_key, gcode, on_result]() {
-            DynamicPrintConfig cfg;
-            cfg.set_key_value("print_host", new ConfigOptionString(ip));
-            cfg.set_key_value("print_host_webui", new ConfigOptionString(std::string()));
-            cfg.set_key_value("printhost_cafile", new ConfigOptionString(std::string()));
-            cfg.set_key_value("printhost_port", new ConfigOptionString(std::string()));
-            cfg.set_key_value("printhost_apikey", new ConfigOptionString(api_key));
-            cfg.set_key_value("printhost_ssl_ignore_revoke", new ConfigOptionBool(false));
+    executar_async(gcode, gcode, nlohmann::json(), std::move(on_result));
+}
+
+namespace {
+
+std::string juntar_url(std::string base, const std::string& caminho)
+{
+    while (!base.empty() && base.back() == '/')
+        base.pop_back();
+    return base + caminho;
+}
+
+creality_regras::RespostaHttp http_sync(Http http, const std::string& api_key, int tempo_s)
+{
+    creality_regras::RespostaHttp r;
+    if (!api_key.empty())
+        http.header("X-Api-Key", api_key);
+    http.timeout_connect(5)
+        .timeout_max(tempo_s)
+        .on_complete([&r](std::string body, unsigned status) {
+            r.status = status;
+            r.corpo  = std::move(body);
+        })
+        .on_error([&r](std::string body, std::string err, unsigned status) {
+            r.status    = status;
+            r.corpo     = std::move(body);
+            r.erro_rede = std::move(err);
+        })
+        .perform_sync();
+    return r;
+}
+
+DynamicPrintConfig config_9999(const std::string& ip, const std::string& api_key)
+{
+    DynamicPrintConfig cfg;
+    cfg.set_key_value("print_host", new ConfigOptionString(ip));
+    cfg.set_key_value("print_host_webui", new ConfigOptionString(std::string()));
+    cfg.set_key_value("printhost_cafile", new ConfigOptionString(std::string()));
+    cfg.set_key_value("printhost_port", new ConfigOptionString(std::string()));
+    cfg.set_key_value("printhost_apikey", new ConfigOptionString(api_key));
+    cfg.set_key_value("printhost_ssl_ignore_revoke", new ConfigOptionBool(false));
+    return cfg;
+}
+
+} // namespace
+
+void CrealityPrintAgent::executar_async(const std::string& comando, const std::string& gcode, const nlohmann::json& params_9999,
+                                        std::function<void(bool)> on_result) const
+{
+    const std::string ip       = device_info.dev_ip;
+    const std::string base_url = device_info.base_url;
+    const std::string api_key  = device_info.api_key;
+    auto              guarda   = m_resultado;
+    {
+        std::lock_guard<std::mutex> lk(guarda->mtx);
+        guarda->ultimo = UltimoComando{comando, creality_regras::Resultado{}, false};
+    }
+    // Uma linha por comando: o Moonraker só responde quando o Klipper termina (home pode levar um minuto).
+    std::thread([=]() {
+        creality_regras::Canal9999 canal = [&ip, &api_key](const std::string& g, std::string& erro) {
+            if (ip.empty()) {
+                erro = "sem endereço";
+                return false;
+            }
+            DynamicPrintConfig cfg = config_9999(ip, api_key);
+            return CrealityPrint(&cfg).send_set_command(CrealityPrint::set_params_for_gcode(g), &erro);
+        };
+        creality_regras::Resultado res;
+        if (!params_9999.is_null()) {
+            // pedido que só existe no canal da Creality (luz): vai direto, sem confirmação de execução
             std::string erro;
-            const bool  enviado = CrealityPrint(&cfg).send_set_command(CrealityPrint::set_params_for_gcode(gcode), &erro);
-            BOOST_LOG_TRIVIAL(info) << "CrealityPrintAgent: G-code over the port-9999 WebSocket " << (enviado ? "sent" : "failed: " + erro);
-            if (on_result)
-                on_result(enviado);
-        }).detach();
-    });
+            DynamicPrintConfig cfg = config_9999(ip, api_key);
+            res.ok      = !ip.empty() && CrealityPrint(&cfg).send_set_command(params_9999, &erro);
+            res.caminho = res.ok ? "9999" : "nenhum";
+            if (!res.ok) {
+                res.motivo  = "A impressora não respondeu pelo canal da Creality (porta 9999). Confira se ela está ligada e na mesma rede.";
+                res.detalhe = ip.empty() ? std::string("sem endereço") : erro;
+            }
+        } else {
+            creality_regras::PostFn post = [&base_url, &api_key](const std::string& caminho, const std::string& corpo, int tempo_s) {
+                if (base_url.empty())
+                    return creality_regras::RespostaHttp{0, {}, "sem endereço do Moonraker [Error 3]"};
+                Http http = Http::post(juntar_url(base_url, caminho));
+                http.header("Content-Type", "application/json");
+                if (!corpo.empty())
+                    http.set_post_body(corpo);
+                return http_sync(std::move(http), api_key, tempo_s);
+            };
+            creality_regras::GetFn get = [&base_url, &api_key](const std::string& caminho, int tempo_s) {
+                if (base_url.empty())
+                    return creality_regras::RespostaHttp{0, {}, "sem endereço do Moonraker [Error 3]"};
+                return http_sync(Http::get(juntar_url(base_url, caminho)), api_key, tempo_s);
+            };
+            res = creality_regras::executar(gcode, post, get, canal);
+        }
+        // registro: o comando, o caminho e o motivo; nunca a chave
+        BOOST_LOG_TRIVIAL(info) << "CrealityPrintAgent: comando \"" << comando << "\" -> "
+                                << (res.ok ? (res.confirmado ? "feito" : "enviado sem confirmação") : "não feito: " + res.motivo)
+                                << " (caminho " << res.caminho << (res.detalhe.empty() ? std::string() : ", impressora: " + res.detalhe) << ")";
+        {
+            std::lock_guard<std::mutex> lk(guarda->mtx);
+            guarda->ultimo = UltimoComando{comando, res, true};
+        }
+        if (on_result)
+            on_result(res.ok);
+    }).detach();
+}
+
+CrealityPrintAgent::UltimoComando CrealityPrintAgent::ultimo_resultado() const
+{
+    std::lock_guard<std::mutex> lk(m_resultado->mtx);
+    return m_resultado->ultimo;
+}
+
+bool CrealityPrintAgent::atender_pedido_filuna(const std::string& json_str)
+{
+    const auto j = nlohmann::json::parse(json_str, nullptr, false);
+    if (!j.is_object() || !j.contains("filuna") || !creality_regras::pedido_e_do_agente(j["filuna"]))
+        return false; // "diagnostico" do Raio X e o resto: agente Moonraker, como antes
+    const auto&                    f = j["filuna"];
+    const creality_regras::Pedido  p = creality_regras::pedido_da_tela(f);
+    const std::string              tipo = f.value("command", std::string());
+    if (!p.recusa.empty()) {
+        std::lock_guard<std::mutex> lk(m_resultado->mtx);
+        m_resultado->ultimo = UltimoComando{tipo, creality_regras::Resultado{false, false, p.recusa, {}, "nenhum"}, true};
+        BOOST_LOG_TRIVIAL(info) << "CrealityPrintAgent: pedido \"" << tipo << "\" recusado: " << p.recusa;
+        return true;
+    }
+    executar_async(tipo, p.gcode, p.params_9999, {});
+    return true;
+}
+
+int CrealityPrintAgent::send_message(std::string dev_id, std::string json_str, int qos, int flag)
+{
+    if (atender_pedido_filuna(json_str))
+        return BAMBU_NETWORK_SUCCESS;
+    return MoonrakerPrinterAgent::send_message(std::move(dev_id), std::move(json_str), qos, flag);
+}
+
+int CrealityPrintAgent::send_message_to_printer(std::string dev_id, std::string json_str, int qos, int flag)
+{
+    if (atender_pedido_filuna(json_str))
+        return BAMBU_NETWORK_SUCCESS;
+    return MoonrakerPrinterAgent::send_message_to_printer(std::move(dev_id), std::move(json_str), qos, flag);
 }
 
 } // namespace Slic3r
