@@ -93,7 +93,52 @@ std::map<std::string, std::deque<ResultadoControle>>& resultados_map()
 }
 constexpr std::size_t RESULTADOS_GUARDADOS = 8;
 
+// 2.5.122: estado "ocupada" por impressora e série por IP, compartilhados entre os agentes da CC2 deste programa
+std::mutex& cc2_mx()
+{
+    static std::mutex m;
+    return m;
+}
+std::map<std::string, bool>& cc2_ocupadas()
+{
+    static std::map<std::string, bool> m;
+    return m;
+}
+std::map<std::string, std::string>& cc2_series()
+{
+    static std::map<std::string, std::string> m;
+    return m;
+}
+
 } // namespace
+
+bool FilunaElegooCC2Agent::ocupada_sem_impressao(const std::string& dev_id)
+{
+    std::lock_guard<std::mutex> l(cc2_mx());
+    auto it = cc2_ocupadas().find(dev_id);
+    return it != cc2_ocupadas().end() && it->second;
+}
+
+void FilunaElegooCC2Agent::marcar_ocupada(const std::string& dev_id, bool ocupada)
+{
+    std::lock_guard<std::mutex> l(cc2_mx());
+    cc2_ocupadas()[dev_id] = ocupada;
+}
+
+void FilunaElegooCC2Agent::lembrar_serie(const std::string& ip, const std::string& serie)
+{
+    if (ip.empty() || serie.empty() || boost::starts_with(serie, "ip-"))
+        return;
+    std::lock_guard<std::mutex> l(cc2_mx());
+    cc2_series()[ip] = serie;
+}
+
+std::string FilunaElegooCC2Agent::serie_lembrada(const std::string& ip)
+{
+    std::lock_guard<std::mutex> l(cc2_mx());
+    auto it = cc2_series().find(ip);
+    return it != cc2_series().end() ? it->second : std::string();
+}
 
 int FilunaElegooCC2Agent::prazo_ms(const std::string& c)
 {
@@ -261,7 +306,8 @@ json FilunaElegooCC2Agent::to_push_status(const json& s)
         gs = "FAILED";
     else if (st == 0)
         gs = "INIT";
-    p["gcode_state"] = gs;
+    p["gcode_state"]    = gs;
+    p["filuna_incerto"] = false; // 2.5.122: sempre presente (o acompanhamento mescla relatórios; um true antigo não fica)
     const auto ps    = s.value("print_status", json::object());
     const auto num = [&ps](const char* k) { return ps.contains(k) && ps[k].is_number() ? ps[k].get<double>() : 0.; };
     double     pct = num("progress");
@@ -472,6 +518,16 @@ void FilunaElegooCC2Agent::on_mqtt(const std::string& topic, const std::string& 
                 request(1042, json::object());
             }
         }
+        // 2.5.122 (FILUNA/MARCAS/elegoo-cc2.md seção 9): sem machine_status a CC2 aparece "ocupada" (não se sabe o que
+        // faz). Os empurrões de estado só trazem o que mudou; se a resposta do 1002 do começo se perdeu, a situação não
+        // chegava até a impressora mudar de estado (8 min no caso do dono). Pede o estado de novo, no máximo a cada 10 s.
+        if (!m_status.contains("machine_status") && !result.contains("machine_status")) {
+            const auto agora = std::chrono::steady_clock::now();
+            if (agora - m_pediu_estado > std::chrono::seconds(10)) {
+                m_pediu_estado = agora;
+                request(1002, json::object());
+            }
+        }
         // resposta do método 1044 (GetFileList): arquivos guardados na impressora
         if (result.contains("file_list") && result["file_list"].is_array()) {
             std::vector<json> fl;
@@ -523,6 +579,25 @@ void FilunaElegooCC2Agent::on_mqtt(const std::string& topic, const std::string& 
     const double agora = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     json ps = estado_seguro(to_push_status(snapshot), m_gs_anterior, agora, m_livre_desde);
     m_gs_anterior = ps.contains("print") ? ps["print"].value("gcode_state", std::string()) : std::string();
+    {
+        // 2.5.122: ocupada sem impressão (FILUNA/MARCAS/elegoo-cc2.md seção 9). O código vai ao registro uma vez por mudança.
+        const bool ocupada = m_gs_anterior == "PREPARE" && ps["print"].value("filuna_incerto", false);
+        std::string dev;
+        {
+            std::lock_guard<std::recursive_mutex> l(m_mutex);
+            dev = m_sn;
+        }
+        marcar_ocupada(dev, ocupada);
+        const json  ms     = snapshot.value("machine_status", json::object());
+        const std::string cod = !ocupada ? std::string()
+                                : ms.is_object() && ms.contains("status") ? std::to_string(ms.value("status", -1)) + "/" + std::to_string(ms.value("sub_status", 0))
+                                                                          : std::string("sem machine_status");
+        if (cod != m_ultimo_ocupada) {
+            m_ultimo_ocupada = cod;
+            if (ocupada)
+                BOOST_LOG_TRIVIAL(info) << "FilunaElegooCC2Agent: ocupada sem impressão (situação " << cod << ")";
+        }
+    }
     dispatch(ps.dump());
 }
 
@@ -667,6 +742,15 @@ int FilunaElegooCC2Agent::connect_printer(const PrinterConnectionParams& p)
         }
     }
     if (m_topico.empty() && !m_sn.empty()) {
+        // 2.5.122: série já achada por outro agente da CC2 neste programa (o acompanhamento, a reconexão): sem procurar
+        const std::string sn = serie_lembrada(p.host);
+        if (!sn.empty()) {
+            BOOST_LOG_TRIVIAL(info) << "FilunaElegooCC2Agent: série guardada usada (sem procurar pela rede)";
+            std::lock_guard<std::recursive_mutex> l(m_mutex);
+            m_topico = sn;
+        }
+    }
+    if (m_topico.empty() && !m_sn.empty()) {
         const std::string sn = serie_pelo_ip(p.host);
         std::lock_guard<std::recursive_mutex> l(m_mutex);
         m_topico = sn;
@@ -680,6 +764,8 @@ int FilunaElegooCC2Agent::connect_printer(const PrinterConnectionParams& p)
         dispatch_connect(ConnectStatusFailed, "Informe IP e número de série da impressora.");
         return BAMBU_NETWORK_ERR_CONNECT_FAILED;
     }
+    lembrar_serie(m_ip, m_topico);
+    marcar_ocupada(m_sn, false);
     Filuna::MqttClient::Options o;
     o.host      = m_ip;
     o.port      = p.port.empty() ? m_ports.mqtt : static_cast<unsigned short>(std::stoi(p.port));
@@ -708,6 +794,7 @@ int FilunaElegooCC2Agent::connect_printer(const PrinterConnectionParams& p)
     }
     request(1001, json::object()); // atributos (negociação de versão)
     request(1002, json::object()); // estado
+    m_pediu_estado = std::chrono::steady_clock::now();
     request(2005, json::object()); // canvas (cores)
     m_pediu_arquivos = false;
     m_pediu_camera   = std::chrono::steady_clock::now();
@@ -848,6 +935,7 @@ bool FilunaElegooCC2Agent::start_discovery(bool start, bool)
                     std::lock_guard<std::recursive_mutex> l(m_mutex);
                     m_seen[json::parse(js).value("dev_id", "")] = js;
                     fn = m_on_ssdp;
+                    lembrar_serie(from.address().to_string(), json::parse(js).value("dev_id", ""));
                 }
                 if (fn)
                     fn(js);
@@ -889,6 +977,7 @@ std::string FilunaElegooCC2Agent::serie_pelo_ip(const std::string& ip)
             if (js.empty())
                 continue;
             const std::string sn = json::parse(js).value("dev_id", "");
+            lembrar_serie(ip, sn);
             std::lock_guard<std::recursive_mutex> l(m_mutex);
             m_seen[sn] = js;
             return sn;

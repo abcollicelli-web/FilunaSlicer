@@ -111,6 +111,13 @@ public:
     static nlohmann::json resultados(const std::string& dev_id, double agora_s);
     static nlohmann::json resultados(const std::string& dev_id);
     static double         agora_s();
+    // 2.5.122 (FILUNA/MARCAS/elegoo-cc2.md seção 9): a CC2 está ocupada (ou não disse o que faz) SEM impressão em
+    // andamento? O cartão da impressora ativa mostra "ocupada" em vez de "imprimindo". Lido pela tela sem esperar.
+    static bool ocupada_sem_impressao(const std::string& dev_id);
+    static void marcar_ocupada(const std::string& dev_id, bool ocupada);
+    // Série achada por qualquer agente da CC2 neste programa (IP -> série): o agente seguinte não procura de novo.
+    static void        lembrar_serie(const std::string& ip, const std::string& serie);
+    static std::string serie_lembrada(const std::string& ip);
     // Só para o laboratório: prazo fixo para todos os controles (0 = tabela de prazo_ms).
     void set_prazo_fixo_ms(int ms) { m_prazo_fixo_ms = ms; }
 
@@ -138,6 +145,7 @@ private:
     int                                 m_next_id = 1;
     std::atomic<bool>                   m_pediu_arquivos{false};
     std::chrono::steady_clock::time_point m_pediu_camera{};
+    std::chrono::steady_clock::time_point m_pediu_estado{}; // 2.5.122: último pedido 1002 (estado) enquanto falta machine_status
     std::chrono::steady_clock::time_point m_ultimo_ping{};
     std::mutex                          m_wait_mutex; // respostas esperadas por request_wait
     std::condition_variable             m_wait_cv;
@@ -145,6 +153,7 @@ private:
     nlohmann::json                      m_status = nlohmann::json::object(); // estado completo, mesclado
     std::string                         m_gs_anterior;      // último gcode_state mandado à tela (estado_seguro)
     double                              m_livre_desde = 0;  // quando a CC2 começou a dizer livre depois de imprimir
+    std::string                         m_ultimo_ocupada;   // 2.5.122: código que levou ao "ocupada" (registro, 1 vez por mudança)
     Ports                               m_ports;
     std::map<std::string, std::string>  m_seen;
     std::atomic<bool>                   m_discovering{false};

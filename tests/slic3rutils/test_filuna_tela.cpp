@@ -394,3 +394,19 @@ TEST_CASE("Sincronizacao da conta continua com IP e codigo, sem o token do video
     CHECK(c["lista"] == json::array({"ok"}));
     CHECK(c.dump().find("/live/") == std::string::npos);
 }
+
+// 2.5.122 (FILUNA/MARCAS/elegoo-cc2.md seção 9)
+TEST_CASE("Tela 2.5.122: estado do relatorio, ocupada nao e imprimindo", "[FilunaTela]")
+{
+    using Slic3r::Filuna::Tela::estado_do_relatorio;
+    CHECK(estado_do_relatorio("PREPARE", true) == "ocupada");
+    CHECK(estado_do_relatorio("PREPARE", false) == "imprimindo"); // Bambu e outras: preparando a impressão
+    CHECK(estado_do_relatorio("RUNNING", true) == "imprimindo");  // incerto no meio da impressão continua imprimindo
+    CHECK(estado_do_relatorio("RUNNING", false) == "imprimindo");
+    CHECK(estado_do_relatorio("SLICING", false) == "imprimindo");
+    CHECK(estado_do_relatorio("PAUSE", true) == "pausada");
+    CHECK(estado_do_relatorio("FINISH", false) == "concluida");
+    CHECK(estado_do_relatorio("FAILED", false) == "falhou");
+    CHECK(estado_do_relatorio("IDLE", false) == "livre");
+    CHECK(estado_do_relatorio("", false) == "livre");
+}

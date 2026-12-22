@@ -455,7 +455,7 @@ function visao() {
 		document.querySelectorAll("#iniK .kp")[3].onclick = function () { abrirSecao("oficina"); };
 		document.getElementById("iniImp").innerHTML = imps.length ? imps.map(function (i, k) {
 			var b = naImp(i), x = rx[i.cadastro_id] || {}, gira = i.estado == "imprimindo";
-			var est = i.erro ? "Com erro" : { imprimindo: "Imprimindo", pausada: "Pausada", livre: "Livre", concluida: "Concluiu", desligada: "Desligada" }[i.estado] || (i.ligada ? "Ligada" : "Desligada");
+			var est = i.erro ? "Com erro" : { imprimindo: "Imprimindo", pausada: "Pausada", livre: "Livre", ocupada: "Ocupada", concluida: "Concluiu", desligada: "Desligada" }[i.estado] || (i.ligada ? "Ligada" : "Desligada");
 			var foto = x.capa && x.capa.foto ? "../../profiles/" + x.capa.foto.replace(/^\/static\/raiox\/capas\//, "") : "";
 			return '<div class="ini-imp" data-imp="' + k + '" data-ajuda="espaco.inicio.impressora"><span class="ini-foto">' + (foto ? '<img alt="" src="' + E(foto) + '">' : ICONE.impressora) + "</span>" +
 				(gira && b[0] ? '<span class="bob-viva girando ini-bob">' + Filuna.bobinaSVG(b[0].cor, 46, b[0].peso_inicial_g ? pctRestante(b[0]) / 100 : null) + "</span>" : "") +

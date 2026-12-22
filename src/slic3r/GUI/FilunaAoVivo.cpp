@@ -14,6 +14,7 @@
 #include "FilunaDispositivos.hpp"
 #include "FilunaChaves.hpp"
 #include "slic3r/Utils/FilunaBambuLanAgent.hpp"
+#include "slic3r/Utils/FilunaTelaRegras.hpp"
 #include "slic3r/Utils/Http.hpp"
 
 #include <boost/algorithm/string.hpp>
@@ -141,6 +142,10 @@ void ao_conectar(const std::string& dev, unsigned geracao, int status, const std
         return;
     Monitorada& m = it->second;
     if (status == ConnectStatusOk) {
+        // 2.5.122: quanto tempo levou (prova a demora depois de abrir o programa); só o agente, sem IP nem série
+        BOOST_LOG_TRIVIAL(info) << "Filuna ao vivo: " << m.acesso.agente << " conectada em "
+                                << std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - m.inicio_conexao).count()
+                                << " s (tentativa " << (m.falhas + 1) << ")";
         m.conectada  = true;
         m.conectando = false;
         m.falhas     = 0;
@@ -150,7 +155,8 @@ void ao_conectar(const std::string& dev, unsigned geracao, int status, const std
     ++m.falhas;
     BOOST_LOG_TRIVIAL(info) << "Filuna ao vivo: " << dev << " sem conexão (" << status << "): " << motivo;
     desligar(m);
-    m.proxima_tentativa = Clock::now() + std::chrono::seconds(60);
+    // 2.5.122: a 1ª falha (ex.: logo depois de abrir o programa) tenta de novo em 15 s; as seguintes, em 60 s
+    m.proxima_tentativa = Clock::now() + std::chrono::seconds(m.falhas <= 1 ? 15 : 60);
 }
 
 void ligar(const std::string& dev, const Acesso& a, unsigned geracao)
@@ -395,11 +401,9 @@ json estado_de(const std::string& dev_id)
         return r;
     }
     const std::string gs = p.value("gcode_state", std::string());
-    r["estado"]          = gs == "RUNNING" || gs == "PREPARE" || gs == "SLICING" ? "imprimindo"
-                         : gs == "PAUSE"                                         ? "pausada"
-                         : gs == "FINISH"                                        ? "concluida"
-                         : gs == "FAILED"                                        ? "falhou"
-                                                                                 : "livre";
+    // 2.5.122: a tradução num lugar só (Utils/FilunaTelaRegras.hpp, testada); "ocupada" = CC2 ocupada sem impressão
+    const bool incerto = p.contains("filuna_incerto") && p["filuna_incerto"].is_boolean() && p["filuna_incerto"].get<bool>();
+    r["estado"]          = ::Slic3r::Filuna::Tela::estado_do_relatorio(gs, incerto);
     r["progresso"]  = int(num(p, "mc_percent"));
     if (p.contains("subtask_name") && p["subtask_name"].is_string())
         r["peca"] = p["subtask_name"].get<std::string>(); // 2.5.109: o nome do arquivo diz se a impressão saiu pelo Filuna

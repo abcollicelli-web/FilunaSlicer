@@ -217,7 +217,10 @@ PROVA OK
 5. **Conexão mais rápida**: o número de série achado por qualquer agente da CC2 fica guardado no programa (IP → série),
    e o agente seguinte (o acompanhamento, ou a reconexão) usa o guardado em vez de procurar de novo pela rede. A
    primeira falha do acompanhamento tenta de novo em 15 s (as seguintes continuam em 60 s).
-6. **Registro**: a CC2 escreve no registro, uma vez por mudança, o código de situação que levou ao "ocupada" (sem IP nem
+6. **Estado pedido de novo**: enquanto a CC2 não mandou a situação da máquina (`machine_status`), o agente pede o estado
+   (método 1002, só leitura) de novo, no máximo a cada 10 s. Os empurrões da CC2 trazem só o que mudou: se a resposta do
+   começo se perde, a situação não chegava até a impressora mudar (os 8 min de "imprimindo" do caso do dono).
+7. **Registro**: a CC2 escreve no registro, uma vez por mudança, o código de situação que levou ao "ocupada" (sem IP nem
    série), e o acompanhamento escreve em quantos segundos cada impressora conectou. Assim o próximo caso se prova.
 
 ### Arquivos

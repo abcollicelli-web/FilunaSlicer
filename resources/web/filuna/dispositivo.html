@@ -181,7 +181,7 @@ html.fl-noite .rede .ri{background:rgba(255,255,255,.04)}
 // ao abrir uma unidade → a tela aprovada (02-dispositivo). As impressoras cadastradas neste computador aparecem
 // mesmo sem internet; a leitura da Farm (estado, trabalho, slots) entra quando a conta está conectada.
 var estado = { vista: "lista", filtro: "todas", busca: "", unidades: [], imps: [], bobinas: [], locais: [], sel: null, local: null, confirmar: null, vivas: [], assist: null, cat: catSalva() };
-var NOMES = { livre: "Livre", imprimindo: "Imprimindo", pausada: "Pausada", limpar_mesa: "Limpar a mesa", erro: "Com erro", offline: "Desconectada", falhou: "Falhou" };
+var NOMES = { livre: "Livre", ocupada: "Ocupada", imprimindo: "Imprimindo", pausada: "Pausada", limpar_mesa: "Limpar a mesa", erro: "Com erro", offline: "Desconectada", falhou: "Falhou" };
 var TONS = { livre: "ok", imprimindo: "rosa", limpar_mesa: "rosa", pausada: "alerta", erro: "alerta", falhou: "alerta" };
 var E = Filuna.esc;
 
@@ -314,8 +314,9 @@ function galeria(app) {
 		(vis.length ? '<div class="galeria">' + vis.map(function (u, k) {
 			var l = leitura(u), v = viva(u);
 			var st = v ? (v.estado == "imprimindo" ? "Imprimindo · " + (v.progresso || 0) + "%" + (v.restante_s ? " · " + Filuna.tempo(v.restante_s) + " restante" : "")
-				: v.estado == "pausada" ? "Pausada" : v.estado == "concluida" ? "Concluída · retire a peça" : v.ligada ? "Ligada · livre" : "Desligada ou fora da rede") : l.txt;
-			var pill = v ? '<span class="pillv' + (v.estado == "imprimindo" ? " imp" : v.ligada ? " on" : "") + '">' + (v.ligada ? (v.estado == "imprimindo" ? "imprimindo" : "ligada") : "desligada") + "</span>" : "";
+				: v.estado == "pausada" ? "Pausada" : v.estado == "concluida" ? "Concluída · retire a peça"
+				: v.estado == "ocupada" && v.ligada ? "Ocupada · conferindo o que ela está fazendo" : v.ligada ? "Ligada · livre" : "Desligada ou fora da rede") : l.txt;
+			var pill = v ? '<span class="pillv' + (v.estado == "imprimindo" ? " imp" : v.ligada ? " on" : "") + '">' + (v.ligada ? (v.estado == "imprimindo" ? "imprimindo" : v.estado == "ocupada" ? "ocupada" : "ligada") : "desligada") + "</span>" : "";
 			var cores = v && v.cores && v.cores.length ? '<div class="cores">' + v.cores.map(function (c) { return '<span class="dot" title="' + E((c.material || "") + " " + (c.unidade || "") + "/" + (c.slot || "")) + '" style="background:' + corCss(c.cor) + '"></span>'; }).join("") + "</div>" : "";
 			var foto = u.foto ? '<div class="ft"><img src="' + E(u.foto) + '" alt=""></div>' : '<div class="ilu">' + ilustracao(240) + '</div>';
 			// câmera ao vivo no lugar da foto, que vira ícone ao lado do nome (camera-cartoes.js pega os quadros)

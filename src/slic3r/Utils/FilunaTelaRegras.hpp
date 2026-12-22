@@ -370,4 +370,24 @@ inline bool precisa_confirmar(const std::string& tipo, double valor)
     return false;
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// 2.5.122 (FILUNA/MARCAS/elegoo-cc2.md seção 9): estado da tela a partir do relatório no formato Bambu ("print").
+// PREPARE com filuna_incerto = a impressora disse que está ocupada (ou não disse o que faz) SEM impressão em andamento:
+// "ocupada", nunca "imprimindo" — a volta para "livre" disparava aviso de concluída, som e baixa no estoque. No meio de
+// uma impressão o agente manda RUNNING/PAUSE (não PREPARE), então nada muda lá.
+inline std::string estado_do_relatorio(const std::string& gcode_state, bool incerto)
+{
+    if (gcode_state == "PREPARE" && incerto)
+        return "ocupada";
+    if (gcode_state == "RUNNING" || gcode_state == "PREPARE" || gcode_state == "SLICING")
+        return "imprimindo";
+    if (gcode_state == "PAUSE")
+        return "pausada";
+    if (gcode_state == "FINISH")
+        return "concluida";
+    if (gcode_state == "FAILED")
+        return "falhou";
+    return "livre";
+}
+
 }}} // namespace Slic3r::Filuna::Tela
