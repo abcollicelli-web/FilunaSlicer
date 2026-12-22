@@ -17,6 +17,7 @@
 #include <Standard_Failure.hxx>
 #include <BRepBuilderAPI_MakeWire.hxx>
 #include <BRepExtrema_DistShapeShape.hxx>
+#include <BRepAdaptor_CompCurve.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepBuilderAPI_MakePolygon.hxx>
@@ -1592,6 +1593,33 @@ int CadDocument::add_helix(const SketchPlane& plane, double radius, double pitch
 TopoDS_Wire CadDocument::build_helix_wire(const CadFeature& f, std::string& err) const
 {
     return make_helix_spine(f, err);
+}
+
+bool CadDocument::path_start(int feature, Vec3d& point, Vec3d& dir, std::string& why) const
+{
+    why = _u8L("sweep path must be a sketch or helix");
+    if (feature < 0 || feature >= int(features.size())) return false;
+    const CadFeature& f = features[feature];
+    if (f.type != CadFeatureType::Helix && f.type != CadFeatureType::Sketch) return false;
+    try {
+        const TopoDS_Wire w = f.type == CadFeatureType::Helix ? make_helix_spine(f, why) : build_sketch_wire(f);
+        if (w.IsNull()) return false;
+        BRepAdaptor_CompCurve c(w);
+        gp_Pnt p;
+        gp_Vec t;
+        c.D1(c.FirstParameter(), p, t);
+        if (t.Magnitude() < 1e-9) return false;
+        t.Normalize();
+        point = Vec3d(p.X(), p.Y(), p.Z());
+        dir   = Vec3d(t.X(), t.Y(), t.Z());
+        why.clear();
+        return true;
+    } catch (const Standard_Failure& e) {   // before std::exception: on OCCT >= 8 it derives from it
+        why = *e.what() ? e.what() : "OCCT failure";
+    } catch (const std::exception& e) {
+        why = e.what();
+    }
+    return false;
 }
 
 // Derive a SketchPlane: shift `base` along its normal by `offset`, then tilt

@@ -82,6 +82,16 @@ void   set_sketch_auto_close(bool on) { s_auto_close.store(on); }
 
 // ---- SketchPlane ----
 
+SketchPlane SketchPlane::normal_a(const Vec3d& origin, const Vec3d& normal)
+{
+    SketchPlane p;
+    p.origin = origin;
+    p.normal = normal.normalized();
+    p.x_axis = (std::abs(p.normal.z()) < 0.9 ? Vec3d(0, 0, 1) : Vec3d(1, 0, 0)).cross(p.normal).normalized();
+    p.y_axis = p.normal.cross(p.x_axis);
+    return p;
+}
+
 SketchPlane SketchPlane::from_face(const TopoDS_Face& face)
 {
     SketchPlane sp;

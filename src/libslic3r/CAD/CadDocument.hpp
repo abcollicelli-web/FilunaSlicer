@@ -730,6 +730,8 @@ public:
                    bool left_handed, double taper_deg, const std::string& name);
     // Build the helix wire from a Helix feature's params (exposed for tests).
     TopoDS_Wire build_helix_wire(const CadFeature& f, std::string& err) const;
+    // Where a sweep path (Sketch or Helix feature) starts and which way it leaves; false + why when it is not one.
+    bool path_start(int feature, Vec3d& point, Vec3d& dir, std::string& why) const;
     // Every datum plane currently in the recipe, in feature order, as (name, plane).
     // Used by the GUI to populate plane pickers (after the 3 base planes).
     std::vector<std::pair<std::string, SketchPlane>> resolve_datum_planes() const;

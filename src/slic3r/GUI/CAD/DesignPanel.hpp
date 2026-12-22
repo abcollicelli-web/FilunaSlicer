@@ -89,6 +89,8 @@ public:
     // a model with raised text took ~5 s each and Windows marked the program "not responding".
     // Same worker as recompute_guarded, without the progress dialog (a step every few seconds).
     static bool recompute_off_ui(CadDocument& doc);
+    // Filuna: any other long calculation that only reads the document (the strength test), same worker.
+    static void fora_da_tela(const std::function<void()>& trabalho);
 
     // MCP control hooks: let the external control server (McpControl.cpp) drive and
     // perceive the SAME kernel the GUI uses. Called only on the wx main thread.

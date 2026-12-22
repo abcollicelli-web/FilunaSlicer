@@ -5027,6 +5027,15 @@ bool DesignPanel::recompute_off_ui(CadDocument& doc)
     return ok;
 }
 
+void DesignPanel::fora_da_tela(const std::function<void()>& trabalho)
+{
+    std::exception_ptr erro;
+    run_off_ui_thread(nullptr, wxEmptyString, [&trabalho, &erro]() {
+        try { trabalho(); } catch (...) { erro = std::current_exception(); }
+    }, true);
+    if (erro) std::rethrow_exception(erro);
+}
+
 // Runs recompute() off the UI thread, because on a heavy imported solid it takes seconds.
 bool DesignPanel::recompute_guarded(const wxString& message)
 {

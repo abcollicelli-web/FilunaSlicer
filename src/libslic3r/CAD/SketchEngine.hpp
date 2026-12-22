@@ -54,6 +54,8 @@ struct SketchPlane {
     Vec3d y_axis{0,1,0};
 
     static SketchPlane from_face(const TopoDS_Face& face);
+    // Right-handed plane at `origin`, square to `normal`: X level where it can be.
+    static SketchPlane normal_a(const Vec3d& origin, const Vec3d& normal);
     static SketchPlane XY() { return {}; }
     // NOTE: XZ's stored normal (+Y) is the OPPOSITE of x_axis x y_axis (-Y). Kept as it is —
     // extrude directions and saved recipes depend on it — so anything that needs the frame's

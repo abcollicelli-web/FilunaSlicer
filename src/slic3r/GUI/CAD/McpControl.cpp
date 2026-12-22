@@ -50,6 +50,11 @@
 #include "slic3r/Utils/WxFontUtils.hpp"
 #include "libslic3r/CAD/CadAnalise.hpp"
 #include "libslic3r/CAD/CadRaster.hpp"
+#include "libslic3r/CAD/CadForca.hpp"
+#include "libslic3r/CAD/CadMecanica.hpp"
+#include "libslic3r/CAD/ThreadStandards.hpp"
+#include "libslic3r/AppConfig.hpp"
+#include <functional>
 #include "libslic3r/Config.hpp"
 #include "libslic3r/TriangleMesh.hpp"
 #include "slic3r/GUI/Plater.hpp"
@@ -323,6 +328,84 @@ json describe_tools()
                      json{{"name", "taper_deg"},   {"type", "number"}, {"unit", "deg"}, {"default", 0}},
                      json{{"name", "plane"},       {"type", "string"}, {"enum", json::array({"XY", "XZ", "YZ"})}, {"default", "XY"}},
                  })}},
+            json{{"name", "thread"}, {"summary", "Rosca de verdade. internal=false: sem body (ou numa face) faz a haste roscada como corpo novo; com body rosqueia o cilindro que já existe naquele lugar. internal=true: abre o furo roscado em body. A folga de impressão já entra na medida."},
+                 {"params", json::array({
+                     json{{"name", "designation"}, {"type", "string"}, {"description", "rosca da tabela: M6, M8, M8x1, 1/4-20 UNC... (ou diameter + pitch)"}},
+                     json{{"name", "diameter"}, {"type", "number"}, {"min", 1}, {"max", 500}, {"description", "diâmetro nominal, mm"}},
+                     json{{"name", "pitch"}, {"type", "number"}, {"min", 0.2}, {"max", 50}, {"description", "passo, mm"}},
+                     json{{"name", "height"}, {"type", "number"}, {"default", 10}, {"min", 0.5}, {"max", 1000}, {"description", "comprimento da rosca, mm"}},
+                     json{{"name", "internal"}, {"type", "boolean"}, {"default", false}, {"description", "true = furo roscado"}},
+                     json{{"name", "folga"}, {"type", "number"}, {"min", 0}, {"max", 1}, {"description", "folga de impressão por lado, mm (padrão: a do cliente, 0,2)"}},
+                     json{{"name", "x"}, {"type", "number"}, {"default", 0}, {"description", "posição no plano, mm (0 = centro da mesa ou da face)"}},
+                     json{{"name", "y"}, {"type", "number"}, {"default", 0}, {"description", "posição no plano, mm"}},
+                     json{{"name", "plane"}, {"type", "string"}, {"enum", json::array({"XY", "XZ", "YZ"})}, {"default", "XY"}, {"description", "plano pelo centro da mesa"}},
+                     json{{"name", "offset"}, {"type", "number"}, {"default", 0}, {"description", "afasta o plano, mm, pela normal dele"}},
+                     json{{"name", "face"}, {"type", "integer"}, {"default", -1}, {"description", "face plana (query_topology) de body: a origem vira o centro da face; mande generation"}},
+                     json{{"name", "body"}, {"type", "integer"}, {"default", -1}, {"description", "corpo que recebe a rosca (ou dono da face)"}},
+                     json{{"name", "flip"}, {"type", "boolean"}, {"default", false}, {"description", "inverte o sentido"}},
+                 })}},
+            json{{"name", "sweep"}, {"summary", "Varredura: passa uma seção por um caminho (esboço aberto ou helix). Mola, tubo e cabo: use diameter, que cria a seção redonda no lugar certo."},
+                 {"params", json::array({
+                     json{{"name", "path"}, {"type", "integer"}, {"description", "índice do recurso do caminho: esboço ou helix"}},
+                     json{{"name", "profile"}, {"type", "integer"}, {"description", "índice do esboço fechado da seção, desenhado no começo do caminho"}},
+                     json{{"name", "diameter"}, {"type", "number"}, {"min", 0.2}, {"max", 1000}, {"description", "seção redonda deste diâmetro, mm, em vez de profile"}},
+                     json{{"name", "boolean"}, {"type", "string"}, {"enum", json::array({"new", "union", "subtract", "intersect"})}, {"default", "new"}, {"description", "o que fazer com o sólido"}},
+                     json{{"name", "body"}, {"type", "integer"}, {"default", -1}, {"description", "corpo que recebe union/subtract (padrão: o último)"}},
+                 })}},
+            json{{"name", "loft"}, {"summary", "Transição: sólido que liga 2 ou mais esboços fechados, cada um num plano (sketch_begin com offset põe esboços em alturas diferentes)."},
+                 {"params", json::array({
+                     json{{"name", "profiles"}, {"type", "array"}, {"description", "índices dos esboços, na ordem"}},
+                     json{{"name", "ruled"}, {"type", "boolean"}, {"default", false}, {"description", "true = lados retos entre as seções"}},
+                     json{{"name", "boolean"}, {"type", "string"}, {"enum", json::array({"new", "union", "subtract", "intersect"})}, {"default", "new"}, {"description", "o que fazer com o sólido"}},
+                     json{{"name", "body"}, {"type", "integer"}, {"default", -1}, {"description", "corpo que recebe union/subtract (padrão: o último)"}},
+                 })}},
+            json{{"name", "engrenagem"}, {"summary", "Engrenagem de dentes retos com perfil evolvente: externa, interna (coroa) ou cremalheira. dentes_do_par cria também a segunda engrenagem, já na distância certa (+X) e engrenada. Engrenagens que trabalham juntas têm o mesmo modulo. Devolve os diâmetros e a distância entre eixos."},
+                 {"params", json::array({
+                     json{{"name", "tipo"}, {"type", "string"}, {"enum", json::array({"externa", "interna", "cremalheira"})}, {"default", "externa"}, {"description", "tipo"}},
+                     json{{"name", "modulo"}, {"type", "number"}, {"default", 2}, {"min", 0.3}, {"max", 50}, {"description", "diâmetro primitivo / dentes, mm (impressão: 1,5 ou mais)"}},
+                     json{{"name", "dentes"}, {"type", "integer"}, {"default", 20}, {"min", 1}, {"max", 400}, {"description", "número de dentes (externa: 8+, interna: 20+)"}},
+                     json{{"name", "espessura"}, {"type", "number"}, {"default", 8}, {"min", 0.4}, {"max", 500}, {"description", "mm"}},
+                     json{{"name", "furo"}, {"type", "number"}, {"default", 0}, {"min", 0}, {"description", "diâmetro do furo do eixo, mm (externa)"}},
+                     json{{"name", "borda"}, {"type", "number"}, {"default", 0}, {"min", 0}, {"description", "interna: diâmetro de fora; cremalheira: altura do corpo embaixo dos dentes (0 = automático)"}},
+                     json{{"name", "angulo_pressao"}, {"type", "number"}, {"default", 20}, {"min", 14}, {"max", 30}, {"description", "graus"}},
+                     json{{"name", "folga"}, {"type", "number"}, {"default", 0.15}, {"min", 0}, {"max", 2}, {"description", "mm tirados da espessura do dente para girar solto"}},
+                     json{{"name", "dentes_do_par"}, {"type", "integer"}, {"default", 0}, {"min", 0}, {"max", 400}, {"description", "dentes da segunda engrenagem (0 = só uma)"}},
+                     json{{"name", "furo_do_par"}, {"type", "number"}, {"min", 0}, {"description", "furo da segunda, mm (padrão: o mesmo)"}},
+                     json{{"name", "giro"}, {"type", "number"}, {"default", 0}, {"description", "gira a engrenagem, graus"}},
+                     json{{"name", "x"}, {"type", "number"}, {"default", 0}, {"description", "posição no plano, mm (0 = centro da mesa ou da face)"}},
+                     json{{"name", "y"}, {"type", "number"}, {"default", 0}, {"description", "posição no plano, mm"}},
+                     json{{"name", "plane"}, {"type", "string"}, {"enum", json::array({"XY", "XZ", "YZ"})}, {"default", "XY"}, {"description", "plano pelo centro da mesa"}},
+                     json{{"name", "offset"}, {"type", "number"}, {"default", 0}, {"description", "afasta o plano, mm, pela normal dele"}},
+                     json{{"name", "face"}, {"type", "integer"}, {"default", -1}, {"description", "face plana (query_topology) de body: a origem vira o centro da face; mande generation"}},
+                     json{{"name", "boolean"}, {"type", "string"}, {"enum", json::array({"new", "union", "subtract", "intersect"})}, {"default", "new"}, {"description", "o que fazer com o sólido"}},
+                     json{{"name", "body"}, {"type", "integer"}, {"default", -1}, {"description", "dono da face, ou corpo que recebe union/subtract"}},
+                 })}},
+            json{{"name", "colmeia"}, {"summary", "Colmeia: abre hexágonos inteiros numa face plana, sem encostar na borda nem nos furos. Alivia peso e material de tampas, grades e suportes."},
+                 {"params", json::array({
+                     json{{"name", "face"}, {"type", "integer"}, {"description", "face plana (query_topology); mande generation"}},
+                     json{{"name", "body"}, {"type", "integer"}, {"default", -1}, {"description", "dono da face (padrão: o último)"}},
+                     json{{"name", "celula"}, {"type", "number"}, {"default", 8}, {"min", 1}, {"max", 200}, {"description", "largura do hexágono, mm"}},
+                     json{{"name", "parede"}, {"type", "number"}, {"default", 2}, {"min", 0.4}, {"max", 100}, {"description", "parede entre hexágonos, mm"}},
+                     json{{"name", "borda"}, {"type", "number"}, {"default", 4}, {"min", 0}, {"max", 200}, {"description", "distância da borda, mm"}},
+                     json{{"name", "profundidade"}, {"type", "number"}, {"default", 0}, {"min", 0}, {"max", 1000}, {"description", "mm; 0 = atravessa a peça inteira (numa caixa, corta também o outro lado)"}},
+                 })}},
+            json{{"name", "lista_de_corte"}, {"summary", "Lista de corte para laser, CNC ou faca (só leitura): acha os corpos que são chapa de espessura única, junta os iguais e dá quantidade, espessura, medidas, área e comprimento de corte. O arquivo DXF quem salva é o cliente, em Projeto > Exportar DXF."},
+                 {"params", json::array({
+                 })}},
+            json{{"name", "teste_de_forca"}, {"summary", "Teste de força de um corpo (só leitura): prende um lado, empurra outro e calcula quanto entorta, onde quebra primeiro, o fator de segurança e a força máxima, com imagem colorida. Conta de peça maciça: serve para comparar e reforçar, não garante segurança de pessoas."},
+                 {"params", json::array({
+                     json{{"name", "corpo"}, {"type", "integer"}, {"min", 0}, {"description", "índice do corpo (pode faltar se houver um só)"}},
+                     json{{"name", "prender"}, {"type", "string"}, {"enum", json::array({"base", "topo", "esquerda", "direita", "frente", "tras"})}, {"default", "base"}, {"description", "lado preso"}},
+                     json{{"name", "prender_faces"}, {"type", "array"}, {"description", "faces presas (query_topology), no lugar de prender; mande generation"}},
+                     json{{"name", "forca_em"}, {"type", "string"}, {"enum", json::array({"base", "topo", "esquerda", "direita", "frente", "tras"})}, {"default", "topo"}, {"description", "lado que recebe a força"}},
+                     json{{"name", "forca_faces"}, {"type", "array"}, {"description", "faces que recebem a força, no lugar de forca_em; mande generation"}},
+                     json{{"name", "forca_kg"}, {"type", "number"}, {"min", 0.001}, {"max", 100000}, {"description", "força total em quilos"}},
+                     json{{"name", "forca_n"}, {"type", "number"}, {"min", 0.01}, {"max", 1000000}, {"description", "ou em newtons"}},
+                     json{{"name", "direcao"}, {"type", "string|array"}, {"description", "para_dentro (padrão) | baixo | cima | direita | esquerda | frente | tras | [x,y,z]"}},
+                     json{{"name", "material"}, {"type", "string"}, {"description", "PLA, PETG, ABS, ASA, Nylon, PC ou TPU (padrão: o do Preparar)"}},
+                     json{{"name", "elementos"}, {"type", "integer"}, {"min", 500}, {"max", 200000}, {"description", "detalhe da conta (padrão 40000)"}},
+                     json{{"name", "imagem"}, {"type", "boolean"}, {"default", true}, {"description", "manda a imagem colorida"}},
+                 })}},
             json{{"name", "thicken"}, {"summary", "Offset a face of a body by a wall thickness, producing a new thin solid body."},
                  {"params", json::array({
                      json{{"name", "body"},      {"type", "integer"}, {"default", -1}, {"description", "target body; omit for the last body"}},
@@ -496,6 +579,20 @@ SketchPlane plane_from(const json& params, const CadDocument& doc)
     pl.origin = doc.modeling_origin;   // land on the bed centre, like the GUI
     return pl;
 }
+// The plane a step works on: a flat face (its frame looks out of the part, origin at the face's centre) or
+// XY/XZ/YZ through the bed centre; then moved `offset` mm along its normal.
+SketchPlane plano_do_passo(const json& params, const CadDocument& doc)
+{
+    SketchPlane pl = plane_from(params, doc);
+    if (params.contains("face") && params["face"].get<int>() >= 0) {
+        const int b = params.value("body", int(doc.bodies.size()) - 1);
+        if (!doc.plane_of_face(b, params["face"].get<int>(), pl))
+            throw std::runtime_error("'face' precisa ser uma face plana de 'body' (veja query_topology)");
+    }
+    pl.origin += pl.normal * params.value("offset", 0.0);
+    return pl;
+}
+
 BooleanMode bool_from(const std::string& s)
 {
     if (s == "union" || s == "add")       return BooleanMode::Add;
@@ -1493,17 +1590,18 @@ json action_sketch_begin(DesignPanel* panel, const json& params)
     if (vp == nullptr) throw std::runtime_error("no viewport");
     if (vp->is_sketching()) throw std::runtime_error("a sketch is already open");
     const std::string pl = params.value("plane", std::string("XY"));
-    SketchPlane plane = SketchPlane::XY();
-    if      (pl == "XZ") plane = SketchPlane::XZ();
-    else if (pl == "YZ") plane = SketchPlane::YZ();
-    else if (pl != "XY") throw std::runtime_error("plane must be XY, XZ or YZ");
+    if (pl != "XY" && pl != "XZ" && pl != "YZ") throw std::runtime_error("plane must be XY, XZ or YZ");
+    // Through the bed centre, like every other step: until 2.5.121 it opened at the world origin, the bed's
+    // CORNER, and what was drawn did not line up with an extrude or a hole at the same coordinates.
+    const SketchPlane plane = plano_do_passo(params, panel->mcp_doc());
     vp->begin_sketch(plane, DesignSketchTool::Mode::Select);
     // The panel has to enter sketch mode too, or the app is half in it: the tool sketches, the
     // offer menu offers sketch verbs, and every sketch KEY is dead because key dispatch tests
     // m_ui_mode while the menu tests the viewport. Driving the socket must leave the GUI in the
     // state a user would be in, not a state only the socket can produce.
     panel->mcp_set_sketch_mode(true);
-    return json{{"ok", true}, {"plane", pl}};
+    return json{{"ok", true}, {"plane", params.value("face", -1) >= 0 ? std::string("face") : pl}, {"origin", vec3(plane.origin)},
+                {"x_axis", vec3(plane.x_axis)}, {"y_axis", vec3(plane.y_axis)}, {"normal", vec3(plane.normal)}};
 }
 
 json action_sketch_commit(DesignPanel* panel, const json& params)
@@ -2553,6 +2651,16 @@ std::string mm_txt(double v)
     return s;
 }
 
+std::string png_da_imagem(const wxImage& img)
+{
+    if (wxImage::FindHandler(wxBITMAP_TYPE_PNG) == nullptr) wxImage::AddHandler(new wxPNGHandler);
+    wxMemoryOutputStream out;
+    if (!img.SaveFile(out, wxBITMAP_TYPE_PNG)) throw std::runtime_error("could not encode the PNG");
+    std::string bytes(size_t(out.GetSize()), '\0');
+    out.CopyTo(bytes.data(), bytes.size());
+    return wxBase64Encode(bytes.data(), bytes.size()).ToStdString();
+}
+
 // The image with its caption (view, scale, a ruler, the box size, body numbers), as base64 PNG.
 std::string png_com_legenda(const CadRaster::Imagem& im, CadRaster::Vista vista,
                             const std::vector<std::pair<int, std::array<double, 3>>>& rotulos)
@@ -2600,12 +2708,14 @@ std::string png_com_legenda(const CadRaster::Imagem& im, CadRaster::Vista vista,
         dc.SelectObject(wxNullBitmap);
         img = bmp.ConvertToImage();
     }
-    if (wxImage::FindHandler(wxBITMAP_TYPE_PNG) == nullptr) wxImage::AddHandler(new wxPNGHandler);
-    wxMemoryOutputStream out;
-    if (!img.SaveFile(out, wxBITMAP_TYPE_PNG)) throw std::runtime_error("could not encode the PNG");
-    std::string bytes(size_t(out.GetSize()), '\0');
-    out.CopyTo(bytes.data(), bytes.size());
-    return wxBase64Encode(bytes.data(), bytes.size()).ToStdString();
+    return png_da_imagem(img);
+}
+
+std::string png_simples(const CadRaster::Imagem& im)
+{
+    wxImage img(im.largura, im.altura, false);
+    std::memcpy(img.GetData(), im.rgb.data(), im.rgb.size());
+    return png_da_imagem(img);
 }
 
 // Images of the bodies, drawn in software from the display meshes: works with the Design tab hidden.
@@ -2629,7 +2739,15 @@ json action_ver(DesignPanel* panel, const json& params)
     if (corpo >= int(doc.bodies.size()) || (params.contains("corpo") && corpo < 0))
         throw std::runtime_error("corpo out of range (have " + std::to_string(doc.bodies.size()) + ")");
 
-    const std::vector<Transform3d> xf  = panel->filuna_body_xforms();
+    // Exploded view and a joint moved: only in this picture, the part stays as it is.
+    CadMecanica::Pose pose;
+    pose.explodir = params.value("explodir", 0.0);
+    pose.junta    = params.value("junta", -1);
+    pose.giro     = params.value("giro", 0.0);
+    pose.curso    = params.value("curso", 0.0);
+    if (pose.junta < 0 && (pose.giro != 0 || pose.curso != 0)) throw std::runtime_error("giro e curso precisam de 'junta' (índice do recurso mate)");
+    std::vector<Transform3d> xf = panel->filuna_body_xforms();
+    if (pose.explodir > 0 || pose.junta >= 0) xf = CadMecanica::poses_de_vista(doc, xf, pose);
     const std::vector<bool>        vis = panel->filuna_body_visible();
     std::vector<std::vector<float>> pontos;
     std::vector<CadRaster::Malha>   malhas;
@@ -2690,6 +2808,354 @@ json action_ver(DesignPanel* panel, const json& params)
     return r;
 }
 
+// ---- Filuna 2.5.122: thread, sweep, loft, gear, honeycomb, cut list and strength test ------------------------
+
+// Run what `montar` adds to the document as ONE Undo step: whatever fails (an exception too) leaves the part as it was.
+json um_passo(DesignPanel* panel, const std::function<json(CadDocument&)>& montar)
+{
+    CadDocument& doc = panel->mcp_doc();
+    doc.checkpoint();
+    json r;
+    bool ok = false;
+    try {
+        r  = montar(doc);
+        ok = DesignPanel::recompute_off_ui(doc);
+    } catch (const Standard_Failure& ex) {   // derives from std::exception, so it comes first
+        doc.error = *ex.what() ? ex.what() : "OCCT failure";
+    } catch (const std::exception& ex) {
+        doc.error = ex.what();
+    }
+    if (!ok) { const std::string why = doc.error; doc.undo(); doc.error = why; r = json::object(); }
+    panel->mcp_after_change();
+    r["ok"]     = ok;
+    r["bodies"] = int(doc.bodies.size());
+    r["error"]  = doc.error;
+    return r;
+}
+
+// Body a cut or a union acts on; -1 = the last one.
+void escolher_corpo(CadDocument& doc, int feature, const json& params)
+{
+    const int b = params.value("body", -1);
+    if (b >= int(doc.bodies.size()))
+        throw std::runtime_error("body index out of range (have " + std::to_string(doc.bodies.size()) + ")");
+    doc.features[size_t(feature)].target_body = b;
+}
+
+json action_thread(DesignPanel* panel, const json& params)
+{
+    const bool        interna = params.value("internal", false);
+    const std::string norma   = params.value("designation", std::string());
+    double            diam = params.value("diameter", 0.0), passo = params.value("pitch", 0.0);
+    if (!norma.empty()) {
+        const ThreadSpec* t = find_thread_standard(norma);
+        if (t == nullptr) throw std::runtime_error("rosca '" + norma + "' não está na tabela (ex.: M6, M8x1, 1/4-20 UNC); mande diameter e pitch");
+        diam  = t->major_diameter_mm;
+        passo = t->pitch_mm;
+    }
+    if (diam <= 0 || passo <= 0) throw std::runtime_error("diga a rosca: designation (ex.: \"M8\") ou diameter e pitch");
+    // The printing clearance of the Thread card: the hole grows and the screw shrinks by it, on each side.
+    double folga = 0.2;
+    if (params.contains("folga")) folga = params["folga"].get<double>();
+    else if (const std::string s = wxGetApp().app_config->get("filuna_rosca_folga"); !s.empty()) {
+        try { folga = std::stod(s); } catch (const std::exception&) {}
+    }
+    const double raio   = diam / 2 + (interna ? folga : -folga);
+    const double fundo  = (interna ? 0.54125 : 0.6134) * passo;
+    const double altura = params.value("height", 10.0);
+    const bool   no_corpo = interna || params.contains("body");
+    if (interna && panel->mcp_doc().bodies.empty()) throw std::runtime_error("rosca interna precisa de um corpo para abrir o furo");
+
+    json r = um_passo(panel, [&](CadDocument& doc) {
+        SketchPlane pl = plano_do_passo(params, doc);
+        pl.origin      = pl.to_world(Vec2d(params.value("x", 0.0), params.value("y", 0.0)));
+        // On a face, a tapped hole goes INTO the part; a rod always comes out of it.
+        if ((interna && params.value("face", -1) >= 0) != params.value("flip", false)) pl = SketchPlane::normal_a(pl.origin, -pl.normal);
+        int alvo = params.value("body", -1);
+        if (alvo >= int(doc.bodies.size())) throw std::runtime_error("body index out of range (have " + std::to_string(doc.bodies.size()) + ")");
+        json out;
+        if (!interna && (!no_corpo || params.value("face", -1) >= 0)) {   // the rod itself, as a new body
+            const int s = doc.add_sketch(SketchShape::Circle, pl, 0, 0, raio, "Rod sketch");
+            out["rod_index"] = doc.add_extrude(s, altura, false, BooleanMode::New, "Rod");
+            alvo = int(doc.bodies.size());
+            out["body"] = alvo;
+        }
+        const int t = doc.add_thread(raio, passo, altura, fundo, interna, 0, 0, pl, norma.empty() ? "Thread" : "Thread " + norma);
+        doc.features[size_t(t)].target_body = alvo;
+        out["thread_index"] = t;
+        return out;
+    });
+    r["diametro_nominal_mm"] = diam;
+    r["diametro_feito_mm"]   = arred(2 * raio);
+    r["passo_mm"]            = passo;
+    r["folga_por_lado_mm"]   = folga;
+    if (passo < 1.0) r["aviso"] = "passo abaixo de 1 mm costuma sair falhado em bico de 0,4 mm: prefira M6 ou maior";
+    return r;
+}
+
+json action_sweep(DesignPanel* panel, const json& params)
+{
+    if (!params.contains("path")) throw std::runtime_error("sweep needs 'path' (sketch or helix feature index)");
+    if (params.contains("profile") == params.contains("diameter"))
+        throw std::runtime_error("sweep precisa de 'profile' (índice de um esboço fechado) OU 'diameter' (seção redonda)");
+    return um_passo(panel, [&](CadDocument& doc) {
+        const int   path = params["path"].get<int>();
+        std::string why;
+        Vec3d       p, d;
+        if (!doc.path_start(path, p, d, why)) throw std::runtime_error(why);
+        int perfil = params.contains("profile") ? params["profile"].get<int>() : -1;
+        if (perfil < 0) {   // a round section, square to the path where it starts
+            SketchEntity c;
+            c.type   = SketchEntity::Type::Circle;
+            c.radius = params["diameter"].get<double>() / 2;
+            perfil   = doc.add_sketch_entities({c}, SketchPlane::normal_a(p, d), "Round section");
+        } else if (perfil >= int(doc.features.size()) ||
+                   (doc.features[size_t(perfil)].type != CadFeatureType::Sketch && doc.features[size_t(perfil)].type != CadFeatureType::Project))
+            throw std::runtime_error("'profile' precisa ser o índice de um esboço");
+        const int s = doc.add_sweep(perfil, path, bool_from(params.value("boolean", std::string("new"))), "Sweep");
+        escolher_corpo(doc, s, params);
+        return json{{"sweep_index", s}, {"profile_index", perfil}};
+    });
+}
+
+json action_loft(DesignPanel* panel, const json& params)
+{
+    std::vector<int> perfis;
+    if (params.contains("profiles") && params["profiles"].is_array())
+        for (const json& j : params["profiles"]) perfis.push_back(j.get<int>());
+    if (perfis.size() < 2) throw std::runtime_error("loft needs 'profiles': 2+ sketch feature indices, in order");
+    return um_passo(panel, [&](CadDocument& doc) {
+        for (int p : perfis)
+            if (p < 0 || p >= int(doc.features.size()) ||
+                (doc.features[size_t(p)].type != CadFeatureType::Sketch && doc.features[size_t(p)].type != CadFeatureType::Project))
+                throw std::runtime_error("'profiles': o recurso " + std::to_string(p) + " não é um esboço");
+        const int l = doc.add_loft(perfis, params.value("ruled", false), bool_from(params.value("boolean", std::string("new"))), "Loft");
+        escolher_corpo(doc, l, params);
+        return json{{"loft_index", l}};
+    });
+}
+
+json action_engrenagem(DesignPanel* panel, const json& params)
+{
+    using namespace CadMecanica;
+    Engrenagem        e;
+    const std::string tipo = params.value("tipo", std::string("externa"));
+    e.tipo           = tipo == "interna" ? TipoEngrenagem::Interna : tipo == "cremalheira" ? TipoEngrenagem::Cremalheira : TipoEngrenagem::Externa;
+    e.modulo         = params.value("modulo", e.modulo);
+    e.dentes         = params.value("dentes", e.dentes);
+    e.angulo_pressao = params.value("angulo_pressao", e.angulo_pressao);
+    e.folga          = params.value("folga", e.folga);
+    e.furo           = params.value("furo", 0.0);
+    e.borda          = params.value("borda", 0.0);
+    const double altura = params.value("espessura", 8.0);
+    const int    par    = params.value("dentes_do_par", 0);
+    const MedidasEngrenagem m = medidas_da_engrenagem(e);   // refuses what cannot be made before touching the document
+    Engrenagem segunda = e;
+    if (par > 0) {
+        if (e.tipo == TipoEngrenagem::Cremalheira) throw std::runtime_error("cremalheira: faça a engrenagem num passo separado, com o mesmo módulo");
+        if (e.tipo == TipoEngrenagem::Interna && par > e.dentes - 10) throw std::runtime_error("a engrenagem de dentro precisa ter pelo menos 10 dentes a menos que a coroa");
+        segunda.tipo   = TipoEngrenagem::Externa;
+        segunda.dentes = par;
+        segunda.furo   = params.value("furo_do_par", e.tipo == TipoEngrenagem::Externa ? e.furo : 0.0);
+        medidas_da_engrenagem(segunda);
+    }
+    const double dist = par > 0 ? distancia_entre_eixos(e.modulo, e.dentes, par, e.tipo == TipoEngrenagem::Interna) : 0.0;
+
+    json r = um_passo(panel, [&](CadDocument& doc) {
+        const SketchPlane base = plano_do_passo(params, doc);
+        auto fazer = [&](const Engrenagem& g, double x, double giro, BooleanMode modo, const char* nome) {
+            SketchPlane  pl = base;
+            const double a  = giro * PI / 180;
+            pl.origin = base.to_world(Vec2d(params.value("x", 0.0) + x, params.value("y", 0.0)));
+            pl.x_axis = base.x_axis * std::cos(a) + base.y_axis * std::sin(a);
+            pl.y_axis = base.y_axis * std::cos(a) - base.x_axis * std::sin(a);
+            const int s = doc.add_sketch_entities(perfil_da_engrenagem(g), pl, std::string(nome) + " sketch");
+            return doc.add_extrude(s, altura, false, modo, nome);
+        };
+        const double giro = params.value("giro", 0.0);
+        json         out;
+        const int    x = fazer(e, 0, giro, bool_from(params.value("boolean", std::string("new"))), "Gear");
+        escolher_corpo(doc, x, params);
+        out["extrude_index"] = x;
+        if (par > 0) {
+            const double razao = double(e.dentes) / par * (e.tipo == TipoEngrenagem::Interna ? 1 : -1);
+            out["extrude_index_do_par"] = fazer(segunda, dist, giro_do_par(par, e.tipo == TipoEngrenagem::Interna) + giro * razao, BooleanMode::New, "Gear 2");
+        }
+        return out;
+    });
+    r["diametro_primitivo_mm"] = arred(m.diametro_primitivo);
+    r["diametro_externo_mm"]   = arred(m.diametro_externo);
+    r["diametro_raiz_mm"]      = arred(m.diametro_raiz);
+    r["passo_mm"]              = arred(m.passo);
+    if (par > 0) {
+        r["distancia_entre_eixos_mm"] = arred(dist, 0.001);
+        r["relacao"]                  = arred(double(par) / e.dentes, 0.001);
+    }
+    if (!m.avisos.empty()) r["avisos"] = m.avisos;
+    return r;
+}
+
+json action_colmeia(DesignPanel* panel, const json& params)
+{
+    if (!params.contains("face")) throw std::runtime_error("colmeia precisa de 'face' (face plana, de query_topology)");
+    int  n = 0;
+    json r = um_passo(panel, [&](CadDocument& doc) {
+        const int b = params.value("body", int(doc.bodies.size()) - 1);
+        CadFeature f;
+        f.type = CadFeatureType::Sketch;
+        f.name = "Honeycomb sketch";
+        if (!doc.plane_of_face(b, params["face"].get<int>(), f.plane))
+            throw std::runtime_error("'face' precisa ser uma face plana de 'body' (veja query_topology)");
+        f.imported_regions = CadMecanica::colmeia(GeometryEngine::face_by_index(doc.bodies[size_t(b)].shape, params["face"].get<int>()), f.plane,
+                                                  params.value("celula", 8.0), params.value("parede", 2.0), params.value("borda", 4.0), 400);
+        n = int(f.imported_regions.size());
+        doc.features.push_back(f);
+        const double fundo = params.value("profundidade", 0.0);
+        const int    x     = doc.add_extrude(int(doc.features.size()) - 1, fundo > 0 ? fundo : 1.0, false, BooleanMode::Cut, "Honeycomb");
+        doc.features[size_t(x)].target_body = b;
+        doc.features[size_t(x)].flip        = true;   // the face looks out of the part
+        if (fundo <= 0) doc.features[size_t(x)].extrude_end = ExtrudeEnd::ThroughAll;
+        return json{{"extrude_index", x}};
+    });
+    r["celulas"] = n;
+    return r;
+}
+
+std::string nome_do_corpo(const CadDocument& doc, int i)
+{
+    const CadBody& b = doc.bodies[size_t(i)];
+    return b.has_user_name ? b.user_name : b.name;
+}
+
+json action_lista_de_corte(DesignPanel* panel, const json&)
+{
+    const CadDocument&      doc = panel->mcp_doc();
+    const std::vector<bool> vis = panel->filuna_body_visible();
+    std::vector<TopoDS_Shape> formas;
+    std::vector<int>          qual;
+    for (int i = 0; i < int(doc.bodies.size()); ++i)
+        if (size_t(i) >= vis.size() || vis[size_t(i)]) { formas.push_back(doc.bodies[size_t(i)].shape); qual.push_back(i); }
+    std::vector<std::pair<int, std::string>> fora;
+    json itens = json::array(), nao = json::array();
+    for (const CadMecanica::ItemDeCorte& it : CadMecanica::lista_de_corte(formas, &fora)) {
+        json corpos = json::array(), nomes = json::array();
+        for (int c : it.corpos) { corpos.push_back(qual[size_t(c)]); nomes.push_back(nome_do_corpo(doc, qual[size_t(c)])); }
+        itens.push_back(json{{"corpos", corpos}, {"nomes", nomes}, {"quantidade", int(it.corpos.size())},
+                             {"espessura_mm", arred(it.chapa.espessura)}, {"largura_mm", arred(it.chapa.largura)}, {"altura_mm", arred(it.chapa.altura)},
+                             {"area_mm2", arred(it.chapa.area, 0.1)}, {"corte_mm", arred(it.chapa.corte, 0.1)}, {"recortes_internos", it.chapa.furos}});
+    }
+    for (const auto& [c, motivo] : fora) nao.push_back(json{{"corpo", qual[size_t(c)]}, {"nome", nome_do_corpo(doc, qual[size_t(c)])}, {"motivo", motivo}});
+    return json{{"ok", true}, {"pecas", itens}, {"nao_sao_chapa", nao},
+                {"aviso", "medidas da peça pronta: a largura do corte do laser não está descontada"}};
+}
+
+const std::array<std::array<uint8_t, 3>, 6>& cores_da_tensao()
+{
+    static const std::array<std::array<uint8_t, 3>, 6> c{{{{59, 130, 196}}, {{64, 176, 166}}, {{150, 200, 90}},
+                                                          {{250, 204, 60}}, {{255, 107, 26}}, {{205, 24, 60}}}};
+    return c;
+}
+
+} // namespace
+
+Vec3d filuna_direcao_da_forca(const std::string& nome)
+{
+    if (nome == "baixo") return -Vec3d::UnitZ();
+    if (nome == "cima") return Vec3d::UnitZ();
+    if (nome == "direita") return Vec3d::UnitX();
+    if (nome == "esquerda") return -Vec3d::UnitX();
+    if (nome == "frente") return -Vec3d::UnitY();
+    if (nome == "tras") return Vec3d::UnitY();
+    if (nome == "para_dentro") return Vec3d::Zero();
+    throw std::runtime_error("direcao: use para_dentro, baixo, cima, direita, esquerda, frente, tras ou [x,y,z]");
+}
+
+CadForca::Resultado filuna_testar_forca(DesignPanel* panel, int corpo, CadForca::Pedido p)
+{
+    const CadDocument& doc = panel->mcp_doc();
+    if (corpo < 0 || corpo >= int(doc.bodies.size())) throw std::runtime_error("corpo fora da lista (há " + std::to_string(doc.bodies.size()) + ")");
+    const std::vector<Transform3d> xf = panel->filuna_body_xforms();
+    p.corpo = corpo_na_mesa(doc.bodies[size_t(corpo)].shape, size_t(corpo) < xf.size() ? xf[size_t(corpo)] : Transform3d::Identity());
+    CadForca::Resultado r;
+    DesignPanel::fora_da_tela([&] { r = CadForca::testar(p); });
+    return r;
+}
+
+std::vector<uint8_t> filuna_imagem_da_forca(const CadForca::Resultado& r, int tamanho, int& largura, int& altura)
+{
+    std::vector<CadRaster::Malha> ms;
+    for (size_t i = 0; i < r.faixas.size(); ++i) {
+        if (r.faixas[i].empty()) continue;
+        CadRaster::Malha m;
+        m.xyz = r.xyz.data(); m.n_vertices = r.xyz.size() / 3;
+        m.tri = r.faixas[i].data(); m.n_tri = r.faixas[i].size() / 3;
+        m.cor = cores_da_tensao()[i];
+        ms.push_back(m);
+    }
+    CadRaster::Imagem im = CadRaster::desenhar(ms, CadRaster::Vista::Iso, tamanho, CadRaster::Mesa{});
+    largura = im.largura; altura = im.altura;
+    return std::move(im.rgb);
+}
+
+namespace {
+
+json action_teste_de_forca(DesignPanel* panel, const json& params)
+{
+    const CadDocument& doc = panel->mcp_doc();
+    if (doc.bodies.empty()) throw std::runtime_error("o Design está vazio: modele a peça antes de testar");
+    if (!params.contains("corpo") && doc.bodies.size() > 1) throw std::runtime_error("há mais de um corpo: diga 'corpo' (o índice em describe_scene)");
+    CadForca::Pedido p;
+    auto onde = [&](const char* faces, const char* lado, const char* padrao, CadForca::Onde& o) {
+        if (params.contains(faces) && params[faces].is_array())
+            for (const json& f : params[faces]) o.faces.push_back(f.get<int>());
+        o.lado = params.value(lado, std::string(padrao));
+    };
+    onde("prender_faces", "prender", "base", p.presa);
+    onde("forca_faces", "forca_em", "topo", p.forca_em);
+    if (params.contains("forca_n")) p.forca_n = params["forca_n"].get<double>();
+    else if (params.contains("forca_kg")) p.forca_n = params["forca_kg"].get<double>() * 9.80665;
+    else throw std::runtime_error("diga a força: forca_kg (peso em quilos) ou forca_n (newtons)");
+    if (params.contains("direcao")) {
+        const json& d = params["direcao"];
+        if (d.is_string()) p.direcao = filuna_direcao_da_forca(d.get<std::string>());
+        else if (d.is_array() && d.size() >= 3) p.direcao = Vec3d(d[0].get<double>(), d[1].get<double>(), d[2].get<double>());
+        else throw std::runtime_error("direcao: um nome ou [x,y,z]");
+    }
+    p.material = params.value("material", std::string());
+    if (p.material.empty()) {
+        p.material = "pla";
+        if (const Plater* pl = wxGetApp().plater())
+            if (const DynamicPrintConfig* cfg = pl->config())
+                if (const auto* t = cfg->opt<ConfigOptionStrings>("filament_type"); t != nullptr && !t->values.empty() && !t->values[0].empty())
+                    p.material = t->values[0];
+    }
+    p.elementos = params.value("elementos", p.elementos);
+
+    const CadForca::Resultado r = filuna_testar_forca(panel, params.value("corpo", 0), p);
+    if (!r.ok) return json{{"ok", false}, {"error", r.erro}};
+    json out{{"ok", true}, {"veredito", r.veredito}, {"material", CadForca::material_de(p.material).nome},
+             {"forca_n", json::array({arred(r.forca.x()), arred(r.forca.y()), arred(r.forca.z())})},
+             {"entorta_mm", arred(r.desloc_max_mm, 0.001)}, {"entorta_onde", json::array({arred(r.desloc_onde.x()), arred(r.desloc_onde.y()), arred(r.desloc_onde.z())})},
+             {"tensao_mpa", arred(r.tensao_mpa)}, {"tensao_pico_mpa", arred(r.tensao_max_mpa)},
+             {"tensao_onde", json::array({arred(r.tensao_onde.x()), arred(r.tensao_onde.y()), arred(r.tensao_onde.z())})},
+             {"limite_mpa", CadForca::material_de(p.material).limite_mpa}, {"fator_de_seguranca", arred(r.fator)}, {"fator_pedido", r.fator_pedido},
+             {"puxa_entre_camadas_mpa", arred(r.puxa_camada_mpa)}, {"forca_maxima_kg", arred(r.forca_maxima_n / 9.80665, 0.1)},
+             {"elementos", r.elementos}, {"tijolo_mm", json::array({arred(r.tijolo.x()), arred(r.tijolo.y()), arred(r.tijolo.z())})},
+             {"avisos", r.avisos},
+             {"limites", "conta de peça MACIÇA de material uniforme, com valores típicos de tabela: peça com pouco preenchimento aguenta menos. "
+                         "Não vale para impacto, calor, uso repetido nem para algo que segure pessoas."}};
+    if (r.fator_camada > 0) out["fator_entre_camadas"] = arred(r.fator_camada);
+    if (params.value("imagem", true)) {
+        CadRaster::Imagem im;
+        im.rgb   = filuna_imagem_da_forca(r, 640, im.largura, im.altura);
+        im.vazia = false;
+        out["imagens"] = json::array({json{{"vista", "tensao"}, {"png_base64", png_simples(im)}, {"largura", im.largura}, {"altura", im.altura}}});
+        out["cores"]   = "azul = folgado, amarelo = metade, vermelho = perto de " + mm_txt(r.tensao_mpa) + " MPa; deformação ampliada " +
+                         mm_txt(r.ampliacao) + " vezes";
+    }
+    return out;
+}
+
 // Dispatch one parsed request ON THE MAIN THREAD. Returns a JSON-RPC reply string.
 std::string handle_on_main(const std::string& method, const json& params, const json& id)
 {
@@ -2709,7 +3175,7 @@ std::string handle_on_main(const std::string& method, const json& params, const 
     static const std::set<std::string> kReadOnly = {
         "describe_tools", "describe_scene", "query_topology", "measure", "mass_properties",
         "slice_body", "validate_against", "list_verbs", "sketch_describe", "sketch_validate",
-        "check_interference", "ver", "view", "laudo", "documento_tecnico" };
+        "check_interference", "ver", "view", "laudo", "documento_tecnico", "lista_de_corte", "teste_de_forca" };
     if (kReadOnly.count(method) == 0) {
         std::string why;
         if (panel->mcp_busy(method.rfind("sketch_", 0) == 0, why))
@@ -2811,6 +3277,13 @@ std::string handle_on_main(const std::string& method, const json& params, const 
         if (method == "ver" || method == "view") return rpc_result(id, action_ver(panel, params));
         if (method == "laudo")         return rpc_result(id, action_laudo(panel, params));
         if (method == "documento_tecnico") return rpc_result(id, action_documento_tecnico(panel, params));
+        if (method == "thread")        return rpc_result(id, action_thread(panel, params));
+        if (method == "sweep")         return rpc_result(id, action_sweep(panel, params));
+        if (method == "loft")          return rpc_result(id, action_loft(panel, params));
+        if (method == "engrenagem")    return rpc_result(id, action_engrenagem(panel, params));
+        if (method == "colmeia")       return rpc_result(id, action_colmeia(panel, params));
+        if (method == "lista_de_corte") return rpc_result(id, action_lista_de_corte(panel, params));
+        if (method == "teste_de_forca") return rpc_result(id, action_teste_de_forca(panel, params));
         return rpc_error(id, -32601, "Unknown method: " + method);
     } catch (const Standard_Failure& ex) {   // derives from std::exception, so it comes first
         return rpc_error(id, -32000, std::string("OCCT: ") + (*ex.what() ? ex.what() : "failure"));

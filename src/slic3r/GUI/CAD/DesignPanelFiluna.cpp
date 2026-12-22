@@ -859,12 +859,17 @@ json extra_tools()
     json tamanho = par("tamanho", "integer", "lado da imagem em pixels, 256 a 1024 (padrão 640)");
     tamanho["min"] = 256;
     tamanho["max"] = 1024;
+    json explodir = par("explodir", "number", "vista explodida só na imagem: 0 = montado, 1 = aberto, até 3");
+    explodir["min"] = 0;
+    explodir["max"] = 3;
     return json::array({
         tool("ver", "Mostra a peça como imagem (PNG), desenhada sem depender da tela: use para conferir a forma depois de "
                     "modelar. Vistas: iso, frente, topo, direita, esquerda, tras, baixo. A imagem traz a vista, a escala, uma "
                     "régua, a caixa em mm e o número de cada corpo. Imagem não é medida: para medir use describe_scene e measure.",
              json::array({par("vistas", "array|string", "lista de vistas (padrão [\"iso\"])"), tamanho,
-                          par("corpo", "integer", "índice de um corpo só (padrão: todos os visíveis)")})),
+                          par("corpo", "integer", "índice de um corpo só (padrão: todos os visíveis)"), explodir,
+                          par("junta", "integer", "índice do recurso mate a mostrar em movimento (só na imagem)"),
+                          par("giro", "number", "graus que a junta gira na imagem"), par("curso", "number", "mm que a junta corre na imagem")})),
         tool("documento_tecnico", "Documento técnico do projeto (só leitura): medidas, volume e massa de cada peça com o "
                                   "filamento do Preparar, furos e pinos com o diâmetro, a melhor posição na mesa (menos suporte), "
                                   "a folga entre peças vizinhas na montagem (encaixe 0,2-0,3 mm, articulação 0,35-0,5 mm), até "
@@ -878,8 +883,12 @@ json extra_tools()
                       "volume, caixa, área de apoio e se o centro de massa cai no apoio de cada corpo. Vem também em todo "
                       "passo que muda a peça.",
              json::array()),
-        tool("sketch_begin", "Abre um esboço num plano (XY = mesa, XZ = frente, YZ = lado). Depois: sketch_add, sketch_commit.",
-             json::array({par("plane", "string", "XY | XZ | YZ (padrão XY)")})),
+        tool("sketch_begin", "Abre um esboço num plano pelo centro da mesa (XY = mesa, XZ = frente, YZ = lado) ou numa face plana. "
+                             "Depois: sketch_add, sketch_commit. A resposta traz a origem e os eixos do esboço.",
+             json::array({par("plane", "string", "XY | XZ | YZ (padrão XY)"),
+                          par("offset", "number", "afasta o plano, mm, pela normal dele (seções do loft em alturas diferentes)"),
+                          par("face", "integer", "face plana (query_topology) de body; a origem fica no centro dela; mande generation"),
+                          par("body", "integer", "dono da face (padrão: o último)")})),
         tool("sketch_add", "Desenha no esboço aberto: 'entities' = lista de {type: line|circle|arc|point, ...}; ou um só "
                            "(type + campos); ou 'rect' [x0,y0,x1,y1] (retângulo fechado). line: p0 [x,y], p1 [x,y]; circle: "
                            "center [x,y], radius; arc: center, radius e start_deg/end_deg em graus (ou start_angle/end_angle "
@@ -982,7 +991,7 @@ std::string nomes_dos_parametros(const json& lista)
 bool usa_ids_de_topologia(const std::string& m, const json& params)
 {
     auto ativo = [](const json& v) { return (v.is_number() && v.get<double>() >= 0) || (v.is_array() && !v.empty()); };
-    for (const char* k : {"edge", "edges", "face", "faces", "up_to_face"})
+    for (const char* k : {"edge", "edges", "face", "faces", "up_to_face", "prender_faces", "forca_faces"})
         if (params.contains(k) && ativo(params[k])) return true;
     if (m == "measure")
         for (const char* k : {"a", "b"})
@@ -1049,7 +1058,8 @@ bool muda_a_peca(const std::string& m)
 {
     static const std::set<std::string> leitura = {
         "describe_tools", "describe_scene", "query_topology", "measure", "mass_properties", "slice_body", "list_verbs",
-        "check_interference", "ver", "view", "laudo", "documento_tecnico", "enquadrar", "mandar_para_preparacao"};
+        "check_interference", "ver", "view", "laudo", "documento_tecnico", "enquadrar", "mandar_para_preparacao",
+        "lista_de_corte", "teste_de_forca", "comentario_feito"};
     return leitura.count(m) == 0 && m.rfind("sketch_", 0) != 0;
 }
 

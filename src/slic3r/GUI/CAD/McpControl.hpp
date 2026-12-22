@@ -1,7 +1,11 @@
 #ifndef slic3r_GUI_McpControl_hpp_
 #define slic3r_GUI_McpControl_hpp_
 
+#include "libslic3r/CAD/CadForca.hpp"
+
+#include <cstdint>
 #include <string>
+#include <vector>
 
 // MCP control surface: a local JSON-RPC 2.0 server, line-delimited over a Unix domain
 // socket, that lets an external MCP bridge drive and perceive the Design tab. Off unless the
@@ -27,6 +31,13 @@ void start_mcp_control_if_enabled();
 // AI (Claude or ChatGPT, through the Filuna connector) uses to model. `params_json` is a JSON
 // object; the reply is a JSON-RPC 2.0 reply string ({"result":...} or {"error":...}).
 std::string filuna_cad_rpc(const std::string& method, const std::string& params_json);
+
+// The strength test ("teste de força") as the AI's command and the Design's own window run it: body `corpo` where it
+// stands on the plate, computed off the UI thread. Main thread only.
+class DesignPanel;
+CadForca::Resultado  filuna_testar_forca(DesignPanel* panel, int corpo, CadForca::Pedido p);
+Vec3d                filuna_direcao_da_forca(const std::string& nome);   // "para_dentro" = zero; throws on an unknown name
+std::vector<uint8_t> filuna_imagem_da_forca(const CadForca::Resultado& r, int tamanho, int& largura, int& altura);   // RGB
 
 }} // namespace Slic3r::GUI
 
