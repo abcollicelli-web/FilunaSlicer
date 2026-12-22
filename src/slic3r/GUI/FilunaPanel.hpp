@@ -7,6 +7,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 #include <wx/panel.h>
@@ -17,11 +18,16 @@
 namespace Slic3r {
 class Preset;
 namespace GUI {
+class PartPlate;
 
 // O perfil de filamento que a peça da mesa atual usa (a entrada da extrusora dela), não o aberto para edição.
 // Índice (0..) do filamento do projeto que a primeira peça da mesa atual usa.
 int           filuna_indice_da_peca();
 const Preset& filuna_filamento_da_peca();
+// Mesas que entram no resumo do fatiamento (tempo, peso e preço): a mesa aberta ou, com "Todas as placas" escolhido na
+// Visualização, todas as que têm peça e já foram fatiadas. Vazio = ainda não fatiado. com_peca recebe quantas mesas têm
+// peça quando a conta é de todas (0 quando é de uma só).
+std::vector<PartPlate*> filuna_mesas_do_resumo(int* com_peca = nullptr);
 
 // Base of the site for the Slicer API (/api/slicer/v1/...): "https://filuna3d.com", or, to test a package
 // against a site that is not published, the FILUNA_SITE_TESTE environment variable when it is http://127.0.0.1,

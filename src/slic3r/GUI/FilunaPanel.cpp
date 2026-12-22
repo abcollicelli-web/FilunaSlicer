@@ -84,6 +84,7 @@
 
 #include "GUI.hpp"
 #include "GUI_App.hpp"
+#include "GLCanvas3D.hpp"
 #include "I18N.hpp"
 #include "GUI_ObjectList.hpp"
 #include "MainFrame.hpp"
@@ -218,6 +219,36 @@ int filuna_indice_da_peca()
     return usada < 0 ? 0 : usada;
 }
 
+std::vector<PartPlate*> filuna_mesas_do_resumo(int* com_peca)
+{
+    std::vector<PartPlate*> lista;
+    if (com_peca != nullptr)
+        *com_peca = 0;
+    Plater* plater = wxGetApp().plater();
+    if (plater == nullptr)
+        return lista;
+    PartPlateList& mesas  = plater->get_partplate_list();
+    PartPlate*     aberta = mesas.get_curr_plate();
+    GLCanvas3D*    visao  = plater->get_preview_canvas3D();
+    const std::vector<PartPlate*> cheias = mesas.get_nonempty_plate_list();
+    const bool todas = visao != nullptr && visao->is_all_plates_selected() && cheias.size() > 1;
+    // A mesa aberta precisa valer (é ela que perde o fatiamento quando algo muda). A exceção é a mesa vazia: o "Fatiar
+    // tudo" pode terminar numa.
+    if (aberta != nullptr && !aberta->is_slice_result_valid() && !(todas && aberta->empty()))
+        return lista;
+    if (!todas) {
+        if (aberta != nullptr)
+            lista.push_back(aberta);
+        return lista;
+    }
+    if (com_peca != nullptr)
+        *com_peca = int(cheias.size());
+    for (PartPlate* mesa : cheias)
+        if (mesa->is_slice_result_valid())
+            lista.push_back(mesa);
+    return lista;
+}
+
 const Preset& filuna_filamento_da_peca()
 {
     PresetBundle& b     = *wxGetApp().preset_bundle;
@@ -301,19 +332,36 @@ json slice_summary()
     r["objetos"] = plater->model().objects.size();
     if (wxGetApp().preset_bundle->printers.get_edited_preset().printer_technology() == ptSLA)
         return resin_slice_summary(r);
-    PartPlate* plate = plater->get_partplate_list().get_curr_plate();
-    if (plate == nullptr || !plate->is_slice_result_valid() || plate->get_slice_result() == nullptr)
-        return r;
-    const auto& stats = plate->get_slice_result()->print_statistics;
     auto sum = [](const std::map<size_t, double>& m) {
         double s = 0.;
         for (const auto& [id, v] : m)
             s += v;
         return s;
     };
-    const double model = sum(stats.model_volumes_per_extruder), support = sum(stats.support_volumes_per_extruder),
-                 tower = sum(stats.wipe_tower_volumes_per_extruder), flush = sum(stats.flush_per_filament);
-    if (model + support + tower <= 0.)
+    // 2.5.122: com "Todas as placas" escolhido, soma as mesas. Antes vinha só a mesa aberta, que
+    // depois do "Fatiar tudo" é a última, e o painel mostrava o tempo, o peso e o preço dela como se fossem do projeto.
+    // "placas" leva cada mesa separada: a conta de preço do servidor cobra a mão de obra por mesa.
+    int    com_peca = 0, trocas = 0;
+    double model = 0., support = 0., tower = 0., flush = 0., tempo = 0.;
+    json   placas = json::array();
+    for (PartPlate* plate : filuna_mesas_do_resumo(&com_peca)) {
+        if (plate->get_slice_result() == nullptr)
+            continue;
+        const auto&  stats = plate->get_slice_result()->print_statistics;
+        const double m = sum(stats.model_volumes_per_extruder), s = sum(stats.support_volumes_per_extruder),
+                     t = sum(stats.wipe_tower_volumes_per_extruder), f = sum(stats.flush_per_filament);
+        if (m + s + t <= 0.)
+            continue;
+        const double segundos = stats.modes[static_cast<size_t>(PrintEstimatedStatistics::ETimeMode::Normal)].time;
+        placas.push_back({{"tempo_s", segundos}, {"volumes", {{"peca", m}, {"suporte", s}, {"torre", t}, {"purga", f}}}});
+        model += m;
+        support += s;
+        tower += t;
+        flush += f;
+        tempo += segundos;
+        trocas += int(stats.total_filament_changes);
+    }
+    if (placas.empty())
         return r;
     const json fil = filament_info();
     const double density = fil.value("filament_density", 1.24) > 0 ? fil.value("filament_density", 1.24) : 1.24;
@@ -322,11 +370,16 @@ json slice_summary()
     if (MainFrame* mf = wxGetApp().mainframe)
         if (const std::string b = mf->filuna_motivo_bloqueio(); !b.empty())
             r["bloqueio"] = b;
-    r["tempo_s"]  = stats.modes[static_cast<size_t>(PrintEstimatedStatistics::ETimeMode::Normal)].time;
+    r["placas"]   = placas;
+    if (com_peca > 1) { // total de várias mesas: a tela diz quantas entraram na soma
+        r["mesas"]       = placas.size();
+        r["mesas_total"] = com_peca;
+    }
+    r["tempo_s"]  = tempo;
     r["volumes"]  = {{"peca", model}, {"suporte", support}, {"torre", tower}, {"purga", flush}};
     r["material"] = fil.value("material", std::string("PLA"));
     r["gramas_estimadas"] = (model + support + tower + flush) * density / 1000.;
-    r["trocas_filamento"] = stats.total_filament_changes;
+    r["trocas_filamento"] = trocas;
     return r;
 }
 
@@ -466,8 +519,12 @@ std::string ai_context()
     out << "Filamento: " << f.value("filamento", std::string()) << ", material " << f.value("material", std::string())
         << ", bico " << f.value("nozzle_temperature", 0.) << " °C, fluxo " << f.value("filament_flow_ratio", 1.)
         << ", pressure advance " << f.value("pressure_advance", 0.) << "\n";
+    if (s.contains("mesas"))
+        out << "Fatiamento, total de " << s.value("mesas", 0) << " de " << s.value("mesas_total", 0) << " mesas: ";
+    else if (s.value("fatiado", false))
+        out << "Fatiamento: ";
     if (s.value("fatiado", false))
-        out << "Fatiamento: " << int(s.value("tempo_s", 0.) / 60) << " min, cerca de " << int(s.value("gramas_estimadas", 0.))
+        out << int(s.value("tempo_s", 0.) / 60) << " min, cerca de " << int(s.value("gramas_estimadas", 0.))
             << " g, " << s.value("trocas_filamento", 0) << " trocas de filamento\n";
     else
         out << "Mesa ainda não fatiada; " << s.value("objetos", 0) << " objeto(s) na mesa.\n";
