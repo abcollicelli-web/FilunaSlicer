@@ -491,9 +491,9 @@ void DesignPanel::filuna_lista_de_corte()
         for (const auto& it : filuna_chapas(fora)) {
             wxString nomes;
             for (int c : it.corpos) nomes += (nomes.empty() ? "" : ", ") + nome_do_corpo(m_doc, c);
-            t += wxString::Format(pt("%d× %s\n   espessura %s mm, tamanho %s × %s mm, corte %s mm"), int(it.corpos.size()), nomes,
-                                  numero_curto(it.chapa.espessura, 2), numero_curto(it.chapa.largura), numero_curto(it.chapa.altura),
-                                  numero_curto(it.chapa.corte, 0)) + "\n\n";
+            t += wxString::Format(wxString::FromUTF8("%d× %s\n   "), int(it.corpos.size()), nomes) +
+                 wxString::Format(pt("espessura %s mm, tamanho %s × %s mm, corte %s mm"), numero_curto(it.chapa.espessura, 2),
+                                  numero_curto(it.chapa.largura), numero_curto(it.chapa.altura), numero_curto(it.chapa.corte, 0)) + "\n\n";
         }
         if (!fora.empty()) t += pt("Não são chapa:") + "\n";
         for (const auto& [c, motivo] : fora) t += "   " + nome_do_corpo(m_doc, c) + ": " + pt(motivo.c_str()) + "\n";

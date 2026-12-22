@@ -1,7 +1,7 @@
 {
  "_leia": "Diccionario pt -> es de las pantallas Filuna y del C++ de Filuna (Dicionário pt -> es; TRADUÇÃO AUTOMÁTICA, falta revisão de um falante nativo: veja FILUNA/revisao-espanhol.md). frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Mesmas chaves do en.json.",
  "frases": {
-  "%d× %s\n   espessura %s mm, tamanho %s × %s mm, corte %s mm": "%d× %s\n   espesor %s mm, tamaño %s × %s mm, corte %s mm",
+  "espessura %s mm, tamanho %s × %s mm, corte %s mm": "espesor %s mm, tamaño %s × %s mm, corte %s mm",
   "Abre furos em colmeia para aliviar peso e filamento, sem encostar na borda nem nos furos que já existem.": "Abre agujeros en panal para ahorrar peso y filamento, sin tocar el borde ni los agujeros que ya existen.",
   "Abrir a montagem": "Abrir el ensamblaje",
   "Aguenta com sobra.": "Aguanta de sobra.",
