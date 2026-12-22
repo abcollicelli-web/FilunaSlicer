@@ -367,7 +367,7 @@ function puxarPreparar() {
 	st.msg = "Calculando a mesa do Preparar…"; st.erro = ""; desenhar();
 	Filuna.nativo("fatiamento.resumo").then(function (r) {
 		if (!r || !r.fatiado) throw { erro: "Fatie a mesa no Preparar para puxar peso, tempo e preço." };
-		return Filuna.api("POST", "/preco", { material: r.material, placas: [{ tempo_s: r.tempo_s, camadas: 0, volumes: r.volumes }] }).then(function (pr) {
+		return Filuna.api("POST", "/preco", { material: r.material, placas: Filuna.placasDoResumo(r) }).then(function (pr) {
 			var g = (pr.gramas && pr.gramas.total) || r.gramas_estimadas || 0;
 			st.msg = "";
 			modal("Peça do Preparar", [["descricao", "Nome da peça", "text", r.nome || st.p.titulo], ["quantidade", "Quantidade", "number", "1"],
