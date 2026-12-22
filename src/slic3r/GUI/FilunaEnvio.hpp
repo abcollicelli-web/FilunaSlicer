@@ -100,9 +100,11 @@ class JanelaConfirmar : public wxDialog
 {
 public:
     JanelaConfirmar(wxWindow* pai, const wxString& impressora, const ResumoMesa& resumo, const std::vector<ItemFilamento>& filamentos,
-                    const std::vector<ItemEntrada>& entradas, bool entrada_fixa);
+                    const std::vector<ItemEntrada>& entradas, bool entrada_fixa, bool mostrar_timelapse = false);
 
     bool             nivelar() const;
+    // 2.5.121: caixa "Gravar timelapse" (só aparece com mostrar_timelapse; vem desmarcada). false se não aparece.
+    bool             timelapse() const;
     std::vector<int> entradas_escolhidas() const; // por filamento do projeto: índice em `entradas`
 
 private:
@@ -111,6 +113,7 @@ private:
     std::vector<ItemEntrada> m_entradas;
     std::vector<wxChoice*>   m_escolhas;
     wxCheckBox*              m_nivelar{nullptr};
+    wxCheckBox*              m_timelapse{nullptr};
 };
 
 // Abre as duas telas com dados de exemplo, sem impressora e sem enviar nada (FILUNA_PREVIA_IMPRIMIR=1).

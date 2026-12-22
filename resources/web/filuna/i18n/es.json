@@ -1991,6 +1991,8 @@
   "Nesta impressora o filamento 1 do projeto sai da Entrada 1, o 2 da Entrada 2, e assim por diante. Para mudar, use \"Usar no projeto\" no cartão da impressora.": "En esta impresora el filamento 1 del proyecto sale de la Entrada 1, el 2 de la Entrada 2, y así sucesivamente. Para cambiarlo, usa \"Usar en el proyecto\" en la tarjeta de la impresora.",
   "Neste ponto a peça tem": "En este punto la pieza tiene",
   "Nivelar a mesa antes": "Nivelar la cama antes",
+  "Gravar timelapse": "Grabar timelapse",
+  "A impressora grava um vídeo acelerado da impressão (precisa de câmera e ocupa espaço nela).": "La impresora graba un video acelerado de la impresión (necesita cámara y ocupa espacio en ella).",
   "Nivelar a mesa antes de imprimir": "Nivelar la cama antes de imprimir",
   "No Discord, abra as configurações do canal › Integrações › Webhooks.": "En Discord, abre la configuración del canal › Integraciones › Webhooks.",
   "No Home Assistant, abra Configurações › MQTT › Escutar um tópico, escreva filuna/# e mande o teste de novo.": "En Home Assistant, abre Configuración › MQTT › Escuchar un tópico, escribe filuna/# y envía la prueba otra vez.",

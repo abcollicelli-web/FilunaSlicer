@@ -21,6 +21,9 @@ set(SLIC3R_GUI_SOURCES
     Filuna/FilunaVersoes.hpp
     Filuna/FilunaRecursos.cpp
     Filuna/FilunaRecursos.hpp
+    Filuna/FilunaCameraIAModelo.cpp
+    Filuna/FilunaCameraIAModelo.hpp
+    Filuna/FilunaEnvioOpcoes.hpp
     Filuna/FilunaPaises.cpp
     Filuna/FilunaPaises.hpp
     GUI/Widgets/AnimaController.hpp
