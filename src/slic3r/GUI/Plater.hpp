@@ -228,7 +228,9 @@ public:
     std::map<int, DynamicPrintConfig> build_filament_ams_list(MachineObject* obj);
     void sync_ams_list(bool is_from_big_sync_btn = false);
     // Filuna: sincronização direta dos filamentos da impressora conectada pelo agente da marca
-    void filuna_sync_filamentos(MachineObject* obj);
+    // sozinho: pedida pelo programa ao conectar (nenhuma janela de aviso quando não há o que sincronizar)
+    void filuna_sync_filamentos(MachineObject* obj, bool sozinho = false);
+    void filuna_sincronizar_sozinho();
     // Filuna: põe o perfil (e a cor #RRGGBB, se vier) no filamento N do projeto pelo mesmo caminho de quem escolhe na
     // lista. false quando o perfil não ficou (não está na lista ou N não existe).
     bool filuna_aplicar_filamento(int entrada, const std::string& preset, const std::string& cor_hex);

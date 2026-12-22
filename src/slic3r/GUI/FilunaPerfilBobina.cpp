@@ -9,6 +9,7 @@
 #include "GUI_App.hpp"
 #include "MainFrame.hpp"
 #include "MsgDialog.hpp"
+#include "NotificationManager.hpp"
 #include "Plater.hpp"
 #include "Tab.hpp"
 #include "DeviceManager.hpp"
@@ -659,6 +660,83 @@ std::optional<F::FilunaDb::TipoCadastrado> tipo_do_filamento(F::FilunaDb& db, in
     return std::nullopt;
 }
 
+// A impressora disse a cor desta entrada (preto puro sem material é entrada vazia).
+bool tem_cor(const DevAmsTray* tr)
+{
+    return tr->color.size() >= 6 && tr->color.compare(0, 6, "000000") != 0;
+}
+
+// As entradas da impressora como estão agora ("1:PLA:FF0000|2:…"); vazio quando nenhuma tem material nem cor.
+std::string entradas_lidas(const std::map<int, DevAmsTray*>& bandejas)
+{
+    std::string s;
+    bool        alguma = false;
+    for (const auto& [e, tr] : bandejas) {
+        s += (s.empty() ? "" : "|") + std::to_string(e) + ":" + tr->m_fila_type + ":" + tr->color.substr(0, 6);
+        alguma = alguma || !tr->m_fila_type.empty() || tem_cor(tr);
+    }
+    return alguma ? s : std::string();
+}
+
+// O projeto já está com os filamentos que a impressora tem (mesma quantidade, material e cor, na ordem).
+bool projeto_ja_igual(const std::map<int, DevAmsTray*>& bandejas)
+{
+    int k = 0;
+    for (const auto& [e, tr] : bandejas) {
+        if (tr->m_fila_type.empty())
+            continue;
+        const std::string cor = tr->color.size() >= 6 ? "#" + cor_maiuscula(tr->color.substr(0, 6)) : std::string();
+        if (material_do_filamento(k) != material_base(normalizar(tr->m_fila_type)) || cor_do_projeto(k).substr(0, 7) != cor)
+            return false;
+        ++k;
+    }
+    return k > 0 && k == int(wxGetApp().preset_bundle->filament_presets.size());
+}
+
+// 2.5.122 (item 29, pedido do Anderson de 20/12): os filamentos entram sozinhos ao conectar e quando as entradas mudam.
+// Com peça na mesa ou filamento escolhido à mão nada é trocado (a pintura e as cores são do projeto): só um aviso, uma vez.
+// "filuna_sync_filamentos_auto" = 0 na configuração desliga.
+void sincronizar_sozinho(MachineObject* o)
+{
+    static std::string                        lida;  // última leitura: só vale depois de duas iguais (a lista chega aos poucos)
+    static std::map<std::string, std::string> feita; // por impressora: a última que já foi tratada
+    GUI_App& app = wxGetApp();
+    if (app.plater() == nullptr || app.app_config->get("filuna_sync_filamentos_auto") == "0" || !FilunaImpressao::agente_filuna() ||
+        app.preset_bundle->printers.get_edited_preset().printer_technology() != ptFFF || !combina(o)) {
+        lida.clear();
+        return;
+    }
+    const auto        bandejas = bandejas_de(o);
+    const std::string entradas = entradas_lidas(bandejas), dev = o->get_dev_id();
+    if (entradas.empty()) {
+        lida.clear();
+        return;
+    }
+    const std::string agora = dev + "|" + app.preset_bundle->printers.get_edited_preset().name + "|" + entradas;
+    if (agora != lida) {
+        lida = agora;
+        return;
+    }
+    if (feita[dev] == agora)
+        return;
+    // janela aberta, projeto abrindo ou perfil com mudanças não salvas: fica para a próxima leitura
+    if (app.plater()->is_loading_project() || app.preset_bundle->filaments.current_is_dirty() ||
+        (app.mainframe != nullptr && !app.mainframe->IsEnabled()))
+        return;
+    feita[dev] = agora;
+    if (projeto_ja_igual(bandejas))
+        return;
+    const bool a_mao = std::any_of(lembrancas().begin(), lembrancas().end(), [](const auto& l) { return l.second.manual; });
+    if (a_mao || !app.plater()->model().objects.empty()) {
+        if (auto* nm = app.plater()->get_notification_manager())
+            nm->push_notification(F::tr_valores("Os filamentos da {0} são diferentes dos do projeto. Para usar os da impressora, clique em Sincronizar.",
+                                                {o->get_dev_name()}));
+        return;
+    }
+    BOOST_LOG_TRIVIAL(info) << "Filuna perfil da bobina: sincronizando os filamentos sozinho (" << bandejas.size() << " entradas)";
+    app.CallAfter([] { wxGetApp().sidebar().filuna_sincronizar_sozinho(); });
+}
+
 } // namespace
 
 // ================================================================================================ API
@@ -732,6 +810,7 @@ void vigiar()
     MachineObject* o = selecionada();
     if (o == nullptr || wxGetApp().preset_bundle == nullptr)
         return;
+    sincronizar_sozinho(o);
     // Assinatura do que decide o perfil: impressora das duas pontas, entradas lidas e bobinas ligadas.
     std::string sig = o->get_dev_id() + "|" + wxGetApp().preset_bundle->printers.get_edited_preset().name + "|" +
                       std::to_string(wxGetApp().preset_bundle->filament_presets.size());
@@ -990,8 +1069,10 @@ std::string material_para_entrada(int entrada, const std::string& cor)
     return "PLA";
 }
 
-void conferir_entradas_com_estoque()
+void conferir_entradas_com_estoque(bool sozinho)
 {
+    // o "não" do cliente, por entrada: "cor|bobina"
+    const std::string recusadas = "filuna_bobinas_recusadas";
     MachineObject* o = selecionada();
     if (o == nullptr)
         return;
@@ -1025,6 +1106,9 @@ void conferir_entradas_com_estoque()
             }
             if (melhor == nullptr)
                 continue;
+            const std::string onde = dev + ":" + std::to_string(entrada), qual = so_rgb(tr->color) + "|" + melhor->id;
+            if (sozinho && wxGetApp().app_config->get(recusadas, onde) == qual)
+                continue;
             // histórico: em que impressora ela estava e os últimos dias em que imprimiu com ela
             std::string hist;
             const std::string pre = "impressora:";
@@ -1053,8 +1137,10 @@ void conferir_entradas_com_estoque()
                                                   {std::to_string(entrada), o->get_dev_name(), material_txt, nome_da_cor(tr->color), bobina_txt}) +
                                   (hist.empty() ? wxString() : wxString::FromUTF8("\n\n" + hist)),
                               Filuna::trw("Filamento da impressora"), wxYES_NO | wxICON_QUESTION);
-            if (dlg.ShowModal() != wxID_YES)
+            if (dlg.ShowModal() != wxID_YES) {
+                wxGetApp().app_config->set(recusadas, onde, qual);
                 continue;
+            }
             const std::string local = "impressora:" + (cad.empty() ? dev : cad) + ":slot:" + std::to_string(entrada);
             db.definir_local(melhor->id, local);
             usadas.insert(melhor->id);

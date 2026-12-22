@@ -2,6 +2,7 @@
 #include "FilunaAssistente.hpp"
 #include "CAD/DesignPanel.hpp"
 #include "FilunaBlender.hpp"
+#include "FilunaFilamento.hpp"
 #include "FilunaIdioma.hpp"
 
 #include "FilunaPanel.hpp"
@@ -162,6 +163,22 @@ json ajustar_processo(const json& pedidos)
     const auto&        do_processo = Preset::print_options();
     const auto&        do_filamento = Preset::filament_options();
     Tab*               tabs[2]      = {&aba_processo(), wxGetApp().get_tab(Preset::TYPE_FILAMENT)};
+    // 2.5.122 (item 27): temperatura, fluxo… vão para o filamento da peça. A aba podia estar no filamento de outra entrada,
+    // e o ajuste não chegava à impressão.
+    if (std::any_of(pedidos.items().begin(), pedidos.items().end(), [&](const auto& it) {
+            return std::find(do_processo.begin(), do_processo.end(), it.key()) == do_processo.end() &&
+                   std::find(do_filamento.begin(), do_filamento.end(), it.key()) != do_filamento.end();
+        })) {
+        PresetBundle& b     = *wxGetApp().preset_bundle;
+        const int     usada = filuna_indice_da_peca();
+        if (usada >= 0 && usada < int(b.filament_presets.size()) && b.filament_presets[usada] != b.filaments.get_selected_preset_name()) {
+            if (b.filaments.current_is_dirty())   // trocar aqui abriria uma pergunta na tela do cliente
+                throw std::runtime_error("O filamento \"" + b.filaments.get_selected_preset_name() +
+                                         "\" tem mudanças não salvas. Salve ou descarte antes de ajustar o filamento da peça.");
+            if (!FilunaFilamento::editar_entrada(usada))
+                throw std::runtime_error("Não consegui abrir o filamento da peça.");
+        }
+    }
     DynamicPrintConfig mudancas[2];
     json               antes = json::object();
     json placa;
@@ -218,7 +235,40 @@ json ajustar_processo(const json& pedidos)
     return r;
 }
 
-// Troca impressora, filamento (primeira entrada) ou perfil de processo pelo nome do perfil, como na lateral.
+// Depois de trocar a impressora ou o filamento: o processo de antes continua, se ainda serve para a impressora. Se ele não
+// serve ou caiu no "Default Setting" (que não é de nenhuma impressora), entra o recomendado dela, ou o primeiro que serve.
+// Devolve o nome do processo que ficou.
+std::string conferir_processo(const std::string& antes)
+{
+    PresetBundle& b   = *wxGetApp().preset_bundle;
+    Tab*          tab = wxGetApp().get_tab(Preset::TYPE_PRINT);
+    auto          agora = [&b]() -> const Preset& { return b.prints.get_edited_preset(); };
+    if (tab == nullptr || b.printers.get_edited_preset().printer_technology() != ptFFF)
+        return agora().name;
+    auto serve = [&b](const std::string& nome) {
+        const Preset* p = nome.empty() ? nullptr : b.prints.find_preset(nome, false);
+        return p != nullptr && p->name == nome && !p->is_default && p->is_compatible;
+    };
+    if (agora().name == antes ? !agora().is_default : !serve(antes) && !agora().is_default)
+        return agora().name;
+    std::string alvo = serve(antes) ? antes : std::string();
+    if (alvo.empty()) {
+        const auto& impressora = b.printers.get_edited_preset().config;
+        if (impressora.has("default_print_profile") && serve(impressora.opt_string("default_print_profile")))
+            alvo = impressora.opt_string("default_print_profile");
+    }
+    if (alvo.empty())
+        for (const Preset& p : b.prints)
+            if (p.is_visible && serve(p.name)) {
+                alvo = p.name;
+                break;
+            }
+    if (!alvo.empty() && tab->select_preset(alvo))
+        BOOST_LOG_TRIVIAL(info) << "Filuna Assistente: processo " << antes << " -> " << agora().name;
+    return agora().name;
+}
+
+// Troca impressora, filamento (o da peça) ou perfil de processo pelo nome do perfil, como na lateral.
 json trocar_perfil(const std::string& tipo, const std::string& nome)
 {
     const Preset::Type t = tipo == "impressora" ? Preset::TYPE_PRINTER : tipo == "filamento" ? Preset::TYPE_FILAMENT
@@ -235,8 +285,29 @@ json trocar_perfil(const std::string& tipo, const std::string& nome)
     Tab* tab = wxGetApp().get_tab(t);
     if (tab == nullptr)
         throw std::runtime_error("Os perfis ainda não abriram.");
-    tab->select_preset(nome);
-    return {{"ok", true}, {"tipo", tipo}, {"nome", nome}};
+    PresetBundle&     b              = *wxGetApp().preset_bundle;
+    const std::string processo_antes = b.prints.get_edited_preset().name;
+    // projeto com vários filamentos: escolher só na aba não muda o filamento da peça; vai pela lista da lateral
+    if (t == Preset::TYPE_FILAMENT && b.filament_presets.size() > 1) {
+        if (!p->is_compatible)
+            throw std::runtime_error("Este filamento não serve para a impressora atual: " + nome);
+        if (!wxGetApp().sidebar().filuna_aplicar_filamento(filuna_indice_da_peca(), nome, std::string()))
+            throw std::runtime_error("Não consegui trocar o filamento na Preparação.");
+        FilunaPerfilBobina::escolha_manual(filuna_indice_da_peca());
+    } else {
+        // "ok" só quando a troca aconteceu (o cliente pode ter cancelado o aviso de mudanças não salvas)
+        const bool trocou = tab->select_preset(nome);
+        if (!trocou || col.get_edited_preset().name != nome)
+            throw std::runtime_error("O perfil não foi trocado: " + nome);
+    }
+    json r = {{"ok", true}, {"tipo", tipo}, {"nome", nome}};
+    if (t != Preset::TYPE_PRINT) {
+        const std::string processo = conferir_processo(processo_antes);
+        r["processo"]              = processo;
+        if (processo != processo_antes)
+            r["aviso"] = Filuna::tr_valores("O processo \"{0}\" não serve para a impressora atual; ficou \"{1}\".", {processo_antes, processo});
+    }
+    return r;
 }
 
 // Perfis que dá para escolher agora (os compatíveis com a impressora atual), para a IA trocar pelo nome.

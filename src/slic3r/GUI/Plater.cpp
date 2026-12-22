@@ -7270,9 +7270,28 @@ static void filuna_entradas_sincronizadas(const std::map<int, DynamicPrintConfig
         FilunaPerfilBobina::apos_sincronizar(entradas);
 }
 
+// Filuna 2.5.122 (item 29): a mesma sincronização do botão, pedida pelo vigia das impressoras quando os filamentos dela
+// mudam. Só com a mesa vazia (com peça, as cores e a pintura são do projeto) e sem janela de aviso.
+void Sidebar::filuna_sincronizar_sozinho()
+{
+    DeviceManager* dm  = wxGetApp().getDeviceManager();
+    MachineObject* obj = dm != nullptr ? dm->get_selected_machine() : nullptr;
+    if (obj == nullptr || !FilunaImpressao::agente_filuna() || !wxGetApp().plater()->model().objects.empty())
+        return;
+    const bool sem_mudancas = !wxGetApp().plater()->is_project_dirty();
+    load_ams_list(obj);
+    filuna_sync_filamentos(obj, true);
+    // o cliente não mudou nada: fechar o programa com a mesa vazia não pode perguntar se quer salvar o projeto
+    if (sem_mudancas)
+        wxGetApp().CallAfter([] {
+            wxGetApp().plater()->reset_project_dirty_initial_presets();
+            wxGetApp().plater()->update_project_dirty_from_presets();
+        });
+}
+
 // Filuna: filamentos da impressora (qualquer marca conectada pelo agente) -> lista de filamentos do projeto.
 // Cada entrada com material vira um filamento: perfil compatível do mesmo tipo (da marca, senão genérico) + cor.
-void Sidebar::filuna_sync_filamentos(MachineObject* obj)
+void Sidebar::filuna_sync_filamentos(MachineObject* obj, bool sozinho)
 {
     PresetBundle* bundle = wxGetApp().preset_bundle;
     if (obj == nullptr || bundle == nullptr)
@@ -7315,6 +7334,8 @@ void Sidebar::filuna_sync_filamentos(MachineObject* obj)
             tray.set_key_value("filament_slot_placeholder", new ConfigOptionBools{true});
     }
     if (com_material == 0) {
+        if (sozinho)
+            return;
         MessageDialog dlg(this,
                           wxString::FromUTF8(obj->is_online() ?
                                                  "A impressora não informou nenhum filamento carregado." :
@@ -7337,6 +7358,8 @@ void Sidebar::filuna_sync_filamentos(MachineObject* obj)
     std::map<int, AMSMapInfo>                                 maps;
     const unsigned int n = bundle->sync_ams_list(unknowns, false, maps, false, merge_info, false);
     if (n == 0) {
+        if (sozinho)
+            return;
         MessageDialog dlg(this, wxString::FromUTF8("Não há perfil de filamento compatível com esta impressora para os materiais carregados."),
                           titulo, wxOK);
         dlg.ShowModal();
@@ -7370,7 +7393,7 @@ void Sidebar::filuna_sync_filamentos(MachineObject* obj)
             nm->push_notification(Filuna::tr_valores("A impressora não disse o material de algumas entradas. Usei o do seu estoque ({0}). Para ficar exato, escolha o material na tela da impressora.", {lista}));
         }
     // confere cada entrada com o estoque e pergunta qual bobina é (com o histórico dela)
-    wxGetApp().CallAfter([] { FilunaPerfilBobina::conferir_entradas_com_estoque(); });
+    wxGetApp().CallAfter([sozinho] { FilunaPerfilBobina::conferir_entradas_com_estoque(sozinho); });
 }
 
 void Sidebar::sync_ams_list(bool is_from_big_sync_btn)

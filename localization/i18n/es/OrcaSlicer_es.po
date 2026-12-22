@@ -12434,7 +12434,7 @@ msgid "The selected printer is incompatible with the chosen printer presets."
 msgstr "La impresora seleccionada es incompatible con los perfiles seleccionados."
 
 msgid "The printer is required to be on the same LAN as Orca Slicer."
-msgstr "Es necesario que la impresora esté conectada a la misma red LAN que Orca Slicer."
+msgstr "Es necesario que la impresora esté conectada a la misma red LAN que Filuna Slicer."
 
 msgid "The printer does not support sending to printer storage."
 msgstr "La impresora no admite enviar al almacenamiento de la impresora."
@@ -14436,7 +14436,7 @@ msgstr "Saltar esta Versión"
 
 #, c-format, boost-format
 msgid "New version available: %s. Please update OrcaSlicer from the Microsoft Store."
-msgstr "Hay una nueva versión disponible: %s. Actualiza OrcaSlicer desde la Tienda Microsoft."
+msgstr "Hay una nueva versión disponible: %s. Actualiza Filuna Slicer desde la Tienda Microsoft."
 
 msgid "Confirm and Update Nozzle"
 msgstr "Confirmar y Actualizar la Boquilla"
@@ -14448,7 +14448,7 @@ msgid "Try the following methods to update the connection parameters and reconne
 msgstr "Pruebe los siguientes métodos para actualizar los parámetros de conexión y reconectar a la impresora."
 
 msgid "1. Please confirm Orca Slicer and your printer are in the same LAN."
-msgstr "1. Por favor, confirme que Orca Slicer y su impresora están en la misma LAN."
+msgstr "1. Por favor, confirme que Filuna Slicer y su impresora están en la misma LAN."
 
 msgid "2. If the IP and Access Code below are different from the actual values on your printer, please correct them."
 msgstr "2. Si la IP y el Código de Acceso que aparecen a continuación son diferentes a los valores reales en su impresora, corríjalos."
