@@ -11,6 +11,7 @@
 #include "slic3r/Filuna/FilunaDb.hpp"
 #include "FilunaCameraIA.hpp"
 #include "slic3r/Filuna/FilunaAjuste.hpp"
+#include "slic3r/Filuna/FilunaEnvioOpcoes.hpp"
 #include "GUI_App.hpp"
 #include "MainFrame.hpp"
 #include "MsgDialog.hpp"
@@ -293,6 +294,7 @@ struct Escolha
 {
     bool             imprimir{true}; // false = só enviar
     bool             nivelar{true};
+    bool             timelapse{false}; // 2.5.121: só true quando o cliente marca "Gravar timelapse"
     std::vector<int> entrada;        // por filamento usado: índice em entradas, -1 = nenhuma
 };
 
@@ -672,8 +674,9 @@ void imprimir(int plate_idx)
     for (const Entrada& e : es)
         itens_ent.push_back({e.global, e.tipo, "#" + e.cor});
 
+    const bool      mostra_timelapse = Filuna::Envio::agente_grava_timelapse(agente);
     JanelaConfirmar confirmar(wxGetApp().mainframe, wxString::FromUTF8(o->get_dev_name()), resumo_da_mesa(nome), itens_fil, itens_ent,
-                              fixa);
+                              fixa, mostra_timelapse);
     const int resposta = confirmar.ShowModal();
     if (resposta != wxID_OK && resposta != wxID_APPLY)
         return;
@@ -682,6 +685,10 @@ void imprimir(int plate_idx)
     esc.entrada           = confirmar.entradas_escolhidas();
     const bool so_envio   = resposta == wxID_APPLY;
     wxGetApp().app_config->set("filuna_imprimir_nivelar", esc.nivelar ? "1" : "0");
+    // 2.5.121: "Gravar timelapse" vem desmarcada; true só quando o cliente marca (e a marca sabe pedir).
+    esc.timelapse = Filuna::Envio::pedir_timelapse(agente, confirmar.timelapse());
+    if (mostra_timelapse)
+        wxGetApp().app_config->set("filuna_imprimir_timelapse", confirmar.timelapse() ? "1" : "0");
     for (std::size_t k = 0; k < fila.size() && k < esc.entrada.size(); ++k) {
         const int s = esc.entrada[k];
         if (s < 0 || s >= int(es.size()))
@@ -780,7 +787,7 @@ void imprimir(int plate_idx)
     p.task_flow_cali              = false;
     p.task_vibration_cali         = false;
     p.task_layer_inspect          = false;
-    p.task_record_timelapse       = false;
+    p.task_record_timelapse       = esc.timelapse; // false, a não ser que o cliente marque
     p.task_timelapse_use_internal = false;
     p.task_use_ams                = !mapa_envio.empty();
     p.task_ext_change_assist      = false;

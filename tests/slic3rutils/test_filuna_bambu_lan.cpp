@@ -222,6 +222,18 @@ TEST_CASE("Starting a print asks the printer for the uploaded plate with the AMS
     CHECK(j["use_ams"] == true);
     CHECK(j["ams_mapping"] == nlohmann::json::array({0, 2, -1, 3}));
     CHECK(j["bed_levelling"] == true);
+    CHECK(j["timelapse"] == false); // padrão do Filuna: sem timelapse
+}
+
+TEST_CASE("Starting a print asks for a timelapse only when the client turned it on", "[FilunaBambuLan]")
+{
+    // 2.5.121: "Gravar timelapse" marcada na tela de conferir -> task_record_timelapse = true
+    PrintParams p{};
+    p.plate_index           = 1;
+    p.project_name          = "Cubo";
+    p.task_record_timelapse = true;
+    const auto j = nlohmann::json::parse(FilunaBambuLanAgent::project_file_command(p, "cubo.gcode.3mf"))["print"];
+    CHECK(j["timelapse"] == true);
 }
 
 TEST_CASE("Connecting with the access code subscribes to the report and asks for a full status", "[FilunaBambuLan]")

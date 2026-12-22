@@ -537,7 +537,7 @@ private:
 
 JanelaConfirmar::JanelaConfirmar(wxWindow* pai, const wxString& impressora, const ResumoMesa& resumo,
                                  const std::vector<ItemFilamento>& filamentos, const std::vector<ItemEntrada>& entradas,
-                                 bool entrada_fixa)
+                                 bool entrada_fixa, bool mostrar_timelapse)
     : wxDialog(pai, wxID_ANY, Filuna::trw("Imprimir"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE)
     , m_entradas(entradas)
 {
@@ -593,6 +593,15 @@ JanelaConfirmar::JanelaConfirmar(wxWindow* pai, const wxString& impressora, cons
         m_nivelar = new wxCheckBox(this, wxID_ANY, Filuna::trw("Nivelar a mesa antes"));
         m_nivelar->SetValue(wxGetApp().app_config->get("filuna_imprimir_nivelar") != "0");
         l->Add(m_nivelar, 0, wxALIGN_CENTER_VERTICAL);
+        // 2.5.121: só nas marcas que sabem pedir timelapse (Filuna::Envio::agente_grava_timelapse). Desmarcada por
+        // padrão: sem escolha guardada neste PC, o Filuna não pede vídeo (FILUNA/VIGIA-RESERVA-E-TIMELAPSE.md).
+        if (mostrar_timelapse) {
+            m_timelapse = new wxCheckBox(this, wxID_ANY, Filuna::trw("Gravar timelapse"));
+            m_timelapse->SetValue(wxGetApp().app_config->get("filuna_imprimir_timelapse") == "1");
+            m_timelapse->SetToolTip(Filuna::trw("A impressora grava um vídeo acelerado da impressão (precisa de câmera e ocupa espaço nela)."));
+            l->AddSpacer(FromDIP(14));
+            l->Add(m_timelapse, 0, wxALIGN_CENTER_VERTICAL);
+        }
         v->Add(l, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(18));
     }
 
@@ -694,6 +703,7 @@ JanelaConfirmar::JanelaConfirmar(wxWindow* pai, const wxString& impressora, cons
 }
 
 bool JanelaConfirmar::nivelar() const { return m_nivelar != nullptr && m_nivelar->GetValue(); }
+bool JanelaConfirmar::timelapse() const { return m_timelapse != nullptr && m_timelapse->GetValue(); }
 
 std::vector<int> JanelaConfirmar::entradas_escolhidas() const
 {

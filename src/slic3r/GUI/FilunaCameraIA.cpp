@@ -8,9 +8,8 @@
 #include "libslic3r/AppConfig.hpp"
 #include "libslic3r/BoundingBox.hpp"
 #include "libslic3r/PresetBundle.hpp"
-#include "libslic3r/Semver.hpp"
 #include "libslic3r/Utils.hpp"
-#include "slic3r/Filuna/FilunaRecursos.hpp"
+#include "slic3r/Filuna/FilunaCameraIAModelo.hpp"
 #include "slic3r/Utils/Http.hpp"
 
 #include <wx/timer.h>
@@ -39,9 +38,6 @@ namespace fs = boost::filesystem;
 
 namespace {
 
-// A mesma chave pública das correções de perfis e dos perfis dos fabricantes: o servidor assina com ela.
-constexpr const char* CHAVE         = "54e050b44876dfb8738a9913aa323f89b4df4cc20813ba8d7aa8e223706a43b1";
-constexpr const char* TIPO          = "camera_ia_modelo";
 constexpr int         TIQUE_MS      = 10000; // a vigia olha cada impressora imprimindo a cada 10 s
 constexpr size_t      FOTO_MAX      = 2u * 1024u * 1024u;
 constexpr int         RETORNOS_MAX  = 500;   // guardados no PC; os mais velhos saem
@@ -66,64 +62,11 @@ fs::path pasta() { return fs::path(data_dir()) / "filuna" / "camera-ia"; }
 fs::path arquivo_servidor() { return pasta() / "modelo.assinado.json"; }
 fs::path arquivo_embutido() { return fs::path(resources_dir()) / "web" / "filuna" / "ia" / "modelo.assinado.json"; }
 
-// Cabeça válida: classes, pesos (uma linha por classe, do tamanho das características), viés, média e desvio.
-bool valido(const json& m)
-{
-    if (!m.is_object() || m.value("tipo", std::string()) != TIPO || !Semver::parse(m.value("versao", std::string())))
-        return false;
-    const json& c = m.contains("classes") ? m["classes"] : json();
-    const json& w = m.contains("pesos") ? m["pesos"] : json();
-    const json& b = m.contains("vies") ? m["vies"] : json();
-    const int   n = m.value("dimensao", 0);
-    if (!c.is_array() || c.size() < 2 || !w.is_array() || w.size() != c.size() || !b.is_array() || b.size() != c.size() || n <= 0)
-        return false;
-    for (const json& linha : w)
-        if (!linha.is_array() || int(linha.size()) != n)
-            return false;
-    for (const char* k : {"media", "desvio"})
-        if (!m.contains(k) || !m[k].is_array() || int(m[k].size()) != n)
-            return false;
-    return c[0] == "ok";
-}
-
-// {documento (texto exato), assinatura} -> cabeça conferida ou nulo.
-json conferir(const std::string& texto)
-{
-    const json pacote = json::parse(texto, nullptr, false);
-    if (!pacote.is_object() || !pacote.contains("documento") || !pacote["documento"].is_string() || !pacote.contains("assinatura") ||
-        !pacote["assinatura"].is_string())
-        return json();
-    const std::string doc = pacote["documento"].get<std::string>();
-    if (!Slic3r::Filuna::Recursos::verificar_ed25519(doc, pacote["assinatura"].get<std::string>(), CHAVE)) {
-        BOOST_LOG_TRIVIAL(warning) << "Filuna IA da câmera: modelo com assinatura inválida, ignorado";
-        return json();
-    }
-    json m = json::parse(doc, nullptr, false);
-    return valido(m) ? m : json();
-}
-
-bool mais_novo(const json& a, const json& b)
-{
-    if (a.is_null())
-        return false;
-    if (b.is_null())
-        return true;
-    const auto va = Semver::parse(a.value("versao", std::string())), vb = Semver::parse(b.value("versao", std::string()));
-    return va && (!vb || *va > *vb);
-}
-
-json carregar()
-{
-    json emb = conferir(ler(arquivo_embutido()));
-    json srv = conferir(ler(arquivo_servidor()));
-    if (!emb.is_null())
-        emb["origem"] = "programa";
-    if (mais_novo(srv, emb)) {
-        srv["origem"] = "servidor";
-        return srv;
-    }
-    return emb;
-}
+// A regra de conferir e escolher a cabeça fica em slic3r/Filuna/FilunaCameraIAModelo (tem teste). 2.5.121: a cópia do
+// programa (arquivo_embutido) passou a vir no pacote, então a vigia funciona sem baixar nada do servidor.
+json conferir(const std::string& texto) { return Slic3r::Filuna::CameraIAModelo::conferir(texto); }
+bool mais_novo(const json& a, const json& b) { return Slic3r::Filuna::CameraIAModelo::mais_novo(a, b); }
+json carregar() { return Slic3r::Filuna::CameraIAModelo::escolher(ler(arquivo_embutido()), ler(arquivo_servidor())); }
 
 std::string agora_iso()
 {

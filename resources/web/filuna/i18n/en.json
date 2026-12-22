@@ -1991,6 +1991,8 @@
   "Nesta impressora o filamento 1 do projeto sai da Entrada 1, o 2 da Entrada 2, e assim por diante. Para mudar, use \"Usar no projeto\" no cartão da impressora.": "On this printer, project filament 1 comes from Slot 1, filament 2 from Slot 2, and so on. To change this, use \"Use in project\" on the printer card.",
   "Neste ponto a peça tem": "At this point the part has",
   "Nivelar a mesa antes": "Level the bed first",
+  "Gravar timelapse": "Record timelapse",
+  "A impressora grava um vídeo acelerado da impressão (precisa de câmera e ocupa espaço nela).": "The printer records a sped-up video of the print (needs a camera and uses storage on the printer).",
   "Nivelar a mesa antes de imprimir": "Level the bed before printing",
   "No Discord, abra as configurações do canal › Integrações › Webhooks.": "In Discord, open the channel settings › Integrations › Webhooks.",
   "No Home Assistant, abra Configurações › MQTT › Escutar um tópico, escreva filuna/# e mande o teste de novo.": "In Home Assistant, open Settings › MQTT › Listen to a topic, type filuna/# and send the test again.",

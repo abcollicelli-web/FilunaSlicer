@@ -75,6 +75,7 @@ add_executable(${_TEST_NAME}_tests
     test_filuna_ajuste.cpp
     test_filuna_paises.cpp
     test_filuna_detetive.cpp
+    test_filuna_vigia_timelapse.cpp
     test_filuna_prusa_link.cpp
     test_filuna_creality_controles.cpp
     test_filuna_gcode_safety.cpp
