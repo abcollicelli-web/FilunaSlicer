@@ -182,7 +182,7 @@ html.fl-noite .rede .ri{background:rgba(255,255,255,.04)}
 // mesmo sem internet; a leitura da Farm (estado, trabalho, slots) entra quando a conta está conectada.
 var estado = { vista: "lista", filtro: "todas", busca: "", unidades: [], imps: [], bobinas: [], locais: [], sel: null, local: null, confirmar: null, vivas: [], assist: null, cat: catSalva() };
 var NOMES = { livre: "Livre", ocupada: "Ocupada", imprimindo: "Imprimindo", pausada: "Pausada", limpar_mesa: "Limpar a mesa", erro: "Com erro", offline: "Desconectada", falhou: "Falhou" };
-var TONS = { livre: "ok", imprimindo: "rosa", limpar_mesa: "rosa", pausada: "alerta", erro: "alerta", falhou: "alerta" };
+var TONS = { livre: "ok", ocupada: "alerta", imprimindo: "rosa", limpar_mesa: "rosa", pausada: "alerta", erro: "alerta", falhou: "alerta" };
 var E = Filuna.esc;
 
 // Excluir impressora (pedido do dono, 21/11/2026): sai deste computador (rede, vínculo e cadastro) e da conta (site e app).

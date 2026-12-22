@@ -86,19 +86,18 @@ TEST_CASE("CC2 2.5.122 incerto sempre presente e so com ocupada fora da impressa
     CHECK(p["print"]["gcode_state"] == "RUNNING");
 }
 
-TEST_CASE("CC2 2.5.122 marca de ocupada e serie guardada por IP", "[filuna][cc2]")
+TEST_CASE("CC2 2.5.122 serie guardada por IP vale 10 min e esquece na falha", "[filuna][cc2]")
 {
-    CHECK_FALSE(FilunaElegooCC2Agent::ocupada_sem_impressao("teste-dev"));
-    FilunaElegooCC2Agent::marcar_ocupada("teste-dev", true);
-    CHECK(FilunaElegooCC2Agent::ocupada_sem_impressao("teste-dev"));
-    FilunaElegooCC2Agent::marcar_ocupada("teste-dev", false);
-    CHECK_FALSE(FilunaElegooCC2Agent::ocupada_sem_impressao("teste-dev"));
-
-    CHECK(FilunaElegooCC2Agent::serie_lembrada("10.0.0.9").empty());
-    FilunaElegooCC2Agent::lembrar_serie("10.0.0.9", "ip-10.0.0.9"); // id de cadastro pelo IP não é série
-    CHECK(FilunaElegooCC2Agent::serie_lembrada("10.0.0.9").empty());
-    FilunaElegooCC2Agent::lembrar_serie("10.0.0.9", "F01ABC");
-    CHECK(FilunaElegooCC2Agent::serie_lembrada("10.0.0.9") == "F01ABC");
-    FilunaElegooCC2Agent::lembrar_serie("10.0.0.9", "");               // vazio não apaga
-    CHECK(FilunaElegooCC2Agent::serie_lembrada("10.0.0.9") == "F01ABC");
+    const double t0 = 1000;
+    CHECK(FilunaElegooCC2Agent::serie_lembrada("10.0.0.9", t0).empty());
+    FilunaElegooCC2Agent::lembrar_serie("10.0.0.9", "ip-10.0.0.9", t0); // id de cadastro pelo IP não é série
+    CHECK(FilunaElegooCC2Agent::serie_lembrada("10.0.0.9", t0).empty());
+    FilunaElegooCC2Agent::lembrar_serie("10.0.0.9", "F01ABC", t0);
+    CHECK(FilunaElegooCC2Agent::serie_lembrada("10.0.0.9", t0 + 5) == "F01ABC");
+    FilunaElegooCC2Agent::lembrar_serie("10.0.0.9", "", t0);              // vazio não apaga
+    CHECK(FilunaElegooCC2Agent::serie_lembrada("10.0.0.9", t0 + 5) == "F01ABC");
+    CHECK(FilunaElegooCC2Agent::serie_lembrada("10.0.0.9", t0 + FilunaElegooCC2Agent::SERIE_VALE_S + 1).empty()); // velha
+    FilunaElegooCC2Agent::lembrar_serie("10.0.0.9", "F01ABC", t0);
+    FilunaElegooCC2Agent::esquecer_serie("10.0.0.9");                    // conexão falhou ou caiu
+    CHECK(FilunaElegooCC2Agent::serie_lembrada("10.0.0.9", t0 + 5).empty());
 }

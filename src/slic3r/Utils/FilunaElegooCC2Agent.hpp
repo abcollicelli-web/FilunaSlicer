@@ -111,13 +111,13 @@ public:
     static nlohmann::json resultados(const std::string& dev_id, double agora_s);
     static nlohmann::json resultados(const std::string& dev_id);
     static double         agora_s();
-    // 2.5.122 (FILUNA/MARCAS/elegoo-cc2.md seção 9): a CC2 está ocupada (ou não disse o que faz) SEM impressão em
-    // andamento? O cartão da impressora ativa mostra "ocupada" em vez de "imprimindo". Lido pela tela sem esperar.
-    static bool ocupada_sem_impressao(const std::string& dev_id);
-    static void marcar_ocupada(const std::string& dev_id, bool ocupada);
-    // Série achada por qualquer agente da CC2 neste programa (IP -> série): o agente seguinte não procura de novo.
-    static void        lembrar_serie(const std::string& ip, const std::string& serie);
-    static std::string serie_lembrada(const std::string& ip);
+    // 2.5.122 (FILUNA/MARCAS/elegoo-cc2.md seção 9): série achada por qualquer agente da CC2 neste programa (IP ->
+    // série), válida por SERIE_VALE_S: o agente seguinte (acompanhamento, reconexão) não procura de novo pela rede.
+    // esquecer_serie: a conexão com ela falhou ou caiu (o IP pode ter mudado de impressora).
+    static constexpr int SERIE_VALE_S = 600;
+    static void          lembrar_serie(const std::string& ip, const std::string& serie, double agora_s = -1);
+    static std::string   serie_lembrada(const std::string& ip, double agora_s = -1);
+    static void          esquecer_serie(const std::string& ip);
     // Só para o laboratório: prazo fixo para todos os controles (0 = tabela de prazo_ms).
     void set_prazo_fixo_ms(int ms) { m_prazo_fixo_ms = ms; }
 

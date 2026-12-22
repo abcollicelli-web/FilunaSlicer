@@ -54,6 +54,7 @@ struct Monitorada
     unsigned                       geracao    = 0; // retornos de uma conexão antiga são ignorados
     Clock::time_point              ultima_msg{}, proxima_tentativa{}, ultimo_pushall{}, inicio_conexao{};
     unsigned                       falhas = 0;  // conexões seguidas que não deram certo
+    bool                           ja_conectou = false; // 2.5.122: conectou alguma vez nesta execução do programa
     Clock::time_point              ultima_busca{}; // última procura pelo endereço novo (impressora cadastrada pelo IP)
 };
 
@@ -146,17 +147,19 @@ void ao_conectar(const std::string& dev, unsigned geracao, int status, const std
         BOOST_LOG_TRIVIAL(info) << "Filuna ao vivo: " << m.acesso.agente << " conectada em "
                                 << std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - m.inicio_conexao).count()
                                 << " s (tentativa " << (m.falhas + 1) << ")";
-        m.conectada  = true;
-        m.conectando = false;
-        m.falhas     = 0;
+        m.conectada   = true;
+        m.conectando  = false;
+        m.falhas      = 0;
+        m.ja_conectou = true;
         m.ultima_msg = Clock::now();
         return;
     }
     ++m.falhas;
     BOOST_LOG_TRIVIAL(info) << "Filuna ao vivo: " << dev << " sem conexão (" << status << "): " << motivo;
     desligar(m);
-    // 2.5.122: a 1ª falha (ex.: logo depois de abrir o programa) tenta de novo em 15 s; as seguintes, em 60 s
-    m.proxima_tentativa = Clock::now() + std::chrono::seconds(m.falhas <= 1 ? 15 : 60);
+    // 2.5.122: logo depois de abrir o programa (nunca conectou nesta execução), a 1ª falha tenta de novo em 15 s; uma
+    // queda depois de conectar e as falhas seguintes continuam em 60 s (poucas vagas de cliente em algumas marcas)
+    m.proxima_tentativa = Clock::now() + std::chrono::seconds(!m.ja_conectou && m.falhas <= 1 ? 15 : 60);
 }
 
 void ligar(const std::string& dev, const Acesso& a, unsigned geracao)

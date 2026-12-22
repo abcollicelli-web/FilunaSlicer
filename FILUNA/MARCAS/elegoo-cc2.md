@@ -220,15 +220,25 @@ PROVA OK
 6. **Estado pedido de novo**: enquanto a CC2 não mandou a situação da máquina (`machine_status`), o agente pede o estado
    (método 1002, só leitura) de novo, no máximo a cada 10 s. Os empurrões da CC2 trazem só o que mudou: se a resposta do
    começo se perde, a situação não chegava até a impressora mudar (os 8 min de "imprimindo" do caso do dono).
-7. **Registro**: a CC2 escreve no registro, uma vez por mudança, o código de situação que levou ao "ocupada" (sem IP nem
+7. **Quem trata "ocupada" como ocupada** (revisão independente, 22/12): a tomada inteligente que espera o bico esfriar
+   não desliga (`FilunaCasaAvisos.cpp`); o Raio X não roda teste (`FilunaDiagnostico.cpp`); Pausar/Cancelar ficam
+   desligados; a câmera IA não vigia (só "imprimindo"). O cartão da impressora ativa lê "ocupada" do próprio
+   `print_status == "PREPARE"` da CC2 (na CC2 o PREPARE só sai do caso incerto fora da impressão), sem marca global.
+8. **Série guardada vale 10 min** e é esquecida quando a conexão falha ou cai (o IP pode ter passado a outra impressora).
+   A nova tentativa em 15 s vale só enquanto a impressora não conectou nenhuma vez nesta execução do programa.
+9. **Janela aceita**: logo depois de conectar, antes da 1ª situação da máquina, a CC2 aparece "ocupada" por até ~10 s,
+   inclusive se estiver imprimindo (reabrir o programa no meio de uma impressão). O site lê "ocupada" como livre, mas
+   só avisa fim de impressão depois de 5 min parada (`FIM_CONFIRMA_S` em `modulos.py`); o programa não avisa nada.
+10. **Registro**: a CC2 escreve no registro, uma vez por mudança, o código de situação que levou ao "ocupada" (sem IP nem
    série), e o acompanhamento escreve em quantos segundos cada impressora conectou. Assim o próximo caso se prova.
 
 ### Arquivos
 - `src/slic3r/Utils/FilunaElegooCC2Agent.{hpp,cpp}`: série guardada por IP (estática, com trava); registro do código.
 - `src/slic3r/Utils/FilunaTelaRegras.hpp`: `estado_do_relatorio(gcode_state, incerto)` — a tradução num lugar só, com teste.
 - `src/slic3r/GUI/FilunaAoVivo.cpp`: usa a tradução; nova tentativa em 15 s na 1ª falha; tempo de conexão no registro.
-- `src/slic3r/GUI/FilunaDispositivos.cpp`: cartão da impressora ativa usa a mesma tradução (CC2); vigia ignora "ocupada".
-- `resources/web/filuna/dispositivo.html`: rótulo "Ocupada".
+- `src/slic3r/GUI/FilunaDispositivos.cpp`: cartão da impressora ativa mostra "ocupada" (CC2); vigia ignora "ocupada".
+- `src/slic3r/GUI/FilunaCasaAvisos.cpp`, `src/slic3r/GUI/FilunaDiagnostico.cpp`: "ocupada" não desliga tomada nem testa.
+- `resources/web/filuna/dispositivo.html`, `meu-espaco.html`, `raiox.js`: rótulo "Ocupada".
 - Testes: `tests/slic3rutils/test_elegoo_cc2_estado.cpp` (casos novos).
 
 ### Como conferir com a impressora (com alguém presente, sem mexer nela)

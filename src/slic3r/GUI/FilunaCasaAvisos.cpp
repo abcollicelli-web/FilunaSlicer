@@ -755,8 +755,8 @@ void vigiar(const json& estado_impressoras, const std::string& token)
         for (const auto& c : estado_impressoras.value("impressoras", json::array())) {
             if (minusc(c.value("nome", std::string())) != w.impressora)
                 continue;
-            if (c.value("estado", std::string()) == "imprimindo")
-                desistir = true; // começou outra impressão: a tomada fica ligada
+            if (c.value("estado", std::string()) == "imprimindo" || c.value("estado", std::string()) == "ocupada")
+                desistir = true; // começou outra impressão (ou está ocupada: firmware, arquivo, nivelamento): a tomada fica ligada
             if (c.contains("bico") && c["bico"].is_object())
                 bico = c["bico"].value("atual", -1.0);
             if (!c.value("ligada", true))
