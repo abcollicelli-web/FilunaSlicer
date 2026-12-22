@@ -255,6 +255,7 @@ public:
     // edges of the same body): the earlier picks first, the last-clicked edge at the end.
     // Empty unless the selection is at edge level.
     std::vector<int> selected_edges() const;
+    const Vec3d&     solid_pick_point() const { return m_sel_hit; }   // the point last clicked on the solid
     // Select a whole body by index (from the Parts list) — Whole-level highlight, no face/edge.
     // body < 0 or out of range clears the selection.
     void select_body(int body);
@@ -1314,6 +1315,7 @@ private:
     std::vector<int>                m_sel_edges_more;
     std::vector<std::vector<Vec3d>> m_sel_edges_more_pts;
     Vec3d                   m_sel_vertex_pt{Vec3d::Zero()};   // world point of a picked vertex
+    Vec3d                   m_sel_hit{Vec3d::Zero()};         // world point of the last click on the solid
     bool handle_solid_click(GLCanvas3D& canvas, const wxMouseEvent& evt);  // pick + notify
     // What a click at (mx,my) WOULD take, resolved without touching the selection. One
     // implementation, two callers: the click, and the hover pre-highlight that promises what the
@@ -1323,6 +1325,7 @@ private:
         int                body{-1}, face{-1}, edge{-1};
         std::vector<Vec3d> edge_pts;
         Vec3d              vertex_pt{Vec3d::Zero()};
+        Vec3d              hit{Vec3d::Zero()};   // where the ray met the solid, on screen
     };
     bool resolve_solid_pick(GLCanvas3D& canvas, int mx, int my, SolidPick& out) const;
     // HOVER PRE-HIGHLIGHT (9xw part 3). Vertex-beats-edge-beats-face is a rule the user

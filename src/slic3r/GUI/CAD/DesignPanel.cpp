@@ -4688,9 +4688,7 @@ void DesignPanel::set_status_ok()
         // Point the solid-pick at the fresh body + TRANSFORMED pick mesh (stable address) + the
         // per-body xform vector (for edge sampling). Resets the whole/face/edge selection, whose
         // ids invalidate on every recompute. Null body is handled inside.
-        m_viewport->set_solid_pick(&m_doc.bodies, &m_disp_pick_mesh,
-                                   &m_doc.display_tri_face, &m_doc.display_tri_body,
-                                   &m_body_visible, &m_body_xform);
+        point_solid_pick();
         feed_bodies();
     }
     sync_sketch_display();
@@ -7995,7 +7993,7 @@ void DesignPanel::feed_bodies()
     // place), so it needs no re-call here — the whole/face/edge selection survives a move drag.
     if (m_viewport == nullptr) return;
     rebuild_disp_meshes();
-    m_viewport->set_bodies(&m_disp_body_meshes, m_body_visible);
+    m_viewport->set_bodies(filuna_em_pose() ? &m_vista_meshes : &m_disp_body_meshes, m_body_visible);
     filuna_atualizar_receita();
     // A new topology may renumber faces, so the feature's faces are found again; until then the
     // viewport drops those on a body whose shape has changed.
@@ -8412,6 +8410,7 @@ void DesignPanel::clear_document()
     end_body_move(true);           // ...and a Move, which tool_cancel leaves while a value is pending
     m_doc.clear();                 // features + bodies + meshes + history
     m_filuna_da_ia = false;        // Filuna: desenho novo, sem passos da IA
+    m_comentarios.clear();
     m_doc.auto_close_loops = wxGetApp().is_auto_close_sketch_loops();   // a new design: today's preference
     Slic3r::set_sketch_auto_close(m_doc.auto_close_loops);
     drop_selection();
@@ -8483,9 +8482,7 @@ void DesignPanel::on_toggle_visibility()
             m_body_visible[bsel] = now_visible;
             if (m_viewport != nullptr) {
                 feed_bodies();   // flips is_active; m_solid_visible is a stable pointer (live)
-                m_viewport->set_solid_pick(&m_doc.bodies, &m_disp_pick_mesh,
-                                           &m_doc.display_tri_face, &m_doc.display_tri_body,
-                                           &m_body_visible, &m_body_xform);
+                point_solid_pick();
             }
             refresh_tree();
             // Keep the row selected for repeat toggles. m_parts, NOT m_tree: the row is a body,
@@ -8528,9 +8525,7 @@ void DesignPanel::on_toggle_visibility()
             // Hiding or showing a feature rebuilds the bodies and can renumber them, so the pick is
             // re-pointed and its selection dropped. That also brings picking back for a body shown
             // after everything was hidden (clear_mesh() dropped it).
-            m_viewport->set_solid_pick(&m_doc.bodies, &m_disp_pick_mesh,
-                                       &m_doc.display_tri_face, &m_doc.display_tri_body,
-                                       &m_body_visible, &m_body_xform);
+            point_solid_pick();
         }
     }
     sync_sketch_display();                // skips the hidden sketch + direct-renders

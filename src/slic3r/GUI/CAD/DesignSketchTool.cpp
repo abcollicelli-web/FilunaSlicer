@@ -4029,6 +4029,7 @@ bool DesignSketchTool::resolve_solid_pick(GLCanvas3D& canvas, int mx, int my, So
 
     out.body = best_body;
     out.face = best_face;
+    out.hit  = ro + rd * best_t;
 
     {
         const TopoDS_Shape& bshape = (*m_solid_bodies)[out.body].shape;
@@ -4098,6 +4099,7 @@ bool DesignSketchTool::handle_solid_click(GLCanvas3D& canvas, const wxMouseEvent
     SolidPick p;
     if (!resolve_solid_pick(canvas, evt.GetX(), evt.GetY(), p))
         return false;   // missed the solid, or no solid data — same two exits as before
+    m_sel_hit = p.hit;
 
     // What was selected BEFORE this pick — the escalation below is the only thing that reads
     // it, and everything from here on overwrites it.

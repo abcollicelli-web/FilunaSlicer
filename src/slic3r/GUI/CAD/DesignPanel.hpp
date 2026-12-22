@@ -5,6 +5,7 @@
 #include <string>
 #include <utility>
 #include "libslic3r/Point.hpp"
+#include "libslic3r/CAD/CadMecanica.hpp"
 #include "libslic3r/CAD/SketchEngine.hpp"
 #include "libslic3r/TriangleMesh.hpp"
 #include <wx/accel.h>
@@ -146,6 +147,9 @@ public:
     // Design não a exporta (STL/STEP). Volta a false num desenho novo.
     void        filuna_marcar_ia() { m_filuna_da_ia = true; }
     bool        filuna_exportar_barrado();   // true = avisou o cliente e não exporta
+    // Comments the customer left on points of the part, for the AI to read (session memory only).
+    nlohmann::json filuna_comentarios_json() const;
+    bool           filuna_comentario_feito(int id);   // the AI did what it asked: gone from the list
     // Where each body is on the Design plate (the Move gizmo's transform) and which are shown: what "ver" draws
     // and what the printability report ("laudo") judges, as on_commit ships them.
     std::vector<Transform3d> filuna_body_xforms() { sync_body_xform(); return m_body_xform; }
@@ -210,6 +214,33 @@ private:
     void     filuna_screenshot();
     void     filuna_hv();
     void     filuna_disconnect();
+    // Mechanical tools (DesignPanelMecanica.cpp).
+    struct ComentarioIa { int id{0}, corpo{-1}, face{-1}, aresta{-1}; Vec3d ponto{Vec3d::Zero()}; uint64_t generation{0}; std::string texto; };
+    std::vector<ComentarioIa> m_comentarios;
+    int                       m_comentario_id{0};
+    std::vector<int>          m_presas;              // faces held in the strength test, of body m_presas_corpo
+    int                       m_presas_corpo{-1};
+    uint64_t                  m_presas_gen{0};
+    bool                      m_pose_ativa{false};   // a pose is on screen: joints moved, assembly opened
+    uint64_t                  m_pose_gen{0};         // topology it was made for; another one ends it
+    std::vector<Transform3d>  m_vista_xform;         // m_body_xform with the pose; m_body_xform itself never changes
+    std::vector<TriangleMesh> m_vista_meshes;
+    TriangleMesh              m_vista_pick;
+    wxWindow*                 m_mov_dlg{nullptr};
+    bool filuna_face_escolhida(nlohmann::json& params) const;
+    void filuna_engrenagem();
+    void filuna_colmeia();
+    void filuna_export_dxf();
+    void filuna_lista_de_corte();
+    std::vector<CadMecanica::ItemDeCorte> filuna_chapas(std::vector<std::pair<int, std::string>>& fora);
+    void filuna_prender_face();
+    void filuna_teste_de_forca();
+    void filuna_movimento();
+    bool filuna_em_pose() const;
+    void filuna_ver_pose(const CadMecanica::Pose* p);   // nullptr = back to the real place
+    void point_solid_pick();
+    void filuna_comentar();
+    void filuna_ver_comentarios();
     void update_confirm_button();   // grey the ✓ to confirm_enabled()
 
     void on_shape_changed();

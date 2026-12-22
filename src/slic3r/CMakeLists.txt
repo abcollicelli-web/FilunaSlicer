@@ -996,6 +996,7 @@ if (SLIC3R_CAD)
         GUI/CAD/DesignPanel.cpp
         GUI/CAD/DesignPanel.hpp
         GUI/CAD/DesignPanelFiluna.cpp
+        GUI/CAD/DesignPanelMecanica.cpp
         GUI/CAD/FilunaCadUi.cpp
         GUI/CAD/FilunaCadUi.hpp
         GUI/CAD/FilunaCadIa.hpp

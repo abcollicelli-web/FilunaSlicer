@@ -211,6 +211,7 @@ void DesignPanel::filuna_layout(CadUiLayout& l)
             item("fcad_svg", "Abrir desenho (SVG)", [this] { on_import_svg(); }),
             item("fcad_exportar", "Exportar STL", [this] { filuna_export_stl(); }),
             item("fcad_exportar", "Exportar STEP", [this] { on_export_step(); }),
+            item("fcad_exportar", "Exportar DXF para laser", [this] { filuna_export_dxf(); }),
             item("fcad_exportar", "Salvar projeto (3MF)", [] { if (wxGetApp().plater()) wxGetApp().plater()->save_project(); }, "Ctrl+S"),
             item("fcad_preparar", "Mandar para a Preparação", [this] { on_commit(); }),
             item("fcad_desfazer", "Desfazer", [this] { do_undo_redo(false); }, "Ctrl+Z"),
@@ -339,6 +340,14 @@ void DesignPanel::filuna_layout(CadUiLayout& l)
             if (!filuna_verb_applies(v, bit)) continue;
             (live.size() < 7 ? live : rest).push_back(from_verb(v.id));
         }
+        // What needs a pick made just now, so it has to be offered while something is selected.
+        rest.push_back(item("fcad_ia", "Comentar para a IA", [this] { filuna_comentar(); }));
+        rest.push_back(item("fcad_massa", "Teste de força", [this] { filuna_teste_de_forca(); }));
+        if (m_sel_solid_face >= 0 && m_sel_solid_edge < 0) {
+            rest.push_back(item("fcad_c_fix", "Prender face (teste de força)", [this] { filuna_prender_face(); }));
+            rest.push_back(item("fcad_polygon", "Colmeia", [this] { filuna_colmeia(); }));
+            rest.push_back(item("fcad_polararray", "Engrenagem", [this] { filuna_engrenagem(); }));
+        }
         if (!rest.empty()) {
             CadUiItem more = item("fcad_mais", "Mais", nullptr);
             more.more = rest;
@@ -362,6 +371,7 @@ void DesignPanel::filuna_layout(CadUiLayout& l)
                      item("fcad_step", "Arquivo CAD (STEP)", [this] { on_import_step(); }),
                      item("fcad_texto", "Texto", [this] { on_add_text(); }),
                      from_verb("hole", "Furos e encaixes"),
+                     item("fcad_polararray", "Engrenagem", [this] { filuna_engrenagem(); }),
                      from_verb("project", "Projetar") };
         CadUiItem build = item("fcad_construir", "Construir", nullptr);
         build.more = { from_verb("plane", "Plano"), from_verb("axis", "Eixo"), from_verb("coordsys_v", "Sistema de coordenadas"),
@@ -383,14 +393,20 @@ void DesignPanel::filuna_layout(CadUiLayout& l)
                        from_verb("split", "Dividir corpo"), from_verb("cut", "Cortar"), from_verb("revolve", "Revolução"),
                        from_verb("sweep", "Varredura"), from_verb("hole", "Furo"), from_verb("thread", "Rosca"),
                        from_verb("rib", "Nervura"), from_verb("draft", "Inclinação"), from_verb("thicken", "Engrossar"),
-                       from_verb("delete_face", "Excluir face") };
+                       from_verb("delete_face", "Excluir face"),
+                       item("fcad_polygon", "Colmeia", [this] { filuna_colmeia(); }),
+                       item("fcad_c_fix", "Prender face (teste de força)", [this] { filuna_prender_face(); }),
+                       item("fcad_massa", "Teste de força", [this] { filuna_teste_de_forca(); }) };
         tools.more[5].icon = "fcad_uniao";
         tools.more[6].icon = "fcad_subtrair";
         tools.more[7].icon = "fcad_intersectar";
         CadUiItem vis = item("fcad_visualizar", "Visualizar", nullptr);
         vis.more = { item("fcad_cor", "Cor do corpo", [this] { on_set_body_color(); }),
                      item("fcad_massa", "Volume e área", [this] { on_mass_properties(); }),
-                     item("fcad_interferencia", "Interferência", [this] { on_check_interference(); }) };
+                     item("fcad_interferencia", "Interferência", [this] { on_check_interference(); }),
+                     item("fcad_encaixe", "Movimento e vista explodida", [this] { filuna_movimento(); }),
+                     item("fcad_cut", "Lista de corte", [this] { filuna_lista_de_corte(); }),
+                     item("fcad_ia", "Comentários para a IA", [this] { filuna_ver_comentarios(); }) };
         l.left_mid    = { { search }, { sketch, ins, build, tr, tools, vis } };
         l.left_bottom = { { isolate, section, item("fcad_medir", "Medir", [this] { filuna_measure(); }) } };
     }
@@ -525,7 +541,16 @@ void DesignPanel::filuna_open_search()
     extra("fcad_svg", "Abrir desenho (SVG)", "Projeto", [this] { on_import_svg(); });
     extra("fcad_exportar", "Exportar STL", "Projeto", [this] { filuna_export_stl(); });
     extra("fcad_exportar", "Exportar STEP", "Projeto", [this] { on_export_step(); });
+    extra("fcad_exportar", "Exportar DXF para laser", "Projeto", [this] { filuna_export_dxf(); });
     extra("fcad_preparar", "Mandar para a Preparação", "Projeto", [this] { on_commit(); });
+    extra("fcad_polararray", "Engrenagem", "Inserir", [this] { filuna_engrenagem(); });
+    extra("fcad_polygon", "Colmeia", "Ferramentas", [this] { filuna_colmeia(); });
+    extra("fcad_c_fix", "Prender face (teste de força)", "Ferramentas", [this] { filuna_prender_face(); });
+    extra("fcad_massa", "Teste de força", "Ferramentas", [this] { filuna_teste_de_forca(); });
+    extra("fcad_encaixe", "Movimento e vista explodida", "Visualizar", [this] { filuna_movimento(); });
+    extra("fcad_cut", "Lista de corte", "Visualizar", [this] { filuna_lista_de_corte(); });
+    extra("fcad_ia", "Comentar para a IA", "Visualizar", [this] { filuna_comentar(); });
+    extra("fcad_ia", "Comentários para a IA", "Visualizar", [this] { filuna_ver_comentarios(); });
     extra("fcad_medir", "Medir", "Ferramentas", [this] { filuna_measure(); });
     extra("fcad_isolar", "Isolar", "Visualizar", [this] { filuna_isolate(); });
     extra("fcad_secao", "Visualizar seção", "Visualizar", [this] { toggle_section_view(); });
@@ -588,8 +613,7 @@ void DesignPanel::filuna_isolate()
     }
     if (m_viewport != nullptr) {
         feed_bodies();
-        m_viewport->set_solid_pick(&m_doc.bodies, &m_disp_pick_mesh, &m_doc.display_tri_face, &m_doc.display_tri_body,
-                                   &m_body_visible, &m_body_xform);
+        point_solid_pick();
     }
     refresh_tree();
     set_status(StatusKind::Info, m_isolated ? pt("Só o corpo selecionado está à vista") : pt("Todos os corpos à vista"));
@@ -926,6 +950,8 @@ json extra_tools()
         tool("list_verbs", "Lista as ações da ferramenta que valem para a seleção atual.",
              json::array({par("applicable_only", "boolean", "só as que valem agora"), par("sketch_mode", "boolean", "as do esboço")})),
         tool("run_verb", "Roda uma ação da ferramenta pelo id (de list_verbs).", json::array({par("verb", "string", "id")})),
+        tool("comentario_feito", "Tira da lista um comentário que o cliente deixou na peça ('comentarios' no estado), depois de atendido.",
+             json::array({par("id", "integer", "id do comentário")})),
         tool("desfazer", "Desfaz o último passo.", json::array()),
         tool("refazer", "Refaz o passo desfeito.", json::array()),
         tool("concluir", "Conclui o esboço ou a ferramenta que o cliente deixou aberta.", json::array()),
@@ -1104,6 +1130,11 @@ json executar_passo(DesignPanel* p, const json& c)
             r = extrude_sketch(p, params);
         else if (m == "mandar_para_preparacao")
             r = mandar_para_preparacao(p, params);
+        else if (m == "comentario_feito") {
+            const int id = params.value("id", 0);
+            r = p->filuna_comentario_feito(id) ? json{{"ok", true}, {"resultado", {{"comentarios", p->filuna_comentarios_json()}}}}
+                                               : erro_ia("nao_achei", "não há comentário com id " + std::to_string(id), "veja 'comentarios' no estado (filuna_cad)");
+        }
         else {
             const std::string extra = p->filuna_ia_extra(m);
             r = extra.empty() ? rpc(m, params) : json::parse(extra);
@@ -1568,7 +1599,8 @@ std::optional<json> filuna_cad_acao(const std::string& acao, const json& d)
     if (acao == "cad.estado") {
         if (p == nullptr) return json{{"aberto", false}};
         json scene = rpc("describe_scene", json::object());
-        json out{{"aberto", true}, {"modo", p->filuna_mode_name()}, {"cena", scene.value("resultado", json())}};
+        json out{{"aberto", true}, {"modo", p->filuna_mode_name()}, {"cena", scene.value("resultado", json())},
+                 {"comentarios", p->filuna_comentarios_json()}};
         if (d.value("com_comandos", false)) {
             json tools = rpc("describe_tools", json::object()).value("resultado", json::object());
             if (tools.contains("tools") && tools["tools"].is_array()) {
