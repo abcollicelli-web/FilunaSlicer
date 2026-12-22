@@ -986,10 +986,9 @@ json listar_pasta()
 json estado_do_fatiamento()
 {
     Plater&    plater = mesa();
-    PartPlate* plate  = plater.get_partplate_list().get_curr_plate();
     return {{"fatiando", plater.is_background_process_slicing()},
             {"ocupado", !plater.get_ui_job_worker().is_idle()},
-            {"fatiado", plate != nullptr && plate->is_slice_result_valid()},
+            {"fatiado", !filuna_mesas_do_resumo().empty()}, // a mesma regra do resumo (uma mesa ou todas)
             {"objetos", plater.model().objects.size()}};
 }
 

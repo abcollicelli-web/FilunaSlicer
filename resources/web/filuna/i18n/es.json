@@ -4776,6 +4776,8 @@
   "Só durante uma impressão:": "Solo durante una impresión:"
  },
  "padroes": {
+  "Total de {0} das {1} mesas (faltam fatiar as outras)": "Total de {0} de las {1} placas (faltan laminar las otras)",
+  "Total de {0} mesas": "Total de {0} placas",
   "por {0}": "por {0}",
   "Bobina {0}": "Bobina {0}",
   "Ver as {0} bobinas": "Ver las {0} bobinas",

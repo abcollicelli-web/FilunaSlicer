@@ -112,6 +112,9 @@ function nat(a, d) { return Filuna.nativo(a, d); }
 function espera(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function tempo(s) { s = Math.round(s || 0); var h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? h + "h" + (m < 10 ? "0" : "") + m : m + "min"; }
 function gramas(r) { return r && r.gramas_estimadas != null ? Math.round(r.gramas_estimadas) + " g" : "—"; }
+// Com "Todas as placas" escolhido o resumo é a soma das mesas: o painel diz de quantas.
+function chaveResumo(r) { return r ? JSON.stringify([r.tempo_s, r.volumes, r.material, r.placas, r.mesas, r.mesas_total]) : ""; }
+function textoMesas(r) { return !r || !r.mesas ? "" : r.mesas < r.mesas_total ? "Total de " + r.mesas + " das " + r.mesas_total + " mesas (faltam fatiar as outras)" : "Total de " + r.mesas + " mesas"; }
 function falha(e) { st.ocupado = ""; st.erro = (e && (e.erro || e.message)) || "Não deu certo. Tente de novo."; desenhar(); }
 
 // ---------------------------------------------------------------- leitura do programa
@@ -122,10 +125,10 @@ function lerTudo() {
 		if (chave != st.chavePecas) { st.chavePecas = chave; st.conferido = false; st.desfazer = {}; }
 		if (!st.estado.fatiado) { st.resumo = null; st.avisos = []; st.preco = null; return; }
 		return Promise.all([nat("fatiamento.resumo"), nat("fatiamento.avisos").catch(function () { return { avisos: [] }; })]).then(function (x) {
-			var mudou = !st.resumo || st.resumo.tempo_s != x[0].tempo_s;
+			var mudou = chaveResumo(st.resumo) != chaveResumo(x[0]);
 			st.resumo = x[0]; st.avisos = x[1].avisos || [];
 			if (mudou && Filuna.temToken() && st.resumo.fatiado)
-				return Filuna.api("POST", "/preco", { material: st.resumo.material, placas: [{ tempo_s: st.resumo.tempo_s, camadas: st.resumo.camadas || 0, volumes: st.resumo.volumes }] })
+				return Filuna.api("POST", "/preco", { material: st.resumo.material, placas: Filuna.placasDoResumo(st.resumo) })
 					.then(function (p) { st.preco = p; }, function () { st.preco = null; });
 		});
 	});
@@ -454,7 +457,8 @@ function conferencia() {
 function metricas() {
 	var r = st.resumo || {}, p = st.preco, a = st.antes;
 	function dif(novo, velho, fmt) { if (!a || velho == null || novo == null || Math.round(novo) == Math.round(velho)) return ""; return "<i>antes " + fmt(velho) + "</i>"; }
-	return '<div class="met"><div><span>Tempo</span><b>' + tempo(r.tempo_s) + "</b>" + dif(r.tempo_s, a && a.tempo_s, tempo) + "</div>" +
+	var tm = textoMesas(r);
+	return (tm ? '<div class="ok-verde">' + E(tm) + "</div>" : "") + '<div class="met"><div><span>Tempo</span><b>' + tempo(r.tempo_s) + "</b>" + dif(r.tempo_s, a && a.tempo_s, tempo) + "</div>" +
 		"<div><span>Peso</span><b>" + gramas(r) + "</b>" + dif(r.gramas_estimadas, a && a.gramas_estimadas, function (g) { return Math.round(g) + " g"; }) + "</div>" +
 		"<div><span>Custo</span><b>" + (p ? Filuna.reais(p.custo_total) : "—") + "</b></div>" +
 		"<div><span>Venda sugerida</span><b>" + (p ? Filuna.reais(p.preco_sugerido) : Filuna.temToken() ? "—" : "Entre na conta") + "</b></div></div>";
@@ -636,7 +640,7 @@ function resumoTexto() {
 	return ["Impressora: " + (a.impressora || "?"), "Filamento: " + ((st.filamento && (st.filamento.filamento || st.filamento.material)) || "?"),
 		"Peças: " + (a.pecas || []).map(function (x) { return x.nome + " " + x.tamanho_mm.map(function (n) { return Math.round(n); }).join("×") + " mm" + (x.area_no_ar_mm2 > 25 ? ", tem parte no ar" : "") + (x.bordas_abertas ? ", malha com furos" : ""); }).join("; "),
 		"Camada " + p.layer_height + " mm, " + p.wall_loops + " voltas, preenchimento " + p.sparse_infill_density + " " + p.sparse_infill_pattern + ", suporte " + (p.enable_support == "1" ? "ligado" : "desligado") + ", aba " + p.brim_type,
-		r.fatiado ? "Fatiado: " + tempo(r.tempo_s) + ", " + gramas(r) : "Ainda não fatiado",
+		r.fatiado ? "Fatiado: " + tempo(r.tempo_s) + ", " + gramas(r) + (r.mesas ? " (" + textoMesas(r) + ")" : "") : "Ainda não fatiado",
 		st.avisos.length ? "Avisos do fatiador: " + st.avisos.map(function (x) { return x.texto; }).join(" | ") : ""].filter(Boolean).join("\n");
 }
 function conectada(k) { var n = IAS[k].nome.toLowerCase(); return st.conectadas.some(function (c) { return String(c).toLowerCase().indexOf(n == "chatgpt" ? "chatgpt" : n) >= 0 || (k == "chatgpt" && /openai/i.test(c)); }); }
@@ -742,10 +746,10 @@ setInterval(function () {
 			if (tiqueFechado % 6 == 0 && Filuna.temToken()) lerTudo().then(publicar).catch(function () {});
 			return;
 		}
-		var antes = JSON.stringify([st.estado, st.chavePecas]);
+		var antes = JSON.stringify([st.estado, st.chavePecas, chaveResumo(st.resumo)]);
 		lerTudo().then(function () {
 			publicar();
-			if (JSON.stringify([st.estado, st.chavePecas]) != antes && !st.ocupado && st.aba == "etapas" && !st.sub) desenhar();
+			if (JSON.stringify([st.estado, st.chavePecas, chaveResumo(st.resumo)]) != antes && !st.ocupado && st.aba == "etapas" && !st.sub) desenhar();
 		});
 		buscarSugestoes();
 	}).catch(function () {});

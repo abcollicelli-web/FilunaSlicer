@@ -4776,6 +4776,8 @@
   "Só durante uma impressão:": "Only during a print:"
  },
  "padroes": {
+  "Total de {0} das {1} mesas (faltam fatiar as outras)": "Total of {0} of {1} plates (the others still need slicing)",
+  "Total de {0} mesas": "Total of {0} plates",
   "por {0}": "by {0}",
   "Bobina {0}": "Spool {0}",
   "Ver as {0} bobinas": "See the {0} spools",

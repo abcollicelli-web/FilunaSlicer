@@ -231,7 +231,7 @@ function valoresAutomaticos() {
 	lerCampos(); st.erro = "";
 	Filuna.nativo("fatiamento.resumo").then(function (r) {
 		if (!r.fatiado) throw { erro: "Fatie a mesa na Preparação para puxar peso, tempo e custo." };
-		return Filuna.api("POST", "/preco", { material: r.material, placas: [{ tempo_s: r.tempo_s, camadas: 0, volumes: r.volumes }] }).then(function (p) {
+		return Filuna.api("POST", "/preco", { material: r.material, placas: Filuna.placasDoResumo(r) }).then(function (p) {
 			st.p.peso_g = (p.gramas && p.gramas.total) || r.gramas_estimadas; st.p.tempo_s = r.tempo_s; st.p.custo = p.custo_total;
 			st.p.preco = p.preco_sugerido; st.p.material = (r.material || st.p.material).toUpperCase(); st.sujo = true;
 			st.msg = "Valores do fatiamento aplicados. Preço sugerido " + Filuna.reais(p.preco_sugerido) + " (lucro " + Filuna.reais(p.lucro) + ")."; desenhar();
