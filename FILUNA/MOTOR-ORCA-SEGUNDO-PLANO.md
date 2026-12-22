@@ -140,6 +140,9 @@ Aviso "plug-in de rede não detectado": já retirado (`GUI/Plater.cpp:15629-1563
 máquina some da lista (`GUI/DeviceCore/DevManager.cpp:1308-1313`). [SUPOSIÇÃO] É a causa da maioria; confirmar nos
 registros (`set_selected_machine=`, `local connect result`).
 
+**2.5.121:** a impressora do cartão continua lembrada quando cai e volta sozinha quando o acompanhamento a vê ligada;
+a resposta deixa de ser "Abra o cartão…" para ela (`FILUNA/CORRECAO-2.5.121-BAMBU-RESPOSTA-E-SELECAO.md`).
+
 ### 2.3 O que o Filuna já tem: uma conexão por impressora [PROVADO]
 
 `FilunaAoVivo` cria um agente novo por impressora não ativa (`GUI/FilunaAoVivo.cpp:147-151`), reconecta

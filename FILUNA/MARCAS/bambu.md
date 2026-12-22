@@ -162,6 +162,9 @@ Feito no agente (seção 1, item 2). O que falta fora do agente (pedidos):
    em vez de "Comando enviado", e mostrar `RespostaComando::texto()`. Para a ativa, o `MachineObject` usa
    `m_sequence_id` (20000+); basta `resposta_de(seq)` logo depois do `command_*`. Só quando a tela mostrar o erro,
    ligar `FilunaBambuLanAgent::set_erro_so_no_filuna(true)` — aí a janela do Orca deixa de abrir.
+   **Feito na 2.5.121** para a impressora ativa (`dispositivos.controle` com a chave `motor_unico`): pedido com os
+   `sequence_id` do `MachineObject` e resultado real na tela (`FILUNA/CORRECAO-2.5.121-BAMBU-RESPOSTA-E-SELECAO.md`).
+   A janela do Orca continua (o `set_erro_so_no_filuna` segue desligado).
 
 ---
 
