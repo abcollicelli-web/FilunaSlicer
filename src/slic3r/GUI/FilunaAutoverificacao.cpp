@@ -11,6 +11,9 @@
 #include "GUI.hpp"
 #include "libslic3r/PrintConfig.hpp"
 #include "slic3r/Utils/CrealityPrint.hpp"
+#include "slic3r/Utils/FilunaAnycubicLanAgent.hpp"
+#include "slic3r/Utils/FilunaCameraRelay.hpp"
+#include "slic3r/Utils/FilunaCameraTeste.hpp"
 #include "slic3r/Utils/FilunaCameraUrls.hpp"
 #include "slic3r/Utils/PrintHost.hpp"
 #include "slic3r/Utils/Http.hpp"
@@ -18,6 +21,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdlib>
 #include <ctime>
 #include <chrono>
 #include <future>
@@ -132,30 +136,27 @@ bool foto_responde(const std::string& url)
     return ok;
 }
 
-// Endereços de foto para tentar, do mais provável ao menos: o que o agente da marca informou (trocando vídeo por
-// foto), depois as portas comuns do Klipper/Creality (80, 8080, 4408) e o caminho do Moonraker.
-std::vector<std::string> enderecos_camera(const std::string& dev_id, const std::string& ip)
+// Vídeo (FLV ou MJPEG) ou foto num endereço da câmera. O vídeo nunca termina: lê só o começo, na rede local. Nada do que a
+// câmera manda sai do computador.
+bool video_ou_foto(const std::string& url, std::string& tipo, std::string& motivo)
 {
-    std::vector<std::string> v;
-    auto por = [&v](std::string u) {
-        if (!u.empty() && std::find(v.begin(), v.end(), u) == v.end())
-            v.push_back(std::move(u));
-    };
-    std::string do_agente = Filuna::camera_url(dev_id);
-    if (!do_agente.empty()) {
-        const auto p = do_agente.find("action=stream");
-        if (p != std::string::npos)
-            por(std::string(do_agente).replace(p, 13, "action=snapshot"));
-        por(do_agente);
+    std::string host, porta, caminho;
+    if (Filuna::CameraRelay::destino_valido(url, host, porta, caminho)) {
+        const long p = std::strtol(porta.c_str(), nullptr, 10);
+        if (p > 0 && p < 65536) {
+            if (FilunaAnycubicLanAgent::testar_video(host, (unsigned short) p, caminho, tipo, motivo))
+                return true;
+            if (motivo.compare(0, 5, "HTTP/") != 0 || motivo.find(" 30") == std::string::npos)
+                return false; // só quando a impressora manda para outro endereço vale tentar do outro jeito
+        }
     }
-    if (!ip.empty()) {
-        por("http://" + ip + "/webcam/?action=snapshot");
-        por("http://" + ip + ":8080/?action=snapshot");
-        por("http://" + ip + ":4408/webcam/?action=snapshot");
-        por("http://" + ip + "/webcam/snapshot");
-        por("http://" + ip + ":8080/snapshot");
+    if (foto_responde(url)) {
+        tipo = "jpeg";
+        return true;
     }
-    return v;
+    if (motivo.empty())
+        motivo = "sem resposta";
+    return false;
 }
 
 json testar_camera(const std::string& dev_id, const json& c)
@@ -171,24 +172,18 @@ json testar_camera(const std::string& dev_id, const json& c)
     if (c.value("camera_webrtc", false) || c.value("camera_url", std::string()) == "creality-webrtc/flv" ||
         Filuna::camera_url(dev_id).rfind("webrtc://", 0) == 0)
         return {{"estado", "ok"}, {"detalhe", "câmera WebRTC detectada (abre pela tela)"}};
-    std::vector<std::string> tentou;
-    for (const auto& u : enderecos_camera(dev_id, ip)) {
-        if (g_parar.load())
-            return {{"estado", "interrompido"}};
-        tentou.push_back(u);
-        if (foto_responde(u))
-            return {{"estado", "ok"}, {"detalhe", u}, {"camera_url", u}, {"tentativas", (int) tentou.size()}};
-    }
-    if (tentou.empty())
-        return {{"estado", "pulado"}, {"detalhe", "sem endereço de rede para procurar a câmera"}};
-    if (ag == "crealityprint")   // na linha Ender-3 V3 a câmera é um acessório vendido à parte (porta 8080)
-        return {{"estado", "pulado"},
-                {"detalhe", "nenhuma câmera respondeu: na Creality a câmera é um acessório à parte (" + std::to_string(tentou.size()) +
-                                " endereços tentados)"}};
-    return {{"estado", c.value("camera", false) ? "falha" : "pulado"},
-            {"detalhe", (c.value("camera", false) ? "a impressora diz que tem câmera, mas nenhuma porta respondeu: "
-                                                  : "nenhuma câmera respondeu (talvez a impressora não tenha): ") +
-                            std::to_string(tentou.size()) + " endereços tentados"}};
+    // O tipo que o agente já confirmou pelos primeiros bytes do vídeo nesta conexão (Anycubic)
+    const json  aj   = json::parse(Filuna::ajustes(dev_id), nullptr, false);
+    std::string tipo = aj.is_object() ? aj.value("camera_tipo", std::string()) : std::string();
+    if (Filuna::camera_url(dev_id).empty())
+        tipo.clear();
+    const auto r = Filuna::CameraTeste::avaliar(Filuna::CameraTeste::enderecos(c.value("camera_url", std::string()), Filuna::camera_url(dev_id), ip),
+                                                video_ou_foto, [] { return g_parar.load(); }, c.value("camera", false), tipo,
+                                                ag == "crealityprint"); // na linha Ender-3 V3 a câmera é um acessório
+    json j = {{"estado", r.estado}, {"detalhe", r.detalhe}, {"tentativas", r.tentativas}};
+    if (!r.camera_url.empty())
+        j["camera_url"] = r.camera_url;
+    return j;
 }
 
 // Envio de arquivo sem imprimir: manda um G-code só com um comentário e apaga em seguida (Klipper/Moonraker).

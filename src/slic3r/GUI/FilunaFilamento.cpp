@@ -5,6 +5,7 @@
 #include "FilunaDados.hpp"
 #include "FilunaLateral.hpp"
 #include "GUI_App.hpp"
+#include "MsgDialog.hpp"
 #include "PresetComboBoxes.hpp"
 #include "Tab.hpp"
 #include "libslic3r/PresetBundle.hpp"
@@ -68,6 +69,13 @@ wxString para_tela(const std::string& s)
         return wxString();
     wxString t = u8(s);
     t.Replace(".", ",");
+    return t;
+}
+
+// "0,98" → "0.98", para conferir se é número sem depender do idioma do Windows.
+wxString para_ponto(wxString t)
+{
+    t.Replace(",", ".");
     return t;
 }
 
@@ -235,7 +243,7 @@ Desenho* cabecalho(wxDialog* janela, const wxColour& fundo, const wxColour& text
     d->sobre  = [d, fechar](const wxPoint& p) { return fechar(d->GetClientSize()).Contains(p); };
     d->clique = [d, janela, fechar](const wxPoint& p) {
         if (fechar(d->GetClientSize()).Contains(p))
-            janela->EndModal(wxID_CANCEL);
+            janela->Close(); // o mesmo caminho do X do Windows (a janela pode perguntar antes de fechar)
     };
     return d;
 }
@@ -781,6 +789,11 @@ struct JanelaAjustesFilamento::Dados
     int                entrada{0};
     std::string        nome;
     std::vector<Campo> campos;
+    bool               mudou() const
+    {
+        return std::any_of(campos.begin(), campos.end(),
+                           [](const Campo& c) { return c.caixa != nullptr && c.caixa->GetValue().Trim().Trim(false) != c.inicial; });
+    }
 };
 
 JanelaAjustesFilamento::JanelaAjustesFilamento(wxWindow* pai, int entrada)
@@ -827,6 +840,13 @@ JanelaAjustesFilamento::JanelaAjustesFilamento(wxWindow* pai, int entrada)
                    salvo ? u8(salvo->label(false)) : u8(m->nome), wxString::Format(Filuna::trw("Ajustes do filamento · entrada %d"), entrada + 1)),
                0, wxEXPAND);
 
+    // 2.5.122 (item 27): os campos rolam e o rodapé fica sempre à vista. Numa tela baixa (notebook com o Windows em 125% ou
+    // 150%) a janela era cortada embaixo: Aplicar e Salvar sumiam, e fechar perdia o que foi digitado sem avisar.
+    auto* rolagem = new wxScrolledWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL | wxTAB_TRAVERSAL);
+    rolagem->SetBackgroundColour(FUNDO);
+    rolagem->SetScrollRate(0, FromDIP(14));
+    auto* dentro = new wxBoxSizer(wxVERTICAL);
+
     const int lo = atual ? int(numero(*atual, "nozzle_temperature_range_low")) : 0, hi = atual ? int(numero(*atual, "nozzle_temperature_range_high")) : 0;
     const std::vector<std::tuple<wxString, wxString, wxColour>> grupos{
         {Filuna::trw("TEMPERATURA"), lo > 0 && hi > 0 ? wxString::Format(Filuna::trw("faixa do fabricante: %d–%d °C"), lo, hi) : wxString(), ROSA},
@@ -834,7 +854,7 @@ JanelaAjustesFilamento::JanelaAjustesFilamento(wxWindow* pai, int entrada)
         {Filuna::trw("FLUXO E VELOCIDADE"), wxString(), LARANJA_CLARO},
         {Filuna::trw("RETRAÇÃO"), Filuna::trw("vazio: vale o da impressora"), VERDE_CLARO}};
     for (int g = 0; g < int(grupos.size()); ++g) {
-        auto* caixa = new wxPanel(this);
+        auto* caixa = new wxPanel(rolagem);
         caixa->SetBackgroundColour(BRANCO);
         auto* cs    = new wxBoxSizer(wxVERTICAL);
         auto* topo  = new Desenho(caixa, FromDIP(34));
@@ -866,21 +886,29 @@ JanelaAjustesFilamento::JanelaAjustesFilamento(wxWindow* pai, int entrada)
             cs->Add(risco, 0, wxEXPAND);
         }
         caixa->SetSizer(cs);
-        corpo->Add(caixa, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+        dentro->Add(caixa, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
     }
 
-    auto* avancado = new Botoes(this, false);
+    auto* avancado = new Botoes(rolagem, false);
     avancado->definir({Botao{Filuna::trw("Ajustes avançados (todos os campos do Orca)"), Icone::tabela}});
-    avancado->ao_clicar = [this](int, const wxRect&) { EndModal(AJUSTES_AVANCADOS); };
-    corpo->Add(avancado, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
-    corpo->AddStretchSpacer(1);
+    dentro->Add(avancado, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+    rolagem->SetSizer(dentro);
+    corpo->Add(rolagem, 1, wxEXPAND);
 
-    // Grava os campos mudados pela aba de filamento do Orca, como se o cliente tivesse mudado lá.
-    auto aplicar = [this]() {
+    auto avisar = [this](const wxString& texto) {
+        MessageDialog(this, texto, Filuna::trw("Ajustes do filamento"), wxOK | wxICON_WARNING).ShowModal();
+    };
+    // Grava os campos mudados pela aba de filamento do Orca, como se o cliente tivesse mudado lá. false: nada foi gravado, o
+    // motivo já foi dito e a janela continua aberta com o que foi digitado.
+    auto aplicar = [this, avisar]() {
         PresetBundle&       pb  = *wxGetApp().preset_bundle;
         Tab*                tab = wxGetApp().get_tab(Preset::TYPE_FILAMENT);
-        if (!tab || !editar_entrada(m->entrada))
+        if (!m->mudou())
+            return true;
+        if (!tab || !editar_entrada(m->entrada)) {
+            avisar(Filuna::trw("Não consegui abrir o perfil deste filamento, então nada foi mudado. Salve ou descarte as mudanças do outro filamento e tente de novo."));
             return false;
+        }
         const DynamicPrintConfig& base = pb.filaments.get_edited_preset().config;
         DynamicPrintConfig        novo;
         for (const Campo& c : m->campos) {
@@ -889,11 +917,23 @@ JanelaAjustesFilamento::JanelaAjustesFilamento(wxWindow* pai, int entrada)
                 continue;
             std::string s = v.empty() ? std::string("nil") : std::string(v.ToUTF8());
             std::replace(s.begin(), s.end(), ',', '.');
-            std::unique_ptr<ConfigOption> o(base.option(c.chave)->clone());
+            const ConfigOption* antes = base.option(c.chave);
+            // ajuste com um valor por bico: o digitado vale para todos
+            if (antes->is_vector()) {
+                const std::string um = s;
+                for (size_t i = 1; i < static_cast<const ConfigOptionVectorBase*>(antes)->size(); ++i)
+                    s += "," + um;
+            }
+            std::unique_ptr<ConfigOption> o(antes->clone());
+            bool                          aceito = false;
             try {
-                o->deserialize(s);
-            } catch (const std::exception&) {
-                continue; // valor que não é número: fica o anterior
+                double n = 0.;
+                aceito   = (v.empty() ? antes->nullable() : para_ponto(v).ToCDouble(&n)) && o->deserialize(s);
+            } catch (const std::exception&) {}
+            if (!aceito) { // antes o valor errado era ignorado em silêncio e o antigo voltava
+                avisar(wxString::Format(Filuna::trw("O valor de \"%s\" não foi aceito. Digite só o número."), Filuna::trw(c.nome)));
+                c.caixa->SetFocus();
+                return false;
             }
             novo.set_key_value(c.chave, o.release());
         }
@@ -906,24 +946,65 @@ JanelaAjustesFilamento::JanelaAjustesFilamento(wxWindow* pai, int entrada)
     Botao ok{Filuna::trw("Aplicar")};
     ok.destaque = true;
     rodape->definir({Botao{Filuna::trw("Voltar ao padrão")}, Botao{Filuna::trw("Salvar como meu perfil")}, ok});
-    rodape->ao_clicar = [this, aplicar, salvo](int i, const wxRect&) {
+    auto concluir = [this, aplicar](bool salvar) {
+        if (!aplicar())
+            return;
+        if (salvar) {
+            Tab* tab = wxGetApp().get_tab(Preset::TYPE_FILAMENT);
+            if (tab == nullptr || !editar_entrada(m->entrada))
+                return;
+            tab->save_preset();
+        }
+        EndModal(wxID_OK);
+    };
+    rodape->ao_clicar = [this, concluir, salvo](int i, const wxRect&) {
         if (i == 0) { // os valores do perfil salvo voltam para as caixas; só gravam no Aplicar
             for (Campo& c : m->campos)
                 c.caixa->ChangeValue(salvo ? para_tela(primeiro(salvo->config, c.chave)) : c.inicial);
             return;
         }
-        if (!aplicar())
-            return;
-        if (i == 1)
-            if (Tab* tab = wxGetApp().get_tab(Preset::TYPE_FILAMENT))
-                tab->save_preset();
-        EndModal(wxID_OK);
+        concluir(i == 1);
     };
     corpo->Add(rodape, 0, wxEXPAND | wxALL, FromDIP(14));
+    avancado->ao_clicar = [this, aplicar](int, const wxRect&) {
+        if (aplicar()) // o que já foi digitado aqui vai junto para a tela completa
+            EndModal(AJUSTES_AVANCADOS);
+    };
+
+    // Enter aplica, Ctrl+S salva como perfil e Esc fecha (perguntando, se houver mudança)
+    Bind(wxEVT_CHAR_HOOK, [this, concluir](wxKeyEvent& e) {
+        const int k = e.GetKeyCode();
+        if (k == WXK_RETURN || k == WXK_NUMPAD_ENTER)
+            concluir(false);
+        else if (k == 'S' && e.CmdDown())
+            concluir(true);
+        else if (k == WXK_ESCAPE)
+            Close();
+        else
+            e.Skip();
+    });
+    Bind(wxEVT_CLOSE_WINDOW, [this, concluir](wxCloseEvent& e) {
+        if (!m->mudou()) {
+            EndModal(wxID_CANCEL);
+            return;
+        }
+        MessageDialog pergunta(this, Filuna::trw("Você mudou os ajustes deste filamento. Quer aplicar antes de fechar?"),
+                               Filuna::trw("Ajustes do filamento"), wxYES_NO | wxCANCEL | wxICON_QUESTION);
+        const int r = pergunta.ShowModal();
+        if (r == wxID_NO)
+            EndModal(wxID_CANCEL);
+        else {
+            if (e.CanVeto())
+                e.Veto();
+            if (r == wxID_YES)
+                concluir(false);
+        }
+    });
 
     SetSizer(corpo);
     tamanho_da_janela(this, 560, 880);
     Layout();
+    rolagem->FitInside();
 }
 
 JanelaAjustesFilamento::~JanelaAjustesFilamento() = default;

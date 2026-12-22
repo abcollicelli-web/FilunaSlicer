@@ -41,7 +41,9 @@ void projeto_novo();
 std::string material_para_entrada(int entrada, const std::string& cor);
 // Depois da sincronização (pedido do Anderson, 20/12): cada entrada sem bobina do estoque ligada ganha a pergunta
 // "Identificamos que na entrada 1 tem um PLA verde. Confirma que é a bobina X do seu estoque?", com o histórico dela.
-void conferir_entradas_com_estoque();
+// sozinho: veio da sincronização automática; a bobina que o cliente já disse não ser a daquela entrada não é perguntada
+// de novo (no botão Sincronizar a pergunta sempre volta).
+void conferir_entradas_com_estoque(bool sozinho = false);
 
 // Seletor da Calibração: o filamento N do projeto, as bobinas da impressora (com a cor) e os perfis compatíveis.
 nlohmann::json opcoes(int filamento);

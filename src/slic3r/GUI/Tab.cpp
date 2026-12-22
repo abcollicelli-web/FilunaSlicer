@@ -7723,8 +7723,13 @@ bool Tab::select_preset(
         	       on_page                                ? PresetSelectCompatibleType::Never  :
         	       show_incompatible_presets              ? PresetSelectCompatibleType::OnlyIfWasCompatible : PresetSelectCompatibleType::Always;
         };
+        // Filuna 2.5.122 (item 28): trocar o filamento nunca troca o processo. O processo só depende da impressora; com o
+        // filamento mudado e não salvo, esta conferência trocava o processo do cliente por "Default Setting" (e com ele o
+        // tempo e o peso) quando ele não estava marcado para a impressora atual.
+        const bool filament_tab = m_type == Preset::TYPE_FILAMENT;
         if (current_dirty || delete_current || print_tab || printer_tab)
             m_preset_bundle->update_compatible(
+            	filament_tab && !technology_changed ? PresetSelectCompatibleType::Never :
             	update_compatible_type(technology_changed, print_tab,   (print_tab ? this : wxGetApp().get_tab(Preset::TYPE_PRINT))->m_show_incompatible_presets),
             	update_compatible_type(technology_changed, false, 		wxGetApp().get_tab(Preset::TYPE_FILAMENT)->m_show_incompatible_presets));
         // Initialize the UI from the current preset.

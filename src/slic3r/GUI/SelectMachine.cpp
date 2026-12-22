@@ -1,4 +1,5 @@
 #include "SelectMachine.hpp"
+#include "FilunaIdioma.hpp"
 #include "I18N.hpp"
 
 #include "libslic3r/Utils.hpp"
@@ -235,12 +236,14 @@ SelectMachineDialog::SelectMachineDialog(Plater *plater)
         ops_no_auto.push_back(POItem{"on", _L("On")});
         ops_no_auto.push_back(POItem{"off", _L("Off")});
     } else {
+        // Filuna 2.5.122 (item 29): "On/Off" ficava em inglês; "Sim/Não" cabe na largura do botão
+        const wxString sim = Filuna::trw("Sim"), nao = Filuna::trw("Não");
         ops_auto.push_back(POItem{"auto", "Auto"});
-        ops_auto.push_back(POItem{"on", "On"});
-        ops_auto.push_back(POItem{"off", "Off"});
+        ops_auto.push_back(POItem{"on", sim});
+        ops_auto.push_back(POItem{"off", nao});
 
-        ops_no_auto.push_back(POItem{"on", "On"});
-        ops_no_auto.push_back(POItem{"off", "Off"});
+        ops_no_auto.push_back(POItem{"on", sim});
+        ops_no_auto.push_back(POItem{"off", nao});
     }
 
     // bind
@@ -2948,6 +2951,10 @@ void SelectMachineDialog::on_ok_btn(wxCommandEvent &event)
 
     if (has_slice_warnings)
     {
+        // Filuna 2.5.122 (item 29): um aviso sem texto abria a janela grande e vazia
+        for (auto& item : confirm_text)
+            if (wxString(item.text).Trim().Trim(false).empty())
+                item.text = Filuna::trw("A impressora mandou um aviso sem explicação. Olhe a tela da impressora antes de continuar.");
         ConfirmBeforeSendDialog confirm_dlg(this, wxID_ANY, _L("Warning"));
         if (is_printing_block)
         {
