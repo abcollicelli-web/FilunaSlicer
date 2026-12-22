@@ -185,6 +185,12 @@ jobs:
               $sub.applicationPackages = @($sub.applicationPackages) + @([pscustomobject]@{ fileName = $nome; fileStatus = 'PendingUpload'; minimumDirectXVersion = 'None'; minimumSystemRam = 'None' })
               $sub.visibility = 'Public'
               $sub.targetPublishMode = 'Immediate'
+              # Países (decisão do dono, 22/12/2026): o Filuna aparece para baixar em TODOS os países da Store. Tira os
+              # bloqueios por país (NotAvailable) que vinham da versão publicada; o preço continua o geral (Free).
+              $bloqueados = @($sub.pricing.marketSpecificPricings.PSObject.Properties | Where-Object { $_.Value -eq 'NotAvailable' }).Count
+              $sub.pricing.marketSpecificPricings = [pscustomobject]@{}
+              if ($sub.PSObject.Properties.Name -contains 'allowMicrosoftDecideAppAvailabilityToFutureMarkets') { $sub.allowMicrosoftDecideAppAvailabilityToFutureMarkets = $true }
+              Write-Host "países: $bloqueados bloqueios retirados; disponível em todos os países da Store"
               $corpo = $sub | ConvertTo-Json -Depth 20
               $r = Invoke-WebRequest -Method Put -Uri "$base/submissions/$($sub.id)" -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($corpo)) -SkipHttpErrorCheck
               if ($r.StatusCode -ge 300) { Invoke-RestMethod -Method Delete -Uri "$base/submissions/$($sub.id)" -Headers $h | Out-Null; throw "atualizar submissão: HTTP $($r.StatusCode) $($r.Content) (submissão apagada)" }
@@ -307,10 +313,21 @@ jobs:
             if (-not $a.$qual) { Write-Host "FILUNA_SUB $qual nenhuma"; continue }
             $s = Ler "/submissions/$($a.$qual.id)"
             $resumo = [ordered]@{ qual = $qual; id = $s.id; status = $s.status; visibility = $s.visibility; targetPublishMode = $s.targetPublishMode;
-              targetPublishDate = $s.targetPublishDate; pricing = $s.pricing; allowTargetFutureDeviceFamilies = $s.allowTargetFutureDeviceFamilies;
+              targetPublishDate = $s.targetPublishDate; pricing = $s.pricing;
+              paises_bloqueados = @($s.pricing.marketSpecificPricings.PSObject.Properties | Where-Object { $_.Value -eq 'NotAvailable' }).Count;
+              paises_futuros = $s.allowMicrosoftDecideAppAvailabilityToFutureMarkets; allowTargetFutureDeviceFamilies = $s.allowTargetFutureDeviceFamilies;
               hasExternalInAppProducts = $s.hasExternalInAppProducts; meetAccessibilityGuidelines = $s.meetAccessibilityGuidelines;
               notesForCertification = $s.notesForCertification; fileUploadUrl = [bool]$s.fileUploadUrl;
               pacotes = @($s.applicationPackages | ForEach-Object { @{ arquivo = $_.fileName; estado = $_.fileStatus; versao = $_.version } });
               idiomas = @($s.listings.PSObject.Properties.Name); palavras = @($s.listings.PSObject.Properties | ForEach-Object { $_.Value.baseListing.keywords }) }
             Write-Host ("FILUNA_SUB " + ($resumo | ConvertTo-Json -Compress -Depth 6))
+            if ($qual -eq 'lastPublishedApplicationSubmission') {
+              # Simulação (nada é enviado): o que o envio "todos" faz com os países, numa cópia da publicada
+              $sub = $s | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+              $bloqueados = @($sub.pricing.marketSpecificPricings.PSObject.Properties | Where-Object { $_.Value -eq 'NotAvailable' }).Count
+              $sub.pricing.marketSpecificPricings = [pscustomobject]@{}
+              if ($sub.PSObject.Properties.Name -contains 'allowMicrosoftDecideAppAvailabilityToFutureMarkets') { $sub.allowMicrosoftDecideAppAvailabilityToFutureMarkets = $true }
+              $depois = ($sub | ConvertTo-Json -Depth 20 | ConvertFrom-Json)
+              Write-Host ("FILUNA_SIMULA_PAISES " + (@{ antes_bloqueados = $bloqueados; depois_bloqueados = @($depois.pricing.marketSpecificPricings.PSObject.Properties).Count; preco = $depois.pricing.priceId; futuros = $depois.allowMicrosoftDecideAppAvailabilityToFutureMarkets } | ConvertTo-Json -Compress))
+            }
           }
