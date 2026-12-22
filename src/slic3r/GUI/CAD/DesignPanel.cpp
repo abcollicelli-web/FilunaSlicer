@@ -5025,6 +5025,8 @@ bool DesignPanel::recompute_off_ui(CadDocument& doc)
     return ok;
 }
 
+bool DesignPanel::documento_em_uso() { return s_doc_worker_busy.load() > 0; }
+
 void DesignPanel::fora_da_tela(const std::function<void()>& trabalho)
 {
     std::exception_ptr erro;

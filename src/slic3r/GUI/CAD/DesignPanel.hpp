@@ -92,6 +92,7 @@ public:
     static bool recompute_off_ui(CadDocument& doc);
     // Filuna: any other long calculation that only reads the document (the strength test), same worker.
     static void fora_da_tela(const std::function<void()>& trabalho);
+    static bool documento_em_uso();   // a worker owns the document now: a timer must not even read it
 
     // MCP control hooks: let the external control server (McpControl.cpp) drive and
     // perceive the SAME kernel the GUI uses. Called only on the wx main thread.

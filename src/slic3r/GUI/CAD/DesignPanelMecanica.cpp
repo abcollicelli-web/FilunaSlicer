@@ -294,6 +294,7 @@ private:
     }
     void quadro()
     {
+        if (DesignPanel::documento_em_uso()) return;   // a rebuild runs our timer from its own loop: wait for it
         if (ainda_vale && !ainda_vale()) { fechar(); return; }
         if (m_animando) {
             m_fase += 0.05;
