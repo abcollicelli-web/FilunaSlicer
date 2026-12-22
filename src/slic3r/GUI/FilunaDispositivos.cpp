@@ -48,6 +48,7 @@
 #include "slic3r/Utils/FilunaFlashforgeAgent.hpp"
 #include "slic3r/Utils/FilunaElegooCC2Agent.hpp"
 #include "slic3r/Utils/FilunaElegooSDCPAgent.hpp"
+#include "slic3r/Utils/FilunaBambuLanAgent.hpp"
 #include "slic3r/Utils/FilunaPrusaLinkAgent.hpp"
 #include "slic3r/Utils/MoonrakerPrinterAgent.hpp"
 #include "slic3r/Utils/CrealityPrintAgent.hpp"
@@ -119,6 +120,16 @@ using ::Slic3r::Filuna::Controles::CONTROLES;
 using ::Slic3r::Filuna::Controles::CONTROLES_HONESTOS;
 using ::Slic3r::Filuna::Controles::SO_IMPRIMINDO;
 using ::Slic3r::Filuna::Controles::gcode_moonraker;
+
+// 2.5.121 (defeito 8): a impressora do cartão aberto continua lembrada quando cai e volta sozinha quando ela volta.
+// Regra em Utils/FilunaTelaRegras.hpp (SelecaoLembrada, testada); documento FILUNA/CORRECAO-2.5.121-BAMBU-RESPOSTA-E-SELECAO.md.
+// Só na linha da tela (estado, selecionar, conectar, controle, comando, excluir, esquecer).
+::Slic3r::Filuna::Tela::SelecaoLembrada& selecao_lembrada()
+{
+    static ::Slic3r::Filuna::Tela::SelecaoLembrada s;
+    return s;
+}
+void religar_lembrada(const std::string& dev_id); // abaixo de selecionar()
 
 std::string minusculas(std::string s)
 {
@@ -1041,6 +1052,7 @@ json conectar(const std::string& dev_id, const std::string& codigo)
     dev->set_local_selected_machine(dev_id);
     if (NetworkAgent* net = wxGetApp().getAgent())
         net->set_user_selected_machine(dev_id);
+    selecao_lembrada().escolhida(dev_id); // 2.5.121: se ela cair, continua a do cartão aberto
     salvar_conexao(o); // endereço e código novos vão para a conta (sem cadastro ainda, o registrar() salva)
     return {{"ok", true}, {"impressora", card(o)}};
 }
@@ -1725,7 +1737,16 @@ json estado()
     for (auto& [id, o] : dev->get_local_machinelist())
         todas.emplace(id, o);
     MachineObject* sel = dev->get_selected_machine();
-    FilunaAoVivo::ativa(sel != nullptr ? sel->get_dev_id() : std::string());
+    const std::string sel_id = sel != nullptr ? sel->get_dev_id() : std::string();
+    FilunaAoVivo::ativa(sel_id);
+    // 2.5.121 (defeito 8): a seleção vazia é a queda, não o cliente saindo da impressora. Enquanto ela está fora, o
+    // acompanhamento em segundo plano tenta a cada minuto; quando a vê ligada, o programa liga de novo a do cartão.
+    selecao_lembrada().viu_selecionada(sel_id);
+    if (selecao_lembrada().caiu(sel_id)) {
+        const std::string lembrada = selecao_lembrada().dev();
+        if (selecao_lembrada().religar_agora(sel_id, FilunaAoVivo::estado_de(lembrada).value("ligada", false), (long long) std::time(nullptr)))
+            wxGetApp().CallAfter([lembrada] { religar_lembrada(lembrada); });
+    }
     // Cadastros repetidos de versões antigas (o assistente criava um novo a cada passagem): junta uma vez por sessão.
     static bool juntou = false;
     if (!juntou) {
@@ -1777,6 +1798,9 @@ json estado()
                 c[k] = v;
         }
         c["selecionada"] = (sel != nullptr && sel->get_dev_id() == o->get_dev_id());
+        // 2.5.121: a do cartão aberto que caiu; a tela pode dizer "volta sozinha" em vez de pedir para abrir o cartão
+        if (selecao_lembrada().caiu(sel_id) && selecao_lembrada().dev() == o->get_dev_id())
+            c["religando"] = true;
         c["cadastro_id"] = cadastro_de(o->get_dev_id());
         // CC2 achada pela busca vinha como "Desconhecido": usa o modelo do cadastro
         if (const auto m = modelo_do_cadastro.find(c["cadastro_id"].get<std::string>());
@@ -1841,6 +1865,7 @@ json esquecer(const std::string& dev_id)
         return {{"erro", "Informe a impressora (dev_id)."}};
     if (MachineObject* s = dev->get_selected_machine(); s != nullptr && s->get_dev_id() == dev_id)
         return {{"erro", "É a impressora aberta no programa: abra outra impressora antes de esquecer esta."}};
+    selecao_lembrada().removida(dev_id); // 2.5.121: esquecida não volta sozinha
     FilunaAoVivo::esquecer(dev_id);
     dev->erase_local_machine(dev_id);
     cfg->erase_local_machine(dev_id);
@@ -1866,6 +1891,7 @@ json excluir(const std::string& dev_id, const std::string& cadastro_id)
                 dev->set_selected_machine("");
             dev->erase_local_machine(dev_id);
         }
+        selecao_lembrada().removida(dev_id); // 2.5.121: só o cliente removendo apaga a lembrada
         FilunaAoVivo::esquecer(dev_id);
         if (cfg != nullptr) {
             cfg->erase_local_machine(dev_id);
@@ -1927,8 +1953,58 @@ json selecionar(const std::string& dev_id)
     dev->set_local_selected_machine(dev_id);
     if (NetworkAgent* net = wxGetApp().getAgent())
         net->set_user_selected_machine(dev_id);
+    selecao_lembrada().escolhida(dev_id); // 2.5.121: se ela cair, continua a do cartão aberto
     return {{"ok", true}, {"impressora", card(o)}};
 }
+
+namespace {
+
+// 2.5.121 (defeito 8): liga de novo a impressora lembrada que caiu e já voltou (o acompanhamento em segundo plano a vê
+// ligada). Igual a selecionar(), mas sem trocar marca nem perfil da Preparação: se o cliente passou para outra marca
+// enquanto ela estava fora, não religa (a do Orca volta quando ele voltar para a marca dela). Linha da tela.
+void religar_lembrada(const std::string& dev_id)
+{
+    DeviceManager* dev = wxGetApp().getDeviceManager();
+    if (dev == nullptr || dev_id.empty() || dev_id != selecao_lembrada().dev() || dev->get_selected_machine() != nullptr)
+        return;
+    MachineObject* o = dev->get_local_machine(dev_id);
+    if (o == nullptr)
+        o = dev->get_my_machine(dev_id);
+    if (o == nullptr || o->printer_agent_id != dev->get_current_printer_agent_id())
+        return;
+    garantir_codigo(o);
+    if (o->printer_agent_id == "filuna_bambu_lan" && o->get_access_code().empty() && !o->has_access_right())
+        return; // sem código (o cliente saiu da impressora pelo Orca): não religa
+    FilunaAoVivo::ativa(dev_id); // solta a conexão em segundo plano antes de o programa conectar
+    BOOST_LOG_TRIVIAL(info) << "Filuna Dispositivos: a impressora do cartão aberto voltou; ligando de novo: " << dev_id;
+    if (!dev->set_selected_machine(dev_id)) {
+        FilunaAoVivo::ativa(std::string()); // não deu: o acompanhamento volta a olhar por ela
+        return;
+    }
+    dev->set_local_selected_machine(dev_id);
+    if (NetworkAgent* net = wxGetApp().getAgent())
+        net->set_user_selected_machine(dev_id);
+}
+
+// Erro de controle()/comando() quando o programa está sem a impressora pedida selecionada.
+json erro_sem_selecao(const std::string& dev_id)
+{
+    // Outra impressora aberta agora (talvez pelas telas do Orca, antes do próximo estado()): ela passa a ser a lembrada
+    // e a pedida não "caiu" (a resposta continua "Abra o cartão…").
+    DeviceManager*    dev    = wxGetApp().getDeviceManager();
+    MachineObject*    s      = dev != nullptr ? dev->get_selected_machine() : nullptr;
+    const std::string sel_id = s != nullptr ? s->get_dev_id() : std::string();
+    selecao_lembrada().viu_selecionada(sel_id);
+    const std::string lembrada = selecao_lembrada().dev();
+    const bool        e_ela    = selecao_lembrada().caiu(sel_id) && (dev_id.empty() || dev_id == lembrada);
+    const bool        voltou   = e_ela && FilunaAoVivo::estado_de(lembrada).value("ligada", false);
+    json              r        = {{"erro", ::Slic3r::Filuna::Tela::texto_sem_selecao(e_ela, voltou)}};
+    if (e_ela)
+        r["sem_conexao"] = true;
+    return r;
+}
+
+} // namespace
 
 // Pausar, retomar ou parar a impressão da impressora ATIVA (a do cartão aberto).
 json comando(const std::string& dev_id, const std::string& cmd)
@@ -1938,7 +2014,7 @@ json comando(const std::string& dev_id, const std::string& cmd)
         return {{"erro", "Gerenciador de dispositivos indisponível."}};
     MachineObject* o = dev->get_selected_machine();
     if (o == nullptr || (!dev_id.empty() && o->get_dev_id() != dev_id))
-        return {{"erro", "Abra o cartão da impressora antes de comandar."}};
+        return erro_sem_selecao(dev_id); // 2.5.121: a do cartão aberto que caiu não é "abra o cartão"
     int r = -1;
     if (cmd == "pausar")
         r = o->command_task_pause();
@@ -1968,11 +2044,15 @@ struct PedidoTela
     std::string dev;
     std::string agente;
     std::string tipo;
-    std::string via;   // klipper | creality | cc2 | flashforge
+    std::string via;   // klipper | creality | cc2 | flashforge | bambu
     std::string chave; // Klipper: o pedido; Creality: o comando que o agente guarda (G-code ou tipo)
     long long   ref    = -1; // CC2: número do pedido no agente
     long long   inicio = 0;  // segundos unix
     int         prazo_s = 0;
+    // Bambu LAN (2.5.121, E3): os sequence_id que o MachineObject usou (de seq_de até seq_ate-1) e o agente que guarda
+    // as respostas (resposta_de). weak_ptr: trocar de impressora ou de marca solta o agente sem prender aqui.
+    std::weak_ptr<FilunaBambuLanAgent> bambu;
+    int                                seq_de = 0, seq_ate = 0;
 };
 
 std::mutex& pedidos_mutex()
@@ -2026,6 +2106,24 @@ json ler_resultado(const PedidoTela& p)
                 if (u.comando == p.chave)
                     r = Tela::resultado_creality(u.pronto, u.resultado.ok, u.resultado.confirmado, u.resultado.motivo);
             }
+    } else if (p.via == "bambu") {
+        // a impressora devolve o mesmo sequence_id com result success/fail (FILUNA/MARCAS/bambu.md, seção 5)
+        if (auto ag = p.bambu.lock()) {
+            int         respondidas = 0, aceitas = 0;
+            std::string motivo;
+            for (int s = p.seq_de; s < p.seq_ate; ++s) {
+                FilunaBambuLanAgent::RespostaComando x;
+                if (!ag->resposta_de(std::to_string(s), x) || !x.valida)
+                    continue;
+                ++respondidas;
+                if (x.ok)
+                    ++aceitas;
+                else if (motivo.empty())
+                    motivo = x.texto(); // português simples, sem código (o código fica no registro do agente)
+            }
+            r = Tela::resultado_bambu(p.seq_ate - p.seq_de, respondidas, aceitas, motivo, Tela::bambu_confirma_fim(p.tipo));
+        } else
+            r = Tela::resultado("sem_conexao");
     } else
         r = Tela::resultado("sem_resposta");
     // passou do prazo sem resposta final: a tela para de esperar
@@ -2110,8 +2208,10 @@ json controle_honesto(MachineObject* o, const json& d)
         return {{"erro", "Esta impressora só aceita este ajuste durante uma impressão."}, {"so_imprimindo", true}};
 
     if (padrao) {
-        // Bambu e o resto: comandos padrão do programa (mesmos do painel nativo). A resposta real da Bambu pela tela é da
-        // E3; aqui a tela continua com "Comando enviado".
+        // Bambu e o resto: comandos padrão do programa (mesmos do painel nativo). 2.5.121 (E3): na Bambu LAN do Filuna,
+        // os sequence_id que o comando usou (MachineObject::m_sequence_id) viram um pedido e a tela mostra a resposta
+        // real da impressora (feito, recusou e por quê, sem resposta). No plug-in fechado (bbl) segue "Comando enviado".
+        const int seq_antes = MachineObject::m_sequence_id;
         int r = 0;
         if (tipo == "bico")
             r = o->command_set_nozzle(f.value("valor", 0));
@@ -2148,7 +2248,25 @@ json controle_honesto(MachineObject* o, const json& d)
             BOOST_LOG_TRIVIAL(warning) << "Filuna controle " << tipo << " (" << ag << "): retorno " << r; // número só no registro
             return Tela::erro_do_retorno(r);
         }
-        return {{"ok", true}};
+        const int seq_depois = MachineObject::m_sequence_id;
+        std::shared_ptr<FilunaBambuLanAgent> bambu;
+        if (ag == "filuna_bambu_lan" && o->get_agent() != nullptr)
+            bambu = std::dynamic_pointer_cast<FilunaBambuLanAgent>(o->get_agent()->get_printer_agent());
+        // nada saiu com número (ex.: luz que não publicou) ou mais de 4 mensagens (não é um comando só): como antes
+        if (!bambu || seq_depois <= seq_antes || seq_depois - seq_antes > 4)
+            return {{"ok", true}};
+        const std::string id = novo_pedido();
+        PedidoTela        p;
+        p.dev     = dev;
+        p.agente  = ag;
+        p.tipo    = tipo;
+        p.via     = "bambu";
+        p.inicio  = agora_s();
+        p.prazo_s = (tipo == "carregar" || tipo == "descarregar") ? 22 : 12; // a resposta da Bambu vem em menos de 1 s
+        p.bambu   = bambu;
+        p.seq_de  = seq_antes;
+        p.seq_ate = seq_depois;
+        return responder(id, p);
     }
 
     NetworkAgent* rede = o->get_agent();
@@ -2292,7 +2410,7 @@ json controle(const std::string& dev_id, const json& d)
         return {{"erro", "Gerenciador de dispositivos indisponível."}};
     MachineObject* o = dev->get_selected_machine();
     if (o == nullptr || (!dev_id.empty() && o->get_dev_id() != dev_id))
-        return {{"erro", "Abra o cartão da impressora antes de comandar."}};
+        return erro_sem_selecao(dev_id); // 2.5.121: a do cartão aberto que caiu não é "abra o cartão"
     // 2.5.120 (seção 13.3): com a chave, pedido com número, resposta real e confirmação; sem ela, o caminho da 2.5.119
     if (FilunaChaves::motor_unico())
         return controle_honesto(o, d);

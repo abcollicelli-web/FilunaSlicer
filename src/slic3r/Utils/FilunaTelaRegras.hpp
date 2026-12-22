@@ -234,6 +234,91 @@ inline nlohmann::json resultado_prusa(bool ok, int http, const std::string& moti
     return resultado("recusou", motivo);
 }
 
+// Bambu LAN (FilunaBambuLanAgent::resposta_de, 2.5.121 / pendência E3): o comando do painel sai pelo MachineObject com
+// sequence_id; a impressora devolve o mesmo sequence_id com result success/fail. Um controle pode sair em mais de uma
+// mensagem (a luz manda chamber_light e chamber_light2; a impressora com uma luz só pode recusar ou calar a segunda).
+// total = quantas mensagens saíram; respondidas = quantas já voltaram; aceitas = quantas voltaram com success;
+// motivo = a frase da primeira recusa (RespostaComando::texto(), já em português, sem código).
+// Regra: uma aceita basta (feito); recusou só quando todas voltaram e nenhuma foi aceita; senão esperando (o prazo do
+// pedido vira sem_resposta). confirma_fim: true quando o success quer dizer que já está feito (temperatura alvo, luz,
+// ventilador, velocidade); false quando a impressora só aceitou e continua mexendo (home, mover, carregar,
+// descarregar) -- aí a tela diz "Enviado".
+inline nlohmann::json resultado_bambu(int total, int respondidas, int aceitas, const std::string& motivo, bool confirma_fim)
+{
+    if (aceitas > 0 || total <= 0)
+        return resultado(confirma_fim && aceitas > 0 ? "feito" : "enviado");
+    if (respondidas >= total)
+        return resultado("recusou", motivo);
+    return resultado("esperando");
+}
+
+// Bambu: o sucesso do comando quer dizer "já está feito"? (ver resultado_bambu)
+inline bool bambu_confirma_fim(const std::string& tipo)
+{
+    return !(tipo == "home" || tipo == "mover" || tipo == "carregar" || tipo == "descarregar");
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 2.5.121 (defeito 8): a impressora ativa que cai continua lembrada. O programa (GUI_App, DevManager) tira a seleção
+// quando a conexão cai; antes disso o Filuna perdia qual era a impressora do cartão aberto e a tela respondia "Abra o
+// cartão da impressora antes de comandar" (9 de 14 erros). Regra:
+// - escolhida(dev): o cliente abriu o cartão (selecionar/conectar) -> lembra essa.
+// - viu_selecionada(dev): a seleção que o programa tem agora (vazio = nenhuma). Outra impressora selecionada passa a
+//   ser a lembrada; seleção vazia NÃO apaga (é a queda).
+// - removida(dev): o cliente excluiu a impressora (ou o suporte a esqueceu) -> só aí a lembrada é apagada.
+// - caiu(sel): há lembrada e o programa está sem seleção.
+// - religar_agora(sel, ligada, agora_s): caiu e o acompanhamento em segundo plano já vê a impressora ligada ->
+//   religar; no máximo uma tentativa a cada 30 s (a tentativa que falha não vira janela).
+class SelecaoLembrada
+{
+public:
+    void escolhida(const std::string& dev)
+    {
+        if (dev != m_dev)
+            m_ultima_tentativa = 0;
+        m_dev = dev;
+    }
+    void viu_selecionada(const std::string& dev)
+    {
+        if (!dev.empty())
+            escolhida(dev);
+    }
+    void removida(const std::string& dev)
+    {
+        if (!dev.empty() && dev == m_dev) {
+            m_dev.clear();
+            m_ultima_tentativa = 0;
+        }
+    }
+    const std::string& dev() const { return m_dev; }
+    bool caiu(const std::string& selecionada) const { return !m_dev.empty() && selecionada.empty(); }
+    bool religar_agora(const std::string& selecionada, bool lembrada_ligada, long long agora_s)
+    {
+        if (!caiu(selecionada) || !lembrada_ligada)
+            return false;
+        if (m_ultima_tentativa != 0 && agora_s - m_ultima_tentativa < 30)
+            return false;
+        m_ultima_tentativa = agora_s;
+        return true;
+    }
+
+private:
+    std::string m_dev;
+    long long   m_ultima_tentativa = 0;
+};
+
+// Frase de controle()/comando() quando não há impressora selecionada. A lembrada que caiu não é "abra o cartão": o
+// cartão está aberto, a impressora é que saiu da rede.
+inline std::string texto_sem_selecao(bool e_a_lembrada, bool ja_voltou)
+{
+    if (!e_a_lembrada)
+        return "Abra o cartão da impressora antes de comandar.";
+    if (ja_voltou)
+        return "A impressora voltou e o Filuna está ligando de novo. Tente daqui a alguns segundos.";
+    return "A impressora não está conectada agora. Confira se ela está ligada e na rede; o Filuna liga de novo sozinho "
+           "quando ela voltar.";
+}
+
 // Retorno imediato de um agente (send_message) que não é sucesso -> frase para a tela, sem número.
 inline nlohmann::json erro_do_retorno(int retorno)
 {

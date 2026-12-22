@@ -223,6 +223,97 @@ TEST_CASE("print_host de exemplo, aviso da X-Max 4 e confirmacao", "[FilunaTela]
     CHECK_FALSE(precisa_confirmar("luz", 1));
 }
 
+// 2.5.121 (defeito 6, pendencia E3): a Bambu LAN mostra a resposta real do comando, pelo sequence_id.
+TEST_CASE("Bambu mostra a resposta real do comando", "[FilunaTela]")
+{
+    using namespace Filuna::Tela;
+    // ainda sem resposta: esperando (o prazo do pedido vira sem_resposta)
+    json r = resultado_bambu(1, 0, 0, "", true);
+    CHECK(r["estado"] == "esperando");
+    CHECK(r["fim"] == false);
+    // aceito: temperatura, luz, ventilador e velocidade ficam feitos
+    r = resultado_bambu(1, 1, 1, "", bambu_confirma_fim("bico"));
+    CHECK(r["estado"] == "feito");
+    CHECK(r["texto"] == "Feito.");
+    CHECK(r["fim"] == true);
+    // home, mover, carregar e descarregar: a impressora aceitou e continua mexendo
+    for (const char* t : {"home", "mover", "carregar", "descarregar"}) {
+        CHECK_FALSE(bambu_confirma_fim(t));
+        CHECK(resultado_bambu(1, 1, 1, "", bambu_confirma_fim(t))["estado"] == "enviado");
+    }
+    for (const char* t : {"bico", "mesa", "luz", "ventilador", "ventilador_aux", "ventilador_caixa", "velocidade"})
+        CHECK(bambu_confirma_fim(t));
+    // recusa comum, com a frase do agente (RespostaComando::texto) e sem numero de codigo
+    r = resultado_bambu(1, 1, 0, "A impressora recusou o comando: busy (código 0x0300400C)", true);
+    CHECK(r["estado"] == "recusou");
+    CHECK(r["texto"] == "A impressora recusou o comando: busy");
+    CHECK(r["fim"] == true);
+    // Modo Desenvolvedor desligado
+    r = resultado_bambu(1, 1, 0,
+                        "A impressora recusou: ligue o Modo LAN e o Modo Desenvolvedor na tela da impressora para o Filuna comandar.", true);
+    CHECK(r["estado"] == "recusou");
+    CHECK(r["texto"] == "A impressora recusou: ligue o Modo LAN e o Modo Desenvolvedor na tela da impressora para o Filuna comandar.");
+    // recusa sem motivo
+    CHECK(resultado_bambu(1, 1, 0, "", true)["texto"] == "A impressora recusou o comando. Olhe a tela dela para ver o motivo.");
+    // luz: duas mensagens (chamber_light e chamber_light2). Uma aceita basta, mesmo com a outra recusada ou calada.
+    CHECK(resultado_bambu(2, 1, 1, "", true)["estado"] == "feito");
+    CHECK(resultado_bambu(2, 2, 1, "A impressora recusou o comando.", true)["estado"] == "feito");
+    CHECK(resultado_bambu(2, 1, 0, "A impressora recusou o comando.", true)["estado"] == "esperando");
+    CHECK(resultado_bambu(2, 2, 0, "A impressora recusou o comando.", true)["estado"] == "recusou");
+    // nada saiu com numero: como antes (enviado)
+    CHECK(resultado_bambu(0, 0, 0, "", true)["estado"] == "enviado");
+}
+
+// 2.5.121 (defeito 8): a impressora do cartao aberto continua lembrada quando cai e volta sozinha.
+TEST_CASE("Impressora ativa que cai continua lembrada e volta sozinha", "[FilunaTela]")
+{
+    using namespace Filuna::Tela;
+    SelecaoLembrada s;
+    CHECK(s.dev().empty());
+    CHECK_FALSE(s.caiu(""));
+    CHECK_FALSE(s.religar_agora("", true, 1000)); // nada lembrado: nunca religa
+
+    s.escolhida("A1");
+    CHECK(s.dev() == "A1");
+    CHECK_FALSE(s.caiu("A1"));
+    // a conexao caiu: o programa fica sem selecao, mas a lembrada continua
+    s.viu_selecionada("");
+    CHECK(s.dev() == "A1");
+    CHECK(s.caiu(""));
+    // ainda desligada: nao tenta
+    CHECK_FALSE(s.religar_agora("", false, 1000));
+    // voltou: religa uma vez, e no maximo uma tentativa a cada 30 s
+    CHECK(s.religar_agora("", true, 1000));
+    CHECK_FALSE(s.religar_agora("", true, 1010));
+    CHECK_FALSE(s.religar_agora("", true, 1029));
+    CHECK(s.religar_agora("", true, 1030));
+    // religou: selecionada de novo, nao tenta mais
+    s.viu_selecionada("A1");
+    CHECK_FALSE(s.caiu("A1"));
+    CHECK_FALSE(s.religar_agora("A1", true, 2000));
+
+    // o cliente abriu outra impressora (por aqui ou pelas telas do Orca): a lembrada passa a ser ela
+    s.viu_selecionada("P1S");
+    CHECK(s.dev() == "P1S");
+    s.viu_selecionada("");
+    CHECK(s.caiu(""));
+    CHECK(s.religar_agora("", true, 2000)); // outra impressora: o intervalo comeca de novo
+
+    // remover outra impressora nao mexe na lembrada; remover a lembrada apaga
+    s.removida("A1");
+    CHECK(s.dev() == "P1S");
+    s.removida("P1S");
+    CHECK(s.dev().empty());
+    CHECK_FALSE(s.caiu(""));
+    CHECK_FALSE(s.religar_agora("", true, 5000));
+
+    // frase de controle() sem selecao
+    CHECK(texto_sem_selecao(false, false) == "Abra o cartão da impressora antes de comandar.");
+    CHECK(texto_sem_selecao(true, false).find("liga de novo sozinho") != std::string::npos);
+    CHECK(texto_sem_selecao(true, true).find("voltou") != std::string::npos);
+    CHECK(texto_sem_selecao(true, false).find("Abra o cartão") == std::string::npos);
+}
+
 TEST_CASE("Nada sensivel vai ao site", "[FilunaParaOSite]")
 {
     // Kobra X com o endereço de vídeo informado (info.urls.rtspUrl) e o envio assinado

@@ -2558,7 +2558,15 @@ void GUI_App::init_networking_callbacks()
                                 // Orca: only update status if same device id
                                 if (m_device_manager->selected_machine != dev_id) return;
 
-                                m_device_manager->set_selected_machine("");
+                                {
+                                    // Filuna 2.5.121 (defeito 8): falhar a conexão não é o cliente sair da impressora;
+                                    // ela continua a lembrada do Orca (e a do cartão no Filuna, FilunaDispositivos), a
+                                    // não ser que o código de acesso esteja errado (msg "5": aí o cliente precisa agir).
+                                    const std::string lembrada = m_device_manager->get_user_last_machine();
+                                    m_device_manager->set_selected_machine("");
+                                    if (msg != "5")
+                                        m_device_manager->record_user_last_machine(lembrada);
+                                }
                                 wxString text;
                                 if (msg == "5") {
                                     obj->set_access_code("");
@@ -2587,7 +2595,13 @@ void GUI_App::init_networking_callbacks()
 
                                 obj->set_online_state(false);
                             } else if (state == ConnectStatus::ConnectStatusLost) {
-                                m_device_manager->set_selected_machine("");
+                                {
+                                    // Filuna 2.5.121 (defeito 8): a conexão caiu; a impressora continua lembrada e o
+                                    // Filuna liga de novo quando ela volta (FilunaDispositivos::estado).
+                                    const std::string lembrada = m_device_manager->get_user_last_machine();
+                                    m_device_manager->set_selected_machine("");
+                                    m_device_manager->record_user_last_machine(lembrada);
+                                }
                                 event.SetInt(-1);
                                 BOOST_LOG_TRIVIAL(info) << "set_on_local_connect_fn: state = lost";
 
