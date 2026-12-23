@@ -157,7 +157,7 @@ function vAcompanhar(c) {
 		var t = i.trabalho;
 		h += '<article class="fm-imp"><div class="fm-imp-cab"><div><b>' + E(i.nome) + "</b><small>" + E(i.modelo_nome || "Impressora") + "</small></div>" + T.estado_imp(i, c.estados) + "</div>" +
 			(t ? '<div class="fm-job">' + foto(t.peca_id, t.cor_hex, true) + "<div><b>" + E(t.descricao) + "</b><small>mesa " + t.numero + " de " + t.total + (t.estado == "imprimindo" ? " · " + Math.round(t.progresso || 0) + "%" : "") + "</small></div></div>" + (t.estado == "imprimindo" ? '<div class="fm-barra"><i style="width:' + (t.progresso || 0) + '%"></i></div>' : "") : "") +
-			'<div class="fm-slots">' + (i.slots || []).map(function (s) { return '<div class="fm-slot">' + cor(s.cor_hex) + "<div><b>" + E(s.material ? s.material + " " + (s.cor_nome || "") : "Sem bobina") + "</b><small>" + (s.bobina_id ? "restam " + g(s.restante_g) : "posição " + s.posicao) + "</small></div></div>"; }).join("") + "</div></article>";
+			'<div class="fm-slots">' + (i.slots || []).map(function (s) { return '<div class="fm-slot">' + cor(s.cor_hex) + "<div><b>" + E(s.material ? s.material + " " + (s.cor_nome || "") : "Sem bobina") + "</b><small>" + (s.bobina_id ? (s.bobina_numero ? "bobina nº " + E(s.bobina_numero) + " · " : "") + "restam " + g(s.restante_g) : "posição " + s.posicao) + "</small></div></div>"; }).join("") + "</div></article>";
 	});
 	h += '</div></div><aside class="fm-lado"><section class="bloco"><h2 class="fw-h">Avisos</h2>';
 	v.avisos.forEach(function (a) {

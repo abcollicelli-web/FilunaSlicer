@@ -195,7 +195,42 @@ var Filuna = (function () {
 		_evento("moeda", { moeda: m });
 	}
 
+	// 2.5.122 (cliente Lanny, 23/12/2026): o site conta as bobinas por cor ("Preto nº 1", "Verde nº 1"), e o programa, a
+	// etiqueta e o Estoque usam o número da bobina ("B-0003"). Eram dois números para a mesma bobina. Nas telas do programa
+	// vale sempre o da etiqueta: o id da bobina é o mesmo nos dois lados. Bobina que só existe no site fica com o número do site.
+	function numerarBobinas(d, lista) {
+		var cod = {}; (lista || []).forEach(function (b) { if (b && b.id && b.codigo) cod[b.id] = b.codigo; });
+		if (!d || typeof d != "object") return d;
+		// os avisos chegam como texto pronto: troca pelo número antes de mexer nas bobinas
+		(d.avisos || []).forEach(function (a) {
+			var t = a && a.trabalho;
+			if (t && cod[t.bobina_id] && t.bobina_numero != null && typeof a.texto == "string") a.texto = a.texto.replace("bobina nº " + t.bobina_numero + " tem", function () { return "bobina nº " + cod[t.bobina_id] + " tem"; });
+			if (a && a.tipo == "estoque_baixo") (d.bobinas || []).some(function (b) {
+				var fim = b.material + " " + b.cor_nome + " nº " + b.numero, tit = String(a.titulo || "");
+				if (!cod[b.id] || tit.slice(-fim.length) != fim) return false;
+				a.titulo = tit.slice(0, tit.length - String(b.numero).length) + cod[b.id]; return true;
+			});
+		});
+		(function andar(x) {
+			if (!x || typeof x != "object") return;
+			if (Array.isArray(x)) return x.forEach(andar);
+			if (x.bobina_id && cod[x.bobina_id] && x.bobina_numero != null) x.bobina_numero = cod[x.bobina_id];
+			Object.keys(x).forEach(function (k) {
+				if ((k == "bobinas" || k == "movimentos") && Array.isArray(x[k])) x[k].forEach(function (b) {
+					var id = b && (k == "bobinas" ? b.id : b.bobina_id);
+					if (id && cod[id] && b.numero != null) b.numero = cod[id];
+				});
+				andar(x[k]);
+			});
+		})(d);
+		return d;
+	}
 	function api(metodo, rota, corpo) {
+		var r = apiSite(metodo, rota, corpo);
+		if (metodo != "GET" || !/^\/(farm-dados|estoque)\b/.test(rota)) return r;
+		return r.then(function (d) { return nativo("estoque.listar").then(function (e) { return numerarBobinas(d, e && e.bobinas); }).catch(function () { return d; }); });
+	}
+	function apiSite(metodo, rota, corpo) {
 		if (!token) return Promise.reject({ status: 401, erro: "Entre na sua conta Filuna para ver seus dados." });
 		if (metodo == "GET") {
 			return rede(metodo, rota).then(function (d) {
@@ -781,7 +816,7 @@ var Filuna = (function () {
 			nativo("app.idioma").then(function (r) { if (r && r.auto) api("GET", "/conta").catch(function () {}); }).catch(function () {});
 		}, 8000);
 
-	return { nativo: nativo, api: api, enviarArquivo: enviarArquivo, imagem: imagem, iniciar: iniciar, plano: plano, prefs: prefs, enviarPrefs: enviarPrefs, lerLocal: lerLocal, guardarLocal: guardarLocal,
+	return { nativo: nativo, api: api, numerarBobinas: numerarBobinas, enviarArquivo: enviarArquivo, imagem: imagem, iniciar: iniciar, plano: plano, prefs: prefs, enviarPrefs: enviarPrefs, lerLocal: lerLocal, guardarLocal: guardarLocal,
 		pendentesLocais: pendentesLocais, conexao: function () { return conexao; }, entrar: entrar, entrarComCodigo: entrarComCodigo, sair: sair, ouvir: ouvir, _resposta: _resposta, _evento: _evento,
 		temToken: function () { return !!token; }, esc: esc, chave: chave,
 		idioma: function () { return window.FilunaI18n ? FilunaI18n.idioma() : "pt"; }, local: local, t: function (s) { return window.FilunaI18n ? FilunaI18n.t(s) : s; }, bobinaSVG: bobinaSVG, seloValidado: seloValidado, corRgb: corRgb, gramas: gramas, placasDoResumo: placasDoResumo, tempo: tempo, reais: reais, num: num,

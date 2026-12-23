@@ -43,6 +43,17 @@ std::string material_para_entrada(int entrada, const std::string& cor);
 // "Identificamos que na entrada 1 tem um PLA verde. Confirma que é a bobina X do seu estoque?", com o histórico dela.
 void conferir_entradas_com_estoque();
 
+// 2.5.122 (pedido da cliente Lanny, 23/12): com várias bobinas iguais em uso, só o número ("B-0003") diz qual é qual.
+struct BobinaNaEntrada
+{
+    std::string codigo; // o número que está na etiqueta e em Meu espaço › Estoque
+    double      restante_g{0.};
+};
+// Bobina do estoque ligada a cada entrada (unidade*4 + slot + 1). dev_id vazio = a impressora selecionada.
+std::map<int, BobinaNaEntrada> bobinas_nas_entradas(const std::string& dev_id = {});
+// A bobina de onde sai cada filamento do projeto (0..), quando se sabe a entrada dele e o material confere.
+std::map<int, BobinaNaEntrada> bobinas_do_projeto();
+
 // Seletor da Calibração: o filamento N do projeto, as bobinas da impressora (com a cor) e os perfis compatíveis.
 nlohmann::json opcoes(int filamento);
 // Troca o filamento N do projeto por um perfil (nome) ou pelo perfil da bobina de um tipo do estoque (tipo_id).

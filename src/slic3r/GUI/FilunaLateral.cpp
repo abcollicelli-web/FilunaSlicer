@@ -572,7 +572,7 @@ void Bobinas::definir(const std::vector<InfoBobina>& bobinas, int selecionada)
     const bool igual = selecionada == m_sel && bobinas.size() == m_bobinas.size() &&
                        std::equal(bobinas.begin(), bobinas.end(), m_bobinas.begin(), [](const InfoBobina& a, const InfoBobina& b) {
                            return a.numero == b.numero && a.cor == b.cor && a.marca == b.marca && a.tipo == b.tipo && a.estoque == b.estoque &&
-                                  a.frasco == b.frasco;
+                                  a.codigo == b.codigo && a.frasco == b.frasco;
                        });
     if (igual)
         return;
@@ -583,6 +583,8 @@ void Bobinas::definir(const std::vector<InfoBobina>& bobinas, int selecionada)
     const bool nova_sel = selecionada != m_sel;
     m_bobinas           = bobinas;
     m_sel               = selecionada;
+    if (GetMinSize().y != altura())
+        SetMinSize(wxSize(-1, altura()));
     if (nova_sel && m_sel >= 0) { // a selecionada fica à vista
         const wxRect r = cartao(m_sel);
         if (r.x < 0)
@@ -594,10 +596,16 @@ void Bobinas::definir(const std::vector<InfoBobina>& bobinas, int selecionada)
     Refresh();
 }
 
+int Bobinas::altura() const
+{
+    const bool numero = std::any_of(m_bobinas.begin(), m_bobinas.end(), [](const InfoBobina& b) { return !b.codigo.empty(); });
+    return FromDIP(ALTURA + (numero ? LINHA_NUMERO : 0));
+}
+
 wxRect Bobinas::cartao(int i) const
 {
     const int w = i == int(m_bobinas.size()) ? FromDIP(34) : FromDIP(LARGURA);
-    return wxRect(i * passo() - m_desloc, 0, w, FromDIP(ALTURA));
+    return wxRect(i * passo() - m_desloc, 0, w, altura());
 }
 
 int Bobinas::sob(const wxPoint& p) const
@@ -653,6 +661,10 @@ void Bobinas::pintar()
         y += FromDIP(11);
         texto_centro(*gc, this, b.tipo, f_tipo, sel ? MAGENTA_CLARO : TEXTO_CLARO, cx, y, lt);
         y += FromDIP(13);
+        if (!b.codigo.empty()) {
+            texto_centro(*gc, this, b.codigo, f_marca, TEXTO_CLARO, cx, y, lt);
+            y += FromDIP(LINHA_NUMERO);
+        }
         texto_centro(*gc, this, b.estoque, f_estoque, TEXTO_APAGADO, cx, y, lt);
     }
     // "+" tracejado no fim da fileira
@@ -667,7 +679,7 @@ void Bobinas::pintar()
     }
     // setas nas pontas quando a fileira não cabe
     auto ponta = [&](bool esquerda) {
-        const double cx = esquerda ? FromDIP(10) : GetClientSize().x - FromDIP(10), cy = FromDIP(ALTURA) / 2.;
+        const double cx = esquerda ? FromDIP(10) : GetClientSize().x - FromDIP(10), cy = altura() / 2.;
         gc->SetPen(wxPen(AREIA_BORDA, 1));
         gc->SetBrush(wxBrush(BRANCO));
         gc->DrawEllipse(cx - FromDIP(9), cy - FromDIP(9), FromDIP(18), FromDIP(18));

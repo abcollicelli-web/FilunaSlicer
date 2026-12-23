@@ -208,7 +208,7 @@
 		h += '<div class="mi-dentro"><h4>Filamento usado</h4>' + (fs.length ? fs.map(function (f, i) {
 			var b = bobinaDe(t, i), tipo = (b && b.tipo) || {}, nome = b ? [tipo.marca, tipo.material, tipo.cor_nome].filter(Boolean).join(" ") : (f.material || "Filamento") + " (cor do projeto)";
 			return '<div class="mi-fil">' + Filuna.bobinaSVG(corDe(f, b), 38) + '<div style="min-width:0"><div class="t">' + E(nome || "Filamento") + (b ? Filuna.seloValidado(tipo.validado) : "") + "</div>" +
-				'<div class="s">Perfil de filamento: ' + E(f.preset || "—") + "</div></div>" +
+				'<div class="s">' + (b && b.codigo ? "Bobina " + E(b.codigo) + " · " : "") + 'Perfil de filamento: ' + E(f.preset || "—") + "</div></div>" +
 				'<div class="v"><b>' + Filuna.gramas(f.gramas) + (f.metros ? " · " + decimal(f.metros, 1) + " m" : "") + "</b><span>" + (f.custo_centavos != null ? Filuna.dinheiro(f.custo_centavos / 100) + (f.custo_de == "perfil" ? " pelo perfil" : "") : "sem preço") + "</span></div></div>";
 		}).join("") : '<div class="s" style="color:var(--ink2)">Esta impressão é de antes da ficha completa: o Filuna guardou só o peso total (' + Filuna.gramas(g) + ").</div>") + "</div>";
 		// perfis

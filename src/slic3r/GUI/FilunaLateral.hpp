@@ -105,6 +105,7 @@ struct InfoBobina
     wxString marca;   // "eSun", "Polymaker"… (vazio: "Genérico")
     wxString tipo;    // "PLA+", "PETG"…
     wxString estoque; // "750 g", "sem estoque", "—"
+    wxString codigo;  // "B-0003": a bobina do estoque de onde sai este filamento (vazio: não se sabe)
     bool     frasco{false}; // resina: desenha o frasco no lugar da bobina
 };
 
@@ -113,7 +114,7 @@ struct InfoBobina
 class Bobinas : public wxPanel
 {
 public:
-    enum { ALTURA = 92, LARGURA = 60, SETA_ESQ = -2, SETA_DIR = -3 };
+    enum { ALTURA = 92, LINHA_NUMERO = 11, LARGURA = 60, SETA_ESQ = -2, SETA_DIR = -3 };
     explicit Bobinas(wxWindow* pai);
     // Só redesenha quando algo mudou; a selecionada nova é trazida para a vista.
     void definir(const std::vector<InfoBobina>& bobinas, int selecionada);
@@ -127,6 +128,7 @@ private:
     void   rolar(int dx);
     int    passo() const;
     int    largura_total() const;
+    int    altura() const; // com uma linha a mais quando alguma bobina tem número
     wxRect cartao(int i) const;
     int    sob(const wxPoint& p) const; // -1: nada; size(): o "+"; SETA_ESQ / SETA_DIR
     std::vector<InfoBobina> m_bobinas;

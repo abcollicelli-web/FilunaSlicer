@@ -85,7 +85,7 @@ function seletorFilamento(a) {
 	if (!o || (!(o.bobinas || []).length && !(o.perfis || []).length)) return "<b style=\"font-size:14px\">" + bola + E(a.filamento || "—") + "</b>";
 	var marcado = false, opcao = function (valor, texto, sel) { if (sel) marcado = true; return '<option value="' + E(valor) + '"' + (sel ? " selected" : "") + ">" + E(texto) + "</option>"; };
 	var bob = (o.bobinas || []).map(function (b) {
-		return opcao("b:" + b.tipo_id, "Entrada " + b.entrada + " · " + b.nome + (b.cor_nome ? " · " + b.cor_nome : ""), !marcado && b.perfil && b.perfil == o.atual);
+		return opcao("b:" + b.tipo_id, "Entrada " + b.entrada + (b.codigo ? " · " + b.codigo : "") + " · " + b.nome + (b.cor_nome ? " · " + b.cor_nome : ""), !marcado && b.perfil && b.perfil == o.atual);
 	}).join("");
 	var perf = (o.perfis || []).map(function (p) { return opcao("p:" + p.nome, p.rotulo, !marcado && p.nome == o.atual); }).join("");
 	return "<b style=\"font-size:14px\">" + bola + E(a.filamento || "—") + "</b>" +

@@ -44,6 +44,7 @@
 #include "Widgets/ScrolledWindow.hpp"
 #include "Widgets/SwitchButton.hpp" // Orca: SwitchBoard (m_nozzle_btn_panel); not transitively available here
 #include "Widgets/PopupWindow.hpp"
+#include "FilunaPerfilBobina.hpp"
 #include <wx/simplebook.h>
 #include <wx/hashmap.h>
 
@@ -216,6 +217,8 @@ public:
     void set_data(const wxString& tag_name, wxColour colour, wxString name, bool remain_detect, TrayData data, bool unmatch = false, std::optional<wxString> tooltip_opt = std::nullopt);
     void set_checked(bool checked);
     void set_tray_index(wxString t_index) { m_tray_index = t_index; };
+    // Filuna: número da bobina do estoque ligada a esta entrada ("B-0003"); vazio não muda nada.
+    void set_filuna_codigo(const std::string& codigo, double restante_g);
 
     void msw_rescale();
 
@@ -228,6 +231,7 @@ private:
 
 private:
     bool m_checked = false;
+    wxString m_filuna_codigo;
     bool m_support_remain_detect = false;/*paint the area as 100 percent*/
     bool m_to_paint_remain = false;/*do not paint the area*/
 };
@@ -297,6 +301,7 @@ public:
     std::vector<wxBoxSizer*> m_amsmapping_container_sizer_list;
     std::vector<MappingContainer*> m_amsmapping_container_list;
     std::vector<MappingItem*> m_mapping_item_list;
+    std::map<int, FilunaPerfilBobina::BobinaNaEntrada> m_filuna_bobinas; // bobina do estoque em cada entrada da impressora aberta
 
     bool        m_has_unmatch_filament {false};
     int         m_current_filament_id;

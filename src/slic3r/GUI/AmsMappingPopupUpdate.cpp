@@ -94,6 +94,7 @@ void AmsMapingPopup::update(MachineObject* obj,
     m_amsmapping_container_list.clear();
     m_amsmapping_container_sizer_list.clear();
     m_mapping_item_list.clear();
+    m_filuna_bobinas = FilunaPerfilBobina::bobinas_nas_entradas(obj->get_dev_id());
 
     /*title*/
     update_title(obj);
@@ -662,6 +663,9 @@ void AmsMapingPopup::add_ams_mapping(std::vector<TrayData> tray_data,
         }
 
         m_mapping_item->set_data(m_tag_material, display_color, display_name, remain_detect_flag, tray_data[i], !can_pick_the_item, item_tooltip_msg);
+        if (!devPrinterUtil::IsVirtualSlot(tray_data[i].ams_id))
+            if (const auto it = m_filuna_bobinas.find(tray_data[i].ams_id * 4 + tray_data[i].slot_id + 1); it != m_filuna_bobinas.end())
+                m_mapping_item->set_filuna_codigo(it->second.codigo, it->second.restante_g);
         m_mapping_item->Bind(wxEVT_LEFT_DOWN, [this, can_pick_the_item, m_mapping_item](wxMouseEvent& e) {
             if (can_pick_the_item) {
                 m_mapping_item->send_event(m_current_filament_id);

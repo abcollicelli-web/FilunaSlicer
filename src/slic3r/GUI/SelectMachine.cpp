@@ -137,6 +137,8 @@
 #include "slic3r/Utils/NetworkAgent.hpp"
 #include "slic3r/Utils/NetworkAgentFactory.hpp"
 #include <boost/filesystem.hpp>
+#include "FilunaIdioma.hpp"
+#include "FilunaPerfilBobina.hpp"
 
 using json = nlohmann::json;
 
@@ -5577,6 +5579,7 @@ void SelectMachineDialog::set_default()
 
 void SelectMachineDialog::change_materialitem_tip(bool no_ams_only_ext)
 {
+    const auto numeros = FilunaPerfilBobina::bobinas_nas_entradas();
     MaterialHash::iterator iter = m_materialList.begin();
     while (iter != m_materialList.end()) {
         int       id   = iter->first;
@@ -5592,6 +5595,14 @@ void SelectMachineDialog::change_materialitem_tip(bool no_ams_only_ext)
                 } else {
                     tip_text = _L("Unable to automatically match to suitable filament. Please click to manually match.");
                 }
+                // Filuna: qual bobina do estoque está na entrada escolhida
+                for (const FilamentInfo& f : m_ams_mapping_result)
+                    if (f.id == id && f.tray_id >= 0 && !f.ams_id.empty() && !f.slot_id.empty()) {
+                        const auto b = numeros.find(std::atoi(f.ams_id.c_str()) * 4 + std::atoi(f.slot_id.c_str()) + 1);
+                        if (b != numeros.end() && !b->second.codigo.empty())
+                            tip_text = Filuna::trw_valores("Bobina {0} do seu estoque, restam {1} g.",
+                                                           {b->second.codigo, std::to_string(std::lround(std::max(0., b->second.restante_g)))}) + "\n" + tip_text;
+                    }
 
                 if (item->item->GetToolTipText() != tip_text) {
                     item->item->SetToolTip(tip_text);

@@ -1463,6 +1463,16 @@ void Sidebar::priv::foto_mesa(const std::string& caminho)
 }
 
 namespace {
+wxString gramas_ou_kg(double g)
+{
+    if (g >= 1000.) {
+        wxString kg = wxString::Format("%.1f kg", g / 1000.);
+        kg.Replace(".", ",");
+        return kg;
+    }
+    return wxString::Format("%d g", int(std::lround(g)));
+}
+
 // Estoque Filuna da bobina: soma do que resta nas bobinas ativas do mesmo material e cor (e marca, quando o perfil
 // diz qual). Consulta o banco no máximo a cada 10 s.
 wxString estoque_filuna(const std::string& material, const std::string& cor_hex, const std::string& marca)
@@ -1503,12 +1513,22 @@ wxString estoque_filuna(const std::string& material, const std::string& cor_hex,
     }
     if (total <= 0.)
         return wxString::FromUTF8("sem estoque");
-    if (total >= 1000.) {
-        wxString kg = wxString::Format("%.1f kg", total / 1000.);
-        kg.Replace(".", ",");
-        return kg;
+    return gramas_ou_kg(total);
+}
+
+// O número da bobina ligada à entrada de onde sai cada filamento do projeto. Consulta no máximo a cada 5 s.
+const std::map<int, FilunaPerfilBobina::BobinaNaEntrada>& numeros_das_bobinas()
+{
+    static std::map<int, FilunaPerfilBobina::BobinaNaEntrada> cache;
+    static long long                                          lido = 0;
+    static std::vector<std::string>                           perfis;
+    const long long                                           agora = (long long) std::time(nullptr);
+    if (agora - lido > 5 || perfis != wxGetApp().preset_bundle->filament_presets) {
+        lido   = agora;
+        perfis = wxGetApp().preset_bundle->filament_presets;
+        cache  = FilunaPerfilBobina::bobinas_do_projeto();
     }
-    return wxString::Format("%d g", int(std::lround(total)));
+    return cache;
 }
 } // namespace
 
@@ -1517,6 +1537,7 @@ std::vector<FilunaLateral::InfoBobina> Sidebar::priv::fl_infos() const
     PresetBundle&                          pb = *wxGetApp().preset_bundle;
     std::vector<FilunaLateral::InfoBobina> v;
     const auto*                            cores = pb.project_config.option<ConfigOptionStrings>("filament_colour");
+    const auto&                            numeros = numeros_das_bobinas();
     for (size_t i = 0; i < pb.filament_presets.size(); ++i) {
         const Preset* pr = pb.filaments.find_preset(pb.filament_presets[i]);
         std::string   marca, tipo_f;
@@ -1533,6 +1554,11 @@ std::vector<FilunaLateral::InfoBobina> Sidebar::priv::fl_infos() const
         b.marca   = wxString::FromUTF8(marca == "Generic" || marca == "(Undefined)" ? std::string() : marca);
         b.tipo    = wxString::FromUTF8(tipo_f.empty() ? std::string("?") : tipo_f);
         b.estoque = estoque_filuna(tipo_f, hex, marca);
+        // sabendo qual é a bobina, vale o número dela e o que resta nela (não a soma das iguais)
+        if (const auto it = numeros.find(int(i)); it != numeros.end() && !it->second.codigo.empty()) {
+            b.codigo  = wxString::FromUTF8(it->second.codigo);
+            b.estoque = gramas_ou_kg(std::max(0., it->second.restante_g));
+        }
         v.push_back(b);
     }
     return v;
@@ -1594,7 +1620,8 @@ void Sidebar::priv::fl_atualizar()
     fl_bobinas->definir(infos, fl_sel);
     if (fl_barra_bobina && fl_sel < int(infos.size())) {
         const Preset* pr = pb.filaments.find_preset(pb.filament_presets[fl_sel]);
-        fl_barra_bobina->definir(wxString::Format(wxString::FromUTF8("Entrada %d"), fl_sel + 1), pr ? from_u8(pr->label(false)) : wxString(),
+        fl_barra_bobina->definir(wxString::Format(wxString::FromUTF8("Entrada %d"), fl_sel + 1) +
+                                     (infos[fl_sel].codigo.empty() ? wxString() : wxString::FromUTF8(" · ") + infos[fl_sel].codigo), pr ? from_u8(pr->label(false)) : wxString(),
                                  infos[fl_sel].cor, infos.size() > 1, true);
     }
     if (fl_titulo_botoes) { // as mesmas regras dos botões do Orca: sincronizar não durante o fatiamento; misto com 2 filamentos ou mais

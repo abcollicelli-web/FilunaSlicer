@@ -1104,7 +1104,7 @@ function tabelaEstoque() {
 	};
 	var mini = function (x, k) {
 		var titulo = x.material + " " + x.cor_nome;
-		return "<div class='it" + (baixo(x) ? " baixa" : "") + "'>" + seloValidado(x.validado, true) + bobinaViva(x, 60) + "<div class='n' title='" + E(titulo) + "'>" + E(titulo) + "</div><div class='s'>" + Math.round(pctRestante(x)) + "% · " + Filuna.gramas(x.restante_g) + "</div>" + rx(x) +
+		return "<div class='it" + (baixo(x) ? " baixa" : "") + "'>" + seloValidado(x.validado, true) + bobinaViva(x, 60) + "<div class='n' title='" + E(titulo) + "'>" + E(titulo) + "</div><div class='s'>" + Math.round(pctRestante(x)) + "% · " + Filuna.gramas(x.restante_g) + "</div><div class='s'><b>" + E(x.numero) + "</b></div>" + rx(x) +
 			(x.estado == "descartada" ? "" : "<div class='ac'><button data-editar='" + k + "' data-ajuda='geral.editar' title='Editar' aria-label='Editar " + E(x.numero) + "'>" + ICONE_ESTOQUE.lapis + "</button><button data-pesar='" + k + "' data-ajuda='espaco.estoque.pesar' title='Pesar' aria-label='Pesar " + E(x.numero) + "'>" + ICONE_ESTOQUE.pesar + "</button><button data-etq='" + k + "' data-ajuda='espaco.estoque.etiqueta' title='Etiqueta' aria-label='Etiqueta de " + E(x.numero) + "'>" + ICONE_ESTOQUE.etiqueta +
 			"</button><button data-arq='" + k + "' data-ajuda='espaco.estoque.arquivar' title='Arquivar' aria-label='Arquivar " + E(x.numero) + "'>" + ICONE.caixa + "</button></div>") + "</div>";
 	};
@@ -1139,7 +1139,7 @@ function tabelaEstoque() {
 		return "<div class='gjan' id='gjan" + gi + "' hidden><div class='gjan-cx' role='dialog' aria-label='" + E(x.material + " " + x.cor_nome) + "'><div class='gjan-topo'><b>" + E((x.marca ? x.marca + " " : "") + x.material + " " + x.cor_nome) + "</b><span>" + xs.length + " bobinas</span><button class='gfechar' data-grupo-fechar='" + gi + "' data-ajuda='espaco.estoque.grupo_fechar' aria-label='Fechar'>×</button></div>" +
 			"<div class='etab'><table><tr><th>Bobina</th><th>Onde está</th><th>Peso atual</th><th>Compra</th><th></th></tr>" + xs.map(function (k, n) {
 				var y = b[k];
-				return "<tr><td><div class='fn'>" + bobinaViva(y, 44) + "<div><b>Bobina " + (n + 1) + "</b><div class='s'>" + E(String(y.numero)) + " · " + E(y.estado == "lacrada" ? "lacrada" : y.estado == "em_uso" ? "em uso" : y.estado) + "</div></div></div></td><td class='loc'>" + local(y) + "</td><td class='peso'>" + peso(y) + "</td><td>" + (dataBR(y.comprada_em) || "—") + "</td><td style='white-space:nowrap'>" + acoes(y, k) + "</td></tr>";
+				return "<tr><td><div class='fn'>" + bobinaViva(y, 44) + "<div><b>Bobina " + E(String(y.numero).replace("-", "‑")) + "</b><div class='s'>" + E(y.estado == "lacrada" ? "lacrada" : y.estado == "em_uso" ? "em uso" : y.estado) + "</div></div></div></td><td class='loc'>" + local(y) + "</td><td class='peso'>" + peso(y) + "</td><td>" + (dataBR(y.comprada_em) || "—") + "</td><td style='white-space:nowrap'>" + acoes(y, k) + "</td></tr>";
 			}).join("") + "</table></div></div></div>";
 	};
 	var umOuGrupo = function (f) { return grupos.map(function (g, gi) { return g.itens.length == 1 ? f(b[g.itens[0]], g.itens[0]) : cartaoGrupo(g, gi); }).join(""); };

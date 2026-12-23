@@ -133,7 +133,7 @@ function fiRecentes() {
 /* ---------- estoque: a bobina que imprime em destaque, girando ---------- */
 function fiBobina(x) {
 	var t = x.tipo || {}, imp = /^impressora:/.test(x.local || "") ? x.local.split(":")[1] : "", ent = /:slot:(\d+)$/.exec(x.local || "");
-	return { id: x.id, material: t.material || "", cor: t.cor_hex || "#C2185B", cor_nome: t.cor_nome || "", marca: t.marca || "", estado: x.estado,
+	return { id: x.id, numero: x.codigo || "", material: t.material || "", cor: t.cor_hex || "#C2185B", cor_nome: t.cor_nome || "", marca: t.marca || "", estado: x.estado,
 		restante_g: +x.restante_g || 0, peso_inicial_g: +x.capacidade_g || 0, na_impressora: imp, entrada: ent ? +ent[1] : 0 };
 }
 function fiNomeImp(id) {
@@ -170,7 +170,7 @@ function fiEstoque() {
 		var p = Math.round(fiPct(uso));
 		$("#FiEstUso").html('<a class="FiUso" data-ajuda="inicio.menu_estoque" onclick="FlAbrirAba(\'filuna.espaco\', \'estoque\')"><span class="bob girando">' + Filuna.bobinaSVG(uso.cor, 84, uso.peso_inicial_g ? p / 100 : null) +
 			'</span><span class="t"><span class="k">IMPRIMINDO AGORA</span><b>' + FlEsc((uso.marca ? uso.marca + " " : "") + uso.material + " " + uso.cor_nome) + "</b><small>" +
-			FlEsc((fiNomeImp(uso.na_impressora) || "Impressora") + (uso.entrada ? " · entrada " + uso.entrada : "")) + '</small><span class="FiBarra"><i style="width:' + p + "%;background:" + FlEsc(uso.cor) + '"></i></span><small>' +
+			FlEsc((fiNomeImp(uso.na_impressora) || "Impressora") + (uso.entrada ? " · entrada " + uso.entrada : "") + (uso.numero ? " · " + uso.numero : "")) + '</small><span class="FiBarra"><i style="width:' + p + "%;background:" + FlEsc(uso.cor) + '"></i></span><small>' +
 			p + "% · " + Filuna.gramas(uso.restante_g) + " restantes</small></span></a>");
 	} else {
 		$("#FiEstUso").html(ativas.length ? '<a class="FiUso parada" data-ajuda="inicio.menu_estoque" onclick="FlAbrirAba(\'filuna.espaco\', \'estoque\')"><span class="bob">' + Filuna.bobinaSVG(ativas[0].cor, 84, null) +
@@ -182,7 +182,7 @@ function fiEstoque() {
 	$("#FiEstLista").html(resto.slice(0, 12).map(function (x) {
 		var onde = x.na_impressora ? (fiNomeImp(x.na_impressora) || "Impressora").split(" ")[0] + (x.entrada ? " · entrada " + x.entrada : "") : "guardada";
 		return '<a class="FiBob' + (x.restante_g < 150 ? " baixa" : "") + '" data-ajuda="inicio.menu_estoque" onclick="FlAbrirAba(\'filuna.espaco\', \'estoque\')" title="' + FlEsc(x.material + " " + x.cor_nome + " · " + Math.round(fiPct(x)) + "% · " + Filuna.gramas(x.restante_g)) + '">' +
-			Filuna.bobinaSVG(x.cor, 46, x.peso_inicial_g ? fiPct(x) / 100 : null) + "<b>" + FlEsc(x.material) + "</b><span>" + FlEsc(x.cor_nome || "") + "</span><span>" + FlEsc(onde) + "</span></a>";
+			Filuna.bobinaSVG(x.cor, 46, x.peso_inicial_g ? fiPct(x) / 100 : null) + "<b>" + FlEsc(x.material) + "</b><span>" + FlEsc(x.cor_nome || "") + "</span>" + (x.numero ? "<span><b>" + FlEsc(x.numero) + "</b></span>" : "") + "<span>" + FlEsc(onde) + "</span></a>";
 	}).join(""));
 }
 
