@@ -1234,3 +1234,8 @@ Anycubic imprime pela Entrada 1; "Enviar ao farm" a partir da Preparação e a m
 
 - Correções dos 70 itens do relatório externo, o que ficou de fora, os testes e a lista para conferir antes de publicar:
   [CORRECAO-2.5.122-RELATORIO-DE-BUGS.md](CORRECAO-2.5.122-RELATORIO-DE-BUGS.md). Compilado no Windows; não publicado.
+
+## 2026-12-23 — 2.5.122: número da bobina
+
+- Pedido da cliente Lanny: o número da bobina onde se escolhe ou se vê o filamento da impressora. O que mudou, os testes e o
+  que falta: [CORRECAO-2.5.122-NUMERO-DA-BOBINA.md](CORRECAO-2.5.122-NUMERO-DA-BOBINA.md). Compilado no Windows; não publicado.
