@@ -91,6 +91,7 @@ jobs:
         with:
           name: filuna-teste-fisico-windows-exe-${{ github.sha }}
           path: build/OrcaSlicer/
+          include-hidden-files: true   # perfis cujo nome começa com ponto (Dremel ".20mm Standard")
           if-no-files-found: error
           retention-days: 7
       - name: Generate Filuna NSIS installer (Fase 1 QA only — no release)
