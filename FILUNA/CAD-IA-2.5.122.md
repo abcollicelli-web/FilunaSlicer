@@ -72,8 +72,15 @@ Regras que não podem quebrar:
   comentários. Queda, calor, força e equilíbrio calculados; animação das engrenagens ligada, parada e de volta ao lugar.
 - Projeto salvo e reaberto: guia e mecanismo voltaram. O comentário foi conferido gravado dentro do arquivo.
 - Guia salvo em página com as duas figuras.
-- Comandos da IA rodados dentro do programa pela tomada local de teste (não pelo site): engrenagem, mecanismo, ver,
-  queda, calor, força, equilíbrio, guia, esculpir, colmeia, lista de corte, rosca, mola com varredura, interferência.
+- Comandos da IA rodados dentro do programa: engrenagem, mecanismo, ver, queda, calor, força, equilíbrio, guia, esculpir,
+  colmeia, lista de corte, rosca, mola com varredura, interferência e transição (`loft`).
+- Caminho completo, com uma cópia de teste do site deste ramo (banco vazio, sem internet) e o programa aberto: o conector
+  da IA mandou os pedidos, o programa fez e as imagens voltaram para a IA. O guia chega com a regra contra armas em
+  primeiro lugar. Pedido errado volta com o motivo.
+- Projeto salvo com comentário e aberto de novo: a IA leu o comentário e o mecanismo pelo site e tirou o comentário da lista.
+- Colmeia criada pela tela. DXF exportado pela tela e lido por um leitor escrito à parte: 180 contornos, todos fechados, em
+  mm, com a mesma área que o programa informou (9.278,8 mm²). Em peça feita pela IA, o DXF foi recusado com o aviso.
+- Fotos de seis janelas conferidas com os olhos: queda, calor, equilíbrio, engrenagem, guia e movimento.
 - Site: `tests/test_ia_cad.py`, 12 passaram.
 
 Defeitos achados abrindo o programa, já corrigidos: Esc não fechava as janelas; depois de uma conta a tela de trás
@@ -82,9 +89,8 @@ aceitava cliques; a busca por "Teste de força" abria "Prender face".
 ## O que NÃO foi testado
 
 - Nada no Windows: nem compilado, nem aberto.
-- O caminho completo com o site e o Claude ou ChatGPT do cliente. `loft` não rodou dentro do programa.
-- As fotos foram lidas por leitor de texto; ninguém conferiu a aparência com os olhos. Colmeia e DXF não foram usados
-  pela tela, e a lista de comentários reaberta não foi aberta.
+- O Claude ou o ChatGPT de um cliente de verdade no caminho completo: no teste, um programa fez o papel da IA. Por isso, a
+  recusa de um pedido de arma também não foi vista na prática; só foi conferido que a regra chega à IA.
 - O DXF não foi aberto num programa de laser. Nenhuma peça foi impressa para comparar com os testes de uso.
 
 ## Roteiro para quem for juntar e publicar
@@ -93,8 +99,11 @@ aceitava cliques; a busca por "Teste de força" abria "Prender face".
 2. Compilar e rodar `libslic3r_tests "[CadMecanica],[CadForca],[CadMundo],[CadEscultura],[CadDocument],[CadAnalise]"`.
 3. Abrir o Design e conferir a lista de testes da versão: `filuna-versoes checklist 2.5.122.0`.
 4. Publicar no canal `beta` primeiro.
-5. Site: juntar `claude/cad-ia-guia-122` no ramo do site e publicar com `publicar-site.sh`. Pode ir antes ou depois do
-   programa: o guia da IA só ensina os comandos que o programa do cliente informa ter.
+5. Site: juntar `claude/cad-ia-guia-122` no ramo do site. Vai no mesmo update do programa (decisão do Anderson,
+   23/12/2026); não publicar antes.
+6. Este ramo junta sem choque com todos os outros da 2.5.122 (conferido em 23/12/2026). O único choque é entre
+   `-camera-filamento` e `-numero-da-bobina`, em `FilunaPerfilBobina.cpp`, função `conferir_entradas_com_estoque`: ficam os
+   dois trechos, primeiro o que pula a bobina já recusada, depois o da lista com os números.
 
 O laboratório usado está em `/root/trabalho/lab-122-cad-ia` (`compilar.sh [filtro]`): compila só o motor do CAD e os
 testes, em poucos minutos.
