@@ -101,9 +101,11 @@ aceitava cliques; a busca por "Teste de força" abria "Prender face".
 4. Publicar no canal `beta` primeiro.
 5. Site: juntar `claude/cad-ia-guia-122` no ramo do site. Vai no mesmo update do programa (decisão do Anderson,
    23/12/2026); não publicar antes.
-6. Este ramo junta sem choque com todos os outros da 2.5.122 (conferido em 23/12/2026). O único choque é entre
-   `-camera-filamento` e `-numero-da-bobina`, em `FilunaPerfilBobina.cpp`, função `conferir_entradas_com_estoque`: ficam os
-   dois trechos, primeiro o que pula a bobina já recusada, depois o da lista com os números.
+6. Conferido em 23/12/2026: todos os ramos da 2.5.122 (`filuna/2.5.122` em 7490f0d5be, este e `-camera-filamento`) juntam
+   sem choque, e o programa inteiro compila no Linux e abre. Os quatro ramos do site também juntam sem choque. Ramo que
+   receber código depois disso precisa ser conferido de novo.
+7. Compilar no servidor pede memória livre (uns 8 GB com 2 processos): com emulador ou bateria de IA abertos, a proteção
+   `earlyoom` derruba a compilação e pode derrubar testes de outras sessões.
 
 O laboratório usado está em `/root/trabalho/lab-122-cad-ia` (`compilar.sh [filtro]`): compila só o motor do CAD e os
 testes, em poucos minutos.
