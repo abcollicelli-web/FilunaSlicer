@@ -2883,12 +2883,12 @@ json action_thread(DesignPanel* panel, const json& params)
         if (alvo >= int(doc.bodies.size())) throw std::runtime_error("body index out of range (have " + std::to_string(doc.bodies.size()) + ")");
         json out;
         if (!interna && (!no_corpo || params.value("face", -1) >= 0)) {   // the rod itself, as a new body
-            const int s = doc.add_sketch(SketchShape::Circle, pl, 0, 0, raio, "Rod sketch");
-            out["rod_index"] = doc.add_extrude(s, altura, false, BooleanMode::New, "Rod");
+            const int s = doc.add_sketch(SketchShape::Circle, pl, 0, 0, raio, "Haste (desenho)");
+            out["rod_index"] = doc.add_extrude(s, altura, false, BooleanMode::New, "Haste");
             alvo = int(doc.bodies.size());
             out["body"] = alvo;
         }
-        const int t = doc.add_thread(raio, passo, altura, fundo, interna, 0, 0, pl, norma.empty() ? "Thread" : "Thread " + norma);
+        const int t = doc.add_thread(raio, passo, altura, fundo, interna, 0, 0, pl, norma.empty() ? "Rosca" : "Rosca " + norma);
         doc.features[size_t(t)].target_body = alvo;
         out["thread_index"] = t;
         return out;
@@ -2920,7 +2920,7 @@ json action_sweep(DesignPanel* panel, const json& params)
         } else if (perfil >= int(doc.features.size()) ||
                    (doc.features[size_t(perfil)].type != CadFeatureType::Sketch && doc.features[size_t(perfil)].type != CadFeatureType::Project))
             throw std::runtime_error("'profile' precisa ser o índice de um esboço");
-        const int s = doc.add_sweep(perfil, path, bool_from(params.value("boolean", std::string("new"))), "Sweep");
+        const int s = doc.add_sweep(perfil, path, bool_from(params.value("boolean", std::string("new"))), "Varredura");
         escolher_corpo(doc, s, params);
         return json{{"sweep_index", s}, {"profile_index", perfil}};
     });
@@ -2937,7 +2937,7 @@ json action_loft(DesignPanel* panel, const json& params)
             if (p < 0 || p >= int(doc.features.size()) ||
                 (doc.features[size_t(p)].type != CadFeatureType::Sketch && doc.features[size_t(p)].type != CadFeatureType::Project))
                 throw std::runtime_error("'profiles': o recurso " + std::to_string(p) + " não é um esboço");
-        const int l = doc.add_loft(perfis, params.value("ruled", false), bool_from(params.value("boolean", std::string("new"))), "Loft");
+        const int l = doc.add_loft(perfis, params.value("ruled", false), bool_from(params.value("boolean", std::string("new"))), "Transição");
         escolher_corpo(doc, l, params);
         return json{{"loft_index", l}};
     });
@@ -3031,7 +3031,7 @@ json action_colmeia(DesignPanel* panel, const json& params)
         const int b = params.value("body", int(doc.bodies.size()) - 1);
         CadFeature f;
         f.type = CadFeatureType::Sketch;
-        f.name = "Honeycomb sketch";
+        f.name = "Colmeia (desenho)";
         if (!doc.plane_of_face(b, params["face"].get<int>(), f.plane))
             throw std::runtime_error("'face' precisa ser uma face plana de 'body' (veja query_topology)");
         f.imported_regions = CadMecanica::colmeia(GeometryEngine::face_by_index(doc.bodies[size_t(b)].shape, params["face"].get<int>()), f.plane,
@@ -3039,7 +3039,7 @@ json action_colmeia(DesignPanel* panel, const json& params)
         n = int(f.imported_regions.size());
         doc.features.push_back(f);
         const double fundo = params.value("profundidade", 0.0);
-        const int    x     = doc.add_extrude(int(doc.features.size()) - 1, fundo > 0 ? fundo : 1.0, false, BooleanMode::Cut, "Honeycomb");
+        const int    x     = doc.add_extrude(int(doc.features.size()) - 1, fundo > 0 ? fundo : 1.0, false, BooleanMode::Cut, "Colmeia");
         doc.features[size_t(x)].target_body = b;
         doc.features[size_t(x)].flip        = true;   // the face looks out of the part
         if (fundo <= 0) doc.features[size_t(x)].extrude_end = ExtrudeEnd::ThroughAll;
