@@ -1124,23 +1124,6 @@ void conferir_entradas_com_estoque()
             }
             if (melhor == nullptr)
                 continue;
-            // 2.5.122: com mais de uma bobina parecida no estoque, perguntar por uma só não ajuda (o cliente dizia "não" e a
-            // certa nunca aparecia): a lista mostra todas, com o número, quanto resta e onde cada uma está.
-            if (const auto podem_ser = candidatas_da_entrada(db, todas, usadas, mat, tr->color, melhor->filamento_tipo_id); podem_ser.size() > 1) {
-                const std::string qual_e = escolher_pelo_numero(podem_ser, nome_imp, entrada, o->get_dev_name(),
-                                                                (mat.empty() ? material_base(normalizar(tipo_melhor->material)) : mat) + " " +
-                                                                    Filuna::tr(nome_da_cor(tr->color)));
-                if (qual_e.empty()) {
-                    // a mesma lembrança do "não" que a sincronização automática consulta
-                    wxGetApp().app_config->set("filuna_bobinas_recusadas", dev + ":" + std::to_string(entrada), so_rgb(tr->color) + "|" + melhor->id);
-                    continue;
-                }
-                const std::string onde_fica = "impressora:" + (cad.empty() ? dev : cad) + ":slot:" + std::to_string(entrada);
-                db.definir_local(qual_e, onde_fica);
-                usadas.insert(qual_e);
-                bobina_ligada(qual_e, onde_fica);
-                continue;
-            }
             // histórico: em que impressora ela estava e os últimos dias em que imprimiu com ela
             std::string hist;
             const std::string pre = "impressora:";
@@ -1160,6 +1143,24 @@ void conferir_entradas_com_estoque()
                 for (auto it = dias.rbegin(); it != dias.rend() && k < 3; ++it, ++k)
                     lista += (lista.empty() ? "" : ", ") + *it;
                 hist += Filuna::tr_valores("Você imprimiu com ela nos dias {0}.", {lista});
+            }
+            // 2.5.122: com mais de uma bobina parecida no estoque, perguntar por uma só não ajuda (o cliente dizia "não" e a
+            // certa nunca aparecia): a lista mostra todas, com o número, quanto resta e onde cada uma está.
+            const std::string cor_lida = tr->color; // a leitura pode mudar enquanto a janela está aberta
+            if (const auto podem_ser = candidatas_da_entrada(db, todas, usadas, mat, cor_lida, melhor->filamento_tipo_id); podem_ser.size() > 1) {
+                const std::string qual_e = escolher_pelo_numero(podem_ser, nome_imp, entrada, o->get_dev_name(),
+                                                                (mat.empty() ? material_base(normalizar(tipo_melhor->material)) : mat) + " " +
+                                                                    Filuna::tr(nome_da_cor(cor_lida)));
+                if (qual_e.empty()) {
+                    // a mesma lembrança do "não" que a sincronização automática consulta
+                    wxGetApp().app_config->set("filuna_bobinas_recusadas", dev + ":" + std::to_string(entrada), so_rgb(cor_lida) + "|" + melhor->id);
+                    continue;
+                }
+                const std::string onde_fica = "impressora:" + (cad.empty() ? dev : cad) + ":slot:" + std::to_string(entrada);
+                db.definir_local(qual_e, onde_fica);
+                usadas.insert(qual_e);
+                bobina_ligada(qual_e, onde_fica);
+                continue;
             }
             const std::string material_txt = mat.empty() ? material_base(normalizar(tipo_melhor->material)) : mat;
             const std::string bobina_txt   = tipo_melhor->marca + " " + tipo_melhor->material + " " + tipo_melhor->cor_nome +

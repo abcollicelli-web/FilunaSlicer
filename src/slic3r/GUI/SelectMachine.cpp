@@ -5579,7 +5579,18 @@ void SelectMachineDialog::set_default()
 
 void SelectMachineDialog::change_materialitem_tip(bool no_ams_only_ext)
 {
-    const auto numeros = FilunaPerfilBobina::bobinas_nas_entradas();
+    // chamado várias vezes por segundo: o estoque é lido no máximo a cada 5 s
+    static std::map<int, FilunaPerfilBobina::BobinaNaEntrada> numeros;
+    static std::string                                        de_quem;
+    static std::time_t                                        lido = 0;
+    DeviceManager*                                            dm   = wxGetApp().getDeviceManager();
+    MachineObject*                                            sel  = dm != nullptr ? dm->get_selected_machine() : nullptr;
+    const std::string                                         dev  = sel != nullptr ? sel->get_dev_id() : std::string();
+    if (const std::time_t agora = std::time(nullptr); dev != de_quem || agora - lido > 5) {
+        de_quem = dev;
+        lido    = agora;
+        numeros = dev.empty() ? std::map<int, FilunaPerfilBobina::BobinaNaEntrada>{} : FilunaPerfilBobina::bobinas_nas_entradas(dev);
+    }
     MaterialHash::iterator iter = m_materialList.begin();
     while (iter != m_materialList.end()) {
         int       id   = iter->first;

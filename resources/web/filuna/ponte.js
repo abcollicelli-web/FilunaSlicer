@@ -211,9 +211,26 @@ var Filuna = (function () {
 				a.titulo = tit.slice(0, tit.length - String(b.numero).length) + cod[b.id]; return true;
 			});
 		});
+		var doSite = {}, presas = {};   // número do site de cada bobina e as que travaram uma mesa por falta de filamento
+		(function ler(x) {
+			if (!x || typeof x != "object") return;
+			if (Array.isArray(x)) return x.forEach(ler);
+			if (x.bobina_id && x.bobina_numero != null) doSite[x.bobina_id] = x.bobina_numero;
+			if (x.bobina_id && x.bloqueio == "filamento") presas[x.bobina_id] = 1;
+			(Array.isArray(x.bobinas) ? x.bobinas : []).forEach(function (b) { if (b && b.id && b.numero != null) doSite[b.id] = b.numero; });
+			Object.keys(x).forEach(function (k) { ler(x[k]); });
+		})(d);
 		(function andar(x) {
 			if (!x || typeof x != "object") return;
 			if (Array.isArray(x)) return x.forEach(andar);
+			// correção e sugestão do plano (texto pronto): a bobina a colocar é a do botão; a que acaba é a que travou a mesa
+			if (x.acao && cod[x.acao.bobina_id]) ["como", "texto"].forEach(function (k) {
+				if (typeof x[k] == "string") x[k] = x[k].replace(/(bobina (?:[^()]*? )?nº )\d+/, function (_, a) { return a + cod[x.acao.bobina_id]; });
+			});
+			if (typeof x.porque == "string") x.porque = x.porque.replace(/(a bobina nº )(\d+)( tem )/, function (t, a, n, f) {
+				var ids = Object.keys(presas).filter(function (id) { return cod[id] && String(doSite[id]) == n; });
+				return ids.length == 1 ? a + cod[ids[0]] + f : t;
+			});
 			if (x.bobina_id && cod[x.bobina_id] && x.bobina_numero != null) x.bobina_numero = cod[x.bobina_id];
 			Object.keys(x).forEach(function (k) {
 				if ((k == "bobinas" || k == "movimentos") && Array.isArray(x[k])) x[k].forEach(function (b) {
@@ -227,7 +244,7 @@ var Filuna = (function () {
 	}
 	function api(metodo, rota, corpo) {
 		var r = apiSite(metodo, rota, corpo);
-		if (metodo != "GET" || !/^\/(farm-dados|estoque)\b/.test(rota)) return r;
+		if (metodo != "GET" || !/^\/(farm|estoque|impressoras|raiox)\b/.test(rota)) return r;
 		return r.then(function (d) { return nativo("estoque.listar").then(function (e) { return numerarBobinas(d, e && e.bobinas); }).catch(function () { return d; }); });
 	}
 	function apiSite(metodo, rota, corpo) {

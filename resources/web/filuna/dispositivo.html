@@ -829,11 +829,16 @@ function estoqueIdentificar(v, soEsta) {
 	var assinatura = chaveImp + "|" + v.cores.map(function (c) { return c.vazio ? "-" : (c.material || "") + c.cor; }).join(",") + "|" + trocados.join(",");
 	if (!soEsta && estq.adiado[assinatura]) return;
 	estq.aberto = true;
-	Promise.all([Filuna.nativo("estoque.listar"), estqAdiados()]).then(function (rr) {
+	Promise.all([Filuna.nativo("estoque.listar"), estqAdiados(), Filuna.lerLocal("estoque.confirmadas").catch(function () { return null; })]).then(function (rr) {
 		var r = rr[0];
+		// a bobina que o cliente apontou para uma entrada vale, mesmo com cor diferente da que a impressora diz: só volta a
+		// perguntar quando a leitura daquela entrada mudar
+		var confirmadas = rr[2] && typeof rr[2] == "object" ? rr[2] : {};
+		var marca = function (id, c) { return id + "|" + (c.material || "") + (c.cor || ""); };
+		var confirmar = function (id, c) { confirmadas[localDe(c)] = marca(id, c); return Filuna.guardarLocal("estoque.confirmadas", confirmadas); };
 		if (!soEsta && rr[1][assinatura]) { estq.adiado[assinatura] = 1; estq.aberto = false; return; }
 		var bobinas = (r.bobinas || []).filter(function (b) { return b.estado == "lacrada" || b.estado == "em_uso"; });
-		var igual = function (b, c) { var t = b.tipo || {}; return baseDoTipo(t.material) == baseDoTipo(c.material) && corPerto(t.cor_hex, c.cor); };
+		var igual = function (b, c) { var t = b.tipo || {}; if (aqui(b, c) && confirmadas[localDe(c)] == marca(b.id, c)) return true; return baseDoTipo(t.material) == baseDoTipo(c.material) && corPerto(t.cor_hex, c.cor); };
 		// pendente: entrada com filamento e sem a bobina certa ligada (a mesma bobina recolocada não pergunta nada)
 		var pend = soEsta ? [soEsta] : v.cores.filter(function (c) {
 			if (c.vazio || !c.material) return false;
@@ -857,18 +862,25 @@ function estoqueIdentificar(v, soEsta) {
 			var ligar = function (id, c) {
 				if (!id) return Promise.reject(new Error("O estoque não devolveu a bobina."));
 				var antigas = bobinas.filter(function (b) { return aqui(b, c) && b.id != id; });
-				// o cliente trocou duas bobinas desta impressora: a que estava aqui vai para a entrada da outra
-				var nova = bobinas.filter(function (b) { return b.id == id; })[0], deOnde = "";
-				if (soEsta && nova && antigas.length == 1 && v.cores.some(function (x) { return x !== c && aqui(nova, x); })) deOnde = nova.local;
-				return Promise.all(antigas.map(function (b) { b.local = deOnde; return Filuna.nativo("estoque.local", { id: b.id, local: deOnde }); }))
-					.then(function () { return Filuna.nativo("estoque.local", { id: id, local: localDe(c) }); })
-					.then(function () { bobinas.forEach(function (b) { if (b.id == id) b.local = localDe(c); }); });
+				var manda = function (b, local) { return Filuna.nativo("estoque.local", { id: b.id, local: local }).then(function () { b.local = local; }); };
+				// o cliente trocou duas bobinas desta impressora: a que estava aqui vai para a entrada da outra. Uma de cada vez,
+				// para nunca haver duas na mesma entrada.
+				var nova = bobinas.filter(function (b) { return b.id == id; })[0] || { id: id }, deOnde = "";
+				var outra = soEsta && antigas.length == 1 && v.cores.filter(function (x) { return entradaDe(x) != entradaDe(c) && aqui(nova, x); })[0];
+				var p = Promise.resolve();
+				if (outra) { deOnde = nova.local; p = p.then(function () { return manda(nova, ""); }); }
+				antigas.forEach(function (b) { p = p.then(function () { return manda(b, deOnde); }); });
+				return p.then(function () { return manda(nova, localDe(c)); }).then(function () {
+					var g = confirmar(id, c); if (outra) g = confirmar(antigas[0].id, outra); return g;
+				}).catch(function (e) { if (aqui(nova, c)) return; throw e; });
 			};
 			var nomeBobina = function (b) { var t = b.tipo || {}; return [t.material, t.cor_nome || nomeDaCor(t.cor_hex), t.marca ? "· " + t.marca : ""].filter(Boolean).join(" "); };
 			var chapa = function (b) { return b.codigo ? '<span class="num">' + E(b.codigo) + "</span>" : ""; };
 			var resta = function (b) { return "<b>Restam " + Math.round(b.restante_g) + " g</b>"; };
 			var detalhe = function (b) {
 				var u = uso[b.id] || {}, partes = [];
+				var ja = v.cores.filter(function (x) { return aqui(b, x); })[0];
+				if (ja) return "Está na <b>entrada " + entradaDe(ja) + "</b> desta impressora. " + resta(b);
 				if (u.impressora) partes.push("Estava na <b>" + E(u.impressora) + "</b>" + (u.entrada ? ", entrada " + E(u.entrada) : ""));
 				else partes.push("Estava guardada na prateleira");
 				var txt = partes.join("");

@@ -662,7 +662,10 @@ void Bobinas::pintar()
         texto_centro(*gc, this, b.tipo, f_tipo, sel ? MAGENTA_CLARO : TEXTO_CLARO, cx, y, lt);
         y += FromDIP(13);
         if (!b.codigo.empty()) {
-            texto_centro(*gc, this, b.codigo, f_marca, TEXTO_CLARO, cx, y, lt);
+            // "B-0003-7f2a" (cadastrada em dois computadores) não cabe inteiro: sai o "B-", o fim é o que diferencia
+            gc->SetFont(f_marca, TEXTO_CLARO);
+            const bool cabe = largura_texto(*gc, b.codigo) <= lt;
+            texto_centro(*gc, this, cabe || !b.codigo.StartsWith("B-") ? b.codigo : b.codigo.Mid(2), f_marca, TEXTO_CLARO, cx, y, lt);
             y += FromDIP(LINHA_NUMERO);
         }
         texto_centro(*gc, this, b.estoque, f_estoque, TEXTO_APAGADO, cx, y, lt);

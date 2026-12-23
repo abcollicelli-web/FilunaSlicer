@@ -663,7 +663,7 @@ void AmsMapingPopup::add_ams_mapping(std::vector<TrayData> tray_data,
         }
 
         m_mapping_item->set_data(m_tag_material, display_color, display_name, remain_detect_flag, tray_data[i], !can_pick_the_item, item_tooltip_msg);
-        if (!devPrinterUtil::IsVirtualSlot(tray_data[i].ams_id))
+        if (tray_data[i].type != EMPTY && !devPrinterUtil::IsVirtualSlot(tray_data[i].ams_id)) // entrada vazia: a bobina saiu
             if (const auto it = m_filuna_bobinas.find(tray_data[i].ams_id * 4 + tray_data[i].slot_id + 1); it != m_filuna_bobinas.end())
                 m_mapping_item->set_filuna_codigo(it->second.codigo, it->second.restante_g);
         m_mapping_item->Bind(wxEVT_LEFT_DOWN, [this, can_pick_the_item, m_mapping_item](wxMouseEvent& e) {

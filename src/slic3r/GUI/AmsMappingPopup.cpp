@@ -1489,7 +1489,7 @@ void MappingItem::render(wxDC &dc)
 
     //show materials name
     top += txt_size.y + FromDIP(2);
-    m_name.size() > 4 ? dc.SetFont(::Label::Body_9) : dc.SetFont(::Label::Body_12);
+    m_name.size() > 4 || !m_filuna_codigo.empty() ? dc.SetFont(::Label::Body_9) : dc.SetFont(::Label::Body_12);
     if(m_name.size() > 5){
         m_name = m_name.substr(0,5) + "...";
     }
