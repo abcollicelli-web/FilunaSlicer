@@ -1229,3 +1229,8 @@ Anycubic imprime pela Entrada 1; "Enviar ao farm" a partir da Preparação e a m
 - Autoajuda em todas as abas FDM: 161 cartões novos (237 no total) e 40 ilustrações novas (90 no total).
 - Versões dos motores atualizadas: camada Filuna 1.3.0-beta; Filuna Telas 1.3.0 (Dispositivos, Farm 3D, Modelos 3D);
   Filuna Atualização 1.1.0 (diferença binária, modo Store). cad, dados e sincronizacao sem mudança.
+
+## 2026-12-23 — 2.5.122: relatório de bugs
+
+- Correções dos 70 itens do relatório externo, o que ficou de fora, os testes e a lista para conferir antes de publicar:
+  [CORRECAO-2.5.122-RELATORIO-DE-BUGS.md](CORRECAO-2.5.122-RELATORIO-DE-BUGS.md). Compilado no Windows; não publicado.
