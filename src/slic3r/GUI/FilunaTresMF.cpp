@@ -133,6 +133,8 @@ std::string filamento_do_tipo(const std::string& tipo)
 
 } // namespace
 
+bool cancelou() { return g_escolha.is_object() && g_escolha.value("acao", std::string()) == "cancelar"; }
+
 std::string perguntar(wxWindow* pai, const std::string& arquivo, const std::vector<std::string>& perfis_do_arquivo)
 {
     PresetBundle& pb = *wxGetApp().preset_bundle;
@@ -140,6 +142,7 @@ std::string perguntar(wxWindow* pai, const std::string& arquivo, const std::vect
     for (const std::string& n : perfis_do_arquivo)
         if (pb.printers.find_preset(n, false) == nullptr && impressora_do_arquivo.empty() && pb.filaments.find_preset(n, false) == nullptr)
             impressora_do_arquivo = n;
+    g_escolha = json::object();
     json imps = impressoras_do_cliente(std::string());
     if (imps.empty()) {
         g_dados = {{"modo", "sem"}};   // sem impressora do cliente para ajustar: o aviso de sempre
@@ -150,7 +153,6 @@ std::string perguntar(wxWindow* pai, const std::string& arquivo, const std::vect
                  {"impressora_do_arquivo", impressora_do_arquivo},
                  {"perfis", perfis_do_arquivo},
                  {"impressoras", imps}};
-    g_escolha = json::object();
     mostrar(pai);
     BOOST_LOG_TRIVIAL(info) << "Filuna 3MF de outra impressora: " << g_escolha.dump();
     return g_escolha.value("acao", std::string()) == "ajustar" ? g_escolha.value("impressora", std::string()) : std::string();

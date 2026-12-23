@@ -361,6 +361,13 @@ function desenhar() {
 	menu();
 	({ impressoes: window.minhasImpressoes, visao: visao, estoque: estoque, historico: historico, painel: painel, perfis: perfis, fila: fila, modelos: modelos, reparacao: reparacao, ofertas: ofertas, ia: ia, memoria: memoria, financeiro: financeiro,
 		oficina: oficina, portfolio: portfolio, vitrine: vitrine, marca: window.midiaMarca, posts: window.midiaPosts, apps: apps, papelaria: window.papelaria }[st.secao] || visao)();
+	abasDaSecao();
+}
+// Telas que se redesenham sozinhas (filtro, salvar) apagavam as abas do alto: elas voltam sozinhas.
+var vigiaAbas = null;
+function abasDaSecao() {
+	if (!vigiaAbas && window.MutationObserver) { vigiaAbas = new MutationObserver(function () { if (!el().querySelector(".abas-g")) abasDaSecao(); }); vigiaAbas.observe(el(), { childList: true }); }
+	if (el().querySelector("#lg")) return;   // tela de entrar na conta
 	// abas do grupo no alto da tela (Projetos › Projetos | Histórico | Perfis salvos | Reparar modelo...)
 	var abas = abasDoGrupo(grupoDe(st.secao));
 	if (abas.length > 1) {
@@ -455,7 +462,7 @@ function visao() {
 		document.querySelectorAll("#iniK .kp")[3].onclick = function () { abrirSecao("oficina"); };
 		document.getElementById("iniImp").innerHTML = imps.length ? imps.map(function (i, k) {
 			var b = naImp(i), x = rx[i.cadastro_id] || {}, gira = i.estado == "imprimindo";
-			var est = i.erro ? "Com erro" : { imprimindo: "Imprimindo", pausada: "Pausada", livre: "Livre", concluida: "Concluiu", desligada: "Desligada" }[i.estado] || (i.ligada ? "Ligada" : "Desligada");
+			var est = i.erro ? "Com erro" : { imprimindo: "Imprimindo", pausada: "Pausada", livre: "Livre", ocupada: "Ocupada", concluida: "Concluiu", desligada: "Desligada" }[i.estado] || (i.ligada ? "Ligada" : "Desligada");
 			var foto = x.capa && x.capa.foto ? "../../profiles/" + x.capa.foto.replace(/^\/static\/raiox\/capas\//, "") : "";
 			return '<div class="ini-imp" data-imp="' + k + '" data-ajuda="espaco.inicio.impressora"><span class="ini-foto">' + (foto ? '<img alt="" src="' + E(foto) + '">' : ICONE.impressora) + "</span>" +
 				(gira && b[0] ? '<span class="bob-viva girando ini-bob">' + Filuna.bobinaSVG(b[0].cor, 46, b[0].peso_inicial_g ? pctRestante(b[0]) / 100 : null) + "</span>" : "") +
@@ -605,7 +612,9 @@ function vtDesenhar(v) {
 function oficina() {
 	el().innerHTML = titulo("Impressoras", "Assistência técnica", "O Raio X de cada impressora: erros com a solução oficial, reparo passo a passo com a Filuna, impressões e manutenção. É a mesma Assistência técnica do site.") +
 		'<div id="r" class="carregando" style="margin-top:16px">Carregando…</div>';
+	var meu = document.getElementById("r");
 	Promise.all([Filuna.nativo("dispositivos.estado").catch(function () { return {}; }), Filuna.temToken() ? Filuna.api("GET", "/raiox").catch(function () { return {}; }) : Promise.resolve({})]).then(function (r) {
+		if (!meu.isConnected) return;   // o cliente já foi para outra seção
 		var imps = (r[0].impressoras || []).filter(function (i) { return i.nome; }), rx = {};
 		((r[1] || {}).impressoras || []).forEach(function (i) { rx[i.chave] = i; });
 		document.getElementById("r").outerHTML = imps.length ? '<div class="ofi">' + imps.map(function (i, k) {
@@ -1095,7 +1104,7 @@ function tabelaEstoque() {
 	};
 	var mini = function (x, k) {
 		var titulo = x.material + " " + x.cor_nome;
-		return "<div class='it" + (baixo(x) ? " baixa" : "") + "'>" + seloValidado(x.validado, true) + bobinaViva(x, 60) + "<div class='n' title='" + E(titulo) + "'>" + E(titulo) + "</div><div class='s'>" + Math.round(pctRestante(x)) + "% · " + Filuna.gramas(x.restante_g) + "</div>" + rx(x) +
+		return "<div class='it" + (baixo(x) ? " baixa" : "") + "'>" + seloValidado(x.validado, true) + bobinaViva(x, 60) + "<div class='n' title='" + E(titulo) + "'>" + E(titulo) + "</div><div class='s'>" + Math.round(pctRestante(x)) + "% · " + Filuna.gramas(x.restante_g) + "</div><div class='s'><b>" + E(x.numero) + "</b></div>" + rx(x) +
 			(x.estado == "descartada" ? "" : "<div class='ac'><button data-editar='" + k + "' data-ajuda='geral.editar' title='Editar' aria-label='Editar " + E(x.numero) + "'>" + ICONE_ESTOQUE.lapis + "</button><button data-pesar='" + k + "' data-ajuda='espaco.estoque.pesar' title='Pesar' aria-label='Pesar " + E(x.numero) + "'>" + ICONE_ESTOQUE.pesar + "</button><button data-etq='" + k + "' data-ajuda='espaco.estoque.etiqueta' title='Etiqueta' aria-label='Etiqueta de " + E(x.numero) + "'>" + ICONE_ESTOQUE.etiqueta +
 			"</button><button data-arq='" + k + "' data-ajuda='espaco.estoque.arquivar' title='Arquivar' aria-label='Arquivar " + E(x.numero) + "'>" + ICONE.caixa + "</button></div>") + "</div>";
 	};
@@ -1130,7 +1139,7 @@ function tabelaEstoque() {
 		return "<div class='gjan' id='gjan" + gi + "' hidden><div class='gjan-cx' role='dialog' aria-label='" + E(x.material + " " + x.cor_nome) + "'><div class='gjan-topo'><b>" + E((x.marca ? x.marca + " " : "") + x.material + " " + x.cor_nome) + "</b><span>" + xs.length + " bobinas</span><button class='gfechar' data-grupo-fechar='" + gi + "' data-ajuda='espaco.estoque.grupo_fechar' aria-label='Fechar'>×</button></div>" +
 			"<div class='etab'><table><tr><th>Bobina</th><th>Onde está</th><th>Peso atual</th><th>Compra</th><th></th></tr>" + xs.map(function (k, n) {
 				var y = b[k];
-				return "<tr><td><div class='fn'>" + bobinaViva(y, 44) + "<div><b>Bobina " + (n + 1) + "</b><div class='s'>" + E(String(y.numero)) + " · " + E(y.estado == "lacrada" ? "lacrada" : y.estado == "em_uso" ? "em uso" : y.estado) + "</div></div></div></td><td class='loc'>" + local(y) + "</td><td class='peso'>" + peso(y) + "</td><td>" + (dataBR(y.comprada_em) || "—") + "</td><td style='white-space:nowrap'>" + acoes(y, k) + "</td></tr>";
+				return "<tr><td><div class='fn'>" + bobinaViva(y, 44) + "<div><b>Bobina " + E(String(y.numero).replace("-", "‑")) + "</b><div class='s'>" + E(y.estado == "lacrada" ? "lacrada" : y.estado == "em_uso" ? "em uso" : y.estado) + "</div></div></div></td><td class='loc'>" + local(y) + "</td><td class='peso'>" + peso(y) + "</td><td>" + (dataBR(y.comprada_em) || "—") + "</td><td style='white-space:nowrap'>" + acoes(y, k) + "</td></tr>";
 			}).join("") + "</table></div></div></div>";
 	};
 	var umOuGrupo = function (f) { return grupos.map(function (g, gi) { return g.itens.length == 1 ? f(b[g.itens[0]], g.itens[0]) : cartaoGrupo(g, gi); }).join(""); };
@@ -1189,7 +1198,9 @@ var ESTADO_TRAB = { fatiado: "Fatiado", enviado: "Enviado", imprimindo: "Imprimi
 function historico() {
 	el().innerHTML = titulo("Meu espaço", "Histórico de impressões", "Cada envio para imprimir fica aqui. Quando a impressora não avisa o fim, marque como terminou para dar baixa nas bobinas.") +
 		'<div id="r" class="carregando" style="margin-top:18px">Carregando…</div>';
+	var meu = document.getElementById("r");
 	Filuna.nativo("historico.listar", { limite: 100 }).then(function (r) {
+		if (!meu.isConnected) return;   // o cliente já foi para outra seção
 		var l = r.trabalhos || [];
 		document.getElementById("r").outerHTML = '<div id="r" style="margin-top:18px">' + (l.length ? '<div class="etab"><table><tr><th>Quando</th><th>Produto</th><th>Impressora</th><th>Filamento</th><th>Tempo</th><th>Situação</th><th></th></tr>' +
 			l.map(function (t, k) {
@@ -1220,7 +1231,7 @@ function historico() {
 		};
 		el().querySelectorAll("[data-abrir]").forEach(function (x) { x.onclick = function () { arquivo(l[+x.dataset.abrir], "arquivo.abrir"); }; });
 		el().querySelectorAll("[data-localizar]").forEach(function (x) { x.onclick = function () { arquivo(l[+x.dataset.localizar], "arquivo.localizar"); }; });
-	}, function (e) { document.getElementById("r").outerHTML = '<div id="r" class="erro">' + E(e.erro || e.message) + "</div>"; });
+	}, function (e) { if (meu.isConnected) meu.outerHTML = '<div id="r" class="erro">' + E(e.erro || e.message) + "</div>"; });
 }
 
 // Painel (02-DADOS §9–§11): desperdício, produtos mais impressos, previsão de falta e manutenção.
@@ -1285,7 +1296,9 @@ function painel() {
 function fila() {
 	if (precisaConta("Entre para ver a fila da sua Farm.")) return;
 	el().innerHTML = titulo("Farm", "Fila de impressão", "Mesas organizadas por cor e impressora.") + '<div id="r" class="carregando">Carregando…</div>';
+	var meu = document.getElementById("r");
 	Filuna.api("GET", "/fila").then(function (r) {
+		if (!meu.isConnected) return;   // o cliente já foi para outra seção
 		var l = r.trabalhos || r.fila || [];
 		document.getElementById("r").outerHTML = '<div class="linha" style="margin:14px 0"><button class="btn primario" id="novoP" data-ajuda="espaco.fila.novo_projeto">Novo projeto na Farm</button><button class="btn" data-aba="filuna.farm" data-ajuda="espaco.fila.abrir_farm">Abrir a Farm</button><button class="btn" data-aba="filuna.dispositivo" data-ajuda="espaco.fila.ver_impressoras">Ver impressoras</button></div>' +
 			(l.length ? '<div class="card" style="padding:6px 8px"><table class="l"><tr><th>Pedido</th><th>Mesa</th><th>Cor</th><th>Impressora</th><th>Tempo</th><th>Situação</th></tr>' + l.map(function (t) {
@@ -1295,7 +1308,7 @@ function fila() {
 			}).join("") + "</table></div>" : '<div class="vazio">A fila está vazia.</div>');
 		document.getElementById("novoP").onclick = function () { Filuna.nativo("aba.abrir", { aba: "filuna.farm", secao: "/farm/novo" }); };
 		el().querySelectorAll("[data-aba]").forEach(function (b) { b.onclick = function () { Filuna.nativo("aba.abrir", { aba: b.dataset.aba }); }; });
-	}, function (e) { document.getElementById("r").innerHTML = '<div class="erro">' + E(e.erro) + "</div>"; });
+	}, function (e) { if (meu.isConnected) meu.innerHTML = '<div class="erro">' + E(e.erro) + "</div>"; });
 }
 
 function modelos() {
@@ -1307,7 +1320,9 @@ function modelos() {
 
 function reparacao() {
 	el().innerHTML = titulo("Reparação", "Conferir e consertar modelos", "Procura buracos, faces invertidas e partes soltas nos modelos da mesa atual e conserta.") + '<div id="r" class="carregando">Analisando…</div>';
+	var meu = document.getElementById("r");
 	Filuna.nativo("modelo.objetos").then(function (r) {
+		if (!meu.isConnected) return;   // o cliente já foi para outra seção
 		var l = r.objetos || [], ruins = l.filter(function (o) { return o.bordas_abertas > 0 || o.reparados > 0; }).length;
 		document.getElementById("r").outerHTML = (l.length ? '<div class="card" style="margin-top:14px;padding:6px 8px"><table class="l"><tr><th>Modelo</th><th>Faces</th><th>Bordas abertas</th><th>Erros já corrigidos</th><th>Situação</th></tr>' +
 			l.map(function (o) { var ok = !o.bordas_abertas; return "<tr><td><b>" + E(o.nome) + "</b></td><td>" + o.faces + "</td><td>" + o.bordas_abertas + "</td><td>" + o.reparados +
@@ -1321,7 +1336,9 @@ function reparacao() {
 function ofertas() {
 	if (precisaConta("Entre para ver as ofertas escolhidas para você.")) return;
 	el().innerHTML = titulo("Ofertas", "Filamento e peças em oferta", "Reunidas pelo Filuna. Filtros em Configurações (engrenagem) › Ofertas.") + '<div id="r" class="carregando">Buscando…</div>';
+	var meu = document.getElementById("r");
 	Filuna.api("GET", "/ofertas").then(function (r) {
+		if (!meu.isConnected) return;   // o cliente já foi para outra seção
 		var l = r.ofertas || [];
 		document.getElementById("r").outerHTML = !r.ativas ? '<div class="vazio" style="margin-top:14px">Ofertas desligadas. <a id="lig" data-ajuda="espaco.ofertas.ligar">Ligar em Configurações</a></div>' :
 			l.length ? '<div class="grade" style="margin-top:14px">' + l.map(function (o, k) {
@@ -1330,7 +1347,7 @@ function ofertas() {
 			: '<div class="vazio" style="margin-top:14px">Nenhuma oferta com esses filtros agora.</div>';
 		el().querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { Filuna.abrirLink(l[+b.dataset.k].url); }; });
 		var lg = document.getElementById("lig"); if (lg) lg.onclick = function () { Filuna.nativo("preferencias.abrir"); };
-	}, function (e) { document.getElementById("r").innerHTML = '<div class="erro">' + E(e.erro) + "</div>"; });
+	}, function (e) { if (meu.isConnected) meu.innerHTML = '<div class="erro">' + E(e.erro) + "</div>"; });
 }
 
 // Meus plugins & Apps (2.5.116, pedido do dono): só o que já está pronto para o cliente usar.
@@ -1385,7 +1402,9 @@ function apps() {
 function ia() {
 	if (precisaConta("Entre para usar a IA Filuna.")) return;
 	el().innerHTML = titulo("IA Filuna", "Pergunte sobre a sua impressão", "Ela recebe o que está na Preparação: impressora, filamento e o resultado do fatiamento.") + '<div id="r" class="carregando">Carregando…</div>';
+	var meu = document.getElementById("r");
 	Promise.all([Filuna.api("GET", "/ia/estado"), prefs()]).then(function (r) {
+		if (!meu.isConnected) return;   // o cliente já foi para outra seção
 		var e = r[0], prov = st.provedor || e.provedor;
 		document.getElementById("r").outerHTML = '<div class="prov">' +
 			'<button data-p="chatgpt" data-ajuda="espaco.ia.meu_chatgpt" class="' + (prov == "chatgpt" ? "on" : "") + '"><b>Meu ChatGPT</b><span>' + (e.chatgpt_ligado ? "Ligado (chave …" + E(e.chatgpt_final) + ") · cobrado na sua conta OpenAI" : "Ligue com a sua chave da OpenAI") + "</span></button>" +
@@ -1409,7 +1428,7 @@ function ia() {
 				return Filuna.api("POST", "/ia", { pergunta: p, contexto: c.texto || "", provedor: prov });
 			}).then(function (r) { st.conversa[st.conversa.length - 1].t = r.resposta; ia(); }, function (x) { st.conversa[st.conversa.length - 1].t = x.erro || x.message; ia(); });
 		};
-	}, function (e) { document.getElementById("r").innerHTML = '<div class="erro">' + E(e.erro) + "</div>"; });
+	}, function (e) { if (meu.isConnected) meu.innerHTML = '<div class="erro">' + E(e.erro) + "</div>"; });
 }
 function ia_chat() { var c = document.getElementById("chat"); if (c) { c.innerHTML = st.conversa.map(function (m) { return '<div class="msg ' + m.de + '">' + E(m.t) + "</div>"; }).join(""); c.scrollTop = 1e6; } }
 

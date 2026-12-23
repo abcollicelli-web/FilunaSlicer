@@ -77,12 +77,12 @@ function ler() {
 			dica(r.objetos ? "pronto" : "vazio"); return;
 		}
 		document.getElementById("tempo").textContent = tempoCurto(r.tempo_s);
-		var chave = JSON.stringify([r.tempo_s, r.volumes, r.material]);
+		var chave = JSON.stringify([r.tempo_s, r.volumes, r.material, r.placas]);
 		if (chave == ultimo) return;
 		ultimo = chave;
 		dica(Filuna.temToken() ? "fatiado" : "semconta");
 		if (!Filuna.temToken()) { document.getElementById("peso").textContent = Filuna.gramas(r.gramas_estimadas); document.getElementById("preco").textContent = "Entre na conta"; document.getElementById("lucro").textContent = "Sugestão de venda"; return; }
-		Filuna.api("POST", "/preco", { material: r.material, moeda: Filuna.moeda(), placas: [{ tempo_s: r.tempo_s, camadas: r.camadas || 0, volumes: r.volumes }] }).then(function (p) {
+		Filuna.api("POST", "/preco", { material: r.material, moeda: Filuna.moeda(), placas: Filuna.placasDoResumo(r) }).then(function (p) {
 			document.getElementById("preco").textContent = Filuna.reais(p.preco_sugerido);
 			document.getElementById("custo").textContent = Filuna.reais(p.custo_total);
 			var g = p.gramas || {}; document.getElementById("peso").textContent = Filuna.gramas(typeof g == "object" ? (g.total != null ? g.total : Object.values(g).reduce(function (a, b) { return a + (+b || 0); }, 0)) : g);
@@ -93,7 +93,7 @@ function ler() {
 	}).catch(function () {});
 }
 var E = Filuna.esc;
-document.getElementById("venda").onclick = function () { Filuna.nativo("aba.abrir", { aba: "filuna.espaco", secao: "config" }); };
+document.getElementById("venda").onclick = function () { Filuna.nativo("preferencias.abrir"); };
 document.getElementById("ia").onclick = function () { Filuna.nativo("assistente.abrir", { etapa: 0 }); };
 // 2.5.116 (pedido do dono): o estúdio fotográfico fica à vista no rodapé, ao lado do Assistente (antes só aparecia
 // dentro do Assistente, depois de fatiar)

@@ -61,8 +61,14 @@ function escolherTipo(t) { tipo = TIPOS[t] ? t : "parametrico"; cat = "Todos"; i
 function semAcento(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
 var busca = "";
 function bate(campos) { if (!busca) return true; var alvo = semAcento(campos.join(" ")); return semAcento(busca).split(/\s+/).filter(Boolean).every(function (p) { return alvo.indexOf(p) >= 0; }); }
-function marcar(t) { var s = E(t); if (!busca) return s; semAcento(busca).split(/\s+/).filter(function (p) { return p.length > 1; }).forEach(function (p) {
-	var base = semAcento(s), i = base.indexOf(p); if (i >= 0 && s.slice(i, i + p.length).indexOf("&") < 0) s = s.slice(0, i) + "<mark>" + s.slice(i, i + p.length) + "</mark>" + s.slice(i + p.length); }); return s; }
+function marcar(t) {   // acha as palavras no texto puro e só depois monta o HTML
+	t = String(t == null ? "" : t);
+	var base = semAcento(t), marca = [], h = "", i;
+	if (!busca || base.length != t.length) return E(t);
+	semAcento(busca).split(/\s+/).forEach(function (p) { if (p.length < 2) return; var k = base.indexOf(p); if (k >= 0) for (i = k; i < k + p.length; i++) marca[i] = 1; });
+	for (i = 0; i < t.length; i++) h += (marca[i] && !marca[i - 1] ? "<mark>" : "") + E(t[i]) + (marca[i] && !marca[i + 1] ? "</mark>" : "");
+	return h;
+}
 function ligarBusca() {
 	var c = document.getElementById("busca"), cx = document.getElementById("buscaCx");
 	c.oninput = function () { busca = c.value.trim(); cx.classList.toggle("tem", !!busca); desenhar(); };
@@ -106,7 +112,13 @@ function abrir(i) {
 		.catch(function (e) { m.innerHTML = '<div class="aviso">Não abriu: ' + E((e && (e.erro || e.message)) || "erro") + "</div>"; });
 }
 function carregar() {
-	if (!Filuna.temToken()) { Filuna.telaLogin(document.getElementById("conteudo"), carregar, "Entre na sua conta Filuna para usar os paramétricos."); return; }
+	var cx = document.getElementById("conteudo"), lg = document.getElementById("lg");
+	if (!Filuna.temToken()) {   // o login fica ao lado da tela, que continua inteira para depois
+		if (!lg) { lg = document.createElement("div"); lg.id = "lg"; lg.className = "wrap"; cx.parentNode.insertBefore(lg, cx); }
+		cx.style.display = "none";
+		Filuna.telaLogin(lg, carregar, "Entre na sua conta Filuna para usar os paramétricos."); return;
+	}
+	if (lg) { lg.remove(); cx.style.display = ""; }
 	Filuna.api("GET", "/recursos").then(function (r) {
 		todos = r.itens || [];
 		escolherTipo(tipo);

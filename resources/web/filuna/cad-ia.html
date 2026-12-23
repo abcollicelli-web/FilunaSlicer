@@ -115,7 +115,7 @@ function desenhar() {
 		c.innerHTML = '<div class="pc"><div class="txt">Entre na sua conta Filuna: é por ela que a sua IA vê o Design e modela nele. ' +
 			"A Filuna não cobra nada: a IA trabalha pela assinatura que você já tem.</div></div>" +
 			'<div class="pf"><button class="bp" id="ent" data-ajuda="cad.entrar">Entrar na conta Filuna</button></div>';
-		on("ent", function () { Filuna.telaLogin ? Filuna.telaLogin() : nat("aba.abrir", { aba: "home" }); });
+		on("ent", function () { Filuna.telaLogin ? Filuna.telaLogin(c, desenhar) : nat("aba.abrir", { aba: "home" }); });
 		return;
 	}
 	var esc = st.ia, h = '<div class="pc">';

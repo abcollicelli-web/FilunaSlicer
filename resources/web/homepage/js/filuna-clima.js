@@ -48,8 +48,9 @@ function fcCeu(icone, mm) {
 	if (!ceu) return;
 	var parado = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 	var tipo = icone == "chuva" || icone == "trovoada" ? "gota" : icone == "neve" ? "floco" : "";
-	if (ceu.getAttribute("data-tipo") == tipo + (mm > 2 ? "+" : "")) return;
-	ceu.setAttribute("data-tipo", tipo + (mm > 2 ? "+" : ""));
+	var marca = tipo + (mm > 2 ? "+" : "") + (icone == "trovoada" ? "!" : "");
+	if (ceu.getAttribute("data-tipo") == marca) return;
+	ceu.setAttribute("data-tipo", marca);
 	ceu.innerHTML = "";
 	if (!tipo || parado) return;
 	var n = tipo == "gota" ? (mm > 2 ? 90 : 55) : 40;

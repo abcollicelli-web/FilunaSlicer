@@ -118,8 +118,13 @@
 		var cp = card.querySelector(".cp");
 		if (cp) cp.onclick = function () {
 			var ok = function () { cp.textContent = "Copiado"; };
-			if (navigator.clipboard) navigator.clipboard.writeText(o.cupom).then(ok, function () {});
-			else ok();
+			var outro = function () {
+				var t = document.createElement("textarea"); t.value = o.cupom; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select();
+				var foi = false; try { foi = document.execCommand("copy"); } catch (e) {}
+				t.remove(); if (foi) ok(); else cp.textContent = "Não copiou";
+			};
+			if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(o.cupom).then(ok, outro);
+			else outro();
 		};
 	}
 

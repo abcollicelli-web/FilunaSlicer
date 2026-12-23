@@ -29,9 +29,9 @@
 		for (var j = 0; j < m.linhas; j++) for (var i = 0; i < m.colunas; i++) {
 			var x = m.x0 + i * (m.cw + m.espaco), y = m.y0 + j * (m.ch + m.espaco);
 			// a arte cobre a sangria (passa do corte), para não sobrar fio branco se o corte desviar um pouco
-			s += '<image href="' + arte.url + '" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + m.cw.toFixed(2) + '" height="' + m.ch.toFixed(2) + '" preserveAspectRatio="xMidYMid slice"/>';
+			s += '<image href="' + E(arte.url) + '" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + m.cw.toFixed(2) + '" height="' + m.ch.toFixed(2) + '" preserveAspectRatio="xMidYMid slice"/>';
 			if (marcas) {
-				var cx = x + sangria, cy = y + sangria, L = Math.min(4, m.espaco / 2 + sangria - 0.3);
+				var cx = x + sangria, cy = y + sangria, L = Math.max(0.8, Math.min(4, m.espaco / 2 - 0.3));   // a marca para no meio do vão: não encosta na da arte vizinha
 				[[cx, cy], [cx + lw, cy], [cx, cy + lh], [cx + lw, cy + lh]].forEach(function (p, k) {
 					var dx = k % 2 ? 1 : -1, dy = k < 2 ? -1 : 1;
 					s += '<path d="M' + (p[0] + dx * sangria).toFixed(2) + " " + p[1].toFixed(2) + "h" + (dx * L).toFixed(2) + "M" + p[0].toFixed(2) + " " + (p[1] + dy * sangria).toFixed(2) + "v" + (dy * L).toFixed(2) +

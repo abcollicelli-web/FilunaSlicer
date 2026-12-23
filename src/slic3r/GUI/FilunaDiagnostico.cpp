@@ -926,6 +926,8 @@ json testar(const json& pedido)
     const std::string est = c.value("estado", std::string());
     if (est == "imprimindo" || est == "pausada")
         return {{"erro", "A impressora está imprimindo: os testes só rodam com ela parada."}};
+    if (est == "ocupada") // 2.5.122: ocupada (nivelando, atualizando, recebendo arquivo) ou sem dizer o que faz
+        return {{"erro", "A impressora está ocupada agora: espere ela ficar livre para rodar os testes."}};
     int n = 0;
     {
         std::lock_guard<std::mutex> l(mtx());
@@ -982,8 +984,8 @@ json aquecer_e_voltar(const std::string& dev_id, bool mesa, int alvo)
     }
     if (!c.value("ligada", false))
         return {{"resultado", "falha"}, {"texto", "A impressora não está ligada."}};
-    if (c.value("estado", std::string()) == "imprimindo")
-        return {{"resultado", "pulado"}, {"texto", "A impressora está imprimindo: não aquecemos."}};
+    if (c.value("estado", std::string()) == "imprimindo" || c.value("estado", std::string()) == "ocupada")
+        return {{"resultado", "pulado"}, {"texto", "A impressora está imprimindo ou ocupada: não aquecemos."}};
     const std::string ag = c.value("agente", std::string());
     if (!moonraker(ag) && !filuna_ctl(ag) && !bambu(ag))
         return {{"resultado", "pulado"}, {"texto", "Esta impressora ainda não aceita o comando de aquecer pelo Filuna."}};

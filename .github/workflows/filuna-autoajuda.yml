@@ -40,6 +40,8 @@ jobs:
         run: node resources/web/filuna/i18n/i18n.test.js
       - name: Moedas das telas
         run: node resources/web/filuna/moeda.test.js
+      - name: Número da bobina igual ao da etiqueta
+        run: node resources/web/filuna/numero-bobina.test.js
       - name: Controles do cartão da impressora (dispositivo-controles.js)
         run: node resources/web/filuna/dispositivo-controles.test.js
       - name: Teste das contas da Grafica e Papelaria em kits

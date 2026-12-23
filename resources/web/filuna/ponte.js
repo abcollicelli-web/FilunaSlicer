@@ -195,7 +195,59 @@ var Filuna = (function () {
 		_evento("moeda", { moeda: m });
 	}
 
+	// 2.5.122 (cliente Lanny, 23/12/2026): o site conta as bobinas por cor ("Preto nº 1", "Verde nº 1"), e o programa, a
+	// etiqueta e o Estoque usam o número da bobina ("B-0003"). Eram dois números para a mesma bobina. Nas telas do programa
+	// vale sempre o da etiqueta: o id da bobina é o mesmo nos dois lados. Bobina que só existe no site fica com o número do site.
+	function numerarBobinas(d, lista) {
+		var cod = {}; (lista || []).forEach(function (b) { if (b && b.id && b.codigo) cod[b.id] = b.codigo; });
+		if (!d || typeof d != "object") return d;
+		// os avisos chegam como texto pronto: troca pelo número antes de mexer nas bobinas
+		(d.avisos || []).forEach(function (a) {
+			var t = a && a.trabalho;
+			if (t && cod[t.bobina_id] && t.bobina_numero != null && typeof a.texto == "string") a.texto = a.texto.replace("bobina nº " + t.bobina_numero + " tem", function () { return "bobina nº " + cod[t.bobina_id] + " tem"; });
+			if (a && a.tipo == "estoque_baixo") (d.bobinas || []).some(function (b) {
+				var fim = b.material + " " + b.cor_nome + " nº " + b.numero, tit = String(a.titulo || "");
+				if (!cod[b.id] || tit.slice(-fim.length) != fim) return false;
+				a.titulo = tit.slice(0, tit.length - String(b.numero).length) + cod[b.id]; return true;
+			});
+		});
+		var doSite = {}, presas = {};   // número do site de cada bobina e as que travaram uma mesa por falta de filamento
+		(function ler(x) {
+			if (!x || typeof x != "object") return;
+			if (Array.isArray(x)) return x.forEach(ler);
+			if (x.bobina_id && x.bobina_numero != null) doSite[x.bobina_id] = x.bobina_numero;
+			if (x.bobina_id && x.bloqueio == "filamento") presas[x.bobina_id] = 1;
+			(Array.isArray(x.bobinas) ? x.bobinas : []).forEach(function (b) { if (b && b.id && b.numero != null) doSite[b.id] = b.numero; });
+			Object.keys(x).forEach(function (k) { ler(x[k]); });
+		})(d);
+		(function andar(x) {
+			if (!x || typeof x != "object") return;
+			if (Array.isArray(x)) return x.forEach(andar);
+			// correção e sugestão do plano (texto pronto): a bobina a colocar é a do botão; a que acaba é a que travou a mesa
+			if (x.acao && cod[x.acao.bobina_id]) ["como", "texto"].forEach(function (k) {
+				if (typeof x[k] == "string") x[k] = x[k].replace(/(bobina (?:[^()]*? )?nº )\d+/, function (_, a) { return a + cod[x.acao.bobina_id]; });
+			});
+			if (typeof x.porque == "string") x.porque = x.porque.replace(/(a bobina nº )(\d+)( tem )/, function (t, a, n, f) {
+				var ids = Object.keys(presas).filter(function (id) { return cod[id] && String(doSite[id]) == n; });
+				return ids.length == 1 ? a + cod[ids[0]] + f : t;
+			});
+			if (x.bobina_id && cod[x.bobina_id] && x.bobina_numero != null) x.bobina_numero = cod[x.bobina_id];
+			Object.keys(x).forEach(function (k) {
+				if ((k == "bobinas" || k == "movimentos") && Array.isArray(x[k])) x[k].forEach(function (b) {
+					var id = b && (k == "bobinas" ? b.id : b.bobina_id);
+					if (id && cod[id] && b.numero != null) b.numero = cod[id];
+				});
+				andar(x[k]);
+			});
+		})(d);
+		return d;
+	}
 	function api(metodo, rota, corpo) {
+		var r = apiSite(metodo, rota, corpo);
+		if (metodo != "GET" || !/^\/(farm|estoque|impressoras|raiox)\b/.test(rota)) return r;
+		return r.then(function (d) { return nativo("estoque.listar").then(function (e) { return numerarBobinas(d, e && e.bobinas); }).catch(function () { return d; }); });
+	}
+	function apiSite(metodo, rota, corpo) {
 		if (!token) return Promise.reject({ status: 401, erro: "Entre na sua conta Filuna para ver seus dados." });
 		if (metodo == "GET") {
 			return rede(metodo, rota).then(function (d) {
@@ -235,13 +287,22 @@ var Filuna = (function () {
 	}
 
 	// Fila do que foi feito sem internet; enviada na ordem quando a conexão volta.
-	function enfileirar(metodo, rota, corpo) {
-		return lerLocal("fila").then(function (f) {
-			f = Array.isArray(f) ? f : [];
-			f.push({ metodo: metodo, rota: rota, corpo: corpo || {}, em: new Date().toISOString() });
-			conexao.pendentes = f.length; mostrarConexao();
-			return guardarLocal("fila", f);
+	// Uma mudança na fila por vez: o que entra durante o envio não pode ser apagado quando o envio termina.
+	var filaVez = Promise.resolve();
+	function mudarFila(muda) {
+		var feito = filaVez.then(function () { return lerLocal("fila"); }).then(function (f) {
+			var nova = muda(Array.isArray(f) ? f : []);
+			conexao.pendentes = nova.length;
+			return guardarLocal("fila", nova);
 		});
+		filaVez = feito.catch(function () {});
+		return feito;
+	}
+	function enfileirar(metodo, rota, corpo) {
+		return mudarFila(function (f) {
+			f.push({ metodo: metodo, rota: rota, corpo: corpo || {}, em: new Date().toISOString() });
+			return f;
+		}).then(function (r) { mostrarConexao(); return r; });
 	}
 	var enviando = false;
 	function enviarFila() {
@@ -259,10 +320,11 @@ var Filuna = (function () {
 				});
 			}
 			return Promise.resolve(proximo()).then(function () {
-				var resto = f.slice(i);
-				conexao.pendentes = resto.length; mostrarConexao(true);
-				if (i > 0) _evento("sincronizado", {});
-				return guardarLocal("fila", resto);
+				// tira só o que foi enviado; o que entrou na fila durante o envio continua guardado
+				var enviados = f.slice(0, i).map(function (x) { return JSON.stringify(x); });
+				return mudarFila(function (agora) {
+					return agora.filter(function (x) { var k = enviados.indexOf(JSON.stringify(x)); if (k >= 0) enviados.splice(k, 1); return k < 0; });
+				}).then(function () { mostrarConexao(true); if (i > 0) _evento("sincronizado", {}); });
 			});
 		}).then(function () { enviando = false; }, function () { enviando = false; });
 	}
@@ -482,6 +544,10 @@ var Filuna = (function () {
 		return ingles() ? "en-US" : "pt-BR";
 	}
 	function decimal(t) { return ingles() ? t : t.replace(".", ","); }
+	// Mesas do resumo do fatiamento para a conta de preço: uma por mesa quando o resumo é de todas (2.5.122).
+	function placasDoResumo(r) {
+		return r.placas && r.placas.length ? r.placas : [{ tempo_s: r.tempo_s, camadas: r.camadas || 0, volumes: r.volumes }];
+	}
 	function gramas(g) { g = Number(g || 0); return g >= 1000 ? decimal((g / 1000).toFixed(2)) + " kg" : Math.round(g) + " g"; }
 	function tempo(s) { s = Math.max(0, Math.round(s || 0)); var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); if (m == 60) { h++; m = 0; } return (h ? h + "h" : "") + (m < 10 && h ? "0" : "") + m + "min"; }
 	// Moedas novas (e o dólar no Equador): Intl.NumberFormat no locale do país. Real e dólar dos EUA ficam como antes.
@@ -536,7 +602,12 @@ var Filuna = (function () {
 		if (moeda == "USD") {
 			t = t.replace(/[^0-9,.\-]/g, "");
 			t = /^-?\d+,\d{1,2}$/.test(t) ? t.replace(",", ".") : t.replace(/,/g, "");
-		} else t = t.replace(/[^0-9,\.]/g, "").replace(",", ".");
+		} else {
+			// real: vírgula é decimal e ponto é milhar ("1.234,50"); só ponto vale como milhar em grupos de três ("1.500")
+			t = t.replace(/[^0-9,.\-]/g, "");
+			if (t.indexOf(",") >= 0) t = t.replace(/\./g, "").replace(",", ".");
+			else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+		}
 		if (t === "") return null;
 		var n = parseFloat(t);
 		return isFinite(n) ? n : null;
@@ -703,8 +774,13 @@ var Filuna = (function () {
 		}
 		return supSeguro(c.acao, supDados(d));
 	}
+	var supRelogio = 0, supRodando = false;
+	function supDepois(ms) { supRodando = false; clearTimeout(supRelogio); supRelogio = setTimeout(supCiclo, ms); }
 	function supCiclo() {
-		if (!token) { setTimeout(supCiclo, 120000); return; }
+		if (supRodando) return;   // uma leitura da fila por vez: comando para a impressora não pode sair repetido
+		clearTimeout(supRelogio);
+		if (!token) { supDepois(120000); return; }
+		supRodando = true;
 		rede("GET", "/suporte/fila").then(function (r) {
 			var fila = (r && r.acoes) || [], espera = r && r.ativa ? 30000 : 300000;
 			var cadeia = Promise.resolve();
@@ -715,19 +791,21 @@ var Filuna = (function () {
 					return rede("POST", "/suporte/resultado", { id: c.id, ok: !(res && res.erro), resultado: limpo }).catch(function () {});
 				});
 			});
-			cadeia.then(function () { setTimeout(supCiclo, fila.length ? 5000 : espera); });
-		}, function () { setTimeout(supCiclo, 300000); });
+			cadeia.catch(function () {}).then(function () { supDepois(fila.length ? 5000 : espera); });
+		}, function () { supDepois(300000); });
 	}
 	// um só agente por programa: o rodapé está sempre carregado
-	if (/rodape\.html$/.test(location.pathname)) setTimeout(supCiclo, 20000);
-	ouvir("suporte.agora", function () { supCiclo(); });
+	if (/rodape\.html$/.test(location.pathname)) {
+		supRelogio = setTimeout(supCiclo, 20000);
+		ouvir("suporte.agora", function () { supCiclo(); });
+	}
 
 	// ---- Peças geradas pelo assistente (Claude ou ChatGPT ligados à conta Filuna) ----
 	// O cliente pede ao assistente, o site gera a peça (ex.: Chaveiro com logo) e guarda. Este programa pergunta se
 	// há algo esperando e abre na Preparação pelo mesmo caminho dos modelos do catálogo: baixa com a chave do
 	// aparelho e abre travado para salvar e exportar. O site entrega cada peça uma vez só.
 	var iaAbrindo = "";
-	function iaEstado(id, estado) { return rede("POST", "/modelos3d/envios/" + id, { estado: estado }).catch(function () {}); }
+	function iaEstado(id, estado) { return rede("POST", "/modelos3d/envios/" + encodeURIComponent(id), { estado: estado }).catch(function () {}); }
 	function iaCiclo() {
 		if (!token) { setTimeout(iaCiclo, 60000); return; }
 		rede("GET", "/ia/envios").then(function (r) {
@@ -755,11 +833,11 @@ var Filuna = (function () {
 			nativo("app.idioma").then(function (r) { if (r && r.auto) api("GET", "/conta").catch(function () {}); }).catch(function () {});
 		}, 8000);
 
-	return { nativo: nativo, api: api, enviarArquivo: enviarArquivo, imagem: imagem, iniciar: iniciar, plano: plano, prefs: prefs, enviarPrefs: enviarPrefs, lerLocal: lerLocal, guardarLocal: guardarLocal,
+	return { nativo: nativo, api: api, numerarBobinas: numerarBobinas, enviarArquivo: enviarArquivo, imagem: imagem, iniciar: iniciar, plano: plano, prefs: prefs, enviarPrefs: enviarPrefs, lerLocal: lerLocal, guardarLocal: guardarLocal,
 		pendentesLocais: pendentesLocais, conexao: function () { return conexao; }, entrar: entrar, entrarComCodigo: entrarComCodigo, sair: sair, ouvir: ouvir, _resposta: _resposta, _evento: _evento,
 		temToken: function () { return !!token; }, esc: esc, chave: chave,
-		idioma: function () { return window.FilunaI18n ? FilunaI18n.idioma() : "pt"; }, local: local, t: function (s) { return window.FilunaI18n ? FilunaI18n.t(s) : s; }, bobinaSVG: bobinaSVG, seloValidado: seloValidado, corRgb: corRgb, gramas: gramas, tempo: tempo, reais: reais, num: num,
-		dinheiro: reais, simbolo: simbolo, valorCampo: valorCampo, lerValor: lerValor, moeda: function () { return moeda; }, abrirLink: abrirLink, abrirModeloPedido: abrirModeloPedido, telaLogin: telaLogin,
+		idioma: function () { return window.FilunaI18n ? FilunaI18n.idioma() : "pt"; }, local: local, t: function (s) { return window.FilunaI18n ? FilunaI18n.t(s) : s; }, bobinaSVG: bobinaSVG, seloValidado: seloValidado, corRgb: corRgb, gramas: gramas, placasDoResumo: placasDoResumo, tempo: tempo, reais: reais, num: num,
+		dinheiro: reais, simbolo: simbolo, valorCampo: valorCampo, lerValor: lerValor, moeda: function () { return moeda; }, abrirLink: abrirLink, abrirModeloPedido: abrirModeloPedido, telaLogin: telaLogin, site: function () { return API.replace(/\/api\/slicer\/v1$/, ""); },
 		// expansão: países, moedas e formato por país (primeira abertura, ofertas, Farm)
 		paises: function () { return PAISES.map(function (p) { var c = {}; for (var k in p) c[k] = p[k]; return c; }); },
 		pais: function () { return pais; }, moedas: function () { return MOEDAS.slice(); }, moedaValida: moedaValida,

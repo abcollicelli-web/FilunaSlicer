@@ -108,12 +108,8 @@ var st = { msgSujo: false, conta: null, gmail: false, projetos: [], agenda: [], 
 
 function api(m, r, c) { return Filuna.api(m, "/projetos" + r, c); }
 function raiz() { return document.getElementById("raiz"); }
-// Moedas novas (expansão §3.10): o valor digitado é lido no formato do país (Filuna.lerValor); real e dólar como antes.
-function moedaNova() { var m = Filuna.moeda(); return m != "BRL" && m != "USD"; }
-function centavos(v) {
-	if (moedaNova()) return Math.round((Filuna.lerValor(v) || 0) * 100) || 0;
-	return Math.round(Number(String(v || 0).replace(/\./g, "").replace(",", ".")) * 100) || 0;
-}
+// O valor digitado é lido no formato da moeda da conta ("25.50" em dólar, "25,50" em real).
+function centavos(v) { return Math.round((typeof v == "number" ? v : Filuna.lerValor(v) || 0) * 100) || 0; }
 
 function carregar(manter) {
 	if (!Filuna.temToken()) {
@@ -224,10 +220,10 @@ function htmlLista() {
 function quando(iso) {
 	if (!iso) return "";
 	var d = new Date(iso), hoje = new Date(), ont = new Date(Date.now() - 864e5);
-	var hm = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+	var hm = d.toLocaleTimeString(Filuna.local(), { hour: "2-digit", minute: "2-digit" });
 	if (d.toDateString() == hoje.toDateString()) return "hoje, " + hm;
 	if (d.toDateString() == ont.toDateString()) return "ontem, " + hm;
-	return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + ", " + hm;
+	return d.toLocaleDateString(Filuna.local(), { day: "2-digit", month: "2-digit" }) + ", " + hm;
 }
 
 function htmlDetalhe() {
@@ -268,8 +264,8 @@ function diaDe(iso) {
 	var d = new Date(iso.length == 10 ? iso + "T12:00:00" : iso), h = new Date(); h.setHours(0, 0, 0, 0);
 	var x = new Date(d); x.setHours(0, 0, 0, 0);
 	var dif = Math.round((x - h) / 864e5);
-	var nome = d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit" }).replace(".", "").toUpperCase();
-	if (dif <= 0) return "HOJE · " + new Date().toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit" }).replace(".", "").toUpperCase();
+	var nome = d.toLocaleDateString(Filuna.local(), { weekday: "short", day: "2-digit" }).replace(".", "").toUpperCase();
+	if (dif <= 0) return "HOJE · " + new Date().toLocaleDateString(Filuna.local(), { weekday: "short", day: "2-digit" }).replace(".", "").toUpperCase();
 	if (dif == 1) return "AMANHÃ · " + nome;
 	if (dif < 7) return "ESTA SEMANA";
 	return "DEPOIS";
@@ -280,7 +276,7 @@ function htmlAgenda() {
 	st.agenda.forEach(function (a, i) {
 		var g = diaDe(a.quando);
 		if (g != grupo) { grupo = g; h += '<div class="dia">' + g + "</div>"; }
-		var hora = a.quando && a.quando.length > 10 && a.tipo == "responder" ? new Date(a.quando).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+		var hora = a.quando && a.quando.length > 10 && a.tipo == "responder" ? new Date(a.quando).toLocaleTimeString(Filuna.local(), { hour: "2-digit", minute: "2-digit" }) : "";
 		h += '<div data-ajuda="projetos.agenda_item" class="tf' + (a.alerta ? " alerta" : "") + '" data-a="' + i + '">' + (a.tipo == "tarefa" ? '<span class="bx" data-ajuda="projetos.tarefa_feita" data-feita="' + a.id + '" title="Feita"></span>' : (hora ? '<span class="h">' + hora + "</span>" : '<span class="bx" style="visibility:hidden"></span>')) +
 			"<div><b>" + E(a.titulo) + "</b>" + (a.detalhe ? "<small>" + E(a.detalhe) + "</small>" : "") + "</div></div>";
 	});
@@ -308,6 +304,7 @@ function ligar() {
 	};
 	if (!st.p) return;
 	["#fTit", "#fNome", "#fEmail", "#fFone", "#fPrazo"].forEach(function (s) { q(s).onchange = salvarCampos; });
+	q("#fAss").oninput = function () { st.p.assunto = this.value; };   // não se perde quando a lista se atualiza
 	q("#fMsg").oninput = function () { st.msgSujo = true; };
 	q("#fMsg").onchange = salvarCampos;
 	q("#preparar").onclick = puxarPreparar;
@@ -328,7 +325,7 @@ function abrir(id) {
 	}, erro);
 }
 
-function recarregarLista() { return api("GET", "").then(function (d) { st.conta = d.conta; st.projetos = d.projetos; st.agenda = d.agenda; desenhar(); }); }
+function recarregarLista() { return api("GET", "").then(function (d) { st.conta = d.conta; st.projetos = d.projetos; st.agenda = d.agenda; desenhar(); }).catch(erro); }
 
 function salvarCampos() {
 	var q = function (s) { return document.querySelector(s).value; };
@@ -367,11 +364,11 @@ function puxarPreparar() {
 	st.msg = "Calculando a mesa do Preparar…"; st.erro = ""; desenhar();
 	Filuna.nativo("fatiamento.resumo").then(function (r) {
 		if (!r || !r.fatiado) throw { erro: "Fatie a mesa no Preparar para puxar peso, tempo e preço." };
-		return Filuna.api("POST", "/preco", { material: r.material, placas: [{ tempo_s: r.tempo_s, camadas: 0, volumes: r.volumes }] }).then(function (pr) {
+		return Filuna.api("POST", "/preco", { material: r.material, placas: Filuna.placasDoResumo(r) }).then(function (pr) {
 			var g = (pr.gramas && pr.gramas.total) || r.gramas_estimadas || 0;
 			st.msg = "";
 			modal("Peça do Preparar", [["descricao", "Nome da peça", "text", r.nome || st.p.titulo], ["quantidade", "Quantidade", "number", "1"],
-				["preco", "Preço de cada uma (sugerido " + Filuna.reais(pr.preco_sugerido) + ", custo " + Filuna.reais(pr.custo_total) + ")", "text", moedaNova() ? Filuna.valorCampo(pr.preco_sugerido) : String(Number(pr.preco_sugerido || 0).toFixed(2)).replace(".", ",")]], function (v) {
+				["preco", "Preço de cada uma (sugerido " + Filuna.reais(pr.preco_sugerido) + ", custo " + Filuna.reais(pr.custo_total) + ")", "text", Filuna.valorCampo(pr.preco_sugerido)]], function (v) {
 				api("POST", "/" + st.p.id + "/itens", { descricao: v.descricao, quantidade: v.quantidade, material: (r.material || "").toUpperCase(), preco_unit_centavos: centavos(v.preco),
 					detalhes: { origem: "preparar", gramas: g, tempo_s: r.tempo_s, custo: pr.custo_total } }).then(function (p) { st.p = p; recarregarLista(); }, erro);
 			});

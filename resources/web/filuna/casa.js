@@ -58,6 +58,8 @@ var FilunaCasa = (function () {
 	function guardarLocal(chave, cfg) { try { var o = JSON.parse(localStorage.getItem("fl.casa.cfg") || "{}"); o[chave] = cfg; localStorage.setItem("fl.casa.cfg", JSON.stringify(o)); } catch (e) {} }
 	function lerLocal(chave) { try { return (JSON.parse(localStorage.getItem("fl.casa.cfg") || "{}") || {})[chave] || null; } catch (e) { return null; } }
 	function manuais() { try { return JSON.parse(localStorage.getItem("fl.casa.manuais") || "[]") || []; } catch (e) { return []; } }
+	function removidos() { try { return JSON.parse(localStorage.getItem("fl.casa.removidos") || "[]") || []; } catch (e) { return []; } }
+	function gravarRemovidos(l) { try { localStorage.setItem("fl.casa.removidos", JSON.stringify(l.slice(-200))); } catch (e) {} }
 	function gravarManuais(m) { try { localStorage.setItem("fl.casa.manuais", JSON.stringify(m)); } catch (e) {} }
 	function plugin(id) { return (window.FilunaCasaPlugins || []).filter(function (p) { return p.id == id; })[0]; }
 
@@ -94,7 +96,8 @@ var FilunaCasa = (function () {
 			var igual = function (a, l) { return a.chave ? a.chave == l.chave : a.tipo == l.tipo && a.nome == l.nome && (a.ip || "") == (l.ip || ""); };
 			lista.forEach(function (a) { if (!a.chave) { var l = st.locais.filter(function (x) { return igual(a, x); })[0]; if (l) a.chave = l.chave; } });
 			st.locais.forEach(function (l) { if (!lista.some(function (a) { return igual(a, l); })) lista.push(l); });
-			st.aparelhos = lista;
+			var fora = removidos();
+			st.aparelhos = lista.filter(function (a) { return !a.chave || fora.indexOf(a.chave) < 0; });
 			st.daConta = true;
 			return deTuya().then(sincronizarRegras);
 		});
@@ -230,6 +233,7 @@ var FilunaCasa = (function () {
 
 	function adicionarManual(a) {
 		var m = manuais().filter(function (x) { return x.chave != a.chave; }); m.push(a);
+		gravarRemovidos(removidos().filter(function (x) { return x != a.chave; }));
 		gravarManuais(m);
 		st.locais = juntarLocal(st.locais.filter(function (x) { return x.chave != a.chave; }));
 		if (!st.daConta) st.aparelhos = st.locais; else if (!st.aparelhos.some(function (x) { return x.chave == a.chave; })) st.aparelhos.push(juntarLocal([a]).filter(function (x) { return x.chave == a.chave; })[0]);
@@ -325,7 +329,7 @@ var FilunaCasa = (function () {
 			'</p></div><button class="fh-fechar" id="fh-x" data-ajuda="geral.fechar" aria-label="Fechar">×</button></div>' +
 			(ps.length > 1 ? '<ol class="fh-passos">' + ps.map(function (p, i) { return '<li data-ajuda="inicio.casa_passo" class="' + (i == j.passo ? "on" : i < j.passo ? "feito" : "") + '" data-ir="' + i + '"><b>' + (i + 1) + "</b>" + E(p) + "</li>"; }).join("") + "</ol>" : "") +
 			'<div class="fh-j-corpo">' + conteudo(a, nome, j.cfg) + '</div><div class="fh-j-rod">' +
-			(a.chave.indexOf("plugin:") == 0 || a.chave.indexOf("wled:") == 0 || a.chave.indexOf("tasmota:") == 0 ? '<button class="btn" id="fh-remover" data-ajuda="inicio.casa_remover">Remover</button>' : "") +
+			(/^(plugin|wled|tasmota|alexa|ha):/.test(a.chave || "") ? '<button class="btn" id="fh-remover" data-ajuda="inicio.casa_remover">Remover</button>' : "") +
 			'<button class="btn" id="fh-voltar" data-ajuda="geral.voltar"' + (j.passo ? "" : ' style="visibility:hidden"') + '>Voltar</button>' +
 			'<button class="btn primario" id="fh-avancar" data-ajuda="inicio.casa_avancar">' + (ps.length == 1 ? "Entendi" : ultimo ? "Concluir" : "Continuar") + "</button></div></div>";
 		var f = fundo();
@@ -338,6 +342,7 @@ var FilunaCasa = (function () {
 		if (rem) rem.onclick = function () {
 			if (!confirm("Remover " + a.nome + " do Filuna Home?")) return;
 			gravarManuais(manuais().filter(function (x) { return x.chave != a.chave; }));
+			gravarRemovidos(removidos().filter(function (x) { return x != a.chave; }).concat([a.chave]));   // não volta quando a conta sincronizar
 			Filuna.nativo("casa.regra.salvar", { chave: a.chave, remover: true }).catch(function () {});
 			st.locais = st.locais.filter(function (x) { return x.chave != a.chave; });
 			st.aparelhos = st.aparelhos.filter(function (x) { return x.chave != a.chave; });
@@ -673,5 +678,5 @@ var FilunaCasa = (function () {
 	Filuna.ouvir("casa.teste", function (r) { var f = st.pedidos[r.pedido]; if (f) { delete st.pedidos[r.pedido]; f(r); } });
 	Filuna.ouvir("casa.aviso", function (r) { st.hist.unshift(r); st.hist = st.hist.slice(0, 200); redesenhar(); });
 
-	return { desenhar: desenhar, procurar: procurar };
+	return { desenhar: desenhar, procurar: procurar, sair: function () { if (!st.janela) alvo = null; } };
 })();

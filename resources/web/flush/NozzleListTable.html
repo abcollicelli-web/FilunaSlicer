@@ -100,6 +100,10 @@
         background-color: #1a1a1a;
       }
 
+      html.darkmode body {
+        background-color: #1a1a1a;
+      }
+
       html.darkmode table {
         color: #e0e0e0;
         border-color: #555555; /* 表格外边框 */
@@ -221,14 +225,16 @@
           document.documentElement.classList.remove('darkmode');
         updateTable(data);
         // 监听单选按钮变化，通知C++
+        if (window.nozzleListening) return;
+        window.nozzleListening = true;
         document.getElementById('tableBody').addEventListener('change', function(e) {
           if (e.target.type === 'radio' && e.target.name === 'nozzle') {
             const selectedIdx = e.target.getAttribute('data-index');
             // 通过wxWebView的消息机制发送给C++
-            window.nozzleListTable.postMessage({
+            window.nozzleListTable.postMessage(JSON.stringify({
               msg: 'onSelect',
               index: parseInt(selectedIdx)
-            });
+            }));
           }
         });
       }

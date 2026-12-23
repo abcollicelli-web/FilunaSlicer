@@ -13,6 +13,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 import zipfile
 import zlib
@@ -24,6 +25,8 @@ from .fatiamento import motor
 UNAR = os.environ.get("FILUNA_UNAR_BIN", "/usr/bin/unar")
 MAX_MODELOS = 60            # arquivos de modelo dentro de um ZIP/RAR
 MAX_TRIANGULOS = 4_000_000  # por envio; acima disso a foto e o volume são pulados
+MUITOS_TRIANGULOS = "O envio tem triângulos demais para analisar. Envie em partes menores."
+MAX_COMPONENTES = 200_000   # peças dentro de peças, por item de montagem
 MAX_FOTO = 250_000          # triângulos usados no desenho da foto
 LADO_FOTO = 200
 
@@ -50,13 +53,36 @@ def abrir(nome: str, dados: bytes) -> list[tuple[str, bytes]]:
         raise ErroArquivo("Envie um arquivo .zip, .rar, .3mf ou .stl.")
     if not modelos:
         raise ErroArquivo("Não há nenhum arquivo .stl ou .3mf dentro desse pacote.")
-    vistos: dict[str, int] = {}
+    usados = {_nome_seguro(arq).lower() for arq, _ in modelos}
+    vistos: set[str] = set()
     saida = []
     for arq, conteudo in modelos:
-        n = vistos.get(arq.lower(), 0)
-        vistos[arq.lower()] = n + 1
-        saida.append((f"{Path(arq).stem}-{n + 1}{Path(arq).suffix}" if n else arq, conteudo))
+        arq = nome = _nome_seguro(arq)
+        n = 1
+        while nome.lower() in vistos or (n > 1 and nome.lower() in usados):   # nunca o nome de outro arquivo do pacote
+            n += 1
+            nome = f"{Path(arq).stem}-{n}{Path(arq).suffix}"
+        vistos.add(nome.lower())
+        saida.append((nome, conteudo))
     return saida
+
+
+def _nome_seguro(nome: str) -> str:
+    """Nome que o Windows aceita: sem os sinais proibidos e sem os nomes reservados (CON, NUL, COM1...)."""
+    nome = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", nome).rstrip(". ") or "modelo"
+    return "_" + nome if re.fullmatch(r"(con|prn|aux|nul|com\d|lpt\d)", nome.split(".")[0].strip(), re.I) else nome
+
+
+def _ler_item(z: zipfile.ZipFile, item: zipfile.ZipInfo) -> bytes:
+    """Lê só até o tamanho declarado: um cabeçalho falso não descompacta gigabytes na memória."""
+    try:
+        with z.open(item) as f:
+            dados = f.read(item.file_size + 1) if item.file_size else b""
+            if len(dados) < item.file_size or f.read(1):
+                raise ErroArquivo("O pacote está danificado.")
+            return dados
+    except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError) as exc:
+        raise ErroArquivo("O pacote está danificado.") from exc
 
 
 def _serve(caminho: str) -> bool:
@@ -81,29 +107,31 @@ def _abrir_zip(dados: bytes) -> list[tuple[str, bytes]]:
         for i in itens:
             if i.flag_bits & 0x1:
                 raise ErroArquivo("O pacote tem senha. Envie sem senha.")
-            saida.append((Path(i.filename).name[-120:], z.read(i)))
+            saida.append((Path(i.filename).name[-120:], _ler_item(z, i)))
         return saida
 
 
 def _abrir_rar(dados: bytes) -> list[tuple[str, bytes]]:
     if dados[:7] not in (b"Rar!\x1a\x07\x00", b"Rar!\x1a\x07\x01"):
         raise ErroArquivo("Esse RAR não é válido.")
-    if not Path(UNAR).exists():
-        raise ErroArquivo("O servidor não consegue abrir RAR agora. Envie em ZIP.")
+    # no Windows, o tar.exe do sistema (libarchive) abre RAR nas versões novas; nas antigas fica o aviso de enviar em ZIP
+    tar = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "tar.exe" if os.name == "nt" else None
+    if not (tar or Path(UNAR)).exists():
+        raise ErroArquivo("Não dá para abrir RAR aqui. Envie em ZIP.")
     motor.TRABALHO.mkdir(parents=True, exist_ok=True)
     pasta = Path(tempfile.mkdtemp(prefix="r-", dir=motor.TRABALHO))
     try:
         (pasta / "envio.rar").write_bytes(dados)
         destino = pasta / "fora"
         destino.mkdir()
-        try:
-            r = subprocess.run([UNAR, "-quiet", "-no-directory", "-force-overwrite", "-output-directory", str(destino),
-                                str(pasta / "envio.rar")], env={"PATH": "/usr/bin:/bin", "HOME": str(pasta), "LC_ALL": "C.UTF-8"},
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
-                               timeout=60, preexec_fn=_limites_rar, check=False)
-        except subprocess.TimeoutExpired as exc:
-            raise ErroArquivo("O RAR demorou demais para abrir. Envie em ZIP.") from exc
-        if r.returncode != 0:
+        if tar:
+            codigo = _extrair_vigiado([str(tar), "-xf", str(pasta / "envio.rar"), "-C", str(destino)], destino,
+                                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        else:
+            codigo = _extrair_vigiado([UNAR, "-quiet", "-no-directory", "-force-overwrite", "-output-directory", str(destino),
+                                       str(pasta / "envio.rar")], destino, preexec_fn=_limites_rar,
+                                      env={"PATH": "/usr/bin:/bin", "HOME": str(pasta), "LC_ALL": "C.UTF-8"})
+        if codigo != 0:
             raise ErroArquivo("Não foi possível abrir esse RAR (com senha ou danificado). Envie em ZIP.")
         saida, total = [], 0
         for arq in sorted(destino.rglob("*")):
@@ -116,6 +144,26 @@ def _abrir_rar(dados: bytes) -> list[tuple[str, bytes]]:
         return saida
     finally:
         shutil.rmtree(pasta, ignore_errors=True)
+
+
+def _extrair_vigiado(comando: list[str], destino: Path, **opcoes) -> int:
+    """Roda o descompactador e para quando passa de 60 s ou do limite de tamanho, sem encher o disco."""
+    p = subprocess.Popen(comando, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, **opcoes)
+    fim = time.monotonic() + 60
+    try:
+        while True:
+            try:
+                return p.wait(timeout=0.3)
+            except subprocess.TimeoutExpired:
+                pass
+            if time.monotonic() > fim:
+                raise ErroArquivo("O RAR demorou demais para abrir. Envie em ZIP.")
+            if sum(a.lstat().st_size for a in destino.rglob("*") if a.is_file()) > motor.LIMITE_DESCOMPACTADO:
+                raise ErroArquivo("O pacote é grande demais. Envie em partes.")
+    finally:
+        if p.poll() is None:
+            p.kill()
+            p.wait()
 
 
 def _limites_rar():
@@ -133,7 +181,7 @@ def ler_stl(dados: bytes) -> list[Tri]:
         if n > 0 and 84 + n * 50 == len(dados):
             return [t[3:12] for t in struct.iter_unpack("<12fH", dados[84:])]
     texto = dados.decode("ascii", "ignore")
-    nums = re.findall(r"vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)", texto)
+    nums = re.findall(r"vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)", texto, re.I)
     try:
         v = [float(x) for trio in nums for x in trio]
     except ValueError as exc:
@@ -177,6 +225,13 @@ def _cor_hex(c: str | None) -> str | None:
     return None
 
 
+def _eventos(fonte):
+    try:
+        yield from ET.iterparse(fonte, events=("start", "end"))
+    except (ET.ParseError, zipfile.BadZipFile, zlib.error, EOFError) as exc:
+        raise ErroArquivo("Esse 3MF está danificado.") from exc
+
+
 def _ler_modelo(z: zipfile.ZipFile, caminho: str, cache: dict) -> dict:
     """Um arquivo .model: objetos (malha ou componentes), materiais e itens de montagem."""
     caminho = caminho.lstrip("/")
@@ -190,7 +245,7 @@ def _ler_modelo(z: zipfile.ZipFile, caminho: str, cache: dict) -> dict:
         return doc
     obj = None
     with fonte:
-        for evento, el in ET.iterparse(fonte, events=("start", "end")):
+        for evento, el in _eventos(fonte):
             nome = _local(el.tag)
             if evento == "start":
                 if nome == "object":
@@ -208,6 +263,8 @@ def _ler_modelo(z: zipfile.ZipFile, caminho: str, cache: dict) -> dict:
                     obj["t"].append((int(el.get("v1")), int(el.get("v2")), int(el.get("v3"))))
                 except (TypeError, ValueError):
                     pass
+                if len(obj["t"]) > MAX_TRIANGULOS:
+                    raise ErroArquivo(MUITOS_TRIANGULOS)
                 if not doc["pintado"] and any(_local(k) in ("paint_color", "mmu_segmentation") for k in el.attrib):
                     doc["pintado"] = True
                 el.clear()
@@ -234,21 +291,23 @@ def _config_bambu(z: zipfile.ZipFile) -> tuple[dict, list[str]]:
     nomes = set(z.namelist())
     if "Metadata/model_settings.config" in nomes:
         try:
-            raiz = ET.fromstring(z.read("Metadata/model_settings.config"))
+            raiz = ET.fromstring(_ler_item(z, z.getinfo("Metadata/model_settings.config")))
         except ET.ParseError:
             raiz = None
         for o in (raiz.findall("object") if raiz is not None else []):
             meta = {m.get("key"): m.get("value") for m in o.findall("metadata")}
-            partes = {}
+            partes, ignorar = {}, set()
             for p in o.findall("part"):
                 if (p.get("subtype") or "normal_part") != "normal_part":
+                    ignorar.add(p.get("id"))   # modificador, volume negativo, bloqueio ou reforço de suporte: não é peça
                     continue
                 pm = {m.get("key"): m.get("value") for m in p.findall("metadata")}
                 partes[p.get("id")] = pm.get("extruder") or meta.get("extruder")
-            extrusores[o.get("id")] = {"nome": meta.get("name") or "", "extrusor": meta.get("extruder"), "partes": partes}
+            extrusores[o.get("id")] = {"nome": meta.get("name") or "", "extrusor": meta.get("extruder"), "partes": partes,
+                                      "ignorar": ignorar - set(partes)}
     if "Metadata/project_settings.config" in nomes:
         try:
-            cfg = json.loads(z.read("Metadata/project_settings.config"))
+            cfg = json.loads(_ler_item(z, z.getinfo("Metadata/project_settings.config")))
             cores = [(_cor_hex(c) or "") for c in (cfg.get("filament_colour") or [])]
         except ValueError:
             pass
@@ -281,6 +340,10 @@ def ler_3mf(dados: bytes) -> list[dict]:
             o = doc["objetos"].get(oid)
             if not o or nivel > 6:
                 return
+            visitas[0] += 1
+            if visitas[0] > MAX_COMPONENTES or len(saida) + len(o["t"]) > MAX_TRIANGULOS:
+                raise ErroArquivo(MUITOS_TRIANGULOS)
+            pintados.append(doc["pintado"] and bool(o["t"]))
             if o["pid"] in doc["cores"] and o["pindex"] is not None and cor is None:
                 try:
                     cor = doc["cores"][o["pid"]][int(o["pindex"])]
@@ -290,9 +353,11 @@ def ler_3mf(dados: bytes) -> list[dict]:
                 v = o["v"] if m is None else [_aplica(m, *p) for p in o["v"]]
                 nv = len(v)
                 for a, b, c in o["t"]:
-                    if a < nv and b < nv and c < nv:
+                    if 0 <= a < nv and 0 <= b < nv and 0 <= c < nv:
                         saida.append((v[a] + v[b] + v[c], cor))
             for comp in o["comp"]:
+                if comp["id"] in (origem_cfg or {}).get("ignorar", ()):
+                    continue
                 alvo = _ler_modelo(z, comp["caminho"], cache) if comp["caminho"] else doc
                 cm = comp["m"] if m is None else (_compoe(comp["m"], m) if comp["m"] else m)
                 c2 = cor_extrusor((origem_cfg or {}).get("partes", {}).get(comp["id"])) or cor
@@ -304,6 +369,8 @@ def ler_3mf(dados: bytes) -> list[dict]:
                 continue
             cfg = extrusores.get(item["id"])
             tris: list = []
+            pintados: list = []
+            visitas = [0]
             malha(raiz, item["id"], item["m"], cor_extrusor((cfg or {}).get("extrusor")), 0, tris, cfg)
             if not tris:
                 continue
@@ -313,7 +380,7 @@ def ler_3mf(dados: bytes) -> list[dict]:
                 if c and c not in cores:
                     cores.append(c)
             pecas.append({"nome": ((cfg or {}).get("nome") or o.get("nome") or f"Peça {n}")[:80], "tris": tris,
-                          "cores": cores, "pintado": any(d["pintado"] for d in cache.values())})
+                          "cores": cores, "pintado": any(pintados)})
         if not pecas:
             raise ErroArquivo("Esse 3MF não tem nenhuma peça para imprimir.")
         return pecas
@@ -322,7 +389,7 @@ def ler_3mf(dados: bytes) -> list[dict]:
 def _placas_3mf(dados: bytes) -> int:
     try:
         with zipfile.ZipFile(BytesIO(dados)) as z:
-            raiz = ET.fromstring(z.read("Metadata/model_settings.config"))
+            raiz = ET.fromstring(_ler_item(z, z.getinfo("Metadata/model_settings.config")))
             return max(1, len(raiz.findall("plate")))
     except (KeyError, ET.ParseError, zipfile.BadZipFile):
         return 1
@@ -349,13 +416,15 @@ def medir(tris: list[Tri]) -> dict:
         y0 = min(y0, ay, by, cy); y1 = max(y1, ay, by, cy)
         z0 = min(z0, az, bz, cz); z1 = max(z1, az, bz, cz)
         vol += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)
-    if not tris or not all(map(math.isfinite, (x0, x1, y0, y1, z0, z1))):
+    if not tris or not all(map(math.isfinite, (x0, x1, y0, y1, z0, z1, vol))):
         raise ErroArquivo("O modelo não tem geometria válida.")
     return {"x": round(x1 - x0, 2), "y": round(y1 - y0, 2), "z": round(z1 - z0, 2), "volume_mm3": round(abs(vol) / 6, 1)}
 
 
 def _rgb(hexa: str | None) -> tuple[int, int, int]:
-    h = (hexa or "#B9B0A6").lstrip("#")
+    h = (hexa or "").lstrip("#")
+    if not re.fullmatch(r"[0-9a-fA-F]{6}.*", h):
+        h = "B9B0A6"
     return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
 
 
@@ -457,7 +526,7 @@ def analisar_modelos(modelos: list[tuple[str, bytes]]) -> dict:
         for b in brutas:
             triangulos += len(b["tris"])
             if triangulos > MAX_TRIANGULOS:
-                raise ErroArquivo("O envio tem triângulos demais para analisar. Envie em partes menores.")
+                raise ErroArquivo(MUITOS_TRIANGULOS)
             med = medir([t for t, _ in b["tris"]])
             if min(med["x"], med["y"], med["z"]) <= 0:
                 continue

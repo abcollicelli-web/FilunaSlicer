@@ -32,6 +32,7 @@ import sys
 
 LIMITE_COMANDOS = 200
 LIMITE_MM = 2000.0
+LIMITE_FACES = 4_000_000   # faces de uma peça depois de suavizar ou repetir
 OPS = {"cubo", "cilindro", "esfera", "cone", "toro", "texto", "mover", "girar", "escalar", "booleana", "chanfro",
        "suavizar", "matriz", "casca", "apagar", "texto_na_face"}
 FACES = ("topo", "base", "frente", "tras", "esquerda", "direita")
@@ -166,6 +167,8 @@ def executar(cmds, saida):
         from mathutils import Matrix, Vector
         bpy.context.view_layer.update()
         pts = [alvo.matrix_world @ v.co for v in alvo.data.vertices]
+        if not pts:
+            raise Recusa("texto_na_face: a peça ficou vazia depois dos passos anteriores")
         lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
         hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
         meio = (lo + hi) / 2
@@ -207,8 +210,15 @@ def executar(cmds, saida):
         aplicar(alvo, m)
         bpy.data.objects.remove(t, do_unlink=True)
 
+    def cabe(obj, vezes):
+        """Suavizar e repetir multiplicam as faces: para antes de travar o computador."""
+        if len(obj.data.polygons) * vezes > LIMITE_FACES:
+            raise Recusa("A peça ficaria com faces demais. Use menos repetições ou menos suavização.")
+
     for c in cmds:
         op, nome = c["op"], c["nome"].strip()
+        if op in ("cubo", "cilindro", "esfera", "cone", "toro", "texto") and nome in pecas:
+            bpy.data.objects.remove(pecas.pop(nome), do_unlink=True)   # recriada com o mesmo nome: sai a antiga
         if op == "cubo":
             x, y, z = c["tam"]
             bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, z / 2))
@@ -273,10 +283,12 @@ def executar(cmds, saida):
             m.limit_method = "ANGLE"
             aplicar(o, m)
         elif op == "suavizar":
+            cabe(o, 6 * 4 ** (int(c.get("niveis", 1)) - 1))
             m = o.modifiers.new("filuna_suave", "SUBSURF")
             m.levels = m.render_levels = int(c.get("niveis", 1))
             aplicar(o, m)
         elif op == "matriz":
+            cabe(o, int(c["quantidade"]))
             m = o.modifiers.new("filuna_matriz", "ARRAY")
             m.count = int(c["quantidade"])
             m.use_relative_offset = False
@@ -297,7 +309,7 @@ def executar(cmds, saida):
     for o in pecas.values():
         o.select_set(True)
     # STL em mm (a cena está em mm; global_scale 1 mantém os números)
-    if hasattr(bpy.ops.wm, "stl_export"):
+    if "stl_export" in dir(bpy.ops.wm):   # hasattr diz sim para qualquer nome no bpy.ops
         bpy.ops.wm.stl_export(filepath=saida, export_selected_objects=True, global_scale=1.0, apply_modifiers=True)
     else:
         bpy.ops.export_mesh.stl(filepath=saida, use_selection=True, global_scale=1.0)
@@ -307,10 +319,10 @@ def executar(cmds, saida):
 def _resultado(saida, r):
     """O resultado vai num arquivo ao lado da saída (<saida>.json): o Filuna lê dele, não da tela do Blender."""
     texto = json.dumps(r, ensure_ascii=False)
-    print("FILUNA_RESULTADO " + texto)
     if saida:
         with open(saida + ".json", "w", encoding="utf-8") as f:
             f.write(texto)
+    print("FILUNA_RESULTADO " + json.dumps(r))   # só ASCII: a tela do Windows pode não aceitar acento
 
 
 def main(argv):

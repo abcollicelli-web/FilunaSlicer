@@ -20,6 +20,10 @@
 		Promise.all([Filuna.api("GET", "/midia/estado"), Filuna.nativo("midia.preferencia")]).then(function (r) {
 			Filuna.nativo("midia.disponivel", { disponivel: !!r[0].disponivel });
 			if (r[0].disponivel && !ligada()) { SECOES.push(["marca", "✦ Minha marca"], ["posts", "Posts"]); if (grupoDe(st.secao).id == "negocio") desenhar(); else menu(); }
+			else if (!r[0].disponivel && ligada()) {   // outra conta, sem a ferramenta
+				for (var i = SECOES.length - 1; i >= 0; i--) if (SECOES[i][0] == "marca" || SECOES[i][0] == "posts") SECOES.splice(i, 1);
+				if (st.secao == "marca" || st.secao == "posts") abrirSecao("visao"); else menu();
+			}
 		}).catch(function () {});
 	}
 
@@ -36,8 +40,9 @@
 				return '<div class="mm-rede"><b>' + nome + "</b>" + (x.conta ? " · " + E(x.conta) : "") + '<span style="margin-left:auto" class="' + (x.conectado ? "ok-verde" : "s") + '">' +
 					(x.conectado ? "conectado" : '<a href="#" data-conectar="1" data-ajuda="espaco.marca.conectar_rede">Conectar</a>') + "</span></div>";
 			};
+			if (!document.getElementById("mm")) return;   // o cliente já foi para outra seção
 			document.getElementById("mm").outerHTML = '<div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:26px">' +
-				'<div><div class="campo"><label>Logo</label><div style="display:flex;gap:12px;align-items:center">' + (logo ? '<img class="mm-logo" id="mmLogoImg" src="' + logo + '">' : '<span class="mm-logo" id="mmLogoImg"></span>') +
+				'<div><div class="campo"><label>Logo</label><div style="display:flex;gap:12px;align-items:center">' + (logo ? '<img class="mm-logo" id="mmLogoImg" src="' + E(logo) + '">' : '<span class="mm-logo" id="mmLogoImg"></span>') +
 				'<button class="btn" id="mmLogo" data-ajuda="espaco.marca.logo">' + (logo ? "Trocar" : "Escolher logo") + "</button></div></div>" +
 				'<div class="campo"><label>Nome da empresa</label><input type="text" id="mmNome" value="' + E(m.nome) + '"></div>' +
 				'<div class="campo"><label>Cores da marca</label><div class="mm-cores" id="mmCores">' + cores.map(function (c) { return '<input type="color" value="' + E(c) + '">'; }).join("") +
@@ -64,7 +69,7 @@
 				Filuna.nativo("imagens.escolher").then(function (x) {
 					var f = (x.imagens || [])[0]; if (!f) return;
 					novoLogo = f.imagem;
-					document.getElementById("mmLogoImg").outerHTML = '<img class="mm-logo" id="mmLogoImg" src="' + novoLogo + '">';
+					document.getElementById("mmLogoImg").outerHTML = '<img class="mm-logo" id="mmLogoImg" src="' + E(novoLogo) + '">';
 				}).catch(falha);
 			};
 			document.querySelectorAll("[data-conectar]").forEach(function (a) {
@@ -78,7 +83,7 @@
 				Promise.all([Filuna.api("POST", "/midia/marca", corpo), Filuna.nativo("midia.preferencia", { post: document.getElementById("mmAuto").checked })])
 					.then(function () { document.getElementById("mmOk").textContent = "Salvo ✓"; }).catch(falha);
 			};
-		}).catch(function (e) { document.getElementById("mm").outerHTML = ""; falha(e); });
+		}).catch(function (e) { var c = document.getElementById("mm"); if (!c) return; c.outerHTML = ""; falha(e); });
 	};
 
 	window.midiaPosts = function () {
@@ -87,13 +92,14 @@
 		document.getElementById("mmNovo").onclick = function () { Filuna.nativo("midia.abrir").catch(falha); };
 		Filuna.api("GET", "/midia/posts").then(function (r) {
 			var estado = { publicado: "Publicado", pronto: "Esperando você", erro: "Não publicou" };
+			if (!document.getElementById("mp")) return;
 			document.getElementById("mp").outerHTML = '<div class="sub" style="margin-bottom:10px">' + r.cenarios_usados + " cenário(s) usado(s) · nenhum repetido</div>" +
 				(r.posts.length ? '<div class="mm-grade">' + r.posts.map(function (p) {
 					var redes = Object.keys(p.resultado || {}).filter(function (k) { return p.resultado[k].ok; }).join(" + ");
 					return '<div class="mm-card">' + (p.fotos[0] ? '<img src="' + SITE + E(p.fotos[0]) + '">' : "") + "<div><b>" + E(p.produto || "Peça") + "</b>" +
 						E(estado[p.estado] || p.estado) + (redes ? " · " + E(redes) : "") + '<div class="s">Cenário: ' + E(p.cenario) + "</div></div></div>";
 				}).join("") + "</div>" : '<div class="vazio">Nenhum post ainda. Ligue “Post nas redes sociais” ao enviar uma impressão.</div>');
-		}).catch(function (e) { document.getElementById("mp").outerHTML = ""; falha(e); });
+		}).catch(function (e) { var c = document.getElementById("mp"); if (!c) return; c.outerHTML = ""; falha(e); });
 	};
 
 	Filuna.iniciar().then(conferir);

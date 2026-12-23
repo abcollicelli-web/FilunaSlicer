@@ -25,6 +25,7 @@ assert.strictEqual(F.reais(1234.5), "R$ 1234,50");
 assert.strictEqual(F.simbolo(), "R$");
 assert.strictEqual(F.valorCampo(12.5), "12,50");
 assert.strictEqual(F.lerValor("12,50"), 12.5);
+[["1.234,50", 1234.5], ["1.000,00", 1000], ["1.500", 1500], ["25.50", 25.5], ["R$ 2.350,00", 2350]].forEach(function (c) { assert.strictEqual(F.lerValor(c[0]), c[1], c[0]); });
 assert.strictEqual(FP.reais(1234.5), "R$ 1.234,50");
 // conta dos EUA: o site manda "moeda": "USD" em /resumo e a ponte guarda
 ctx.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ moeda: "USD", conta: {} }) });

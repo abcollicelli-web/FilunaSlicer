@@ -94,6 +94,7 @@ jobs:
         with:
           name: filuna-rapido-windows-exe-${{ env.FILUNA_SHA }}
           path: build/OrcaSlicer/
+          include-hidden-files: true   # perfis cujo nome começa com ponto (Dremel ".20mm Standard")
           if-no-files-found: error
           retention-days: 7
       - name: Guardar a árvore de compilação para a próxima correção (opcional)

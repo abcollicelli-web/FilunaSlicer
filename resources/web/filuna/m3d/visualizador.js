@@ -307,10 +307,17 @@ function criarVisualizador(container) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
-  new ResizeObserver(ajustarTamanho).observe(container);
+  const vigiaTamanho = new ResizeObserver(ajustarTamanho);
+  vigiaTamanho.observe(container);
   ajustarTamanho();
 
-  (function loop() { controles.update(); renderer.render(cena, camera); requestAnimationFrame(loop); })();
+  let entrou = false;
+  (function loop() {
+    // a tela que mostrava a peça saiu: solta a memória de vídeo em vez de desenhar para ninguém
+    if (container.isConnected) entrou = true;
+    else if (entrou) { vigiaTamanho.disconnect(); controles.dispose(); soltar(cena); renderer.dispose(); renderer.forceContextLoss(); return; }
+    controles.update(); renderer.render(cena, camera); requestAnimationFrame(loop);
+  })();
 
   function enquadrar(w, d, altura) {
     const alvo = new THREE.Vector3(w / 2, d / 2, Math.min(altura, 120) / 3);
@@ -322,8 +329,15 @@ function criarVisualizador(container) {
     controles.update();
   }
 
+  function soltar(raiz) {
+    raiz.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      for (const m of [].concat(o.material || [])) { if (m.map) m.map.dispose(); m.dispose(); }
+    });
+  }
+
   function montarPlaca(i) {
-    if (grupoPlaca) { cena.remove(grupoPlaca); grupoPlaca.traverse(o => { o.geometry && o.geometry.dispose(); }); }
+    if (grupoPlaca) { cena.remove(grupoPlaca); soltar(grupoPlaca); }
     grupoPlaca = new THREE.Group();
     const { w, d } = mesaTam;
     grupoPlaca.add(criarMesa(w, d));

@@ -62,6 +62,12 @@ jobs:
           $pacote = Join-Path $env:RUNNER_TEMP "pacote"
           New-Item -ItemType Directory -Force $pacote | Out-Null
           Copy-Item -Path (Join-Path $raiz '*') -Destination $pacote -Recurse
+          # arquivos de teste e de compilação não vão para o cliente
+          Get-ChildItem (Join-Path $pacote 'resources/web') -Recurse -File -Include *.test.js,*.test.json | Remove-Item -Force
+          foreach ($sobra in 'include/stb_dxt', 'lib/cmake') { $p = Join-Path $pacote $sobra; if (Test-Path $p) { Remove-Item $p -Recurse -Force } }
+          # os perfis citados no catálogo têm que estar no pacote (nome começando com ponto já sumiu uma vez)
+          $dremel = Get-Content (Join-Path $pacote 'resources/profiles/Dremel.json') -Raw | ConvertFrom-Json
+          foreach ($x in $dremel.process_list) { if (-not (Test-Path -LiteralPath (Join-Path $pacote "resources/profiles/Dremel/$($x.sub_path)"))) { throw "perfil fora do pacote: $($x.sub_path)" } }
           Copy-Item -Path FILUNA/loja-msix/Assets -Destination (Join-Path $pacote 'Assets') -Recurse
           $m = (Get-Content FILUNA/loja-msix/AppxManifest.xml -Raw).Replace('@MSIX_VERSION@', '${{ inputs.versao }}')
           [IO.File]::WriteAllText((Join-Path $pacote 'AppxManifest.xml'), $m, (New-Object Text.UTF8Encoding($false)))

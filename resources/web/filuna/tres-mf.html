@@ -102,7 +102,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 		if (b.dataset.imp) { escolha.impressora = b.dataset.imp; escolha.acao = "ajustar"; e.stopPropagation(); return perguntar(); }
 		if (b.dataset.acao) { escolha.acao = b.dataset.acao; return perguntar(); }
 		if (b.id == "continuar") F.nativo("tresmf.escolher", escolha);
-		else if (b.id == "cancelar") F.nativo("tresmf.escolher", { acao: "abrir" });
+		else if (b.id == "cancelar") F.nativo("tresmf.escolher", { acao: "cancelar" });
 		else if (b.id == "fechar") F.nativo("tresmf.escolher", {});
 		else if (b.id == "fatiar") F.nativo("tresmf.fatiar", {});
 	});

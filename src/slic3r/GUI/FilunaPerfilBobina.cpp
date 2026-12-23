@@ -20,6 +20,7 @@
 #include "slic3r/Utils/NetworkAgent.hpp"
 
 #include <boost/log/trivial.hpp>
+#include <wx/choicdlg.h>
 
 #include <algorithm>
 #include <cctype>
@@ -793,6 +794,7 @@ json opcoes(int filamento)
                 if (!t)
                     continue;
                 json j = {{"tipo_id", t->id},      {"entrada", entrada},          {"nome", nome_da_bobina(*t)},
+                          {"codigo", b.codigo},
                           {"cor", t->cor_hex},     {"cor_nome", t->cor_nome},     {"restante_g", std::lround(b.restante_g)},
                           {"perfil", t->preset_orca}};
                 r["bobinas"].push_back(j);
@@ -963,7 +965,104 @@ std::string nome_da_cor(const std::string& cor)
     return nome;
 }
 
+struct Candidata
+{
+    F::FilunaDb::Bobina         bobina;
+    F::FilunaDb::TipoCadastrado tipo;
+};
+
+// Todas as bobinas que podem ser a desta entrada: o mesmo material e cor parecida (ou o mesmo tipo da mais parecida), menos
+// as que já estão em outra entrada desta impressora. Pela ordem do número.
+std::vector<Candidata> candidatas_da_entrada(F::FilunaDb& db, const std::vector<F::FilunaDb::Bobina>& todas, const std::set<std::string>& usadas,
+                                             const std::string& material, const std::string& cor, const std::string& tipo_mais_parecido)
+{
+    std::vector<Candidata> v;
+    for (const auto& b : todas) {
+        if (usadas.count(b.id))
+            continue;
+        const auto t = db.tipo(b.filamento_tipo_id);
+        if (!t || (!material.empty() && material_base(normalizar(t->material)) != material))
+            continue;
+        if (b.filamento_tipo_id == tipo_mais_parecido || distancia_cor(cor, t->cor_hex) < 60L * 60)
+            v.push_back({b, *t});
+    }
+    std::sort(v.begin(), v.end(), [](const Candidata& x, const Candidata& y) { return x.bobina.codigo < y.bobina.codigo; });
+    return v;
+}
+
+// Pergunta qual é a bobina, pelo número. Devolve o id, ou vazio se o cliente não escolheu nenhuma.
+std::string escolher_pelo_numero(const std::vector<Candidata>& candidatas, const std::map<std::string, std::string>& nome_imp, int entrada,
+                                 const std::string& impressora, const std::string& filamento)
+{
+    wxArrayString linhas;
+    for (const auto& c : candidatas) {
+        const std::string pre  = "impressora:";
+        std::string       onde = Filuna::tr("guardada");
+        if (c.bobina.local.rfind(pre, 0) == 0) {
+            const std::string resto = c.bobina.local.substr(pre.size());
+            const auto        n     = nome_imp.find(resto.substr(0, resto.find(':')));
+            onde = n != nome_imp.end() ? n->second : Filuna::tr("em outra impressora");
+        }
+        linhas.Add(wxString::FromUTF8(c.bobina.codigo + "  ·  " + nome_da_bobina(c.tipo) + " " + c.tipo.cor_nome + "  ·  " +
+                                      std::to_string(std::lround(c.bobina.restante_g)) + " g  ·  " + onde));
+    }
+    wxSingleChoiceDialog dlg(wxGetApp().mainframe,
+                             Filuna::trw_valores("Na entrada {0} da {1} tem um {2}. No seu estoque, {3} bobinas podem ser ela. Qual é?",
+                                                 {std::to_string(entrada), impressora, filamento, std::to_string(candidatas.size())}) +
+                                 "\n" + Filuna::trw("O número está na etiqueta da bobina e em Meu espaço › Estoque."),
+                             Filuna::trw("Qual é a bobina?"), linhas);
+    if (dlg.ShowModal() != wxID_OK || dlg.GetSelection() < 0 || dlg.GetSelection() >= int(candidatas.size()))
+        return {};
+    return candidatas[size_t(dlg.GetSelection())].bobina.id;
+}
+
 } // namespace
+
+std::map<int, BobinaNaEntrada> bobinas_nas_entradas(const std::string& dev_id)
+{
+    std::map<int, BobinaNaEntrada> r;
+    std::string                    dev = dev_id;
+    if (dev.empty()) {
+        MachineObject* o = selecionada();
+        if (o == nullptr)
+            return r;
+        dev = o->get_dev_id();
+    }
+    try {
+        for (const auto& [entrada, b] : bobinas_da_impressora(filuna_db(), FilunaDispositivos::cadastro_de(dev), dev))
+            r[entrada] = {b.codigo, b.restante_g};
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(warning) << "Filuna número da bobina: " << e.what();
+    }
+    return r;
+}
+
+std::map<int, BobinaNaEntrada> bobinas_do_projeto()
+{
+    std::map<int, BobinaNaEntrada> r;
+    MachineObject*                 o = selecionada();
+    if (o == nullptr || wxGetApp().preset_bundle == nullptr || !combina(o))
+        return r;
+    try {
+        F::FilunaDb&      db      = filuna_db();
+        const std::string dev     = o->get_dev_id();
+        const auto        bobinas = bobinas_da_impressora(db, FilunaDispositivos::cadastro_de(dev), dev);
+        if (bobinas.empty())
+            return r;
+        for (const auto& [k, entrada] : entradas_do_projeto(dev, bandejas_de(o), false)) {
+            const auto b = bobinas.find(entrada);
+            if (b == bobinas.end())
+                continue;
+            // o cliente pode ter trocado o filamento do projeto depois: o número só aparece se ainda é o mesmo material
+            const auto t = db.tipo(b->second.filamento_tipo_id);
+            if (t && material_base(normalizar(t->material)) == material_do_filamento(k))
+                r[k] = {b->second.codigo, b->second.restante_g};
+        }
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(warning) << "Filuna número da bobina: " << e.what();
+    }
+    return r;
+}
 
 std::string material_para_entrada(int entrada, const std::string& cor)
 {
@@ -1044,6 +1143,24 @@ void conferir_entradas_com_estoque()
                 for (auto it = dias.rbegin(); it != dias.rend() && k < 3; ++it, ++k)
                     lista += (lista.empty() ? "" : ", ") + *it;
                 hist += Filuna::tr_valores("Você imprimiu com ela nos dias {0}.", {lista});
+            }
+            // 2.5.122: com mais de uma bobina parecida no estoque, perguntar por uma só não ajuda (o cliente dizia "não" e a
+            // certa nunca aparecia): a lista mostra todas, com o número, quanto resta e onde cada uma está.
+            const std::string cor_lida = tr->color; // a leitura pode mudar enquanto a janela está aberta
+            if (const auto podem_ser = candidatas_da_entrada(db, todas, usadas, mat, cor_lida, melhor->filamento_tipo_id); podem_ser.size() > 1) {
+                const std::string qual_e = escolher_pelo_numero(podem_ser, nome_imp, entrada, o->get_dev_name(),
+                                                                (mat.empty() ? material_base(normalizar(tipo_melhor->material)) : mat) + " " +
+                                                                    Filuna::tr(nome_da_cor(cor_lida)));
+                if (qual_e.empty()) {
+                    // a mesma lembrança do "não" que a sincronização automática consulta
+                    wxGetApp().app_config->set("filuna_bobinas_recusadas", dev + ":" + std::to_string(entrada), so_rgb(cor_lida) + "|" + melhor->id);
+                    continue;
+                }
+                const std::string onde_fica = "impressora:" + (cad.empty() ? dev : cad) + ":slot:" + std::to_string(entrada);
+                db.definir_local(qual_e, onde_fica);
+                usadas.insert(qual_e);
+                bobina_ligada(qual_e, onde_fica);
+                continue;
             }
             const std::string material_txt = mat.empty() ? material_base(normalizar(tipo_melhor->material)) : mat;
             const std::string bobina_txt   = tipo_melhor->marca + " " + tipo_melhor->material + " " + tipo_melhor->cor_nome +

@@ -298,7 +298,7 @@
 		var e = event || window.event || arguments.callee.caller.arguments[0];
 		// Filuna: campos de texto (login, código de ligação) precisam receber as teclas.
 		var alvo = e.target || e.srcElement;
-		if (alvo && (alvo.tagName == "INPUT" || alvo.tagName == "TEXTAREA" || alvo.isContentEditable) && !e.ctrlKey && !e.metaKey)
+		if (alvo && (alvo.tagName == "INPUT" || alvo.tagName == "TEXTAREA" || alvo.isContentEditable) && ((!e.ctrlKey && !e.metaKey) || /^[acvxyz]$/i.test(e.key || "")))   // copiar, colar, recortar, selecionar tudo e desfazer
 			return true;
 
 		if (e.ctrlKey && e.metaKey)

@@ -4,6 +4,7 @@
 
 #include "FilunaDados.hpp"
 #include "FilunaLateral.hpp"
+#include "FilunaPerfilBobina.hpp"
 #include "GUI_App.hpp"
 #include "PresetComboBoxes.hpp"
 #include "Tab.hpp"
@@ -100,6 +101,7 @@ struct ItemEstoque
 {
     std::string preset; // perfil do Orca que corresponde (pode ficar vazio)
     wxString    titulo, detalhe;
+    wxString    numeros; // "B-0003 na entrada 2, B-0007": quais bobinas são
     wxColour    cor;
 };
 
@@ -138,8 +140,19 @@ std::vector<ItemEstoque> carregar_estoque(std::vector<Perfil>& perfis)
     try {
         Filuna::FilunaDb&                db = filuna_db();
         std::map<std::string, double>    por_tipo;
-        for (const auto& b : db.bobinas())
+        std::map<std::string, std::string> na_impressora, guardadas; // números das bobinas de cada tipo
+        std::map<std::string, int>         entrada_de;
+        for (const auto& [entrada, b] : FilunaPerfilBobina::bobinas_nas_entradas())
+            entrada_de[b.codigo] = entrada;
+        for (const auto& b : db.bobinas()) {
             por_tipo[b.filamento_tipo_id] += b.restante_g;
+            if (b.restante_g <= 0. || b.codigo.empty())
+                continue;
+            const auto  e = entrada_de.find(b.codigo);
+            std::string& l = (e != entrada_de.end() ? na_impressora : guardadas)[b.filamento_tipo_id];
+            l += (l.empty() ? "" : ", ") +
+                 (e != entrada_de.end() ? Filuna::tr_valores("{0} na entrada {1}", {b.codigo, std::to_string(e->second)}) : b.codigo);
+        }
         for (const auto& t : db.tipos()) {
             const double g = por_tipo[t.id];
             if (g <= 0.)
@@ -159,6 +172,8 @@ std::vector<ItemEstoque> carregar_estoque(std::vector<Perfil>& perfis)
             e.preset  = it == perfis.end() ? std::string() : it->nome;
             e.titulo  = u8(t.marca + " " + t.material);
             e.detalhe = (t.cor_nome.empty() ? wxString() : u8(t.cor_nome) + wxString::FromUTF8(" · ")) + gramas(g);
+            const std::string &aqui = na_impressora[t.id], &fora = guardadas[t.id];
+            e.numeros = u8(aqui + (aqui.empty() || fora.empty() ? "" : ", ") + fora);
             e.cor     = wxColour(u8(t.cor_hex));
             if (!e.cor.IsOk())
                 e.cor = *wxWHITE;
@@ -358,7 +373,7 @@ public:
         }
         if (!est.empty()) {
             titulo(Filuna::trw("No seu estoque Filuna"));
-            const int cw = (w - 2 * gap) / 3, ch = FromDIP(56);
+            const int cw = (w - 2 * gap) / 3, ch = FromDIP(68);
             for (size_t k = 0; k < est.size(); ++k) {
                 m_itens.push_back({ItemLista::estoque, wxRect(int(k % 3) * (cw + gap), y + int(k / 3) * (ch + gap), cw, ch), est[k]});
             }
@@ -450,7 +465,9 @@ private:
                 gc->SetFont(fonte(this, 8.5, true), TEXTO_CLARO);
                 gc->DrawText(caber(this, e.titulo, fonte(this, 8.5, true), tl), tx, r.y + FromDIP(10));
                 gc->SetFont(fonte(this, 7.5, false), TEXTO_APAGADO);
-                gc->DrawText(caber(this, e.detalhe, fonte(this, 7.5, false), tl), tx, r.y + FromDIP(29));
+                gc->DrawText(caber(this, e.detalhe, fonte(this, 7.5, false), tl), tx, r.y + FromDIP(28));
+                gc->SetFont(fonte(this, 7.5, true), TEXTO_CLARO);
+                gc->DrawText(caber(this, e.numeros, fonte(this, 7.5, true), tl), tx, r.y + FromDIP(45));
                 break;
             }
             case ItemLista::perfil: {

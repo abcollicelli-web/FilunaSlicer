@@ -42,6 +42,7 @@
 #include <wx/tooltip.h>
 #include "Widgets/RoundedRectangle.hpp"
 #include "Widgets/StaticBox.hpp"
+#include "FilunaIdioma.hpp"
 
 #include <wx/progdlg.h>
 #include <wx/clipbrd.h>
@@ -1463,7 +1464,9 @@ void MappingItem::render(wxDC &dc)
     {
         dc.DrawBitmap(mapping_item_checked.bmp(), size.x - mapping_item_checked.GetBmpWidth() - FromDIP(4), top);
     }
-    top += 0.5 * mapping_item_checked.GetBmpHeight();
+    // com o número da bobina são três linhas: a primeira sobe para caber
+    if (m_filuna_codigo.empty())
+        top += 0.5 * mapping_item_checked.GetBmpHeight();
 
     // materials name
     dc.SetFont(::Label::Head_12);
@@ -1486,12 +1489,25 @@ void MappingItem::render(wxDC &dc)
 
     //show materials name
     top += txt_size.y + FromDIP(2);
-    m_name.size() > 4 ? dc.SetFont(::Label::Body_9) : dc.SetFont(::Label::Body_12);
+    m_name.size() > 4 || !m_filuna_codigo.empty() ? dc.SetFont(::Label::Body_9) : dc.SetFont(::Label::Body_12);
     if(m_name.size() > 5){
         m_name = m_name.substr(0,5) + "...";
     }
     txt_size = dc.GetTextExtent(m_name);
     dc.DrawText(m_name, wxPoint((GetSize().x - txt_size.x) / 2, top));
+
+    if (!m_filuna_codigo.empty()) {
+        top += txt_size.y;
+        const int largura = GetSize().x - 2 * FromDIP(4);
+        wxString  codigo  = m_filuna_codigo;
+        dc.SetFont(::Label::Body_9);
+        if (dc.GetTextExtent(codigo).x > largura) { // "B-0003-7f2a" (cadastrada em dois computadores): o fim é o que diferencia
+            codigo = codigo.StartsWith("B-") ? codigo.Mid(2) : codigo;
+            dc.SetFont(::Label::Body_8);
+        }
+        txt_size = dc.GetTextExtent(codigo);
+        dc.DrawText(codigo, wxPoint((GetSize().x - txt_size.x) / 2, top));
+    }
 }
 
 void MappingItem::set_data(const wxString &tag_name, wxColour colour, wxString name, bool remain_dect, TrayData data, bool unmatch, std::optional<wxString> tooltip_opt)
@@ -1541,6 +1557,17 @@ void MappingItem::set_data(const wxString &tag_name, wxColour colour, wxString n
     {
         SetToolTip(wxEmptyString);
     }
+}
+
+void MappingItem::set_filuna_codigo(const std::string& codigo, double restante_g)
+{
+    m_filuna_codigo = wxString::FromUTF8(codigo);
+    if (!m_filuna_codigo.empty()) {
+        const wxString dica = Filuna::trw_valores("Bobina {0} do seu estoque, restam {1} g.", {codigo, std::to_string(std::lround(std::max(0., restante_g)))});
+        const wxString tip  = GetToolTipText();
+        SetToolTip(tip.empty() ? dica : dica + "\n" + tip);
+    }
+    Refresh();
 }
 
 void MappingItem::set_checked(bool checked)

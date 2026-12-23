@@ -206,12 +206,6 @@ function ShowModelInfo( pModel )
 	let sLicence=pModel.license.toUpperCase();
 	let sModelDesc=decodeURIComponent(pModel.description);
 	
-	if( pModel.hasOwnProperty('model_id') )
-	{
-		let m_id=pModel['model_id']+'';
-		UpdateModelID( m_id.trim() );
-	}
-	
 	SendWXDebugInfo("Model Name:  "+sModelName);
 	
 	$('#ModelName').text(sModelName);
@@ -221,15 +215,15 @@ function ShowModelInfo( pModel )
 	switch(UploadType)
 	{
 		case 'remix':
-			$('#ModelAuthorType').text(T('remixed_by', 'Remixed by'));
+			$('#ModelAuthorType').attr('data-i18n','remixed_by').text(T('remixed_by', 'Remixed by'));
 			break;
 		case 'shared':
-			$('#ModelAuthorType').text(T('shared_by', 'Shared by'));
+			$('#ModelAuthorType').attr('data-i18n','shared_by').text(T('shared_by', 'Shared by'));
 			break;			
 		case 'origin':
 		case 'profile':
 		default:
-			$('#ModelAuthorType').text(T('created_by', 'Created by'));
+			$('#ModelAuthorType').attr('data-i18n','created_by').text(T('created_by', 'Created by'));
 			break;			
 	}
 	
@@ -418,7 +412,7 @@ function ConstructFileHtml( ID, pItem )
 		let tPath=pOne['filepath'];
 		let tName=decodeURIComponent(pOne['filename']);
 		
-		let sTail=getFileTail(tName).toLowerCase();
+		let sTail=(getFileTail(tName)||'').toLowerCase();
 		
 		//File or Image
 		let strClass='FileIcon';

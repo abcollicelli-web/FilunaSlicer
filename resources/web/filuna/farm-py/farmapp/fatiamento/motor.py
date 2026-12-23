@@ -29,7 +29,7 @@ def tipo_arquivo(nome: str, dados: bytes) -> str:
             n = struct.unpack_from("<I", dados, 80)[0]
             if 84 + n * 50 == len(dados) and n > 0:
                 return "stl"
-        if dados.lstrip()[:5].lower() == b"solid" and b"facet" in dados[:4096].lower():
+        if dados.removeprefix(b"\xef\xbb\xbf").lstrip()[:5].lower() == b"solid" and b"facet" in dados[:4096].lower():
             return "stl"
         raise ErroFatiamento("Esse STL não é válido.")
     raise ErroFatiamento("Envie um arquivo .stl ou .3mf.")

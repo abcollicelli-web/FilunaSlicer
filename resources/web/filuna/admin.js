@@ -148,8 +148,8 @@
 
 	function central() {
 		if (conversaAberta) return abrirConversa(conversaAberta);
+		var busca = (document.getElementById("busca-central") || {}).value || "";   // antes de a tela ser trocada
 		carregando("Central", "E-mail, WhatsApp e redes num lugar só.");
-		var busca = (document.getElementById("busca-central") || {}).value || "";
 		api("/conversas" + (busca ? "?q=" + q(busca) : "")).then(function (r) {
 			var canais = r.canais || {};
 			contador("central", (r.contagens || {}).total_nao_lidas);
@@ -177,11 +177,11 @@
 			document.getElementById("responder").onclick = function () {
 				var t = document.getElementById("texto").value.trim();
 				if (!t) return;
-				this.disabled = true;
-				api("/conversas/" + q(id) + "/acao", { acao: "responder", texto: t }).then(function () { abrirConversa(id); }, falhou);
+				var b = this; b.disabled = true;
+				api("/conversas/" + q(id) + "/acao", { acao: "responder", texto: t }).then(function () { abrirConversa(id); }, function (e) { b.disabled = false; falhou(e); });
 			};
 			corpo().querySelectorAll("[data-a]").forEach(function (b) {
-				b.onclick = function () { b.disabled = true; api("/conversas/" + q(id) + "/acao", { acao: b.getAttribute("data-a") }).then(function () { abrirConversa(id); }, falhou); };
+				b.onclick = function () { b.disabled = true; api("/conversas/" + q(id) + "/acao", { acao: b.getAttribute("data-a") }).then(function () { abrirConversa(id); }, function (e) { b.disabled = false; falhou(e); }); };
 			});
 		}, falhou);
 	}
@@ -193,7 +193,7 @@
 			var decidir = function (prefixo, x) {
 				if (x.estado != "pendente") return '<div class="dica">' + esc(x.estado) + (x.resposta ? " · " + esc(x.resposta) : "") + "</div>";
 				pend++;
-				return r.dono ? '<div class="acoes"><button data-ajuda="admin.aprovar" class="bt pq" data-d="' + prefixo + "/" + esc(x.id) + '" data-v="aprovar">Aprovar</button><button data-ajuda="admin.recusar" class="bt sec pq" data-d="' + prefixo + "/" + esc(x.id) + '" data-v="recusar">Recusar</button></div>' :
+				return r.dono ? '<div class="acoes"><button data-ajuda="admin.aprovar" class="bt pq" data-d="' + prefixo + "/" + q(x.id) + '" data-v="aprovar">Aprovar</button><button data-ajuda="admin.recusar" class="bt sec pq" data-d="' + prefixo + "/" + q(x.id) + '" data-v="recusar">Recusar</button></div>' :
 					'<div class="dica">Só o dono decide.</div>';
 			};
 			var ped = (r.pedidos || []).map(function (x) { return linha({ pt: x.estado == "pendente" ? "aviso" : "", titulo: x.titulo, texto: [x.origem, x.detalhe].filter(Boolean).join(" · "), q: quando(x.criado_em), extra: decidir("/autorizacoes", x) }); });
@@ -215,8 +215,8 @@
 
 	function pessoas() {
 		if (pessoaAberta) return abrirPessoa(pessoaAberta);
-		carregando("Pessoas e planos");
 		var busca = (document.getElementById("busca-pessoas") || {}).value || "";
+		carregando("Pessoas e planos");
 		api("/pessoas" + (busca ? "?q=" + q(busca) : "")).then(function (r) {
 			var itens = (r.pessoas || []).map(function (p) {
 				return linha({ id: p.id, pt: p.ativo ? "" : "grave", titulo: p.nome + " · " + p.email, texto: [p.plano || "Grátis", p.papel != "cliente" ? p.papel : "", p.ativo ? "" : "desativada"].filter(Boolean).join(" · "), q: quando(p.visto_em || p.ultimo_acesso_em || p.criado_em) });
@@ -357,7 +357,7 @@
 		corpo().innerHTML = h;
 		var b;
 		if ((b = document.getElementById("procurar"))) b.onclick = function () { Filuna.nativo("admin.versao.ver").catch(falhou); };
-		if ((b = document.getElementById("baixar"))) b.onclick = function () { this.disabled = true; Filuna.nativo("admin.versao.baixar").catch(falhou); };
+		if ((b = document.getElementById("baixar"))) b.onclick = function () { var b2 = this; b2.disabled = true; Filuna.nativo("admin.versao.baixar").catch(function (e) { b2.disabled = false; falhou(e); }); };
 		if ((b = document.getElementById("trocar"))) b.onclick = function () { Filuna.nativo("admin.versao.trocar").catch(falhou); };
 		if ((b = document.getElementById("voltar-versao"))) b.onclick = function () { Filuna.nativo("admin.versao.voltar").catch(falhou); };
 	}

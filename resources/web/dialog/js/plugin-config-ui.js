@@ -86,7 +86,9 @@ function BuildCustomConfigDocument(html, config, context) {
   applyTheme();
 })();
 <\/script>`;
-  return bridge + html;
+  // Keep the doctype first: anything before it puts the page in quirks mode.
+  const doctype = /^\s*(?:<!--[\s\S]*?-->\s*)*<!doctype[^>]*>/i.exec(html);
+  return doctype ? doctype[0] + bridge + html.slice(doctype[0].length) : bridge + html;
 }
 
 // The host re-themes an open dialog in place (WebViewHostDialog::host_theme_apply_js), which a

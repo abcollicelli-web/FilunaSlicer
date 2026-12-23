@@ -53,6 +53,8 @@ function FlChamar(metodo, caminho, corpo) {
 		});
 }
 
+// Texto dentro de onclick="f(...)": vira texto de JavaScript e depois de HTML (nome com apóstrofo não quebra o clique).
+function FlJs(s) { return FlEsc(JSON.stringify(String(s == null ? "" : s))); }
 function FlEsc(s) {
 	return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
 		return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -89,6 +91,7 @@ function FlAtualizar() {
 	if (!FlToken()) return;
 	FlChamar("GET", "/resumo").then(function (r) {
 		FlMostrar(true);
+		FlPrimeiraDesenhar();   // quem entra depois de abrir o programa também vê as três perguntas
 		$("#FlNome").text(r.conta.nome || r.conta.email);
 		$("#FlEmailLigado").text(r.conta.email);
 		$("#FlInicial").text((r.conta.nome || r.conta.email || "F").trim().charAt(0).toUpperCase());
@@ -107,7 +110,7 @@ function FlAtualizar() {
 		r.avisos.forEach(function (a) {
 			h += '<div class="FlAviso ' + (a.tipo === "limpar" ? "FlVioleta" : "FlLaranja") + '"><b>' + FlEsc(a.titulo) + "</b><p>" + FlEsc(a.texto) + "</p>";
 			if (a.tipo === "limpar" && a.impressora_id)
-				h += '<button type="button" class="FlBotao" data-ajuda="dispositivo.mesa_limpa" onclick="FlMesaLimpa(\'' + FlEsc(a.impressora_id) + '\', this)">Mesa limpa, liberar a próxima</button>';
+				h += '<button type="button" class="FlBotao" data-ajuda="dispositivo.mesa_limpa" onclick="FlMesaLimpa(' + FlJs(a.impressora_id) + ', this)">Mesa limpa, liberar a próxima</button>';
 			h += "</div>";
 		});
 		$("#FlAvisos").html(h || '<p class="FlVazio">Nada precisa de você agora.</p>');
@@ -135,7 +138,7 @@ function FlImpressoras() {
 					(s.bobina_restante_g != null ? FlGramas(s.bobina_restante_g) : "") + "</em></div>";
 			});
 			if (i.estado === "limpar_mesa")
-				h += '<button type="button" class="FlBotao" data-ajuda="dispositivo.mesa_limpa" onclick="event.stopPropagation(); FlMesaLimpa(\'' + FlEsc(i.id) + '\', this)">Mesa limpa</button>';
+				h += '<button type="button" class="FlBotao" data-ajuda="dispositivo.mesa_limpa" onclick="event.stopPropagation(); FlMesaLimpa(' + FlJs(i.id) + ', this)">Mesa limpa</button>';
 			h += "</div>";
 		});
 		$("#FlImpressoras").html(h || '<p class="FlVazio">Nenhuma impressora na Farm ainda.</p>');
@@ -203,6 +206,7 @@ $(function () {
 	});
 	if (FlToken()) {
 		FlMostrar(true);
+		FlPrimeiraDesenhar();   // quem entra depois de abrir o programa também vê as três perguntas
 		FlAtualizar();
 		m_FlTimer = setInterval(function () { if (!document.hidden) FlAtualizar(); }, FL_INTERVALO);
 	} else {

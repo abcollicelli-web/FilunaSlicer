@@ -157,7 +157,7 @@ function vAcompanhar(c) {
 		var t = i.trabalho;
 		h += '<article class="fm-imp"><div class="fm-imp-cab"><div><b>' + E(i.nome) + "</b><small>" + E(i.modelo_nome || "Impressora") + "</small></div>" + T.estado_imp(i, c.estados) + "</div>" +
 			(t ? '<div class="fm-job">' + foto(t.peca_id, t.cor_hex, true) + "<div><b>" + E(t.descricao) + "</b><small>mesa " + t.numero + " de " + t.total + (t.estado == "imprimindo" ? " · " + Math.round(t.progresso || 0) + "%" : "") + "</small></div></div>" + (t.estado == "imprimindo" ? '<div class="fm-barra"><i style="width:' + (t.progresso || 0) + '%"></i></div>' : "") : "") +
-			'<div class="fm-slots">' + (i.slots || []).map(function (s) { return '<div class="fm-slot">' + cor(s.cor_hex) + "<div><b>" + E(s.material ? s.material + " " + (s.cor_nome || "") : "Sem bobina") + "</b><small>" + (s.bobina_id ? "restam " + g(s.restante_g) : "posição " + s.posicao) + "</small></div></div>"; }).join("") + "</div></article>";
+			'<div class="fm-slots">' + (i.slots || []).map(function (s) { return '<div class="fm-slot">' + cor(s.cor_hex) + "<div><b>" + E(s.material ? s.material + " " + (s.cor_nome || "") : "Sem bobina") + "</b><small>" + (s.bobina_id ? (s.bobina_numero ? "bobina nº " + E(s.bobina_numero) + " · " : "") + "restam " + g(s.restante_g) : "posição " + s.posicao) + "</small></div></div>"; }).join("") + "</div></article>";
 	});
 	h += '</div></div><aside class="fm-lado"><section class="bloco"><h2 class="fw-h">Avisos</h2>';
 	v.avisos.forEach(function (a) {
@@ -209,7 +209,7 @@ function ctxLocal(L, passoPedido, falta_cor) {
 		c.linha = W.linha_do_tempo(pl, imps);
 		c.msgs = W.mensagens(pl, cores.length, cores.filter(function (x) { return !x.espera && pendNomes.indexOf(x.nome) >= 0; }).map(function (x) { return x.nome; }));
 		c.aguardando = W.aguardando(pl, r);
-		var por = {}, ordem = [], tot = pl.mesas.filter(function (x) { return !x.bloqueio; }).reduce(function (a, x) { return a + x.gramas; }, 0) || 1;
+		var por = {}, ordem = [], tot = pl.mesas.reduce(function (a, x) { return a + (x.gramas || 0); }, 0) || 1;   // o custo do pedido é o de todas as mesas
 		pl.mesas.forEach(function (x) {
 			if (x.bloqueio == "falta_cor" || !x.impressora_id) return;
 			if (!(x.impressora in por)) { por[x.impressora] = { nome: x.impressora, tempo_s: 0, gramas: 0, pecas: {} }; ordem.push(x.impressora); }
@@ -245,6 +245,7 @@ function acaoLocal(L, f, passoForm) {
 		var pl = planoLocal(L);
 		if (pl && W.aguardando(pl, L.r).length) return "/farm/pedidos/local?passo=5";
 		if (!pl || !pl.mesas.length) return "/farm/pedidos/local?passo=5";
+		if (L.enviando) return null;   // segundo clique não cria outro pedido
 		L.enviando = true;
 		var pecas = L.pecas.map(function (p) { return Object.assign({}, p, { foto: L.fotosB64[p.id] || null }); });
 		Filuna.nativo("farm.salvar", { projeto: L.projeto, dados: { nome: L.nome, arquivo: L.arquivo, tamanho: L.tamanho, analise: { arquivos: L.analise.arquivos, modelos: L.modelos, placas_arquivo: L.analise.placas_arquivo, pecas: pecas },
@@ -358,15 +359,19 @@ function extrasFF() {   // Farm fácil: salvar o horário e pular peça (dois to
 			desenhar();
 		};
 	});
+	var rota = st.rota, depois = function () {   // só nesta tela e sem ninguém digitando ou confirmando
+		var a = document.activeElement, conf = document.getElementById("fpConf");
+		if (st.rota === rota && !(conf && !conf.hidden) && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type != "checkbox")) desenhar();
+	};
 	var pedir = function (imp, lista) {
 		var vela = document.getElementById("fpConf"); if (!vela) return;
 		var nomes = lista.map(function (o) { var el = document.querySelector('.fp-item input[data-pmarca="' + CSS.escape(o) + '"]'); return el ? el.parentNode.querySelector(".n").textContent : o; });
 		var outras = document.querySelectorAll(".fp-item:not(.off)").length - lista.length;
 		vela.hidden = false;
-		vela.innerHTML = '<div class="fp-conf"><h3>Pular a peça ' + nomes.join(", ") + "?</h3><p>Não dá para desfazer: " + (lista.length > 1 ? "as peças ficam" : "a peça fica") + " pela metade na mesa" +
+		vela.innerHTML = '<div class="fp-conf"><h3>Pular a peça ' + E(nomes.join(", ")) + "?</h3><p>Não dá para desfazer: " + (lista.length > 1 ? "as peças ficam" : "a peça fica") + " pela metade na mesa" +
 			(outras > 0 ? " e as outras " + outras + " continuam" : "") + '.</p>' +
 			((document.getElementById("mesa") || {dataset: {}}).dataset.fila == "1" ? '<div class="fp-av">' + (lista.length > 1 ? "Elas voltam" : "Ela volta") + ' para a fila do pedido para imprimir de novo depois.</div>' : '<div class="fp-av">Esta impressão não saiu pela fila da Farm: ' + (lista.length > 1 ? "as peças puladas não voltam" : "a peça pulada não volta") + ' sozinha para imprimir de novo.</div>') +
-			'<div class="fp-bts"><button data-ajuda="farm.nao_pular" class="btn" id="fpNao">Não pular</button><button data-ajuda="farm.confirmar_pular" class="btn btn-mag" id="fpSim">Pular a peça ' + nomes.join(", ") + "</button></div></div>";
+			'<div class="fp-bts"><button data-ajuda="farm.nao_pular" class="btn" id="fpNao">Não pular</button><button data-ajuda="farm.confirmar_pular" class="btn btn-mag" id="fpSim">Pular a peça ' + E(nomes.join(", ")) + "</button></div></div>";
 		document.getElementById("fpNao").onclick = function () { vela.hidden = true; };
 		document.getElementById("fpSim").onclick = function () {
 			vela.hidden = true;
@@ -374,7 +379,7 @@ function extrasFF() {   // Farm fácil: salvar o horário e pular peça (dois to
 			lista.forEach(function (ob) {
 				Filuna.api("POST", "/impressoras/" + encodeURIComponent(imp) + "/pular", { objeto: ob }).then(function () {
 					window.FilunaPular.enviado[imp + "|" + ob] = Date.now(); delete (window.FilunaPular.marcadas[imp] || {})[ob];
-					if (++feitos == lista.length) { desenhar(); setTimeout(desenhar, 8000); setTimeout(desenhar, 30000); setTimeout(desenhar, 62000); }
+					if (++feitos == lista.length) { desenhar(); [8000, 30000, 62000].forEach(function (ms) { setTimeout(depois, ms); }); }
 				}, function (e) { if (aviso) aviso.textContent = (e && e.erro) || "Não foi possível pular."; });
 			});
 		};
@@ -480,7 +485,7 @@ document.addEventListener("click", function (ev) {
 	var esc = ev.target.closest ? ev.target.closest("[data-escolher]") : null;
 	if (esc) {
 		ev.preventDefault();
-		Filuna.nativo("farm.escolher").then(function (r) { if (r && r.caminho) { st.local.arquivoEscolhido = r; st.local.erro = null; desenhar(); } });
+		Filuna.nativo("farm.escolher").then(function (r) { var nm = document.querySelector('input[name="nome"]'); if (nm && st.local) st.local.nome = nm.value.trim(); if (r && r.caminho) { st.local.arquivoEscolhido = r; st.local.erro = null; desenhar(); } });
 		return;
 	}
 	var a = ev.target.closest ? ev.target.closest("a[href]") : null;

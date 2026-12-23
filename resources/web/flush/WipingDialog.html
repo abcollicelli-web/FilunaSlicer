@@ -323,7 +323,8 @@
               id="multiplierInput"
               class="multiplier-input"
               value="1.00"
-              oninput="onMultiplierChange()"
+              oninput="onMultiplierChange(false)"
+              onchange="onMultiplierChange(true)"
             />
           </div>
           <div
@@ -592,21 +593,21 @@
       function handleExtruderSelect(extruder) {
         m_curr_extruder_id = extruder == 'left' ? 0 : 1
         updateVolumeRange(m_min_flush_volumes[m_curr_extruder_id],m_max_flush_volumes[m_curr_extruder_id])
-        updateFlushMultiplier(m_min_flush_multiplier[m_curr_extruder_id],m_max_flush_multiplier[m_curr_extruder_id])
         updateFlushMultiplier(m_curr_extruder_id)
         updateTable(m_raw_matrix[m_curr_extruder_id], m_curr_extruder_id)
       }
 
-      function onMultiplierChange() {
+      // While typing ("0." on the way to "0.8") only the volumes follow; the field itself is corrected when it is left.
+      function onMultiplierChange(corrigir) {
         let val = parseFloat(document.getElementById("multiplierInput").value);
         if (isNaN(val)) val = 1.0;
         if(val<m_min_flush_multiplier){
           val = m_min_flush_multiplier
-          document.getElementById("multiplierInput").value = m_min_flush_multiplier;
+          if (corrigir) document.getElementById("multiplierInput").value = m_min_flush_multiplier;
         }
         else if(val>m_max_flush_multiplier){
           val = m_max_flush_multiplier
-          document.getElementById("multiplierInput").value = m_max_flush_multiplier;
+          if (corrigir) document.getElementById("multiplierInput").value = m_max_flush_multiplier;
         }
         m_flush_multipiers[m_curr_extruder_id] = val;
         for (let i = 0; i < m_number_of_filaments; i++) {
@@ -630,7 +631,7 @@
         if (val !== 1.0) {
             input.style.color = 'orange';
         } else {
-            input.style.color = 'black';
+            input.style.color = '';
         }
 
         let hasException = false;

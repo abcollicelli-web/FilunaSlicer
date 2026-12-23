@@ -101,7 +101,7 @@
 	function custoDe(t) {
 		var c = detalhe(t).custo_centavos; if (c == null) return null;
 		// a ficha guarda o custo previsto; parada no meio custa a parte que imprimiu
-		if (!emAndamento(t) && t.previsto_g > 0 && t.real_g >= 0 && t.estado != "concluido") c = c * Math.min(1, t.real_g / t.previsto_g);
+		if (!emAndamento(t) && t.previsto_g > 0 && t.real_g != null && t.real_g >= 0 && t.estado != "concluido") c = c * Math.min(1, t.real_g / t.previsto_g);
 		return c / 100;
 	}
 	function bobinaDe(t, i) { var b = (t.bobinas || [])[i]; return b && b.id ? b : null; }
@@ -121,7 +121,9 @@
 	}
 
 	function miniatura(t, alvo) {
-		var ok = function (src) { document.querySelectorAll('[data-mini="' + t.id + '"]').forEach(function (x) { x.innerHTML = src ? '<img alt="" src="' + src + '">' : IC.peca; }); };
+		var ok = function (src) { document.querySelectorAll('[data-mini="' + t.id + '"]').forEach(function (x) { x.innerHTML = src ? '<img alt="" src="' + E(src) + '">' : IC.peca; });
+			var cx = src && ui.sel == t.id && document.querySelector("#miFicha .mi-video");   // a foto chegou depois da ficha
+			if (cx) { var vd = cx.querySelector("video"), ic = cx.querySelector(".vazio-v"); if (vd) vd.poster = src; else if (ic && !ic.querySelector("img")) cx.innerHTML = areaVideo(t); } };
 		if (ui.mini[t.id] !== undefined) return ok(ui.mini[t.id]);
 		if (!detalhe(t).miniatura) { ui.mini[t.id] = null; return ok(null); }
 		ui.mini[t.id] = null;
@@ -206,7 +208,7 @@
 		h += '<div class="mi-dentro"><h4>Filamento usado</h4>' + (fs.length ? fs.map(function (f, i) {
 			var b = bobinaDe(t, i), tipo = (b && b.tipo) || {}, nome = b ? [tipo.marca, tipo.material, tipo.cor_nome].filter(Boolean).join(" ") : (f.material || "Filamento") + " (cor do projeto)";
 			return '<div class="mi-fil">' + Filuna.bobinaSVG(corDe(f, b), 38) + '<div style="min-width:0"><div class="t">' + E(nome || "Filamento") + (b ? Filuna.seloValidado(tipo.validado) : "") + "</div>" +
-				'<div class="s">Perfil de filamento: ' + E(f.preset || "—") + "</div></div>" +
+				'<div class="s">' + (b && b.codigo ? "Bobina " + E(b.codigo) + " · " : "") + 'Perfil de filamento: ' + E(f.preset || "—") + "</div></div>" +
 				'<div class="v"><b>' + Filuna.gramas(f.gramas) + (f.metros ? " · " + decimal(f.metros, 1) + " m" : "") + "</b><span>" + (f.custo_centavos != null ? Filuna.dinheiro(f.custo_centavos / 100) + (f.custo_de == "perfil" ? " pelo perfil" : "") : "sem preço") + "</span></div></div>";
 		}).join("") : '<div class="s" style="color:var(--ink2)">Esta impressão é de antes da ficha completa: o Filuna guardou só o peso total (' + Filuna.gramas(g) + ").</div>") + "</div>";
 		// perfis
@@ -258,7 +260,7 @@
 			}
 			aviso("Abrindo no fatiador…");
 			Filuna.nativo("arquivo.abrir", { produto_id: t.produto_id }).then(function (r) {
-				if (r && r.aberto === false) return aviso("Não achei o arquivo neste computador. Clique de novo para localizar.", true);
+				if (r && r.aberto === false) { t.arquivo.situacao = "ausente"; return aviso("Não achei o arquivo neste computador. Clique de novo para localizar.", true); }
 				Filuna.nativo("aba.abrir", { aba: "prepare" });
 			}, function (e) { aviso(e.erro || e.message, true); });
 		};
@@ -286,6 +288,7 @@
 		ui.vistoAntes = lerVisto();
 		Promise.all([Filuna.nativo("impressoes.listar", { limite: 200 }),
 			Filuna.temToken() ? Filuna.api("GET", "/timelapses").catch(function () { return {}; }) : Promise.resolve({})]).then(function (r) {
+			if (!document.getElementById("miCorpo")) return;   // o cliente já foi para outra tela
 			ui.lista = r[0].impressoes || [];
 			ui.videos = {};
 			((r[1] || {}).timelapses || []).forEach(function (v) { if (v && v.trabalho_id) ui.videos[v.trabalho_id] = v; });
@@ -310,7 +313,7 @@
 			var maisNova = ui.lista.reduce(function (a, t) { return t.criado_em > a ? t.criado_em : a; }, "");
 			if (maisNova) marcarVisto(maisNova);
 			st.impNovas = 0; menu();
-		}, function (e) { document.getElementById("miCorpo").outerHTML = '<div class="erro" style="margin-top:18px">' + E(e.erro || e.message) + "</div>"; });
+		}, function (e) { if (document.getElementById("miCorpo")) document.getElementById("miCorpo").outerHTML = '<div class="erro" style="margin-top:18px">' + E(e.erro || e.message) + "</div>"; });
 	};
 
 	// Quantas impressões novas desde a última visita (o número rosa no menu).

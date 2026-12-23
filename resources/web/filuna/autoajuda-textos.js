@@ -455,6 +455,14 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "titulo": "Agora não",
   "texto": "Fecha sem ligar a bobina; para esta mesma leitura da impressora, o Filuna não pergunta de novo."
  },
+ "dispositivo.bobina_da_entrada": {
+  "titulo": "Bobina desta entrada",
+  "texto": "Mostra o número da bobina do seu estoque que está nesta entrada. Clique para dizer qual é ou para trocar por outra."
+ },
+ "dispositivo.bobina_escolher": {
+  "titulo": "Escolher esta bobina",
+  "texto": "Liga esta bobina à entrada da impressora. Confira o número na etiqueta: bobinas iguais têm números diferentes."
+ },
  "dispositivo.bobina_guardar": {
   "titulo": "Guardar",
   "texto": "Cadastra a bobina no estoque e liga à entrada da impressora."
@@ -465,7 +473,11 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "dispositivo.bobina_nao": {
   "titulo": "Não, é outra",
-  "texto": "Mostra outra bobina parecida ou, se não houver, abre o cadastro de uma bobina nova."
+  "texto": "Não é a bobina que apareceu: abre o cadastro de uma bobina nova."
+ },
+ "dispositivo.bobina_nenhuma": {
+  "titulo": "Nenhuma destas, é nova",
+  "texto": "Abre o cadastro para guardar uma bobina que ainda não está no seu estoque."
  },
  "dispositivo.bobina_ok": {
   "titulo": "Beleza!",
@@ -478,6 +490,10 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "dispositivo.bobina_variacao": {
   "titulo": "Variação",
   "texto": "Escolhe a variação exata do material, como Silk ou Matte."
+ },
+ "dispositivo.bobina_voltar": {
+  "titulo": "Voltar para as bobinas",
+  "texto": "Volta para a lista das bobinas que você já tem, sem cadastrar uma nova."
  },
  "dispositivo.cancelar_impressao": {
   "titulo": "Cancelar impressão",
@@ -702,6 +718,10 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  "dispositivo.ver_fabricantes": {
   "titulo": "Ver os fabricantes",
   "texto": "Volta para a lista de fabricantes para escolher a marca da impressora."
+ },
+ "dispositivo.tentar_de_novo": {
+  "titulo": "Tentar de novo",
+  "texto": "Pede de novo ao Filuna a lista que não chegou, sem sair desta tela."
  },
  "dispositivo.verificar": {
   "titulo": "Verificar impressora",
@@ -2149,7 +2169,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "tresmf.cancelar": {
   "titulo": "Cancelar",
-  "texto": "Fecha esta pergunta e abre o arquivo como ele veio."
+  "texto": "Fecha esta pergunta e não abre o arquivo."
  },
  "tresmf.continuar": {
   "titulo": "Continuar",

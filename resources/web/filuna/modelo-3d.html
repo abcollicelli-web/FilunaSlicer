@@ -122,6 +122,7 @@ function aplicar(r) {
 	anim("gramas", atual.gramas, r.gramas, gramasJS); anim("purga", atual.purga, r.purga, gramasJS);
 	anim("preco", atual.preco, r.preco, brl); anim("custo", atual.custo_total, r.custo_total, brl); anim("lucro", atual.lucro, r.lucro, brl);
 	["material", "energia", "mao_obra", "manutencao"].forEach(function (k) { anim("c_" + k, atual.custos[k], r.custos[k], brl); });
+	q("config").textContent = r.mesas.length + " " + (r.mesas.length == 1 ? "mesa" : "mesas") + ", bico " + r.bico + ", camada " + r.camada;
 	q("trocas").textContent = r.trocas; q("ncores").textContent = r.cores.length;
 	var barra = q("barra");
 	if (barra) { var tot = r.preco || 1, vs = [r.custos.material, r.custos.energia, r.custos.mao_obra, r.custos.manutencao, r.lucro]; Array.prototype.forEach.call(barra.children, function (i, n) { i.style.width = (vs[n] / tot * 100) + "%"; }); }

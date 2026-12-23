@@ -115,6 +115,7 @@ jobs:
         with:
           name: Filuna_Windows_x64_portable
           path: out/portable
+          include-hidden-files: true
       - uses: actions/upload-artifact@v4
         with:
           name: Filuna_Windows_x64_installer

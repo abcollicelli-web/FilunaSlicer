@@ -308,6 +308,10 @@ std::string estado_legivel(MachineObject* o)
         return "falhou";
     if (o->is_in_printing_pause())
         return "pausada";
+    // 2.5.122 (FILUNA/MARCAS/elegoo-cc2.md seção 9): na CC2, PREPARE só sai de estado_seguro quando ela está ocupada
+    // ou não disse o que faz SEM impressão em andamento (no meio de uma impressão o agente mantém RUNNING/PAUSE)
+    if (o->printer_agent_id == "filuna_elegoo_cc2" && o->print_status == "PREPARE")
+        return "ocupada";
     if (o->is_in_printing())
         return "imprimindo";
     if (o->print_status == "FINISH")

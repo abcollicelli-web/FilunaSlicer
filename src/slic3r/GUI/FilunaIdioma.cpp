@@ -1,6 +1,7 @@
 #include "FilunaIdioma.hpp"
 
 #include "ActionRegistry.hpp"
+#include "FilunaManutencao.hpp"
 #include "GUI_App.hpp"
 #include "I18N.hpp"
 #include "MainFrame.hpp"
@@ -289,7 +290,8 @@ std::string roteiro_telas()
     // Só nas telas do próprio programa (file://); página da internet aberta na mesma janela não recebe nada.
     // País escolhido, região e fuso do Windows (para o login mandar ao site; campos opcionais).
     const json        local = {{"pais", pais_escolhido()}, {"regiao_windows", regiao_windows()}, {"fuso_windows", fuso_windows()}};
-    const std::string antes = "window.FILUNA_LOCAL = " + local.dump() + ";\n";
+    const std::string antes = "window.FILUNA_LOCAL = " + local.dump() + ";\n" +
+                              "window.FILUNA_VERSAO = " + json(FilunaManutencao::build_local()).dump() + ";\n";
     const int         lingua = idioma_atual();
     if (lingua == PT)
         return "if (location.protocol == 'file:') {\n" + antes + "window.FILUNA_IDIOMA = 'pt';\n}";

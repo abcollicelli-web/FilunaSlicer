@@ -184,3 +184,64 @@ PROVA OK
 - Não testado: o programa inteiro (não compilado, por regra); o executável `slic3rutils_tests` do CMake (a linha foi
   acrescentada, mas ele não foi compilado); a tela (não mostra o resultado até os pedidos da seção 6); nenhuma
   impressora real.
+
+## 9. 2.5.122 — "Ocupada" não é "imprimindo" (caso do dono, 22/12/2026)
+
+### O que aconteceu
+- A CC2 do dono, cadastrada pelo IP, ficou no acompanhamento em segundo plano (`GUI/FilunaAoVivo.cpp`) enquanto a Kobra
+  estava aberta na tela. Parada, com o bico frio, ela apareceu como **"imprimindo" com 0%**.
+- Causa, em duas regras antigas que se somam (nenhuma veio da 2.5.120/121):
+  1. `FilunaElegooCC2Agent::estado_seguro` (15/12): leitura "INCERTO" (código ocupado 3–13/15 ou sem `machine_status`)
+     **fora** de uma impressão vira `PREPARE`, para nunca dizer "livre" sem certeza.
+  2. `FilunaAoVivo::estado_de` e `estado_legivel` (cartão) traduzem `PREPARE` como **"imprimindo"**.
+- Estrago provado: quando a leitura voltou a "livre", o site disparou **"Impressão concluída"** (eventos 2897 em 20/12 e
+  2989 em 22/12) e marcou a Elegoo como **"limpar a mesa"**, que segura a fila da Farm. No programa, a mesma volta
+  dispara o aviso de concluída, o som e a **baixa no estoque** (vigia de `FilunaDispositivos.cpp`).
+- A conexão da Elegoo depois da atualização automática levou perto de 3 min (primeira foto da câmera às 14:18:47 UTC,
+  programa aberto às 14:15:50). Hipótese mais provável, NÃO provada (o registro da hora já tinha saído): cadastrada pelo
+  IP, cada agente novo precisa achar o número de série pela rede (`serie_pelo_ip`, 4 s); se a busca falha, o
+  acompanhamento espera 60 s, e uma conexão que não avisa é abandonada só em 2 min.
+
+### A regra nova
+1. **Estado "ocupada"** (só dentro do programa e da tela): a CC2 avisou um estado ocupado ou incerto **sem impressão em
+   andamento** (`gcode_state == "PREPARE"` com `filuna_incerto`). A tela mostra **"Ocupada · conferindo o que ela está
+   fazendo"**, sem barra de progresso e sem botões de pausar/cancelar.
+2. **No meio de uma impressão nada muda**: o incerto continua "imprimindo" (regra de 15/12), para não fechar o trabalho
+   no meio de uma troca de cor ou de um nivelamento.
+3. **Avisos e estoque**: "ocupada" não é "imprimindo". Sair de "ocupada" para "livre" **não** dispara aviso de
+   concluída, som, evento da casa nem baixa no estoque.
+4. **Site**: o programa manda ao site `"estado": "ocupada"`. O site de hoje entende estado desconhecido como "livre"
+   (`modulos.py` `_fixar_impressora`), o que acaba com o falso "concluída". A Farm pode então oferecer a impressora como
+   livre enquanto ela está ocupada: se mandar imprimir, a própria CC2 recusa ("ocupada", código 1009) e a tela explica.
+   Melhoria do site (separada, depois): reconhecer "ocupada" e não mandar peça para ela.
+5. **Conexão mais rápida**: o número de série achado por qualquer agente da CC2 fica guardado no programa (IP → série),
+   e o agente seguinte (o acompanhamento, ou a reconexão) usa o guardado em vez de procurar de novo pela rede. A
+   primeira falha do acompanhamento tenta de novo em 15 s (as seguintes continuam em 60 s).
+6. **Estado pedido de novo**: enquanto a CC2 não mandou a situação da máquina (`machine_status`), o agente pede o estado
+   (método 1002, só leitura) de novo, no máximo a cada 10 s. Os empurrões da CC2 trazem só o que mudou: se a resposta do
+   começo se perde, a situação não chegava até a impressora mudar (os 8 min de "imprimindo" do caso do dono).
+7. **Quem trata "ocupada" como ocupada** (revisão independente, 22/12): a tomada inteligente que espera o bico esfriar
+   não desliga (`FilunaCasaAvisos.cpp`); o Raio X não roda teste (`FilunaDiagnostico.cpp`); Pausar/Cancelar ficam
+   desligados; a câmera IA não vigia (só "imprimindo"). O cartão da impressora ativa lê "ocupada" do próprio
+   `print_status == "PREPARE"` da CC2 (na CC2 o PREPARE só sai do caso incerto fora da impressão), sem marca global.
+8. **Série guardada vale 10 min** e é esquecida quando a conexão falha ou cai (o IP pode ter passado a outra impressora).
+   A nova tentativa em 15 s vale só enquanto a impressora não conectou nenhuma vez nesta execução do programa.
+9. **Janela aceita**: logo depois de conectar, antes da 1ª situação da máquina, a CC2 aparece "ocupada" por até ~10 s,
+   inclusive se estiver imprimindo (reabrir o programa no meio de uma impressão). O site lê "ocupada" como livre, mas
+   só avisa fim de impressão depois de 5 min parada (`FIM_CONFIRMA_S` em `modulos.py`); o programa não avisa nada.
+10. **Registro**: a CC2 escreve no registro, uma vez por mudança, o código de situação que levou ao "ocupada" (sem IP nem
+   série), e o acompanhamento escreve em quantos segundos cada impressora conectou. Assim o próximo caso se prova.
+
+### Arquivos
+- `src/slic3r/Utils/FilunaElegooCC2Agent.{hpp,cpp}`: série guardada por IP (estática, com trava); registro do código.
+- `src/slic3r/Utils/FilunaTelaRegras.hpp`: `estado_do_relatorio(gcode_state, incerto)` — a tradução num lugar só, com teste.
+- `src/slic3r/GUI/FilunaAoVivo.cpp`: usa a tradução; nova tentativa em 15 s na 1ª falha; tempo de conexão no registro.
+- `src/slic3r/GUI/FilunaDispositivos.cpp`: cartão da impressora ativa mostra "ocupada" (CC2); vigia ignora "ocupada".
+- `src/slic3r/GUI/FilunaCasaAvisos.cpp`, `src/slic3r/GUI/FilunaDiagnostico.cpp`: "ocupada" não desliga tomada nem testa.
+- `resources/web/filuna/dispositivo.html`, `meu-espaco.html`, `raiox.js`: rótulo "Ocupada".
+- Testes: `tests/slic3rutils/test_elegoo_cc2_estado.cpp` (casos novos).
+
+### Como conferir com a impressora (com alguém presente, sem mexer nela)
+- Abrir a Kobra na tela e deixar a CC2 parada em segundo plano: o cartão da CC2 mostra "Livre" ou "Ocupada", nunca
+  "Imprimindo · 0%"; nenhum aviso de "concluída" chega.
+- Fechar e abrir o programa: anotar em quanto tempo a CC2 aparece ligada (o registro diz "conectada em N s").

@@ -88,7 +88,7 @@ function cartaoFF(c) {
 	// 2.5.110: igual ao desenho aprovado (13-farm-computador): câmera ou foto da peça em cima, peça e tempo, botões de ação
 	var t = c.trabalho, vv = c.vivo, cl = { imprimindo: "imp", limpar_mesa: "pro", pausada: "err", offline: "off" }[c.estado] || (c.motivo ? "par" : "liv");
 	var ativo = ["imprimindo", "pausada", "limpar_mesa"].indexOf(c.estado) >= 0;
-	var pct = c.estado == "limpar_mesa" ? 100 : t ? t.progresso : vv ? vv.progresso : 0;
+	var pct = c.estado == "limpar_mesa" ? 100 : Math.round(+((t || vv || {}).progresso) || 0);
 	var img = c.camera && ativo ? '<img data-cam="' + E(c.id) + '" alt="Câmera de ' + E(c.nome) + '">'
 		: t && t.peca_id && ativo ? '<img class="peca" data-foto="' + E(t.peca_id) + '"' + (st.fotos[t.peca_id] ? ' src="' + st.fotos[t.peca_id] + '"' : "") + ' alt="Foto da peça">'
 		: c.capa ? '<img class="capa" data-capa="' + E(c.capa) + '" alt="">' : "";
@@ -184,7 +184,7 @@ function vPainel(d) {
 			'<div class="fd-nums"><div><span>Decorrido</span><b>' + (p.decorrido_s ? horas(p.decorrido_s) : "ainda não começou") + "</b></div><div><span>Restante</span><b>" + (p.resta_s ? horas(p.resta_s) : "—") + "</b></div>" +
 			"<div><span>Material gasto</span><b>" + g(p.gasto_g) + " <small>de " + g(p.previsto_g) + "</small></b></div><div><span>Peças prontas</span><b>" + p.prontas + " <small>de " + p.total + '</small></b></div></div><div class="fd-pecas">';
 		(p.pecas || []).forEach(function (pc) {
-			h += '<div class="fd-peca s-' + E(pc.situacao) + '">' + foto(pc.peca_id, pc.cor) + '<div class="fd-peca-txt"><div class="fd-peca-cab"><b>' + E(pc.nome) + " ×" + pc.total + "</b>" + situacao(pc.situacao) + "</div><small>" + cor(pc.cor) + " " + E(pc.material + " " + pc.cor_nome) + " · " + pc.prontas + " de " + pc.total + " pronta" + pl_(pc.total, "", "s") + "</small>" +
+			h += '<div class="fd-peca s-' + E(pc.situacao) + '">' + foto(pc.peca_id, pc.cor) + '<div class="fd-peca-txt"><div class="fd-peca-cab"><b>' + E(pc.nome) + " ×" + pc.total + "</b>" + situacao(pc.situacao) + "</div><small>" + cor(pc.cor) + " " + E([pc.material, pc.cor_nome].filter(Boolean).join(" ")) + " · " + pc.prontas + " de " + pc.total + " pronta" + pl_(pc.total, "", "s") + "</small>" +
 				(pc.situacao == "ausente" ? '<a data-ajuda="farm.imprimir_agora" class="fd-link fd-agora" href="/farm/pedidos/' + E(p.id) + "?passo=6&grupo=" + E((pc.cor || "#000000").replace("#", "").toUpperCase()) + '">Imprimir agora</a>' : "") + "<ul>";
 			(pc.mesas || []).forEach(function (t) {
 				h += "<li>mesa " + t.numero + "/" + t.total + " · " + E(t.imp_nome || "sem impressora") + " · " +
@@ -250,20 +250,21 @@ function mesaFF(d) {
 	var W = imp.mesa_w || 256, D = imp.mesa_d || 256, agora = Date.now();
 	var marc = PULAR.marcadas[imp.id] || {};
 	ob.forEach(function (o) { if (o.estado == "pulada" || o.estado == "feito") delete marc[o.id]; });   // pulada não fica marcada
-	var nMarc = Object.keys(marc).length, naFila = !!imp.trabalho;
+	var nMarc = Object.keys(marc).length, espera = function (o) { return agora - (PULAR.enviado[imp.id + "|" + o.id] || 0) < 60000 && o.estado != "pulada" && o.estado != "feito"; };
+	var sobram = restam - nMarc - ob.filter(function (o) { return espera(o) && !marc[o.id]; }).length, naFila = !!imp.trabalho;
 	var h = '<section class="bloco" id="mesa" data-fila="' + (naFila ? 1 : 0) + '"><h2>Pular peça</h2><p class="ff-pular-aviso" id="ffPularAviso" role="status">' +
 		(av.pular ? "Toque na peça no desenho ou na lista. O desenho vem do próprio arquivo que está imprimindo." : "Esta impressora ainda não deixa pular peça pelo Filuna.") +
 		'</p><div class="fp-grade"><div><div class="ff-mesa"><div class="ff-placa"></div>';
 	ob.forEach(function (o, k) {
 		if (!o.caixa) return;
 		var x0 = 6 + o.caixa[0] / W * 88, y0 = 6 + (D - o.caixa[3]) / D * 88, w = Math.max(5, (o.caixa[2] - o.caixa[0]) / W * 88), hh = Math.max(5, (o.caixa[3] - o.caixa[1]) / D * 88);
-		var ultima = restam <= 1 && o.estado != "pulada", bloq = o.estado == "feito" || o.estado == "pulada" || !av.pular || ultima;
+		var ultima = sobram <= 1 && !marc[o.id] && o.estado != "pulada", bloq = o.estado == "feito" || o.estado == "pulada" || !av.pular || ultima || espera(o);
 		h += '<button data-ajuda="farm.marcar_peca" class="ff-obj ' + E(o.estado) + (marc[o.id] ? " marcada" : "") + '" data-pmarca="' + E(o.id) + '" data-imp="' + E(imp.id) + '" style="left:' + x0.toFixed(1) + "%;top:" + y0.toFixed(1) + "%;width:" + w.toFixed(1) + "%;height:" + hh.toFixed(1) + '%"' +
 			(bloq ? " disabled" : "") + ' title="' + E(o.nome) + '">' + (k + 1) + (w >= 14 ? "<small>" + E((o.nome || "").slice(0, 14)) + "</small>" : "") + "</button>";   // peça pequena: só o número (o nome está na lista)
 	});
 	h += '</div><div class="ff-leg"><span><i style="background:#6EA0F0"></i>Imprimindo</span><span><i style="background:#FF2E8A"></i>Marcada para pular</span><span><i style="background:#9aa0a6"></i>Já pulada</span><span>Torre, saia e aba não entram</span></div></div><div class="fp-lista">';
 	ob.forEach(function (o, k) {
-		var chave = imp.id + "|" + o.id, pedido = PULAR.enviado[chave], ultima = restam <= 1 && o.estado != "pulada";
+		var chave = imp.id + "|" + o.id, pedido = PULAR.enviado[chave], ultima = sobram <= 1 && !marc[o.id] && o.estado != "pulada";
 		var sub = o.estado == "pulada" ? "A impressora confirmou" : pedido && agora - pedido < 60000 ? "Conferindo com a impressora…" :
 			pedido ? "A impressora não confirmou" : ultima ? "Última peça: não dá para pular (use Cancelar impressão)" : o.estado == "agora" ? "Imprimindo agora" : "Na vez";
 		var tag = o.estado == "pulada" ? '<span class="fp-tag c">Pulada ✓</span>' : pedido && agora - pedido < 60000 ? '<span class="fp-tag a">Aguarde</span>' : marc[o.id] ? '<span class="fp-tag p">Marcada</span>' : "";
