@@ -36,7 +36,8 @@
 		["ss -ltnp", "Portas abertas"],
 		["tail -50 /var/log/nginx/error.log", "Erros do nginx"]
 	];
-	var PERIGO = /(^|[;&|]\s*)(systemctl\s+(restart|stop|disable|kill)|reboot|shutdown|poweroff|halt|rm\s|dd\s|mkfs|chmod\s+-R|chown\s+-R|kill(all)?\s|ufw\s+(deny|delete|disable|reset)|apt(-get)?\s+(remove|purge)|sudo\s+bash\s+\/srv\/filuna-v2\/publicar)/;
+	// O comando pode vir depois de sudo, noutra linha, dentro de $( ) ou com o caminho inteiro.
+	var PERIGO = /(^|[;&|\n(`{]\s*)(sudo\s+(-\S+\s+)*)?((\/usr)?\/s?bin\/)?(systemctl\s+(restart|stop|disable|kill)|reboot|shutdown|poweroff|halt|rm\s|dd\s|mkfs|chmod\s+-R|chown\s+-R|kill(all)?\s|ufw\s+(deny|delete|disable|reset)|apt(-get)?\s+(remove|purge)|bash\s+\/srv\/filuna-v2\/publicar)/;
 	var ACOES = [
 		{ t: "Estado do site", k: "F1", c: CATALOGO[0][0], ic: '<path d="M3 12h4l3-7 4 14 3-7h4"/>' },
 		{ t: "Erros da última hora", k: "F2", c: CATALOGO[1][0], ic: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/>' },
@@ -88,30 +89,34 @@
 			else if (p[0] == "D") terminou(a, parseInt(p[1] || "0", 10));
 			return true;
 		});
-		a.term.parser.registerOscHandler(7, function (dado) { var m = /^file:\/\/[^\/]*(\/.*)$/.exec(dado); if (m) { a.cwd = decodeURIComponent(m[1]).replace(/^\/root(?=\/|$)/, "~"); chip(); } return true; });
+		a.term.parser.registerOscHandler(7, function (dado) { var m = /^file:\/\/[^\/]*(\/.*)$/.exec(dado); if (m) { var pasta = m[1]; try { pasta = decodeURIComponent(pasta); } catch (e) {} a.cwd = pasta.replace(/^\/root(?=\/|$)/, "~"); chip(); } return true; });
 		S.abas.push(a); S.atual = S.abas.length - 1;
 		requestAnimationFrame(function () {
 			try { a.fit.fit(); } catch (e) {}
 			Filuna.nativo("terminal.abrir", { modo: "ssh", colunas: a.term.cols, linhas: a.term.rows }).then(function (r) {
+				if (a.fechada) return Filuna.nativo("terminal.fechar", { id: r.id }).catch(function () {});   // a aba já foi fechada
 				a.id = r.id; a.estado = "login"; pintarAbas(); mostrarModo();
 				a.term.writeln("\x1b[38;5;141mConectando ao filuna3d.com… Digite a senha da chave deste PC quando ela for pedida.\x1b[0m");
 				a.term.focus();
-			}, function (e) { a.estado = "caiu"; a.erro = e.message; pintarAbas(); mostrarModo(); pintarBlocos(); });
+			}, function (e) { if (a.fechada) return; a.estado = "caiu"; a.erro = e.message; pintarAbas(); mostrarModo(); pintarBlocos(); });
 		});
 		pintarAbas(); pintarBlocos(); mostrarModo();
 	}
 	function fecharAba(i) {
 		var a = S.abas[i]; if (!a) return;
+		clearInterval(a.vivo); a.rodando = null; a.fechada = true;
 		if (a.id) Filuna.nativo("terminal.fechar", { id: a.id }).catch(function () {});
 		try { a.term.dispose(); } catch (e) {}
 		a.xtEl.remove(); S.abas.splice(i, 1); S.atual = Math.min(S.atual, S.abas.length - 1);
 		pintarAbas(); pintarBlocos(); mostrarModo();
 	}
 	function reconectar(a) {
+		clearInterval(a.vivo);
 		a.integrada = false; a.estado = "conectando"; a.rodando = null; pintarAbas(); mostrarModo();
 		Filuna.nativo("terminal.abrir", { modo: "ssh", colunas: a.term.cols, linhas: a.term.rows }).then(function (r) {
+			if (a.fechada) return Filuna.nativo("terminal.fechar", { id: r.id }).catch(function () {});
 			a.id = r.id; a.estado = "login"; pintarAbas(); mostrarModo(); a.term.focus();
-		}, function (e) { a.estado = "caiu"; a.erro = e.message; pintarAbas(); pintarBlocos(); mostrarModo(); });
+		}, function (e) { if (a.fechada) return; a.estado = "caiu"; a.erro = e.message; pintarAbas(); pintarBlocos(); mostrarModo(); });
 	}
 	Filuna.ouvir("terminal.saida", function (d) {
 		var a = S.abas.filter(function (x) { return x.id == d.id; })[0];
@@ -233,7 +238,7 @@
 					if (novas.length) { b.respostas = (b.respostas || []).concat(novas.map(function (m) { return m.texto; })); b.perguntando = false; pintarBloco(a, b); }
 					if (b.perguntando && Date.now() < fim) setTimeout(ler, 3000);
 					else if (b.perguntando) { b.perguntando = false; b.respostas = ["Ainda sem resposta aqui. A conversa continua na aba Claude do app Filuna Admin."]; pintarBloco(a, b); }
-				}, function () { if (Date.now() < fim) setTimeout(ler, 5000); });
+				}, function () { if (Date.now() < fim) setTimeout(ler, 5000); else { b.perguntando = false; b.respostas = ["Sem conexão com a Filuna agora. Tente de novo."]; pintarBloco(a, b); } });
 			})();
 		}, function (e) { b.perguntando = false; b.respostas = [(e && e.erro) || "Não deu para falar com a Filuna agora."]; pintarBloco(a, b); });
 	}
@@ -291,7 +296,7 @@
 	$("sv-cmd").addEventListener("blur", function () { setTimeout(function () { S.paleta = false; $("sv-sug").innerHTML = ""; }, 150); });
 	$("sv-cmd").addEventListener("keydown", function (e) {
 		var a = aba(), l = S.sugLista || [];
-		if (e.ctrlKey && (e.key == "c" || e.key == "C") && !this.selectionEnd) { if (a && a.id) Filuna.nativo("terminal.escrever", { id: a.id, texto: "\x03" }); e.preventDefault(); return; }
+		if (e.ctrlKey && (e.key == "c" || e.key == "C") && this.selectionStart == this.selectionEnd) { if (a && a.id) Filuna.nativo("terminal.escrever", { id: a.id, texto: "\x03" }); e.preventDefault(); return; }
 		if (e.ctrlKey && (e.key == "d" || e.key == "D") && a && a.rodando) { Filuna.nativo("terminal.escrever", { id: a.id, texto: "\x04" }); e.preventDefault(); return; }
 		if (l.length && (e.key == "ArrowDown" || e.key == "ArrowUp")) { S.sugSel = (S.sugSel + (e.key == "ArrowDown" ? 1 : l.length - 1)) % l.length; pintarSug(); e.preventDefault(); return; }
 		if (e.key == "Tab") { if (l.length) { this.value = l[S.sugSel][0]; S.paleta = false; pintarSug(); } e.preventDefault(); return; }
@@ -397,7 +402,8 @@
 		c.innerHTML = '<div class="l">' + ICONE.chave + esc(txt) + "</div><code>" + esc(S.chaveFp) + "</code>" +
 			(estado == "nao" ? '<button data-ajuda="servidor.pedir_liberacao" class="sv-bt sec" id="sv-liberar">Pedir a liberação</button>' : "") + (minha && minha.erro ? "<div>Motivo: " + esc(minha.erro) + "</div>" : "");
 		var b = $("sv-liberar"); if (b) b.onclick = pedirLiberacao;
-		if (estado == "pendente") setTimeout(lerServidor, 4000);
+		clearTimeout(S.relogioChave);
+		if (estado == "pendente") S.relogioChave = setTimeout(lerServidor, 4000);
 	}
 	function pedirLiberacao() {
 		return Filuna.nativo("terminal.preparar").then(function (i) {
@@ -413,10 +419,10 @@
 		document.body.appendChild(f);
 		var term = new Terminal({ fontSize: 13, fontFamily: "SvMono, Consolas, monospace", theme: { background: "#110d17", foreground: "#efe9f5", cursor: "#FF2E8A" } });
 		var fit = new FitAddon.FitAddon(); term.loadAddon(fit); term.open($("sv-xt-chave")); fit.fit(); term.focus();
-		S.chaveSessao = { id: 0, term: term, fundo: f };
+		var sessao = S.chaveSessao = { id: 0, term: term, fundo: f };
 		term.onData(function (d) { if (S.chaveSessao && S.chaveSessao.id) Filuna.nativo("terminal.escrever", { id: S.chaveSessao.id, texto: d }); });
 		$("sv-ch-fechar").onclick = function () { if (S.chaveSessao && S.chaveSessao.id) Filuna.nativo("terminal.fechar", { id: S.chaveSessao.id }); f.remove(); S.chaveSessao = null; };
-		Filuna.nativo("terminal.abrir", { modo: "chave", colunas: term.cols, linhas: term.rows }).then(function (r) { S.chaveSessao.id = r.id; },
+		Filuna.nativo("terminal.abrir", { modo: "chave", colunas: term.cols, linhas: term.rows }).then(function (r) { if (S.chaveSessao !== sessao) return Filuna.nativo("terminal.fechar", { id: r.id }).catch(function () {}); sessao.id = r.id; },
 			function (e) { term.writeln("\x1b[31m" + e.message + "\x1b[0m"); });
 	}
 	function chaveCriada(codigo) {

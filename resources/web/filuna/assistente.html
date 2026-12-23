@@ -684,14 +684,15 @@ function telaFiluna(c) {
 		Filuna.api("GET", "/ia/tela").then(function (r) {
 			try { st.telaFia = r && r.js ? { f: new Function("c", "st", "Filuna", "nat", "desenhar", "E", r.js) } : { falhou: 1 }; }
 			catch (e) { st.telaFia = { falhou: 1 }; }
-			if (st.aba == "filuna") { document.getElementById("corpo").innerHTML = ""; desenhar(); }
-		}, function () { st.telaFia = { falhou: 1 }; if (st.aba == "filuna") desenhar(); });
+			if (!st.iaAberta && st.aba != "ia") telaFiluna(c);
+		}, function () { st.telaFia = { falhou: 1 }; if (!st.iaAberta && st.aba != "ia") telaFiluna(c); });
 	}
 	return telaFilunaAjuda(c);
 }
 
 // ---------------------------------------------------------------- Pergunte à Filuna (ajuda da Filuna, grátis)
 function telaFilunaAjuda(c) {
+	var antes = document.getElementById("perg"), escrito = antes ? antes.value : "", comFoco = !!antes && document.activeElement === antes, onde = antes ? antes.selectionStart : 0;
 	c.innerHTML = '<div class="ph"><div class="t">✦ Pergunte à Filuna</div><div class="s">Respostas da ajuda da Filuna · grátis</div></div>' +
 		'<div class="pc" id="chat">' + (st.conversa.length ? st.conversa.map(function (m) {
 			return '<div class="m ' + (m.de == "eu" ? "eu" : "f") + '">' + E(m.t) + (m.fonte ? "<small>" + E(m.fonte) + "</small>" : "") + "</div>"; }).join("")
@@ -699,9 +700,12 @@ function telaFilunaAjuda(c) {
 		"</div>" +
 		'<div class="pf"><div class="pedir" style="flex:1"><textarea id="perg" rows="2" placeholder="Escreva sua pergunta"></textarea></div><button class="bp" id="env" data-ajuda="geral.enviar_mensagem" style="flex:none;padding:0 16px">Enviar</button></div>';
 	var ch = document.getElementById("chat"); ch.scrollTop = 1e6;
+	var campo = document.getElementById("perg");   // o que estava sendo digitado continua no campo
+	campo.value = escrito; if (comFoco) { campo.focus(); campo.setSelectionRange(onde, onde); }
 	on("pia", function () { var u = st.conversa.filter(function (m) { return m.de == "eu"; }).pop(); perguntarIA(u ? u.t : ""); });
 	on("env", function () {
 		var t = document.getElementById("perg").value.trim(); if (!t) return;
+		document.getElementById("perg").value = "";
 		if (!Filuna.temToken()) { st.conversa.push({ de: "eu", t: t }, { de: "f", t: "Entre na sua conta Filuna para perguntar." }); return desenhar(); }
 		st.conversa.push({ de: "eu", t: t }, { de: "f", t: "Pensando…" }); desenhar();
 		Filuna.api("POST", "/ia/ajuda", { texto: t, conversa_id: st.conversaId }).then(function (r) {

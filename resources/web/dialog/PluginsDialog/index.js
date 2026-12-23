@@ -1546,7 +1546,8 @@ function ClearCapabilityConfigView() {
 // rendered into the current view.
 function IsCurrentCapability(payload) {
   return String(payload?.plugin_key || "") === selectedPluginId &&
-    String(payload?.capability_name || "") === selectedCapabilityName;
+    String(payload?.capability_name || "") === selectedCapabilityName &&
+    (!payload?.capability_type || String(payload.capability_type) === selectedCapabilityType);
 }
 
 function ApplyCapabilityConfig(payload) {

@@ -359,6 +359,10 @@ function extrasFF() {   // Farm fácil: salvar o horário e pular peça (dois to
 			desenhar();
 		};
 	});
+	var rota = st.rota, depois = function () {   // só nesta tela e sem ninguém digitando ou confirmando
+		var a = document.activeElement, conf = document.getElementById("fpConf");
+		if (st.rota === rota && !(conf && !conf.hidden) && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type != "checkbox")) desenhar();
+	};
 	var pedir = function (imp, lista) {
 		var vela = document.getElementById("fpConf"); if (!vela) return;
 		var nomes = lista.map(function (o) { var el = document.querySelector('.fp-item input[data-pmarca="' + CSS.escape(o) + '"]'); return el ? el.parentNode.querySelector(".n").textContent : o; });
@@ -375,7 +379,7 @@ function extrasFF() {   // Farm fácil: salvar o horário e pular peça (dois to
 			lista.forEach(function (ob) {
 				Filuna.api("POST", "/impressoras/" + encodeURIComponent(imp) + "/pular", { objeto: ob }).then(function () {
 					window.FilunaPular.enviado[imp + "|" + ob] = Date.now(); delete (window.FilunaPular.marcadas[imp] || {})[ob];
-					if (++feitos == lista.length) { desenhar(); setTimeout(desenhar, 8000); setTimeout(desenhar, 30000); setTimeout(desenhar, 62000); }
+					if (++feitos == lista.length) { desenhar(); [8000, 30000, 62000].forEach(function (ms) { setTimeout(depois, ms); }); }
 				}, function (e) { if (aviso) aviso.textContent = (e && e.erro) || "Não foi possível pular."; });
 			});
 		};
@@ -481,7 +485,7 @@ document.addEventListener("click", function (ev) {
 	var esc = ev.target.closest ? ev.target.closest("[data-escolher]") : null;
 	if (esc) {
 		ev.preventDefault();
-		Filuna.nativo("farm.escolher").then(function (r) { if (r && r.caminho) { st.local.arquivoEscolhido = r; st.local.erro = null; desenhar(); } });
+		Filuna.nativo("farm.escolher").then(function (r) { var nm = document.querySelector('input[name="nome"]'); if (nm && st.local) st.local.nome = nm.value.trim(); if (r && r.caminho) { st.local.arquivoEscolhido = r; st.local.erro = null; desenhar(); } });
 		return;
 	}
 	var a = ev.target.closest ? ev.target.closest("a[href]") : null;

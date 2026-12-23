@@ -67,7 +67,7 @@
 <div id="ficha"></div>
 <script src="ponte.js"></script>
 <script>
-var E = Filuna.esc, SITE = "https://filuna3d.com";
+var E = Filuna.esc;
 var st = { produtos: [], vitrine: {}, sel: null, p: null, bobinas: [], lojas: [], busca: "", msg: "", erro: "", atributos: null, sujo: false };
 
 function novo() { return { id: null, nome: "", descricao: "", sku: "", linha: "", material: "PLA", cores: [], preco: 0, custo: 0, peso_g: 0, tempo_s: 0, medidas: "", estoque: 1, video_url: "", tags: "", publico: true, imagens: [], publicacoes: {}, licenca_origem: "", licenca_autor: "" }; }
@@ -85,7 +85,7 @@ function licencaCard(p) {
 		(mudou ? "" : '<div class="ajuda" style="margin-top:6px"><b>Peça:</b> ' + E(l.peca) + (l.arquivo ? "<br><b>Arquivo:</b> " + E(l.arquivo) : "") + "</div>") +
 		(p.id && !mudou && l.selo != "sem_info" ? '<div class="linha" style="margin-top:10px"><button class="btn peq" id="certificado" data-ajuda="projeto.certificado">Certificado de uso (PDF)</button></div>' : "") + "</div>";
 }
-function img(u) { return u && u.indexOf("http") != 0 && u.indexOf("data:") != 0 ? SITE + u : u; }
+function img(u) { return u && u.indexOf("http") != 0 && u.indexOf("data:") != 0 ? Filuna.site() + u : u; }
 
 function carregar(selecionar) {
 	if (!Filuna.temToken()) {
@@ -201,7 +201,7 @@ function salvar(confirmado) {
 
 function certificado() {
 	Filuna.nativo("config.ler", { chave: "filuna_token" }).then(function (t) {
-		return fetch("https://filuna3d.com/api/slicer/v1/catalogo/" + st.p.id + "/certificado.pdf", { headers: { "Authorization": "Bearer " + t.valor } });
+		return fetch(Filuna.site() + "/api/slicer/v1/catalogo/" + st.p.id + "/certificado.pdf", { headers: { "Authorization": "Bearer " + t.valor } });
 	}).then(function (r) {
 		if (!r.ok) return r.json().then(function (d) { throw new Error(d.erro || "Não deu para gerar o certificado."); });
 		return r.blob().then(function (b) {
@@ -216,7 +216,7 @@ function enviarImagem(dataUrl) {
 	var tipo = dataUrl.slice(5, dataUrl.indexOf(";")), bin = atob(dataUrl.split(",")[1]), arr = new Uint8Array(bin.length);
 	for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
 	return Filuna.nativo("config.ler", { chave: "filuna_token" }).then(function (t) {
-		return fetch("https://filuna3d.com/api/slicer/v1/catalogo/" + st.p.id + "/imagens", { method: "POST", headers: { "Authorization": "Bearer " + t.valor, "Content-Type": tipo }, body: arr });
+		return fetch(Filuna.site() + "/api/slicer/v1/catalogo/" + st.p.id + "/imagens", { method: "POST", headers: { "Authorization": "Bearer " + t.valor, "Content-Type": tipo }, body: arr });
 	}).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw { erro: d.erro }; st.p.imagens = d.produto.imagens; }); });
 }
 
@@ -245,7 +245,7 @@ function publicarComAtributos(loja, confirmado) {
 		st.msg = "Publicando…"; st.erro = ""; desenhar();
 		return Filuna.nativo("config.ler", { chave: "filuna_token" }).then(function (t) {
 			var atr = {}; document.querySelectorAll("[data-atr]").forEach(function (x) { if (x.value) atr[x.dataset.atr] = x.value; });
-			return fetch("https://filuna3d.com/api/slicer/v1/catalogo/" + st.p.id + "/publicar", { method: "POST", headers: { "Authorization": "Bearer " + t.valor, "Content-Type": "application/json" },
+			return fetch(Filuna.site() + "/api/slicer/v1/catalogo/" + st.p.id + "/publicar", { method: "POST", headers: { "Authorization": "Bearer " + t.valor, "Content-Type": "application/json" },
 				body: JSON.stringify({ loja: loja, preco: st.p.preco, categoria: st.atributos && st.atributos.categoria, atributos: atr, confirmar_licenca: !!confirmado }) });
 		}).then(function (r) { return r.json().then(function (d) {
 			st.msg = "";
@@ -253,7 +253,7 @@ function publicarComAtributos(loja, confirmado) {
 			if (r.status == 422) { st.atributos = d; st.erro = d.erro; desenhar(); return; }
 			if (r.status == 409 && d.conectar) { st.erro = d.erro; desenhar(); return; }
 			if (!r.ok) { st.erro = d.erro; desenhar(); return; }
-			st.atributos = null; st.msg = "Publicado no Mercado Livre!"; carregar(st.p.id);
+			st.atributos = null; st.msg = "Publicado em: " + ((st.lojas.filter(function (l) { return l.id == loja; })[0] || {}).nome || loja) + "."; carregar(st.p.id);
 		}); });
 	}).catch(function (e) { st.msg = ""; st.erro = e.erro || e.message; desenhar(); });
 }
@@ -299,7 +299,7 @@ function ligar() {
 	on("escolher", function () { Filuna.nativo("imagens.escolher").then(function (r) { addImagens((r.imagens || []).map(function (i) { return i.imagem; })); }, function (e) { st.erro = e.message; desenhar(); }); });
 	document.querySelectorAll("[data-del]").forEach(function (x) { x.onclick = function () {
 		var f = st.p.imagens[+x.dataset.del];
-		if (!f.id) { st.p.imagens.splice(+x.dataset.del, 1); desenhar(); return; }
+		if (!f.id) { st.p.imagens.splice(+x.dataset.del, 1); st.p._pendentes = (st.p._pendentes || []).filter(function (d) { return d !== f.url; }); desenhar(); return; }
 		Filuna.api("POST", "/catalogo/imagens/" + f.id + "/apagar", {}).then(function (r) { st.p.imagens = r.produto.imagens; carregar(st.p.id); }); }; });
 	on("puxar", valoresAutomaticos);
 	on("addCor", function () { lerCampos(); var n = q("corNome").value.trim() || "Cor"; st.p.cores.push({ nome: n, hex: q("corNova").value, material: st.p.material }); st.sujo = true; desenhar(); });

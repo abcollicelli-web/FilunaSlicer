@@ -12,7 +12,7 @@
  */
 (function () {
 	if (window.FilunaCameraConta || !window.Filuna) return;
-	var API = "https://filuna3d.com/api/slicer/v1";
+	function api() { return Filuna.site() + "/api/slicer/v1"; }
 	var EU = Math.random().toString(36).slice(2), TRAVA = "fl.camconta.trava";
 	var VISTA_MS = 5000, OUTRAS_MS = 20000, PARADA_MS = 60000, LARGURA = 1280, QUALIDADE = 0.72, MAX = 600 * 1024;
 	var ultimo = {}, ocupado = {}, token = "";
@@ -88,7 +88,7 @@
 	}
 
 	function enviar(id, blob) {
-		return fetch(API + "/impressoras/" + encodeURIComponent(id) + "/camera", {
+		return fetch(api() + "/impressoras/" + encodeURIComponent(id) + "/camera", {
 			method: "POST", headers: { "Authorization": "Bearer " + token, "Content-Type": "image/jpeg" }, body: blob
 		}).then(function (r) { return r.ok; }, function () { return false; });
 	}

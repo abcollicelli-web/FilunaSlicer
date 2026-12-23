@@ -24,6 +24,9 @@ namespace Slic3r { namespace GUI { namespace FilunaTresMF {
 // Pergunta o que fazer. Devolve o nome do perfil de impressora escolhido para ajustar, ou vazio para abrir assim mesmo.
 std::string perguntar(wxWindow* pai, const std::string& arquivo, const std::vector<std::string>& perfis_do_arquivo);
 
+// O cliente tocou em Cancelar na última pergunta: o arquivo não deve abrir.
+bool cancelou();
+
 // Depois que o projeto carregou: troca para a impressora escolhida e ajusta o resto. Devolve {"mudancas": [...]}.
 nlohmann::json ajustar(const std::string& impressora);
 

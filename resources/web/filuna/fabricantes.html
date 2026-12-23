@@ -79,7 +79,8 @@ var SELO = '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 2 3.3-.2.9 3.2 2.7 1.9-1
 
 function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 function faixa(f, un) {
-	if (!f || f.length != 2) return "";
+	if (!f || f.length != 2 || (f[0] == null && f[1] == null)) return "";
+	if (f[1] == null) return "a partir de " + f[0] + un;
 	if (f[0] == null) return "até " + f[1] + un;
 	return f[0] == f[1] ? f[0] + un : f[0] + "–" + f[1] + un;
 }

@@ -23,8 +23,8 @@
 			var v = valores && valores[c] != null ? valores[c] : null;
 			return v == null ? _ : '<text data-campo="' + c + '"' + resto + ">" + esc(v) + "</text>";
 		});
-		s = s.replace(/data-cor="(principal|apoio|detalhe)"/g, function (m, k) { return 'fill="' + paleta[k] + '" ' + m; });
-		s = s.replace(/data-cor-traco="(principal|apoio|detalhe)"/g, function (m, k) { return 'stroke="' + paleta[k] + '" ' + m; });
+		s = s.replace(/data-cor="(principal|apoio|detalhe)"/g, function (m, k) { return 'fill="' + corHex(paleta[k]) + '" ' + m; });
+		s = s.replace(/data-cor-traco="(principal|apoio|detalhe)"/g, function (m, k) { return 'stroke="' + corHex(paleta[k]) + '" ' + m; });
 		if (modo == "arte") s = s.replace(/<g data-destino="(corte|vinco)"[^>]*>[\s\S]*?<\/g>/g, "");
 		if (modo == "guia") s = s.replace(/<g data-destino="vinco"[^>]*>[\s\S]*?<\/g>/g, "").replace(/(<g data-destino="corte" fill="none") stroke="[^"]*" stroke-width="[^"]*"/, '$1 stroke="#b9b9b9" stroke-width="0.12"');
 		if (modo == "corte") s = s.replace(/<g data-destino="arte">[\s\S]*?<\/g>(?=<g data-destino=|<\/svg>)/, "");
@@ -97,6 +97,7 @@
 	function temLista(item) { return !!(item.lista && item.lista.campo && item.lista.valores && item.lista.valores.length); }
 	function quantos(item) { return temLista(item) ? item.lista.valores.length : item.quantidade; }
 
+	function corHex(c) { return /^#[0-9a-f]{3,8}$/i.test(c || "") ? c : "#000000"; }
 	function novoProjeto(kit) {
 		return { id: null, nome: kit.nome, kit: kit.id, folha: "A4", paleta: { principal: kit.paleta.principal, apoio: kit.paleta.apoio, detalhe: kit.paleta.detalhe }, guia: true,
 			pecas: kit.pecas.map(function (p) { var v = {}; p.campos.forEach(function (c) { v[c.id] = c.padrao; }); return { id: p.id, quantidade: p.quantidade, valores: v, lista: null }; }),
@@ -118,11 +119,28 @@
 		clearTimeout(st.relogio);
 		st.relogio = setTimeout(gravar, 1500);
 	}
+	// Uma gravação por projeto de cada vez: o segundo pedido espera e usa o número que o primeiro recebeu.
 	function gravar() {
-		var p = st.proj; if (!p) return;
+		var p = st.proj; if (!p) return Promise.resolve();
+		if (gravando) { gravarDeNovo = p; return gravando; }
+		gravando = salvarProjeto(p).then(function () {
+			gravando = null;
+			var q = gravarDeNovo; gravarDeNovo = null;
+			if (q) return (gravando = salvarProjeto(q).then(function () { gravando = null; }));
+		});
+		return gravando;
+	}
+	var gravando = null, gravarDeNovo = null;
+	function voltarAosKits() {
+		clearTimeout(st.relogio);
+		var limite = new Promise(function (ok) { setTimeout(ok, 4000); }), feito = gravar();
+		st.proj = null; st.passo = 1;
+		Promise.race([feito, limite]).then(function () { st.projetos = null; st.kits = null; if (!st.proj) ir(1); });   // a lista vem já com este projeto
+	}
+	function salvarProjeto(p) {
 		var corpo = { nome: p.nome, dados: p }, id = p.id;
-		(id ? Filuna.api("PUT", "/papelaria/projetos/" + id, corpo) : Filuna.api("POST", "/papelaria/projetos", corpo)).then(function (r) {
-			if (st.proj === p && r && r.projeto) p.id = r.projeto.id;
+		return (id ? Filuna.api("PUT", "/papelaria/projetos/" + id, corpo) : Filuna.api("POST", "/papelaria/projetos", corpo)).then(function (r) {
+			if (r && r.projeto) p.id = r.projeto.id;
 			st.salvo = "Salvo"; marca();
 		}, function (e) { st.salvo = (e && e.erro) || "Sem internet: não consegui salvar agora"; marca(); });
 	}
@@ -160,7 +178,7 @@
 	function ligarBarra() {
 		el().querySelectorAll("[data-passo]").forEach(function (b) { b.onclick = function () { if (!b.disabled) { st.passo = +b.dataset.passo; tela(); } }; });
 	}
-	function ir(n) { st.passo = n; st.erro = ""; tela(); window.scrollTo(0, 0); }
+	function ir(n) { clearTimeout(st.relogioBusca); st.passo = n; st.erro = ""; tela(); window.scrollTo(0, 0); }
 
 	// Ajusta a letra de cada texto à largura máxima do desenho (a fonte do computador nem sempre é a do modelo).
 	function ajustar(raiz) {
@@ -183,6 +201,16 @@
 		}
 		[t1, t2, t3, t4, t5][(st.proj ? st.passo : 1) - 1]();
 		ligarBarra(); ajustar();
+	}
+
+	// Sair de um campo clicando num botão: a tela só se redesenha depois do clique, senão o botão some antes dele.
+	var apertado = false;
+	if (typeof document != "undefined") document.addEventListener("pointerdown", function () { apertado = true; }, true);
+	if (typeof document != "undefined") ["pointerup", "pointercancel"].forEach(function (n) { document.addEventListener(n, function () { setTimeout(function () { apertado = false; }, 0); }, true); });
+	function telaDepois() {
+		if (!apertado) return tela();
+		var p = st.proj, passo = st.passo, peca = st.peca;
+		(function espera() { if (apertado) return setTimeout(espera, 30); if (st.proj === p && st.passo === passo && st.peca === peca) tela(); })();
 	}
 
 	// ---- 1 Festa e kit
@@ -267,16 +295,16 @@
 				document.getElementById("pkPalco").innerHTML = pintar(peca.svg, p.paleta, item.valores, "arte").replace(/width="[\d.]+mm" height="[\d.]+mm"/, 'style="width:min(100%,' + Math.round(peca.largura_mm * 4.2) + 'px)"');
 				ajustar(document.getElementById("pkPalco"));
 			};
-			inp.onchange = function () { var c = inp.dataset.campo; tela(); var n = el().querySelector('input[data-campo="' + c + '"]'); if (n) n.focus(); };
+			inp.onchange = function () { var c = inp.dataset.campo; if (apertado) return telaDepois(); tela(); var n = el().querySelector('input[data-campo="' + c + '"]'); if (n) n.focus(); };
 		});
-		document.getElementById("pkNome").onchange = function (e) { p.nome = e.target.value.trim() || kit.nome; mudou(); tela(); };
-		document.getElementById("pkQtd").onchange = function (e) { item.quantidade = Math.min(2000, Math.max(1, parseInt(e.target.value, 10) || 1)); mudou(); tela(); };
+		document.getElementById("pkNome").onchange = function (e) { p.nome = e.target.value.trim() || kit.nome; mudou(); telaDepois(); };
+		document.getElementById("pkQtd").onchange = function (e) { item.quantidade = Math.min(2000, Math.max(1, parseInt(e.target.value, 10) || 1)); mudou(); telaDepois(); };
 		el().querySelectorAll("[data-paleta]").forEach(function (b) { b.onclick = function () { var c = PALETAS[+b.dataset.paleta]; p.paleta = { principal: c[0], apoio: c[1], detalhe: c[2] }; mudou(); tela(); }; });
-		[["pkC1", "principal"], ["pkC2", "apoio"], ["pkC3", "detalhe"]].forEach(function (x) { document.getElementById(x[0]).onchange = function (e) { p.paleta[x[1]] = e.target.value; mudou(); tela(); }; });
-		document.getElementById("pkListaCampo").onchange = function (e) { item.lista = e.target.value ? { campo: e.target.value, valores: (item.lista && item.lista.valores) || [] } : null; mudou(); tela(); };
+		[["pkC1", "principal"], ["pkC2", "apoio"], ["pkC3", "detalhe"]].forEach(function (x) { document.getElementById(x[0]).onchange = function (e) { p.paleta[x[1]] = e.target.value; mudou(); telaDepois(); }; });
+		document.getElementById("pkListaCampo").onchange = function (e) { item.lista = e.target.value ? { campo: e.target.value, valores: (item.lista && item.lista.valores) || [] } : null; mudou(); telaDepois(); };
 		var nm = document.getElementById("pkLista");
-		if (nm) nm.onchange = function () { item.lista.valores = nm.value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 500); mudou(); tela(); };
-		document.getElementById("pkVoltar").onclick = function () { clearTimeout(st.relogio); gravar(); st.proj = null; st.projetos = null; st.kits = null; ir(1); };
+		if (nm) nm.onchange = function () { item.lista.valores = nm.value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 500); mudou(); telaDepois(); };
+		document.getElementById("pkVoltar").onclick = voltarAosKits;
 		document.getElementById("pkIr").onclick = function () { st.folhaVista = 0; ir(3); };
 	}
 
@@ -356,8 +384,8 @@
 	}
 	function t5() {
 		var p = st.proj, kit = kitDe(p), r = resumo(p, kit), sobra = Math.round(((p.preco || 0) - r.custo) * 100) / 100;
-		var orc = "Orçamento: " + p.nome + "\n" + kit.pecas.map(function (q, i) { return "- " + quantos(p.pecas[i]) + " × " + q.nome; }).join("\n") +
-			"\nTotal: " + dinheiro(p.preco || 0) + (p.entrega ? "\nEntrega: " + p.entrega : "");
+		var orcamento = function () { return "Orçamento: " + p.nome + "\n" + kit.pecas.map(function (q, i) { return "- " + quantos(p.pecas[i]) + " × " + q.nome; }).join("\n") +
+			"\nTotal: " + dinheiro(p.preco || 0) + (p.entrega ? "\nEntrega: " + p.entrega : ""); };
 		el().innerHTML = cabeca("Confira, mande o orçamento e divulgue o kit pronto.") +
 			'<div class="pk-cols" style="grid-template-columns:minmax(0,1fr) 320px"><div class="pk-lado">' +
 			'<div class="campo"><label>Legenda pronta para postar</label><textarea class="pk-texto" id="pkLeg" data-ajuda="espaco.papelaria.legenda">' + E(legenda(p, kit)) + "</textarea></div>" +
@@ -377,15 +405,19 @@
 		function copiar(texto, msg) {
 			var ok = function () { document.getElementById("pkAviso").textContent = msg; };
 			if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(ok, function () { document.getElementById("pkAviso").textContent = "Não consegui copiar. Selecione o texto e copie."; });
-			else { var t = document.getElementById("pkLeg"); t.value = texto; t.select(); try { document.execCommand("copy"); ok(); } catch (e) { /* o texto fica selecionado */ } }
+			else {   // sem a área de transferência: um campo à parte, para não mexer na legenda
+				var t = document.createElement("textarea"); t.value = texto; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select();
+				var foi = false; try { foi = document.execCommand("copy"); } catch (e) {}
+				t.remove(); if (foi) ok(); else document.getElementById("pkAviso").textContent = "Não consegui copiar. Selecione o texto e copie.";
+			}
 		}
 		document.getElementById("pkCopLeg").onclick = function () { copiar(document.getElementById("pkLeg").value, "Legenda copiada."); };
-		document.getElementById("pkCopOrc").onclick = function () { copiar(orc, "Orçamento copiado. Cole no WhatsApp do cliente."); };
+		document.getElementById("pkCopOrc").onclick = function () { p.entrega = document.getElementById("pkEntrega").value.trim(); copiar(orcamento(), "Orçamento copiado. Cole no WhatsApp do cliente."); };
 		document.getElementById("pkPreco").onchange = function (e) { p.preco = Math.max(0, parseFloat(e.target.value) || 0); mudou(); tela(); };
 		document.getElementById("pkEntrega").onchange = function (e) { p.entrega = e.target.value.trim(); mudou(); };
 		el().querySelectorAll("[data-conf]").forEach(function (c) { c.onchange = function () { p.feito["c" + c.dataset.conf] = c.checked; mudou(); }; });
 		document.getElementById("pkVoltar").onclick = function () { ir(4); };
-		document.getElementById("pkFim").onclick = function () { clearTimeout(st.relogio); gravar(); st.proj = null; st.projetos = null; st.kits = null; ir(1); };
+		document.getElementById("pkFim").onclick = voltarAosKits;
 	}
 
 	if (typeof window != "undefined") window.papelariaKits = { tela: tela, estado: st };

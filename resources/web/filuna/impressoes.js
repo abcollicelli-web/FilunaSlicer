@@ -121,7 +121,9 @@
 	}
 
 	function miniatura(t, alvo) {
-		var ok = function (src) { document.querySelectorAll('[data-mini="' + t.id + '"]').forEach(function (x) { x.innerHTML = src ? '<img alt="" src="' + src + '">' : IC.peca; }); };
+		var ok = function (src) { document.querySelectorAll('[data-mini="' + t.id + '"]').forEach(function (x) { x.innerHTML = src ? '<img alt="" src="' + E(src) + '">' : IC.peca; });
+			var cx = src && ui.sel == t.id && document.querySelector("#miFicha .mi-video");   // a foto chegou depois da ficha
+			if (cx) { var vd = cx.querySelector("video"), ic = cx.querySelector(".vazio-v"); if (vd) vd.poster = src; else if (ic && !ic.querySelector("img")) cx.innerHTML = areaVideo(t); } };
 		if (ui.mini[t.id] !== undefined) return ok(ui.mini[t.id]);
 		if (!detalhe(t).miniatura) { ui.mini[t.id] = null; return ok(null); }
 		ui.mini[t.id] = null;
@@ -258,7 +260,7 @@
 			}
 			aviso("Abrindo no fatiador…");
 			Filuna.nativo("arquivo.abrir", { produto_id: t.produto_id }).then(function (r) {
-				if (r && r.aberto === false) return aviso("Não achei o arquivo neste computador. Clique de novo para localizar.", true);
+				if (r && r.aberto === false) { t.arquivo.situacao = "ausente"; return aviso("Não achei o arquivo neste computador. Clique de novo para localizar.", true); }
 				Filuna.nativo("aba.abrir", { aba: "prepare" });
 			}, function (e) { aviso(e.erro || e.message, true); });
 		};
@@ -286,6 +288,7 @@
 		ui.vistoAntes = lerVisto();
 		Promise.all([Filuna.nativo("impressoes.listar", { limite: 200 }),
 			Filuna.temToken() ? Filuna.api("GET", "/timelapses").catch(function () { return {}; }) : Promise.resolve({})]).then(function (r) {
+			if (!document.getElementById("miCorpo")) return;   // o cliente já foi para outra tela
 			ui.lista = r[0].impressoes || [];
 			ui.videos = {};
 			((r[1] || {}).timelapses || []).forEach(function (v) { if (v && v.trabalho_id) ui.videos[v.trabalho_id] = v; });
@@ -310,7 +313,7 @@
 			var maisNova = ui.lista.reduce(function (a, t) { return t.criado_em > a ? t.criado_em : a; }, "");
 			if (maisNova) marcarVisto(maisNova);
 			st.impNovas = 0; menu();
-		}, function (e) { document.getElementById("miCorpo").outerHTML = '<div class="erro" style="margin-top:18px">' + E(e.erro || e.message) + "</div>"; });
+		}, function (e) { if (document.getElementById("miCorpo")) document.getElementById("miCorpo").outerHTML = '<div class="erro" style="margin-top:18px">' + E(e.erro || e.message) + "</div>"; });
 	};
 
 	// Quantas impressões novas desde a última visita (o número rosa no menu).

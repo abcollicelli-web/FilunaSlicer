@@ -57,5 +57,6 @@ jobs:
         with:
           name: filuna-pacote-rapido-${{ github.sha }}
           path: pacote/
+          include-hidden-files: true   # perfis cujo nome começa com ponto (Dremel ".20mm Standard")
           if-no-files-found: error
           retention-days: 14

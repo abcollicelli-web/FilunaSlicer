@@ -99,20 +99,27 @@ function FuzzyRanges(text, query, caseSensitive) {
     return null;
   const ranges = [];
   let qi = 0;
-  for (let i = 0; i < t.length && qi < needle.length; i++) {
-    if (Norm(t[i], caseSensitive) === needle[qi]) {
+  let i = 0;
+  // Whole characters, not UTF-16 units: an emoji, or a letter whose fold is longer than one unit, matches as one.
+  for (const ch of t) {
+    if (qi >= needle.length)
+      break;
+    const folded = Norm(ch, caseSensitive);
+    const end = i + ch.length;
+    if (folded && needle.startsWith(folded, qi)) {
       const last = ranges[ranges.length - 1];
       if (last && last[1] === i)
-        last[1] = i + 1;
+        last[1] = end;
       else
-        ranges.push([i, i + 1]);
-      qi++;
+        ranges.push([i, end]);
+      qi += folded.length;
     }
+    i = end;
   }
   return qi === needle.length ? ranges : null;
 }
 
-// Whole word: literal \b-bounded match that bypasses fuzzy. The per-char fold keeps the haystack
+// Whole word: literal match bounded by non-word characters (any alphabet, "c++" included) that bypasses fuzzy. The per-char fold keeps the haystack
 // length-aligned to the original text, so regex indices map straight back to original offsets.
 // note: one-to-many folds (ligatures, eszett) shift offsets by a char; rare in names, cosmetic only.
 function WholeWordRanges(text, query, caseSensitive) {
@@ -120,10 +127,10 @@ function WholeWordRanges(text, query, caseSensitive) {
   const needle = Array.from(query || "").map((ch) => Norm(ch, caseSensitive)).join("");
   if (!needle)
     return null;
-  const re = new RegExp(`\\b${EscapeRegExp(needle)}\\b`, "g");
+  const re = new RegExp(`(?<![\\p{L}\\p{N}_])${EscapeRegExp(needle)}(?![\\p{L}\\p{N}_])`, "gu");
   const ranges = [];
   let match;
-  // why: needle is non-empty, so \b-bounded matches are never zero-length - no empty-match guard needed.
+  // why: needle is non-empty, so matches are never zero-length - no empty-match guard needed.
   while ((match = re.exec(haystack)) !== null)
     ranges.push([match.index, match.index + match[0].length]);
   return ranges.length > 0 ? ranges : null;

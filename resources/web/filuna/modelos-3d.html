@@ -67,8 +67,14 @@ var E = Filuna.esc, itens = [], cat = "Todos";
 function semAcento(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
 var busca = "";
 function bate(campos) { if (!busca) return true; var alvo = semAcento(campos.join(" ")); return semAcento(busca).split(/\s+/).filter(Boolean).every(function (p) { return alvo.indexOf(p) >= 0; }); }
-function marcar(t) { var s = E(t); if (!busca) return s; semAcento(busca).split(/\s+/).filter(function (p) { return p.length > 1; }).forEach(function (p) {
-	var base = semAcento(s), i = base.indexOf(p); if (i >= 0 && s.slice(i, i + p.length).indexOf("&") < 0) s = s.slice(0, i) + "<mark>" + s.slice(i, i + p.length) + "</mark>" + s.slice(i + p.length); }); return s; }
+function marcar(t) {   // acha as palavras no texto puro e só depois monta o HTML
+	t = String(t == null ? "" : t);
+	var base = semAcento(t), marca = [], h = "", i;
+	if (!busca || base.length != t.length) return E(t);
+	semAcento(busca).split(/\s+/).forEach(function (p) { if (p.length < 2) return; var k = base.indexOf(p); if (k >= 0) for (i = k; i < k + p.length; i++) marca[i] = 1; });
+	for (i = 0; i < t.length; i++) h += (marca[i] && !marca[i - 1] ? "<mark>" : "") + E(t[i]) + (marca[i] && !marca[i + 1] ? "</mark>" : "");
+	return h;
+}
 function ligarBusca() {
 	var c = document.getElementById("busca"), cx = document.getElementById("buscaCx");
 	c.oninput = function () { busca = c.value.trim(); cx.classList.toggle("tem", !!busca); desenhar(); };

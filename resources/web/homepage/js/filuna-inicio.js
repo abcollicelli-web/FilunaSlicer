@@ -78,19 +78,19 @@ function fiCores(i, ativa) {
 }
 function fiCartaoImp(i) {
 	var e = FI_ESTADO[i.estado] || [i.estado || "—", "off"], nome = i.nome || i.modelo_nome || "Impressora";
-	var abre = "FlAbrirAba('filuna.dispositivo', 'unidade:" + FlEsc(nome).replace(/'/g, "&#39;") + "')";
+	var abre = "FlAbrirAba('filuna.dispositivo', " + FlJs("unidade:" + nome) + ")";
 	if (i.estado == "imprimindo" || i.estado == "pausada") {
 		var p = Math.max(0, Math.min(100, Math.round(+i.progresso || 0))), resta = +i.restante_s || 0;
 		var total = p > 0 && p < 100 && resta ? Math.round(resta / (1 - p / 100)) : 0, ativa = fiEntrada(i.slot_ativo);
 		var linha = (i.peca || "Impressão em andamento") + (i.camadas ? " · camada " + (i.camada || 0) + " de " + i.camadas : "");
 		return '<a class="FiCard FiImp ativa" data-ajuda="dispositivo.abrir_unidade" onclick="' + abre + '"><span class="FiImpFoto">' + FI_IMP_SVG + '</span><span class="FiImpTxt">' +
-			'<span class="FiImpCab"><b>' + FlEsc(nome) + '</b><span class="FiPil ' + e[1] + '">' + e[0] + "</span></span>" +
+			'<span class="FiImpCab"><b>' + FlEsc(nome) + '</b><span class="FiPil ' + e[1] + '">' + FlEsc(e[0]) + "</span></span>" +
 			'<span class="FiLin">' + FlEsc(linha) + "</span>" +
 			'<span class="FiNums"><b>' + p + "%</b><span>" + (resta ? Filuna.tempo(resta) + " restantes" : "calculando o tempo") + "</span>" + (total ? "<small>" + Filuna.tempo(total) + " no total</small>" : "") + "</span>" +
 			'<span class="FiBarra"><i style="width:' + p + '%"></i></span>' +
 			'<span class="FiCores">' + fiCores(i, ativa) + (i.bico ? "<span>· bico " + fiGraus(i.bico.atual) + " · mesa " + fiGraus(i.mesa && i.mesa.atual) + "</span>" : "") + "</span></span></a>";
 	}
-	return '<a class="FiCard FiImp FiLivre" data-ajuda="dispositivo.abrir_unidade" onclick="' + abre + '"><span class="FiImpCab"><b>' + FlEsc(nome) + '</b><span class="FiPil ' + e[1] + '">' + e[0] + "</span></span>" +
+	return '<a class="FiCard FiImp FiLivre" data-ajuda="dispositivo.abrir_unidade" onclick="' + abre + '"><span class="FiImpCab"><b>' + FlEsc(nome) + '</b><span class="FiPil ' + e[1] + '">' + FlEsc(e[0]) + "</span></span>" +
 		'<span class="FiLin">' + (i.ligada ? (i.estado == "limpar_mesa" ? "Retire as peças e limpe a mesa" : "Livre") + " · bico " + fiGraus(i.bico && i.bico.atual) + " · mesa " + fiGraus(i.mesa && i.mesa.atual) : "Fora da rede ou desligada") + "</span>" +
 		'<span class="FiCores">' + fiCores(i, 0) + "</span>" +
 		'<span class="FiIr">' + (i.ligada ? "Mandar uma impressão →" : "Ver a impressora →") + "</span></a>";
@@ -118,7 +118,7 @@ function fiRecentes() {
 		var ic = f.image ? '<img src="' + FlEsc(f.image) + '" alt="">' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/></svg>';
 		return '<a class="FiRec" data-k="' + k + '" title="' + FlEsc(f.path || "") + '"><span class="ic">' + ic + '</span><span class="n">' + FlEsc(nome) + '</span><span class="q">' + FlEsc(q) + "</span></a>";
 	}).join(""));
-	$("#FiRecLista .FiRec").on("click", function () { var f = l[+$(this).attr("data-k")]; if (f && window.OnOpenRecentFile) OnOpenRecentFile(f.path); });
+	$("#FiRecLista .FiRec").on("click", function () { var f = l[+$(this).attr("data-k")]; if (f && window.OnOpenRecentFile) OnOpenRecentFile(encodeURI(f.path)); });
 }
 (function () {
 	var antes = window.ShowRecentFileList;

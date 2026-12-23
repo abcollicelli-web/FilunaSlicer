@@ -113,7 +113,9 @@ function menu() {
 		};
 	});
 }
+var vigiaAbas = null;
 function botoesDaAba() {
+	if (!vigiaAbas && window.MutationObserver) { vigiaAbas = new MutationObserver(function () { botoesDaAba(); }); vigiaAbas.observe(el(), { childList: true }); }
 	var l = secoesDaAba(abaDe(st.secao));
 	if (l.length < 2 || !el().firstChild || el().querySelector(".abas-g")) return;
 	el().insertAdjacentHTML("afterbegin", '<nav class="abas-g" aria-label="' + E(abaDe(st.secao)[0]) + '">' + l.map(function (s) {
@@ -136,7 +138,7 @@ function card(titulo, corpo, link) { return '<div class="card" style="margin-top
 function confirmar(texto, titulo) {
 	return new Promise(function (ok) {
 		var f = document.createElement("div");
-		f.className = "fundo";
+		f.className = "fundo"; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true");
 		f.innerHTML = '<div class="card"><div style="font-weight:700;font-size:15px;margin-bottom:8px">' + E(titulo || "Confirmar no Mercado Livre") + '</div><div class="sub" style="margin-bottom:14px">' + E(texto) +
 			'</div><div class="linha" style="justify-content:flex-end"><button class="btn peq" data-r="0" data-ajuda="geral.cancelar">Cancelar</button><button class="btn primario peq" data-r="1" data-ajuda="geral.confirmar">Confirmar</button></div></div>';
 		document.body.appendChild(f);
@@ -147,7 +149,7 @@ function confirmar(texto, titulo) {
 function pedirTexto(titulo, texto) {
 	return new Promise(function (ok) {
 		var f = document.createElement("div");
-		f.className = "fundo";
+		f.className = "fundo"; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true");
 		f.innerHTML = '<div class="card"><div style="font-weight:700;font-size:15px;margin-bottom:8px">' + E(titulo) + '</div><div class="sub" style="margin-bottom:10px">' + E(texto) + "</div>" +
 			'<input id="pedirTx" maxlength="80" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit">' +
 			'<div class="linha" style="justify-content:flex-end;margin-top:14px"><button class="btn peq" data-r="0" data-ajuda="geral.cancelar">Cancelar</button><button class="btn primario peq" data-r="1" data-ajuda="geral.confirmar">Confirmar</button></div></div>';

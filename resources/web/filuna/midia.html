@@ -58,9 +58,10 @@ Filuna.ouvir("midia.script", function (r) {
 function naIA(js) {
 	return new Promise(function (ok) {
 		var id = "s" + (++seq);
-		esperas[id] = ok;
+		var relogio = setTimeout(function () { if (esperas[id]) { delete esperas[id]; ok({ erro: "O ChatGPT não respondeu. Confira a janela ao lado." }); } }, 60000);
+		esperas[id] = function (v) { clearTimeout(relogio); ok(v); };
 		Filuna.nativo("midia.ia", { acao: "script", id: id, js: "(function(){try{return JSON.stringify((function(){" + js + "})());}catch(e){return JSON.stringify({erro:String(e)});}})()" })
-			.catch(function (e) { delete esperas[id]; ok({ erro: e.message || String(e) }); });
+			.catch(function (e) { clearTimeout(relogio); delete esperas[id]; ok({ erro: e.message || String(e) }); });
 	});
 }
 function pausa(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -129,18 +130,22 @@ function esperarIA() {
 	return pausa(2500).then(function () { return tentar(0); });
 }
 
+function falhouFoto(vez) {
+	return function (e) { if (vez !== st.vez) return; st.fase = e.demorou ? "demorou" : "pronto"; st.erro = e.demorou ? "" : e.erro || e.message || String(e); desenhar(); };
+}
 function gerar() {
+	var vez = st.vez = (st.vez || 0) + 1;   // só o pedido mais novo entrega a foto
 	st.fase = "gerando"; st.erro = ""; desenhar();
 	var d = st.dados;
 	return Filuna.api("POST", "/midia/pedido", { produto: d.produto, material: d.material, cor: corLegivel(d.cor), formato: st.formato }).then(function (p) {
 		st.cenario = p.cenario; desenhar();
 		var imgs = (d.vistas || []).concat(p.logo ? [p.logo] : []);
-		var texto = st.pedidos++ ? "Agora outra foto do mesmo produto, mesmas regras, num cenário diferente: " + p.cenario + ". Formato " + st.formato + "." : p.texto;
-		return naIA(jsAnexarEscrever(st.pedidos > 1 ? [] : imgs, texto)).then(function (r) {
+		var outra = st.pedidos > 0, texto = outra ? "Agora outra foto do mesmo produto, mesmas regras, num cenário diferente: " + p.cenario + ". Formato " + st.formato + "." : p.texto;
+		return naIA(jsAnexarEscrever(outra ? [] : imgs, texto)).then(function (r) {
 			if (r.erro) throw { erro: "Não consegui escrever no ChatGPT: " + r.erro };
 			return enviarQuandoPronto(0);
-		});
-	}).then(function () { return esperarResposta(0); }).catch(function (e) { st.fase = "pronto"; st.erro = e.erro || e.message || String(e); desenhar(); });
+		}).then(function () { st.pedidos++; });   // só conta depois de enviado: na nova tentativa as fotos vão de novo
+	}).then(function () { return esperarResposta(0, vez); }).catch(falhouFoto(vez));
 }
 
 function enviarQuandoPronto(n) {   // espera as imagens subirem para o botão de enviar liberar
@@ -151,14 +156,15 @@ function enviarQuandoPronto(n) {   // espera as imagens subirem para o botão de
 	});
 }
 
-function esperarResposta(n) {
+function esperarResposta(n, vez) {
 	return pausa(4000).then(function () { return naIA(JS_RESPOSTA); }).then(function (r) {
+		if (vez !== st.vez) return;   // outro pedido assumiu
 		if (!r.pronta) {
-			if (n > 75) throw { erro: "A foto está demorando. Se o ChatGPT pediu algo, responda ao lado e toque em Pegar a foto." };
-			return esperarResposta(n + 1);
+			if (n > 75) throw { demorou: true };
+			return esperarResposta(n + 1, vez);
 		}
 		lerTexto(r.texto || "");
-		return baixar(r.imagens[r.imagens.length - 1]);
+		return baixar(r.imagens[r.imagens.length - 1], vez);
 	});
 }
 
@@ -168,14 +174,15 @@ function lerTexto(t) {
 	if (h && !st.hashtags) st.hashtags = h[1].trim();
 }
 
-function baixar(src) {
-	return naIA(jsBaixar(src)).then(function () { return pegarFoto(0); });
+function baixar(src, vez) {
+	return naIA(jsBaixar(src)).then(function () { return pegarFoto(0, vez); });
 }
-function pegarFoto(n) {
+function pegarFoto(n, vez) {
 	return pausa(1200).then(function () { return naIA(JS_FOTO); }).then(function (r) {
-		if (!r.foto) { if (n > 40) throw { erro: "Não consegui pegar a foto do ChatGPT." }; return pegarFoto(n + 1); }
+		if (vez !== st.vez) return;
+		if (!r.foto) { if (n > 40) throw { erro: "Não consegui pegar a foto do ChatGPT." }; return pegarFoto(n + 1, vez); }
 		if (/^erro:/.test(r.foto)) throw { erro: "Não consegui pegar a foto: " + r.foto.slice(5) };
-		return paraJpeg(r.foto).then(function (j) { st.fotos.push(j); st.sel = st.fotos.length - 1; st.fase = "pronto"; st.erro = ""; desenhar(); });
+		return paraJpeg(r.foto).then(function (j) { if (vez !== st.vez) return; st.fotos.push(j); st.sel = st.fotos.length - 1; st.fase = "pronto"; st.erro = ""; desenhar(); });
 	});
 }
 
@@ -228,12 +235,13 @@ function desenhar() {
 	var entradas = '<div class="it"><div class="lg" style="background:var(--scene)">3D</div><div>Foto da peça fatiada<small>' + E(d.produto || "peça na mesa") + " · " + E(d.material || "") + "</small></div>" + ((d.vistas || []).length ? '<span class="chip">✓ ' + d.vistas.length + ' ângulos</span>' : '<span class="chip a">sem foto</span>') + "</div>" +
 		'<div class="it"><div class="lg" style="background:#C2185B">M</div><div>Sua marca<small>' + E((st.marca && st.marca.nome) || "configure em Meu espaço › Minha marca") + "</small></div></div>" +
 		'<div class="it"><div class="lg" style="background:#7B4BFF">★</div><div>Cenário novo, nunca repetido<small>' + E(st.cenario || "escolhido na hora") + "</small></div></div>";
-	if (st.fase == "preparando" || st.fase == "abrindo" || st.fase == "entrar" || st.fase == "gerando") {
+	if (st.fase == "preparando" || st.fase == "abrindo" || st.fase == "entrar" || st.fase == "gerando" || st.fase == "demorou") {
 		var msg = { preparando: "Preparando…", abrindo: "Abrindo o seu ChatGPT ao lado…", entrar: "Entre na sua conta do ChatGPT ao lado. A Filuna usa a sua assinatura, sem crédito.",
+			demorou: "A foto ainda não chegou. Responda ao ChatGPT ao lado, se ele pediu algo, e toque em Pegar a foto.",
 			gerando: "Sua IA está criando a foto. Leva cerca de um minuto." }[st.fase];
-		c.innerHTML = entradas + '<div class="ajuda" style="margin-top:6px">' + E(msg) + "</div>" + (st.fase != "entrar" ? '<div class="prog"><div></div></div>' : "") +
+		c.innerHTML = entradas + '<div class="ajuda" style="margin-top:6px">' + E(msg) + "</div>" + (st.fase != "entrar" && st.fase != "demorou" ? '<div class="prog"><div></div></div>' : "") +
 			(st.erro ? '<div class="erro">' + E(st.erro) + "</div>" : "");
-		rod.innerHTML = '<button class="bt s" id="fechar" data-ajuda="geral.fechar">Fechar</button>' + (st.fase == "gerando" ? '<button class="bt s" id="pegar" data-ajuda="midia.pegar_foto">Pegar a foto</button>' : "");
+		rod.innerHTML = '<button class="bt s" id="fechar" data-ajuda="geral.fechar">Fechar</button>' + (st.fase == "gerando" || st.fase == "demorou" ? '<button class="bt s" id="pegar" data-ajuda="midia.pegar_foto">Pegar a foto</button>' : "");
 		ligar(); return;
 	}
 	var foto = st.fotos[st.sel];
@@ -260,7 +268,7 @@ function desenhar() {
 function ligar() {
 	var q = function (s) { return document.querySelector(s); };
 	if (q("#fechar")) q("#fechar").onclick = function () { Filuna.nativo("midia.fechar"); };
-	if (q("#pegar")) q("#pegar").onclick = function () { esperarResposta(0).catch(function (e) { st.fase = "pronto"; st.erro = e.erro; desenhar(); }); };
+	if (q("#pegar")) q("#pegar").onclick = function () { var vez = st.vez = (st.vez || 0) + 1; st.fase = "gerando"; st.erro = ""; desenhar(); esperarResposta(0, vez).catch(falhouFoto(vez)); };
 	if (q("#outro")) q("#outro").onclick = function () { gerar(); };
 	if (q("#pub")) q("#pub").onclick = publicar;
 	if (q("#leg")) q("#leg").oninput = function () { st.legenda = this.value; };

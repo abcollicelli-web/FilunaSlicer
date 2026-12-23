@@ -140,7 +140,9 @@
 	}
 
 	function atributos(el) {
-		if (pular(el)) return;
+		// o que se digita num campo não é traduzido, mas a dica e o rótulo dele são
+		var campo = el.tagName == "INPUT" || el.tagName == "TEXTAREA";
+		if (campo ? el.getAttribute("translate") == "no" || el.classList.contains("sem-traducao") || pular(el.parentNode) : pular(el)) return;
 		var marcas = feito.get(el) || {};
 		var lista = ATRIBUTOS.slice();
 		if (el.tagName == "INPUT" && /^(button|submit|reset)$/i.test(el.type)) lista.push("value");
@@ -159,7 +161,7 @@
 		if (raiz.nodeType == 3) return texto(raiz);
 		if (raiz.nodeType != 1 && raiz.nodeType != 9 && raiz.nodeType != 11) return;
 		if (raiz.nodeType == 1) {
-			if (PULAR[raiz.tagName] && raiz.tagName != "INPUT") return;
+			if (PULAR[raiz.tagName] && raiz.tagName != "INPUT" && raiz.tagName != "TEXTAREA") return;
 			atributos(raiz);
 		}
 		var w = document.createTreeWalker(raiz, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, null), n;

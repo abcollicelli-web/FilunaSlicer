@@ -105,7 +105,9 @@
 			return v.play().then(function () { webcamVivas[id] = { video: v, stream: s }; return webcamVivas[id]; });
 		});
 		return abrir.then(function (w2) {
+			if (!w2.video.videoWidth) return null;   // a webcam ainda não mandou imagem
 			var c = document.createElement("canvas"), esc = Math.min(1, 640 / w2.video.videoWidth);
+			c.larguraReal = w2.video.videoWidth; c.alturaReal = w2.video.videoHeight;
 			c.width = Math.round(w2.video.videoWidth * esc); c.height = Math.round(w2.video.videoHeight * esc);
 			c.getContext("2d").drawImage(w2.video, 0, 0, c.width, c.height);
 			return c;
@@ -191,6 +193,9 @@
 	function decidir(v, c, r, cv) {
 		var lim = (st.cabeca.limiares && st.cabeca.limiares[c.sensibilidade]) || LIMIAR[c.sensibilidade];
 		var precisa = (st.cabeca.seguidos && st.cabeca.seguidos[c.sensibilidade]) || SEGUIDOS[c.sensibilidade];
+		// modelo com o mesmo limite para as três: quem diferencia é quantas olhadas seguidas confirmam a falha
+		var L = st.cabeca.limiares, G = st.cabeca.seguidos;
+		if (L && L.alta === L.media && L.media === L.baixa && G && G.media <= G.alta) precisa = c.sensibilidade == "alta" ? G.alta : c.sensibilidade == "media" ? G.alta + 1 : Math.max(G.baixa, G.alta + 2);
 		var melhor = 0, j;
 		for (j = 1; j < r.classes.length; j++) if (r.chances[j] > r.chances[melhor]) melhor = j;
 		var d = st.porDev[v.dev_id] || (st.porDev[v.dev_id] = { classe: "", n: 0, avisado: {} });
@@ -374,7 +379,11 @@
 		ret_.addEventListener("pointerup", function () { arr = null; });
 		q("#ia-sug").onclick = function () { zona = null; desenharZona(); };
 		q("#ia-foto").onclick = foto;
-		q("#ia-cancel").onclick = function () { fundo.remove(); };
+		q("#ia-cancel").onclick = function () {
+			fundo.remove();
+			var n = conf(), usadas = {}; if (n.ligada) Object.keys(n.webcams).forEach(function (d) { usadas[n.webcams[d]] = 1; });
+			fecharWebcams(usadas);   // a webcam aberta só para ver aqui é desligada
+		};
 		q("#ia-sair").onclick = function () { var n = conf(); n.aceite = false; gravar(n); contar("desativou"); fundo.remove(); atualizarLink(); };
 		q("#ia-ok").onclick = function () {
 			var n = conf();
@@ -395,7 +404,7 @@
 	// resolução e pela luz, pausa sozinha e o aviso de beta. "Imprimir sem vigia" não muda nada.
 	function confianca(fr) {
 		if (!fr) return { nota: 0, res: "sem imagem", luz: "sem imagem", resOk: 0, luzOk: 0 };
-		var w = fr.width || 0, h = fr.height || 0, resOk = w >= 1280 ? 2 : w >= 960 ? 1 : 0;
+		var w = fr.larguraReal || fr.width || 0, h = fr.alturaReal || fr.height || 0, resOk = w >= 1280 ? 2 : w >= 960 ? 1 : 0;
 		var luzOk = 1, brilho = 0;
 		try {
 			var c = document.createElement("canvas"); c.width = 64; c.height = 36; var x = c.getContext("2d"); x.drawImage(fr, 0, 0, 64, 36);
@@ -410,7 +419,7 @@
 		if (!v || !v.dev_id || document.querySelector(".camia-fundo")) return;
 		estilo();
 		var c = conf(), fundo = document.createElement("div"); fundo.className = "camia-fundo";
-		if (!v.camera) {
+		if (!v.camera && !c.webcams[v.dev_id]) {
 			fundo.innerHTML = '<div class="camia-jan" role="dialog"><h2>Esta impressora não tem câmera</h2><p>Sem câmera a vigia não pode ligar. A impressão continua normalmente.</p>' +
 				'<div style="display:flex;justify-content:flex-end;margin-top:14px"><button data-ajuda="camera.sem_camera_ok" class="btn primario" id="ia-ok">Entendi</button></div></div>';
 			document.body.appendChild(fundo); fundo.querySelector("#ia-ok").onclick = function () { fundo.remove(); };

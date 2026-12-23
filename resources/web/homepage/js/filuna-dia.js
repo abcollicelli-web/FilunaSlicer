@@ -177,17 +177,18 @@ function fdLimparNovas() { FD.novas = 0; $("#FlMenuLoja").prop("hidden", true); 
 function fdVisivel() { return !document.hidden && $("#ContentBoard").is(":visible"); }
 function fdCarregar(forcar) {
 	if (!FlToken()) { FD.dados = null; FD.vistas = null; fdDesenhar(); return; }
-	if (FD.buscando || (!forcar && Date.now() - FD.ultimo < (fdVisivel() ? FD_A_CADA : FD_FORA))) return;
-	FD.buscando = true;
+	if (FD.buscando === FD.api || (!forcar && Date.now() - FD.ultimo < (fdVisivel() ? FD_A_CADA : FD_FORA))) return;
+	var api = FD.buscando = FD.api;
 	if (!FD.dados) fdDesenhar();
 	fdApi("GET", "/inicio/resumo?tz=" + new Date().getTimezoneOffset()).then(function (d) {
+		if (api !== FD.api) return;   // o endereço do site mudou no meio
 		FD.dados = d; FD.ultimo = Date.now();
 		fdConferirVendas(d);
 		fdDesenhar();
 	}).catch(function () {
 		FD.ultimo = Date.now() - FD_A_CADA + 30000;   // sem internet: tenta de novo em 30 s, sem apagar o que já está na tela
 		if (!FD.dados) $("#FdDia").prop("hidden", true).parent().removeClass("comDia");
-	}).then(function () { FD.buscando = false; });
+	}).then(function () { if (FD.buscando === api) FD.buscando = false; });
 }
 
 $(function () {

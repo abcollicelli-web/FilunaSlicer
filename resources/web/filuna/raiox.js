@@ -3,7 +3,7 @@
 // oficial do erro), Reparo (passos da marca, um por um, e a conversa com a Filuna sobre o erro), Impressões (alertas e
 // relatórios da análise) e Manutenção (por horas). Um sistema só: resolver aqui resolve no site.
 var RaioX = (function () {
-	var E = Filuna.esc, SITE = "https://filuna3d.com";
+	var E = Filuna.esc;
 	var CSS = '<style id="rxCss">' +
 		'.rx{padding:18px 32px 40px}.rx-volta{display:flex;justify-content:space-between;align-items:center}.rx h1{font-size:26px;font-weight:800;margin:4px 0 2px}' +
 		'.rx-sub{color:var(--ink2);font-size:14px}.rx-grade{display:grid;grid-template-columns:minmax(300px,1.05fr) 1fr;gap:20px;align-items:start;margin-top:16px}' +
@@ -58,14 +58,14 @@ var RaioX = (function () {
 	function chaveDe(u) { var v = u.viva || {}; return v.cadastro_id || (u.farm && u.farm.ref_slicer) || v.dev_id || ""; }
 
 	function carregar(u, redesenhar) {
-		if (st.carregando) return;
+		if (st.carregando && st.carregando == chaveDe(u)) return;
 		if (!Filuna.temToken()) { st.erro = "Entre na sua conta Filuna para ter o Raio X da impressora."; redesenhar(); return; }
 		st.chave = chaveDe(u);
 		if (!st.chave) { st.erro = "Esta impressora ainda não tem cadastro na conta. Conecte-a uma vez pelo cartão."; redesenhar(); return; }
-		st.carregando = true;
-		Filuna.api("GET", "/raiox/central?chave=" + encodeURIComponent(st.chave)).then(function (r) { st.c = r; st.erro = ""; if (!st.aba) st.aba = r.caso ? "reparo" : "erros"; },
-			function (e) { st.c = null; st.erro = e && e.status == 404 ? "Ainda não há dados desta impressora. Eles aparecem com a impressora ligada e o Filuna Slicer aberto." : (e && e.erro) || "Não deu para ler o Raio X agora."; })
-			.then(function () { st.carregando = false; redesenhar(); });
+		var minha = st.carregando = st.chave, minhaVez = function () { return st.carregando === minha; };   // resposta de outra impressora não entra aqui
+		Filuna.api("GET", "/raiox/central?chave=" + encodeURIComponent(st.chave)).then(function (r) { if (!minhaVez()) return; st.c = r; st.erro = ""; if (!st.aba) st.aba = r.caso ? "reparo" : "erros"; },
+			function (e) { if (!minhaVez()) return; st.c = null; st.erro = e && e.status == 404 ? "Ainda não há dados desta impressora. Eles aparecem com a impressora ligada e o Filuna Slicer aberto." : (e && e.erro) || "Não deu para ler o Raio X agora."; })
+			.then(function () { if (!minhaVez()) return; st.carregando = ""; redesenhar(); });
 	}
 	function acao(rota, corpo, redesenhar, u) {
 		return Filuna.api("POST", rota, corpo).then(function () { st.c = null; carregar(u, redesenhar); }, function (e) { st.erro = (e && e.erro) || "Não deu para fazer isso agora."; redesenhar(); });
@@ -89,14 +89,14 @@ var RaioX = (function () {
 			if (e.z != null) m.push(num(Math.round(e.z * 100) / 100) + " mm");
 			if (e.progresso) m.push(e.progresso + "%");
 			m.push(e.impressoes + " impressões e " + num(e.horas) + " h até aqui");
-			var fil = f.material || f.marca ? '<div class="rx-m"><span class="rx-dot" style="background:' + cor(f.cor) + '"></span>' + E([f.marca, f.material, f.cor_nome].filter(Boolean).join(" ")) + (f.bobina_numero ? " · bobina " + E(f.bobina_numero) : "") + (f.posicao ? " · entrada " + f.posicao : "") + "</div>" : "";
-			return '<div class="rx-ev ' + (e.resolvido_em ? "ok" : "aberto") + '"><div class="rx-n">' + e.regiao + "</div>" +
-				(e.foto_url ? '<img data-ajuda="raiox.ampliar_foto" alt="Foto da câmera na hora do erro" data-zoom="' + E(SITE + e.foto_url) + '" src="' + E(SITE + e.foto_url) + '">' : "") +
+			var fil = f.material || f.marca ? '<div class="rx-m"><span class="rx-dot" style="background:' + cor(f.cor) + '"></span>' + E([f.marca, f.material, f.cor_nome].filter(Boolean).join(" ")) + (f.bobina_numero ? " · bobina " + E(f.bobina_numero) : "") + (f.posicao ? " · entrada " + E(f.posicao) : "") + "</div>" : "";
+			return '<div class="rx-ev ' + (e.resolvido_em ? "ok" : "aberto") + '"><div class="rx-n">' + E(e.regiao) + "</div>" +
+				(e.foto_url ? '<img data-ajuda="raiox.ampliar_foto" alt="Foto da câmera na hora do erro" data-zoom="' + E(Filuna.site() + e.foto_url) + '" src="' + E(Filuna.site() + e.foto_url) + '">' : "") +
 				'<div style="min-width:0;flex:1"><div class="t">' + E(e.texto || "Erro da impressora") + '</div><div class="rx-m">' + m.map(E).join(" · ") + "</div>" + fil +
 				(e.resolvido_em ? '<div class="rx-m" style="color:var(--good)">Resolvido · ' + E(e.solucao || "") + "</div>"
 					: (e.ficha ? fichaHtml(e.ficha) : '<div class="rx-m"><b>O que conferir:</b> ' + E(e.dica) + "</div>") +
 					'<div class="rx-acoes">' + (e.ficha && !e.ficha.bloqueado ? '<button data-ajuda="raiox.resolver" class="btn primario peq" data-reparo="' + E(e.ficha.id) + '">Resolver com a Filuna</button>' : "") +
-					'<input type="text" data-sol="' + e.id + '" placeholder="O que resolveu (opcional)"><button data-ajuda="raiox.erro_resolvido" class="btn peq" data-res="' + e.id + '">Resolvido</button></div>') +
+					'<input type="text" data-sol="' + E(e.id) + '" placeholder="O que resolveu (opcional)"><button data-ajuda="raiox.erro_resolvido" class="btn peq" data-res="' + E(e.id) + '">Resolvido</button></div>') +
 				"</div></div>";
 		}).join("");
 	}
@@ -188,14 +188,14 @@ var RaioX = (function () {
 		var foto = capa(c.capa, u.foto);
 		var pins = Object.keys(pontos).filter(function (k) { return pontos[k]; }).map(function (k) {
 			var cls = (abertos[k] ? " erro" : vencida[k] ? " manut" : "") + (fora.indexOf(k) >= 0 ? " fora" : "") + (st.regiao == k ? " sel" : "");
-			return '<div data-ajuda="raiox.regiao" class="rx-pin' + cls + '" data-reg="' + k + '" title="' + E((regioes[k] || "") + (abertos[k] ? " · " + abertos[k] + " erro(s)" : "")) + '" style="left:' + (+pontos[k][0]) + "%;top:" + (+pontos[k][1]) + '%">' + k + "</div>";
+			return '<div data-ajuda="raiox.regiao" class="rx-pin' + cls + '" data-reg="' + E(k) + '" title="' + E((regioes[k] || "") + (abertos[k] ? " · " + abertos[k] + " erro(s)" : "")) + '" style="left:' + (+pontos[k][0]) + "%;top:" + (+pontos[k][1]) + '%">' + E(k) + "</div>";
 		}).join("");
 		var venc = c.manutencao.filter(function (m) { return m.situacao == "vencida"; }).length;
 		var estado = ag.erro ? "erro" : ag.estado || "desligada";
 		var html = CSS + topo + (st.erro ? '<div class="aviso" style="margin-top:12px"><span>' + E(st.erro) + "</span></div>" : "") + buscaHtml() +
 			'<div class="rx-grade"><div class="rx-card"><div class="rx-foto">' + (foto ? '<img alt="" src="' + E(foto) + '">' : '<div class="rx-sem">Sem foto deste modelo</div>') + '<div class="rx-camada">' + pins + "</div></div>" +
-			'<div class="rx-leg">' + Object.keys(regioes).map(function (k) { return "<span><b>" + k + "</b>" + E(regioes[k]) + "</span>"; }).join("") + "</div></div>" +
-			'<div class="rx-card"><div class="rx-estado ' + estado + '"><i></i><b>' + (ag.erro ? "Com erro agora" : ag.estado == "imprimindo" ? "Imprimindo · " + (ag.progresso || 0) + "%" : ag.estado == "ocupada" && ag.ligada ? "Ocupada agora" : ag.ligada ? "Ligada e livre" : "Desligada") + "</b>" + (ag.visto_em ? "<small>visto " + quando(ag.visto_em) + "</small>" : "") + "</div>" +
+			'<div class="rx-leg">' + Object.keys(regioes).map(function (k) { return "<span><b>" + E(k) + "</b>" + E(regioes[k]) + "</span>"; }).join("") + "</div></div>" +
+			'<div class="rx-card"><div class="rx-estado ' + E(estado) + '"><i></i><b>' + (ag.erro ? "Com erro agora" : ag.estado == "imprimindo" ? "Imprimindo · " + (ag.progresso || 0) + "%" : ag.estado == "ocupada" && ag.ligada ? "Ocupada agora" : ag.ligada ? "Ligada e livre" : "Desligada") + "</b>" + (ag.visto_em ? "<small>visto " + quando(ag.visto_em) + "</small>" : "") + "</div>" +
 			(ag.erro ? '<div class="rx-agora-erro"><b>' + E(ag.erro) + "</b>" + (ag.ficha ? "<p>" + E(ag.ficha.titulo) + "</p>" + (ag.ficha.bloqueado ? "" : '<button data-ajuda="raiox.resolver" class="btn primario peq" data-reparo="' + E(ag.ficha.id) + '">Resolver passo a passo com a Filuna</button>') : "") + "</div>" : "") +
 			'<div class="rx-num"><div><b>' + c.impressoes + "</b><span>impressões</span></div><div><b>" + num(c.horas) + " h</b><span>imprimindo</span></div><div><b>" + c.abertos + "</b><span>erro(s) em aberto</span></div>" +
 			'<div class="' + (venc ? "at" : "") + '"><b>' + (venc || "✓") + "</b><span>" + (venc ? "manutenção vencida" : "manutenção em dia") + "</span></div></div>" +
@@ -235,14 +235,14 @@ var RaioX = (function () {
 				campo.oninput = function () { st.conversa.rascunho = campo.value; };
 				campo.onkeydown = function (ev) { if (ev.key == "Enter" && !ev.shiftKey) { ev.preventDefault(); enviarConversa(campo.value, redesenhar); } };
 				form.onsubmit = function (ev) { ev.preventDefault(); enviarConversa(campo.value, redesenhar); };
-				if (st.conversa.foco) campo.focus();
+				if (st.conversa.foco) { st.conversa.foco = false; campo.focus(); }
 			}
 			if (st.aba == "reparo" && st.conversa.msgs == null && !st.conversa.erro) carregarConversa(redesenhar);
 		}
 	}
 
 	return { desenhar: desenhar, recarregar: function () {
-		st.c = null; st.erro = ""; st.aba = ""; st.regiao = null;
+		st.c = null; st.erro = ""; st.aba = ""; st.regiao = null; st.carregando = "";
 		if (typeof RaioXDiag != "undefined") RaioXDiag.recarregar();
 		st.busca = { q: "", achados: null, erro: "", buscando: false };
 		st.conversa = { caso: "", msgs: null, erro: "", enviando: false, rascunho: "" };

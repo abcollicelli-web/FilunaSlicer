@@ -722,8 +722,13 @@ var Filuna = (function () {
 		}
 		return supSeguro(c.acao, supDados(d));
 	}
+	var supRelogio = 0, supRodando = false;
+	function supDepois(ms) { supRodando = false; clearTimeout(supRelogio); supRelogio = setTimeout(supCiclo, ms); }
 	function supCiclo() {
-		if (!token) { setTimeout(supCiclo, 120000); return; }
+		if (supRodando) return;   // uma leitura da fila por vez: comando para a impressora não pode sair repetido
+		clearTimeout(supRelogio);
+		if (!token) { supDepois(120000); return; }
+		supRodando = true;
 		rede("GET", "/suporte/fila").then(function (r) {
 			var fila = (r && r.acoes) || [], espera = r && r.ativa ? 30000 : 300000;
 			var cadeia = Promise.resolve();
@@ -734,19 +739,21 @@ var Filuna = (function () {
 					return rede("POST", "/suporte/resultado", { id: c.id, ok: !(res && res.erro), resultado: limpo }).catch(function () {});
 				});
 			});
-			cadeia.then(function () { setTimeout(supCiclo, fila.length ? 5000 : espera); });
-		}, function () { setTimeout(supCiclo, 300000); });
+			cadeia.catch(function () {}).then(function () { supDepois(fila.length ? 5000 : espera); });
+		}, function () { supDepois(300000); });
 	}
 	// um só agente por programa: o rodapé está sempre carregado
-	if (/rodape\.html$/.test(location.pathname)) setTimeout(supCiclo, 20000);
-	ouvir("suporte.agora", function () { supCiclo(); });
+	if (/rodape\.html$/.test(location.pathname)) {
+		supRelogio = setTimeout(supCiclo, 20000);
+		ouvir("suporte.agora", function () { supCiclo(); });
+	}
 
 	// ---- Peças geradas pelo assistente (Claude ou ChatGPT ligados à conta Filuna) ----
 	// O cliente pede ao assistente, o site gera a peça (ex.: Chaveiro com logo) e guarda. Este programa pergunta se
 	// há algo esperando e abre na Preparação pelo mesmo caminho dos modelos do catálogo: baixa com a chave do
 	// aparelho e abre travado para salvar e exportar. O site entrega cada peça uma vez só.
 	var iaAbrindo = "";
-	function iaEstado(id, estado) { return rede("POST", "/modelos3d/envios/" + id, { estado: estado }).catch(function () {}); }
+	function iaEstado(id, estado) { return rede("POST", "/modelos3d/envios/" + encodeURIComponent(id), { estado: estado }).catch(function () {}); }
 	function iaCiclo() {
 		if (!token) { setTimeout(iaCiclo, 60000); return; }
 		rede("GET", "/ia/envios").then(function (r) {
@@ -778,7 +785,7 @@ var Filuna = (function () {
 		pendentesLocais: pendentesLocais, conexao: function () { return conexao; }, entrar: entrar, entrarComCodigo: entrarComCodigo, sair: sair, ouvir: ouvir, _resposta: _resposta, _evento: _evento,
 		temToken: function () { return !!token; }, esc: esc, chave: chave,
 		idioma: function () { return window.FilunaI18n ? FilunaI18n.idioma() : "pt"; }, local: local, t: function (s) { return window.FilunaI18n ? FilunaI18n.t(s) : s; }, bobinaSVG: bobinaSVG, seloValidado: seloValidado, corRgb: corRgb, gramas: gramas, placasDoResumo: placasDoResumo, tempo: tempo, reais: reais, num: num,
-		dinheiro: reais, simbolo: simbolo, valorCampo: valorCampo, lerValor: lerValor, moeda: function () { return moeda; }, abrirLink: abrirLink, abrirModeloPedido: abrirModeloPedido, telaLogin: telaLogin,
+		dinheiro: reais, simbolo: simbolo, valorCampo: valorCampo, lerValor: lerValor, moeda: function () { return moeda; }, abrirLink: abrirLink, abrirModeloPedido: abrirModeloPedido, telaLogin: telaLogin, site: function () { return API.replace(/\/api\/slicer\/v1$/, ""); },
 		// expansão: países, moedas e formato por país (primeira abertura, ofertas, Farm)
 		paises: function () { return PAISES.map(function (p) { var c = {}; for (var k in p) c[k] = p[k]; return c; }); },
 		pais: function () { return pais; }, moedas: function () { return MOEDAS.slice(); }, moedaValida: moedaValida,

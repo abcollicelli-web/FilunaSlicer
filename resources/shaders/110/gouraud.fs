@@ -156,7 +156,7 @@ void main()
 
 #ifdef ENABLE_ENVIRONMENT_MAP
     if (use_environment_tex)
-        gl_FragColor = vec4((0.45 * texture(environment_tex, normalize(eye_normal).xy * 0.5 + 0.5).xyz + 0.8 * color.rgb * intensity.x) * shade, color.a);
+        gl_FragColor = vec4((0.45 * texture2D(environment_tex, normalize(eye_normal).xy * 0.5 + 0.5).xyz + 0.8 * color.rgb * intensity.x) * shade, color.a);
     else
 #endif
         gl_FragColor = vec4((vec3(intensity.y) + color.rgb * intensity.x) * shade, color.a);

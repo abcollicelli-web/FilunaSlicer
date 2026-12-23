@@ -422,7 +422,9 @@ def medir(tris: list[Tri]) -> dict:
 
 
 def _rgb(hexa: str | None) -> tuple[int, int, int]:
-    h = (hexa or "#B9B0A6").lstrip("#")
+    h = (hexa or "").lstrip("#")
+    if not re.fullmatch(r"[0-9a-fA-F]{6}.*", h):
+        h = "B9B0A6"
     return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
 
 

@@ -381,5 +381,5 @@ function escapeAttr(str) {
 
 function cssEscape(str) {
   // basic css escape for attribute selectors
-  return String(str).replaceAll('"', '\\"');
+  return String(str).replaceAll('\\', '\\\\').replaceAll('"', '\\"');
 }

@@ -49,6 +49,8 @@
               <uap:FileType>.obj</uap:FileType>
               <uap:FileType>.step</uap:FileType>
               <uap:FileType>.stp</uap:FileType>
+              <uap:FileType>.amf</uap:FileType>
+              <uap:FileType>.gcode</uap:FileType>
             </uap:SupportedFileTypes>
           </uap:FileTypeAssociation>
         </uap:Extension>

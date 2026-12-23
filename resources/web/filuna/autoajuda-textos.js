@@ -703,6 +703,10 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
   "titulo": "Ver os fabricantes",
   "texto": "Volta para a lista de fabricantes para escolher a marca da impressora."
  },
+ "dispositivo.tentar_de_novo": {
+  "titulo": "Tentar de novo",
+  "texto": "Pede de novo ao Filuna a lista que não chegou, sem sair desta tela."
+ },
  "dispositivo.verificar": {
   "titulo": "Verificar impressora",
   "texto": "A Filuna confere tudo sozinha: conexão, sensores, câmera, envio de arquivo e aquecimento rápido do bico e da mesa. Não imprime nem move os eixos."
@@ -2149,7 +2153,7 @@ window.FILUNA_AUTOAJUDA = /*JSON*/{
  },
  "tresmf.cancelar": {
   "titulo": "Cancelar",
-  "texto": "Fecha esta pergunta e abre o arquivo como ele veio."
+  "texto": "Fecha esta pergunta e não abre o arquivo."
  },
  "tresmf.continuar": {
   "titulo": "Continuar",

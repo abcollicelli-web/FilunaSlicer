@@ -56,6 +56,7 @@
 	function desenharQuadro(c, fonteImg, w, h) {
 		if (!w || !h) return false;
 		var esc = Math.min(1, MAX_LARGURA / w);
+		c.canvas.larguraReal = w; c.canvas.alturaReal = h;   // a resolução da câmera, antes de reduzir
 		c.canvas.width = Math.round(w * esc);
 		c.canvas.height = Math.round(h * esc);
 		try { c.canvas.getContext("2d").drawImage(fonteImg, 0, 0, c.canvas.width, c.canvas.height); } catch (e) { return false; }

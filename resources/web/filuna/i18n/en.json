@@ -1,6 +1,11 @@
 {
  "_leia": "Dicionário pt -> en das telas Filuna e do C++ da Filuna. frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Para achar o que falta: python3 scripts/filuna-i18n/extrair.py --faltando",
  "frases": {
+  "Pede de novo ao Filuna a lista que não chegou, sem sair desta tela.": "Asks Filuna again for the list that didn't arrive, without leaving this screen.",
+  "Nenhum modelo desta marca no catálogo.": "No models from this brand in the catalog.",
+  "Não deu para ler agora.": "Couldn't read it right now.",
+  "Não deu para verificar o complemento agora.": "Couldn't check the add-on right now.",
+  "O conjunto não cabe na mesa da impressora que troca de cor": "The set doesn't fit on the plate of the multi-color printer",
   "por": "by",
   "Peças e reparos": "Parts and repairs",
   "Cozinha": "Kitchen",
@@ -225,7 +230,7 @@
   "Escolhe para qual das suas impressoras o arquivo vai ser ajustado.": "Chooses which of your printers the file will be adjusted for.",
   "Abrir assim mesmo": "Open as is",
   "Abre com os perfis da outra impressora. Dá para ver a peça, mas não para imprimir com eles.": "Opens with the other printer's profiles. You can see the part, but not print with them.",
-  "Fecha esta pergunta e abre o arquivo como ele veio.": "Closes this question and opens the file as it came.",
+  "Fecha esta pergunta e não abre o arquivo.": "Closes this question and does not open the file.",
   "Segue com a opção marcada.": "Goes on with the selected option.",
   "Fatiar agora": "Slice now",
   "Fatia a mesa com os ajustes da sua impressora.": "Slices the plate with your printer's settings.",

@@ -17,7 +17,7 @@ function mesasDa(imp, encaixe, umaPorMesa) {
 		var w = W - 2 * b, d = D - 2 * b;
 		function grade(a, c) { return a > w || c > d ? [0, 0] : [Math.floor((w + g) / (a + g)), Math.floor((d + g) / (c + g))]; }
 		var g1 = grade(p.x, p.y), g2 = grade(p.y, p.x), girada = g2[0] * g2[1] > g1[0] * g1[1];
-		var gr = girada ? g2 : g1, porMesa = umaPorMesa ? 1 : gr[0] * gr[1];
+		var gr = girada ? g2 : g1, porMesa = umaPorMesa ? Math.min(1, gr[0] * gr[1]) : gr[0] * gr[1];
 		if (!porMesa) return;
 		var lx = girada ? p.y : p.x, ly = girada ? p.x : p.y;
 		for (var feitas = 0; feitas < total; feitas += porMesa) {
@@ -61,13 +61,16 @@ function desenhar(caixa, imp, mesa) {
 	var t0 = performance.now(), vivo = true, calmo = raiz.matchMedia && raiz.matchMedia("(prefers-reduced-motion: reduce)").matches;
 	function quadro(t) {
 		if (!vivo) return;
+		if (!r.domElement.isConnected) { cena.parar(); cena = null; return; }   // a tela mudou: para de desenhar
 		s.children.forEach(function (o) { if (o.userData.alvo) { var k = calmo ? 1 : Math.max(0, Math.min(1, (t - t0 - o.userData.atraso) / 450)); o.scale.y = Math.max(.001, 1 - Math.pow(1 - k, 3)); } });
 		ctl.update(); r.render(s, cam); requestAnimationFrame(quadro);
 	}
 	requestAnimationFrame(quadro);
 	function redimensionar() { var l = caixa.clientWidth, a = caixa.clientHeight; if (!l || !a) return; r.setSize(l, a); cam.aspect = l / a; cam.updateProjectionMatrix(); }
 	raiz.addEventListener("resize", redimensionar);
-	cena = { parar: function () { vivo = false; raiz.removeEventListener("resize", redimensionar); ctl.dispose(); r.dispose(); } };
+	cena = { parar: function () { vivo = false; raiz.removeEventListener("resize", redimensionar); ctl.dispose();
+		s.traverse(function (o) { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(function (m) { m.dispose(); }); });
+		r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); } };
 }
 
 // el: elemento vazio onde a vista entra; encaixe: FarmWizard.encaixe(); imps: impressoras do plano; umaPorMesa: r.iguais

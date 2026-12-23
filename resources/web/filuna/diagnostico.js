@@ -130,8 +130,9 @@ var RaioXDiag = (function () {
 	// Espera o teste pedido terminar e a análise do site chegar (o programa publica o resultado e, depois, a análise).
 	function esperarFim(id, desde) {
 		return new Promise(function (ok) {
-			var concluidoEm = 0;
+			var concluidoEm = 0, limite = Date.now() + 30 * 60000;
 			var passo = function () {
+				if (Date.now() > limite) return ok({ resultado: { resultado: "falha", texto: "O teste não terminou em 30 minutos. Confira a impressora e tente de novo." } });
 				if (st.checkup && st.checkup.parado) return ok({ resultado: { resultado: "interrompido", texto: "Check-up parado." } });
 				Filuna.nativo("diagnostico.teste.estado", {}).then(function (e) {
 					if (e && e.teste == id && (e.inicio || 0) >= desde - 5) {
@@ -317,7 +318,7 @@ var RaioXDiag = (function () {
 				var t = st.teste || {};
 				Filuna.api("POST", "/raiox/diagnostico/registrar", { chave: chave, tipo: "nota", origem: "cliente",
 					texto: (t.nome || "Teste") + ": " + (t.resultado && t.resultado.perguntar || "") + " " + (x.dataset.dgResp == "sim" ? "Sim." : "Não.") })
-					.then(function () { st.teste.resultado.perguntar = ""; carregar(redesenhar); }, falha);
+					.then(function () { if (t.resultado) t.resultado.perguntar = ""; carregar(redesenhar); }, falha);
 			};
 		});
 		b = q("#dgAutorizar");

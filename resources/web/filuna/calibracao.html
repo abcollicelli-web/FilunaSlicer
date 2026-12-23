@@ -150,7 +150,11 @@ function desenhar() {
 	el.querySelectorAll("[data-b]").forEach(function (b) { b.onclick = function () {
 		st.bloco = Number(b.dataset.b); var base = valorAtual != null ? Number(valorAtual) : 1;
 		st.valor = T.calcula ? T.calcula(base, st.bloco) : st.bloco; desenhar(); }; });
-	var vd = el.querySelector("#valorDigitado"); if (vd) vd.onchange = function () { st.valor = vd.value === "" ? null : Number(vd.value.replace(",", ".")); desenhar(); };
+	var vd = el.querySelector("#valorDigitado"); if (vd) vd.oninput = function () {   // o botão libera enquanto se digita
+		st.valor = vd.value === "" || isNaN(Number(vd.value)) ? null : Number(vd.value);
+		var ap = el.querySelector("#aplicar"); if (ap) ap.disabled = st.valor == null;
+	};
+	if (vd) vd.onchange = function () { st.valor = vd.value === "" ? null : Number(vd.value.replace(",", ".")); desenhar(); };
 	var g = el.querySelector("#gerar"); if (g) g.onclick = function () {
 		g.disabled = true; st.erro = st.msg = "";
 		Filuna.nativo("calibracao.gerar", { tipo: st.tipo, parametros: st.p }).then(function () { st.etapa = 2; desenhar(); }, function (e) { st.erro = e.message; desenhar(); });

@@ -665,8 +665,10 @@
       "titulo": "Print shop: ready-made kits",
       "texto": "Pick a party, wedding or business kit, change the names and colors, and Filuna builds the sheets to print at 100% and cut. A quote and a caption come ready for your customer."
      },
-     "abrir": "filuna.espaco",
-     "secao": "papelaria"
+     "abrir": {
+      "aba": "filuna.espaco",
+      "secao": "papelaria"
+     }
     }
    ]
   }

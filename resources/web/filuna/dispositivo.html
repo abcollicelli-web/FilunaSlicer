@@ -272,7 +272,7 @@ function juntar() {
 function leitura(u) {
 	var i = u.farm;
 	if (!i || estado.semLeitura || i.estado == "offline") return { txt: i && i.estado == "offline" ? "Offline · última leitura expirada" : "Sem leitura · cadastrada neste computador", ok: false, livre: false };
-	if (i.estado == "imprimindo" && i.trabalho) return { txt: "Imprimindo · " + Math.round((i.trabalho.progresso || 0) * (i.trabalho.progresso <= 1 ? 100 : 1)) + " %", ok: true, livre: false };
+	if (i.estado == "imprimindo" && i.trabalho) return { txt: "Imprimindo · " + Math.round((i.trabalho.progresso || 0) * (i.trabalho.progresso <= 1 && !i.trabalho.ao_vivo ? 100 : 1)) + " %", ok: true, livre: false };
 	if (i.estado == "livre") return { txt: "Pronta · leitura atual", ok: true, livre: true };
 	return { txt: (NOMES[i.estado] || i.estado) + " · leitura atual", ok: true, livre: false };
 }
@@ -409,7 +409,13 @@ function devolverCampos(app, g) {
 function desenhar() {
 	var app = document.getElementById("app");
 	var campos = guardarCampos(app);
+	FilunaCasa.sair();   // só a aba Casa volta a ligar o desenho dela
+	if (estado.selDe !== estado.sel) {   // outra impressora: nada digitado ou avisado na anterior passa para ela
+		estado.selDe = estado.sel;
+		estado.codigoDigitado = ""; estado.pedeEndereco = false; estado.semSuporte = ""; estado.ctlMsg = "";
+	}
 	desenharVista(app);
+	if (window.flvTocador && !app.querySelector("video[data-cam]")) { try { window.flvTocador.destroy(); } catch (e) {} window.flvTocador = null; }
 	devolverCampos(app, campos);
 	if (!app.querySelector("[data-camslot]")) CamCartoes.parar(); // fora da lista de filamento: nenhuma câmera de cartão
 }
@@ -444,7 +450,7 @@ function unidade(app, u) {
 		var nomeModelo = v.modelo_nome && v.modelo_nome != "Desconhecido" ? v.modelo_nome : (v.nome || v.modelo || "");
 		i = Object.assign({}, i, { estado: ativa ? (v.estado || "livre") : "offline", modelo: nomeModelo });
 		if (ativa && (v.estado == "imprimindo" || v.estado == "pausada") && !i.trabalho)
-			i.trabalho = { descricao: v.arquivo || "Impressão em andamento", progresso: v.progresso || 0, resta_s: v.restante_s || 0, estado: "imprimindo",
+			i.trabalho = { descricao: v.arquivo || "Impressão em andamento", progresso: v.progresso || 0, ao_vivo: true, resta_s: v.restante_s || 0, estado: "imprimindo",
 				// total = restante ÷ o que falta (a impressora ao vivo só manda o restante); sem progresso ainda, não mostra total
 				tempo_s: v.progresso > 0 && v.progresso < 100 && v.restante_s ? Math.round(v.restante_s / (1 - v.progresso / 100)) : 0, cor: (v.cores && v.cores[0] && v.cores[0].cor) || "" };
 	}
@@ -499,7 +505,7 @@ function unidade(app, u) {
 		if (naoExiste) painel += '<div class="lin" style="color:#8a817a;font-size:12.5px">' + E(naoExiste) + "</div>";
 		painel += (estado.ctlMsg ? '<div class="okmsg">' + E(estado.ctlMsg) + "</div>" : "") + "</div>";
 	}
-	var t = i.trabalho, prog = t ? Math.round((t.progresso || 0) * (t.progresso <= 1 ? 100 : 1)) : 0;
+	var t = i.trabalho, prog = t ? Math.round((t.progresso || 0) * (t.progresso <= 1 && !t.ao_vivo ? 100 : 1)) : 0;
 	var tocador = DispositivoControles.tocadorDaCamera(v, ativa, !!(window.mpegts && mpegts.isSupported()));
 	var camVivo = tocador.camVivo; // FLV (Anycubic) ainda sem tocador
 	var flv = tocador.flv;
@@ -511,7 +517,7 @@ function unidade(app, u) {
 		(v && v.erro ? '<div class="aviso" style="background:#FDE8DF;color:#D9480F"><span><b>A impressora informou um problema:</b> ' + E(v.erro) + ".</span></div>" : "") +
 		(i.estado == "limpar_mesa" ? '<div class="aviso"><span><b>Impressão concluída.</b> Retire as peças e limpe a mesa para liberar a próxima da fila.</span><button data-ajuda="dispositivo.mesa_limpa" class="btn primario peq" id="mesaLimpa">Mesa limpa, pode seguir</button></div>' : "") +
 		'<div class="corpo">' + lista + '<div style="flex:1;display:flex;flex-direction:column;min-width:0"><div class="body">' +
-		'<div class="colv"><div class="view">' + foto + '<div class="vtag">' + (camVivo || flv ? "Câmera ao vivo" : i.camera_em ? "Câmera · última imagem" : ativa && v.camera_aviso ? v.camera_aviso : "Ilustração · sem câmera ligada") + "</div>" +
+		'<div class="colv"><div class="view">' + foto + '<div class="vtag">' + (camVivo || flv ? "Câmera ao vivo" : i.camera_em ? "Câmera · última imagem" : ativa && v.camera_aviso ? E(v.camera_aviso) : "Ilustração · sem câmera ligada") + "</div>" +
 		'<div class="vbase"><div><div class="vk">Vista da impressão</div><div class="vv">' + (t ? "Mesa " + E(t.mesa || 1) + " de " + E(t.mesas || 1) : "Sem impressão agora") + "</div></div>" +
 		"</div></div>" + mesaHtml(v, camVivo || flv) + arquivosHtml(v) + (aoVivo && window.Detetive ? Detetive.html(v) : "") + "</div>" +
 		'<div class="direita"><div class="lbl">Trabalho atual</div>' +
@@ -1067,7 +1073,7 @@ function viva(u) { return u.viva || null; }
 Filuna.ouvir("dispositivos.estado", function (e) {
 	estado.vivas = (e.impressoras || []).map(fotoViva);
 	juntar();
-	if (estado.vista == "lista" && !estado.confirmar && document.activeElement.id != "busca") desenhar();
+	if (estado.vista == "lista" && !estado.confirmar && (document.activeElement || {}).id != "busca") desenhar();
 	else if (estado.vista == "unidade" && !estado.confirmar) {
 		// cartão aberto acompanha a impressora ao vivo; só redesenha quando algo mudou (não reinicia a câmera à toa)
 		var chave = JSON.stringify(estado.vivas), foco = document.activeElement;
@@ -1130,7 +1136,8 @@ function redeProcurar(forcar) {
 	}, function () { estado.rede = { procurando: false, lista: [], erro: true }; }).then(function () { if (estado.vista == "lista") desenhar(); });
 }
 function redeJaCadastrada(ip) {
-	return estado.unidades.some(function (u) { return u.viva && u.viva.ip == ip; }) || (estado.locais || []).some(function (l) { return l && (l.ip == ip || l.host == ip); });
+	var so = function (x) { return String(x || "").replace(/^\w+:\/\//, "").split(/[:\/]/)[0]; }, alvo = so(ip);   // sem a porta
+	return estado.unidades.some(function (u) { return u.viva && so(u.viva.ip) == alvo; }) || (estado.locais || []).some(function (l) { return l && (so(l.ip) == alvo || so(l.host) == alvo); });
 }
 function redeHtml() {
 	var r = estado.rede;
@@ -1236,6 +1243,20 @@ function marcaDasPortas(r) {
 	return marca;
 }
 
+// Lista do assistente: pede uma vez só. Vazia ou com erro, mostra o motivo e o botão, em vez de pedir sem parar.
+function pedirLista(lista, pedir, chegou, a) {
+	if (lista.pedindo) return;
+	lista.pedindo = true;
+	pedir().then(function (r) { a.erro = ""; return chegou(r || {}); }, function (e) { lista.lido = true; a.erro = (e && (e.message || e.erro)) || "Não deu para ler agora."; }).then(function (depois) {
+		lista.pedindo = false;
+		if (a.passo == "marcas") a.marcas.lido = true; else a.modelos.lido = true;
+		if (estado.assist !== a) return;
+		desenhar(); if (depois) depois();
+	});
+}
+function deNovo(a) {
+	return (a.erro ? '<div class="erro">' + E(a.erro) + "</div>" : "") + '<div class="acoes"><button data-ajuda="dispositivo.tentar_de_novo" class="btn" id="asDeNovo">Tentar de novo</button></div>';
+}
 function abrirAssistente() { estado.assist = { passo: "marcas", marcas: [], marca: null, modelos: [], modelo: null, comp: null, prog: null, achadas: [], tentativas: 0, erro: "", ip: "", codigo: "", nome: "" }; estado.vista = "assistente"; desenhar(); }
 function assistente(app) {
 	var a = estado.assist;
@@ -1256,14 +1277,26 @@ function assistente(app) {
 			(a.aviso ? '<p style="margin-top:12px">' + E(a.aviso) + "</p>" : "") + (a.erro ? '<div class="erro">' + E(a.erro) + "</div>" : "") + "</div>";
 	} else if (a.passo == "marcas") {
 		html += '<div class="h1">Conectar nova impressora</div><div class="sub">Escolha a marca da sua impressora.</div></div>';
-		if (!a.marcas.length) { html += '<div class="carregando"><span class="spin"></span>Lendo o catálogo…</div>'; Filuna.nativo("dispositivos.fabricantes").then(function (r) { a.marcas = r.fabricantes || []; a.conta = r.conta; desenhar(); }).catch(function (e) { a.erro = e.message; desenhar(); }); }
-		else if (!a.marcas.length) html += '<div class="vazio">Nenhum fabricante no catálogo desta conta.</div>';
+		if (!a.marcas.length && !a.marcas.lido) {
+			html += '<div class="carregando"><span class="spin"></span>Lendo o catálogo…</div>';
+			pedirLista(a.marcas, function () { return Filuna.nativo("dispositivos.fabricantes"); }, function (r) { if (estado.assist !== a) return; a.marcas = r.fabricantes || []; a.conta = r.conta; }, a);
+		}
+		else if (!a.marcas.length) html += '<div class="vazio">Nenhum fabricante no catálogo desta conta.</div>' + deNovo(a);
 		else html += '<div class="marcas">' + a.marcas.map(function (m) {
 			return '<div data-ajuda="dispositivo.escolher_marca" class="marca' + (m.modelos_disponiveis ? "" : " off") + '" data-m="' + E(m.id) + '"><img src="' + E(m.logo) + '" alt="" onerror="this.style.display=\'none\'"><div class="nm">' + E(m.nome) + '</div><div class="ct">' + m.modelos_disponiveis + ' modelo(s) homologado(s)' + (m.modo_motor == "ORCA_NATIVO" ? " · motor Orca" : "") + '</div></div>';
 		}).join("") + "</div>" + (a.erro ? '<div class="erro">' + E(a.erro) + "</div>" : "");
 	} else if (a.passo == "modelos") {
 		html += '<div class="h1">' + E(a.marca.nome) + '</div><div class="sub">Toque no modelo da sua impressora.</div></div>';
-		if (!a.modelos.length) { html += '<div class="carregando"><span class="spin"></span>Carregando modelos…</div>'; Filuna.nativo("dispositivos.modelos", { fabricante: a.marca.id }).then(function (r) { a.modelos = r.modelos || []; a.modelos.forEach(function (m) { if (m.foto) fotos[m.nome] = m.foto; }); desenhar(); modeloSozinho(a); }).catch(function (e) { a.erro = e.message; desenhar(); }); }
+		if (!a.modelos.length && !a.modelos.lido) {
+			html += '<div class="carregando"><span class="spin"></span>Carregando modelos…</div>';
+			var lm = a.modelos, idm = a.marca.id;
+			pedirLista(lm, function () { return Filuna.nativo("dispositivos.modelos", { fabricante: idm }); }, function (r) {
+				if (a.modelos !== lm || !a.marca || a.marca.id != idm) return;   // o cliente já trocou de marca
+				a.modelos = r.modelos || []; a.modelos.forEach(function (m) { if (m.foto) fotos[m.nome] = m.foto; });
+				return function () { modeloSozinho(a); };
+			}, a);
+		}
+		else if (!a.modelos.length) html += '<div class="vazio">Nenhum modelo desta marca no catálogo.</div>' + deNovo(a);
 		else html += '<div class="modelos">' + a.modelos.map(function (m) {
 			return '<div data-ajuda="dispositivo.escolher_modelo" class="modelo' + (m.disponivel ? "" : " off") + '" data-md="' + E(m.nome) + '"><div class="ft">' + (m.foto ? '<img src="' + E(m.foto) + '" alt="">' : ilustracao(160)) + '</div><div class="nm">' + E(m.nome) + '</div>' + (m.disponivel ? '<div class="ct" style="font-size:12.5px;color:var(--ink2)">Bicos: ' + E((m.bicos || []).join(", ")) + '</div>' : '<div class="ms">' + E(m.mensagem) + '</div>') + '</div>';
 		}).join("") + "</div>" + (a.erro ? '<div class="erro">' + E(a.erro) + "</div>" : "");
@@ -1281,7 +1314,15 @@ function assistente(app) {
 				desenhar();
 			}).catch(function () { a.pedindo = false; a.passo = "semmodulo"; desenhar(); }); }
 		}
-		else if (!c) { html += '<div class="carregando"><span class="spin"></span>Verificando o complemento…</div>'; Filuna.nativo("dispositivos.complemento", { fabricante: a.marca.id }).then(function (r) { a.comp = r; if (r.instalado) { a.passo = "procurar"; preparar(); } desenhar(); }).catch(function (e) { a.erro = e.message; desenhar(); }); }
+		else if (!c && a.erro) html += deNovo(a);
+		else if (!c) {
+			html += '<div class="carregando"><span class="spin"></span>Verificando o complemento…</div>';
+			if (!a.pedindo) { a.pedindo = true; Filuna.nativo("dispositivos.complemento", { fabricante: a.marca.id }).then(function (r) {
+				a.pedindo = false;
+				if (!r || r.erro) { a.erro = (r && r.erro) || "Não deu para verificar o complemento agora."; desenhar(); return; }
+				a.comp = r; if (r.instalado) { a.passo = "procurar"; preparar(); } desenhar();
+			}).catch(function (e) { a.pedindo = false; a.erro = (e && (e.message || e.erro)) || "Não deu para verificar o complemento agora."; desenhar(); }); }
+		}
 		else if (a.prog) {
 			html += '<div class="caixa"><h3><span class="spin"></span>Baixando complemento ' + E(a.marca.nome) + '</h3><p>Não feche o Filuna. Estamos atualizando a base para a sua impressora.</p>' +
 				'<div class="progresso"><div class="bar"><i style="width:' + Math.round(100 * (a.prog.feito || 0) / Math.max(1, a.prog.total || 1)) + '%"></i></div><div class="et">' + E(a.prog.etapa || "") + '</div></div>' + (a.erro ? '<div class="erro">' + E(a.auto ? "Não deu para baixar a conexão desta marca agora. Confira a internet e tente de novo, ou conecte pelo IP." : a.erro) + '</div><div class="acoes"><button data-ajuda="dispositivo.baixar_de_novo" class="btn" id="denovo">Tentar de novo</button>' + (a.auto ? '<button data-ajuda="dispositivo.ir_ip" class="btn" id="paraSem">Conectar pelo IP</button>' : "") + '</div>' : "") + "</div>";
@@ -1353,6 +1394,7 @@ function assistente(app) {
 	if ((b = app.querySelector("#procurar"))) b.onclick = function () { a.erro = ""; a.tentativas = 0; preparar(); desenhar(); };
 	if ((b = app.querySelector("#procurarP"))) b.onclick = function () { a.erro = ""; a.tentativas = 0; a.passo = "procurar"; preparar(); desenhar(); };
 	// Fabricante errado: sai da busca a qualquer momento (a busca da tela para sozinha fora do passo "procurar")
+	if ((b = app.querySelector("#asDeNovo"))) b.onclick = function () { a.erro = ""; a.comp = null; if (a.passo == "marcas") a.marcas = []; else if (a.passo == "modelos") a.modelos = []; desenhar(); };
 	if ((b = app.querySelector("#trocarMarca"))) b.onclick = function () { a.passo = "marcas"; a.marca = null; a.modelo = null; a.modelos = []; a.achadas = []; a.erro = ""; a.pedirCodigo = false; desenhar(); };
 	if ((b = app.querySelector("#outros"))) b.onclick = function () { a.passo = "ip"; a.erro = ""; desenhar(); };
 	if ((b = app.querySelector("#irIp"))) b.onclick = function () { a.passo = "ip"; a.erro = ""; desenhar(); };
@@ -1494,9 +1536,12 @@ function ligarComuns(app) {
 
 function camera(iid) {
 	Filuna.nativo("config.ler", { chave: "filuna_token" }).then(function (r) {
-		return fetch("https://filuna3d.com/api/slicer/v1/impressoras/" + encodeURIComponent(iid) + "/camera.jpg?" + Date.now(), { headers: { Authorization: "Bearer " + r.valor } });
+		return fetch(Filuna.site() + "/api/slicer/v1/impressoras/" + encodeURIComponent(iid) + "/camera.jpg?" + Date.now(), { headers: { Authorization: "Bearer " + r.valor } });
 	}).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) {
-		var img = document.getElementById("cam"); if (b && img) img.src = URL.createObjectURL(b);
+		var img = document.getElementById("cam"); if (!b || !img) return;
+		var url = URL.createObjectURL(b);
+		img.onload = img.onerror = function () { URL.revokeObjectURL(url); };   // a foto anterior sai da memória
+		img.src = url;
 	}).catch(function () {});
 }
 

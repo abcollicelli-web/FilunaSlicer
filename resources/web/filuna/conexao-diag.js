@@ -70,7 +70,7 @@ var DiagConexao = (function () {
 		if (!s.r) return;
 		s.enviando = true; s.envioErro = ""; redesenhar();
 		var r = s.r, corpo = { dev_id: dev, nome: r.nome || "", causa: r.causa || {}, itens: r.itens || [], quando: r.quando || 0,
-			versao: (Filuna.versao && Filuna.versao()) || "" };
+			versao: window.FILUNA_VERSAO || "" };
 		Filuna.api("POST", "/suporte/diagnostico", corpo).then(function () { s.enviado = true; s.envio = ""; },
 			function (e) { s.envioErro = (e && e.status === 0) ? "Sem conexão com a internet. Tente de novo daqui a pouco." : "Não deu para mandar agora. Tente de novo."; })
 			.then(function () { s.enviando = false; redesenhar(); });

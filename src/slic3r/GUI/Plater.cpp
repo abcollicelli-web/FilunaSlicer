@@ -11110,6 +11110,8 @@ std::vector<size_t> Plater::priv::load_files(const std::vector<fs::path>& input_
                                 // impressora do cliente para oferecer, fica o aviso de sempre.
                                 filuna_tresmf_ajustar = FilunaTresMF::perguntar(q, filename.string(),
                                                                                 std::vector<std::string>(modified_gcodes.begin(), modified_gcodes.end()));
+                                if (FilunaTresMF::cancelou())
+                                    return empty_result;
                                 if (filuna_tresmf_ajustar.empty() && FilunaTresMF::acao("tresmf.dados", {})->value("modo", std::string()) != "perguntar") {
                                 //show_info(q, _L("The 3MF has the following customized filament or printer presets:") + warning_message + _L("Please confirm that the G-code within these presets is safe to prevent any damage to the machine!"), _L("Customized Preset"));
                                 MessageDialog dlg(q, _L("The 3MF has the following customized filament or printer presets:") + from_u8(warning_message)+ _L("Please confirm that the G-code within these presets is safe to prevent any damage to the machine!"), _L("Customized Preset"));
