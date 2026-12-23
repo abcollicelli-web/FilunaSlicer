@@ -105,8 +105,8 @@ esses arquivos por padrão. Entrou `include-hidden-files: true` nas compilaçõe
 
 ## Junção com as outras frentes
 
-Simulada em 23/12/2026 com `filuna/2.5.122-camera-filamento` (`3b0cb8a6`) e `filuna/2.5.122-cad-ia` (`38d072a1`), uma de cada vez:
-sem conflito. As duas juntas não foram simuladas nem compiladas.
+Simulada em 23/12/2026 com `filuna/2.5.122-camera-filamento` (`3b0cb8a6`) e `filuna/2.5.122-cad-ia` (`38d072a1`), separadas e
+as duas juntas: sem conflito. A junção não foi compilada nem testada.
 
 ## Pendente fora daqui
 
