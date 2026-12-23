@@ -230,6 +230,7 @@ void DesignPanel::filuna_ver_guia()
     dlg.corpo()->Add(linha, 0, wxALIGN_CENTER_HORIZONTAL | wxLEFT | wxRIGHT | wxBOTTOM, dlg.FromDIP(16));
     int  passo = 0;
     auto ir    = [&](int k) {
+        if (DesignPanel::documento_em_uso()) return;   // the AI is changing the part right now
         passo = std::clamp(k, 0, n - 1);
         const json& s = g["passos"][size_t(passo)];
         int         w = 0, h = 0;

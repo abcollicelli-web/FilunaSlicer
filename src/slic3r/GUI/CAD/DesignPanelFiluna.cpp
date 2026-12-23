@@ -552,8 +552,8 @@ void DesignPanel::filuna_open_search()
     extra("fcad_preparar", "Mandar para a Preparação", "Projeto", [this] { on_commit(); });
     extra("fcad_polararray", "Engrenagem", "Inserir", [this] { filuna_engrenagem(); });
     extra("fcad_polygon", "Colmeia", "Ferramentas", [this] { filuna_colmeia(); });
-    extra("fcad_c_fix", "Prender face (teste de força)", "Ferramentas", [this] { filuna_prender_face(); });
     extra("fcad_massa", "Teste de força", "Ferramentas", [this] { filuna_teste_de_forca(); });
+    extra("fcad_c_fix", "Prender face (teste de força)", "Ferramentas", [this] { filuna_prender_face(); });
     extra("fcad_massa", "Teste de queda", "Ferramentas", [this] { filuna_teste_de_queda(); });
     extra("fcad_massa", "Teste de calor", "Ferramentas", [this] { filuna_teste_de_calor(); });
     extra("fcad_massa", "Equilíbrio", "Ferramentas", [this] { filuna_ver_equilibrio(); });

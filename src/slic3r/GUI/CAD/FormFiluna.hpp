@@ -3,6 +3,7 @@
 
 // Filuna CAD: the small form the Design's own windows are made of.
 
+#include "slic3r/GUI/CAD/DesignPanel.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
 #include "slic3r/GUI/GUI_Utils.hpp"
 #include "slic3r/GUI/Widgets/Button.hpp"
@@ -98,7 +99,7 @@ public:
         auto* p = new Button(this, principal);
         p->SetStyle(ButtonStyle::Confirm, ButtonType::Choice);
         auto agir = [this, ao_confirmar](wxCommandEvent&) {
-            if (m_ocupado) return;
+            if (m_ocupado || DesignPanel::documento_em_uso()) return;
             m_ocupado     = true;
             const bool ok = ao_confirmar();
             m_ocupado     = false;

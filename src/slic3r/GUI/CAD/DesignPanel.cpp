@@ -1,4 +1,5 @@
 #include "slic3r/GUI/CAD/DesignPanel.hpp"
+#include "slic3r/GUI/CAD/FormFiluna.hpp"
 #include "libslic3r_version.h"
 #include "slic3r/GUI/FilunaImpressao.hpp"
 #include "slic3r/GUI/CAD/DesignCanvas.hpp"
@@ -4951,7 +4952,12 @@ static void run_off_ui_thread(wxWindow* parent, const wxString& message, const s
     // Input stays blocked for the whole operation: the worker owns the document, so nothing
     // in the UI may mutate it meanwhile. The dialog only appears if the work is actually slow —
     // a fillet on a small body finishes in milliseconds and must not flash a dialog.
-    wxWindowDisabler disabler;
+    // A Filuna form on top stays enabled: disabling a modal window costs it the keyboard and, on GTK, the modal grab, which
+    // leaves the window behind it accepting clicks. The form itself refuses to act while the document is in use.
+    wxWindow* form = nullptr;
+    for (wxWindow* w : wxTopLevelWindows)
+        if (auto* f = dynamic_cast<FormFiluna*>(w); f != nullptr && f->IsModal()) form = f;
+    wxWindowDisabler disabler(form);   // nullptr = all of them
     std::unique_ptr<wxProgressDialog> dlg;
     int elapsed_ms = 0;
     while (!done.load(std::memory_order_acquire)) {
