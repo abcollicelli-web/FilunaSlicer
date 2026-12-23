@@ -101,7 +101,7 @@
 	function custoDe(t) {
 		var c = detalhe(t).custo_centavos; if (c == null) return null;
 		// a ficha guarda o custo previsto; parada no meio custa a parte que imprimiu
-		if (!emAndamento(t) && t.previsto_g > 0 && t.real_g >= 0 && t.estado != "concluido") c = c * Math.min(1, t.real_g / t.previsto_g);
+		if (!emAndamento(t) && t.previsto_g > 0 && t.real_g != null && t.real_g >= 0 && t.estado != "concluido") c = c * Math.min(1, t.real_g / t.previsto_g);
 		return c / 100;
 	}
 	function bobinaDe(t, i) { var b = (t.bobinas || [])[i]; return b && b.id ? b : null; }

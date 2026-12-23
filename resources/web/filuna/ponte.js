@@ -235,13 +235,22 @@ var Filuna = (function () {
 	}
 
 	// Fila do que foi feito sem internet; enviada na ordem quando a conexão volta.
-	function enfileirar(metodo, rota, corpo) {
-		return lerLocal("fila").then(function (f) {
-			f = Array.isArray(f) ? f : [];
-			f.push({ metodo: metodo, rota: rota, corpo: corpo || {}, em: new Date().toISOString() });
-			conexao.pendentes = f.length; mostrarConexao();
-			return guardarLocal("fila", f);
+	// Uma mudança na fila por vez: o que entra durante o envio não pode ser apagado quando o envio termina.
+	var filaVez = Promise.resolve();
+	function mudarFila(muda) {
+		var feito = filaVez.then(function () { return lerLocal("fila"); }).then(function (f) {
+			var nova = muda(Array.isArray(f) ? f : []);
+			conexao.pendentes = nova.length;
+			return guardarLocal("fila", nova);
 		});
+		filaVez = feito.catch(function () {});
+		return feito;
+	}
+	function enfileirar(metodo, rota, corpo) {
+		return mudarFila(function (f) {
+			f.push({ metodo: metodo, rota: rota, corpo: corpo || {}, em: new Date().toISOString() });
+			return f;
+		}).then(function (r) { mostrarConexao(); return r; });
 	}
 	var enviando = false;
 	function enviarFila() {
@@ -259,10 +268,11 @@ var Filuna = (function () {
 				});
 			}
 			return Promise.resolve(proximo()).then(function () {
-				var resto = f.slice(i);
-				conexao.pendentes = resto.length; mostrarConexao(true);
-				if (i > 0) _evento("sincronizado", {});
-				return guardarLocal("fila", resto);
+				// tira só o que foi enviado; o que entrou na fila durante o envio continua guardado
+				var enviados = f.slice(0, i).map(function (x) { return JSON.stringify(x); });
+				return mudarFila(function (agora) {
+					return agora.filter(function (x) { var k = enviados.indexOf(JSON.stringify(x)); if (k >= 0) enviados.splice(k, 1); return k < 0; });
+				}).then(function () { mostrarConexao(true); if (i > 0) _evento("sincronizado", {}); });
 			});
 		}).then(function () { enviando = false; }, function () { enviando = false; });
 	}
@@ -540,7 +550,12 @@ var Filuna = (function () {
 		if (moeda == "USD") {
 			t = t.replace(/[^0-9,.\-]/g, "");
 			t = /^-?\d+,\d{1,2}$/.test(t) ? t.replace(",", ".") : t.replace(/,/g, "");
-		} else t = t.replace(/[^0-9,\.]/g, "").replace(",", ".");
+		} else {
+			// real: vírgula é decimal e ponto é milhar ("1.234,50"); só ponto vale como milhar em grupos de três ("1.500")
+			t = t.replace(/[^0-9,.\-]/g, "");
+			if (t.indexOf(",") >= 0) t = t.replace(/\./g, "").replace(",", ".");
+			else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+		}
 		if (t === "") return null;
 		var n = parseFloat(t);
 		return isFinite(n) ? n : null;

@@ -209,7 +209,7 @@ function ctxLocal(L, passoPedido, falta_cor) {
 		c.linha = W.linha_do_tempo(pl, imps);
 		c.msgs = W.mensagens(pl, cores.length, cores.filter(function (x) { return !x.espera && pendNomes.indexOf(x.nome) >= 0; }).map(function (x) { return x.nome; }));
 		c.aguardando = W.aguardando(pl, r);
-		var por = {}, ordem = [], tot = pl.mesas.filter(function (x) { return !x.bloqueio; }).reduce(function (a, x) { return a + x.gramas; }, 0) || 1;
+		var por = {}, ordem = [], tot = pl.mesas.reduce(function (a, x) { return a + (x.gramas || 0); }, 0) || 1;   // o custo do pedido é o de todas as mesas
 		pl.mesas.forEach(function (x) {
 			if (x.bloqueio == "falta_cor" || !x.impressora_id) return;
 			if (!(x.impressora in por)) { por[x.impressora] = { nome: x.impressora, tempo_s: 0, gramas: 0, pecas: {} }; ordem.push(x.impressora); }
@@ -245,6 +245,7 @@ function acaoLocal(L, f, passoForm) {
 		var pl = planoLocal(L);
 		if (pl && W.aguardando(pl, L.r).length) return "/farm/pedidos/local?passo=5";
 		if (!pl || !pl.mesas.length) return "/farm/pedidos/local?passo=5";
+		if (L.enviando) return null;   // segundo clique não cria outro pedido
 		L.enviando = true;
 		var pecas = L.pecas.map(function (p) { return Object.assign({}, p, { foto: L.fotosB64[p.id] || null }); });
 		Filuna.nativo("farm.salvar", { projeto: L.projeto, dados: { nome: L.nome, arquivo: L.arquivo, tamanho: L.tamanho, analise: { arquivos: L.analise.arquivos, modelos: L.modelos, placas_arquivo: L.analise.placas_arquivo, pecas: pecas },
@@ -363,10 +364,10 @@ function extrasFF() {   // Farm fácil: salvar o horário e pular peça (dois to
 		var nomes = lista.map(function (o) { var el = document.querySelector('.fp-item input[data-pmarca="' + CSS.escape(o) + '"]'); return el ? el.parentNode.querySelector(".n").textContent : o; });
 		var outras = document.querySelectorAll(".fp-item:not(.off)").length - lista.length;
 		vela.hidden = false;
-		vela.innerHTML = '<div class="fp-conf"><h3>Pular a peça ' + nomes.join(", ") + "?</h3><p>Não dá para desfazer: " + (lista.length > 1 ? "as peças ficam" : "a peça fica") + " pela metade na mesa" +
+		vela.innerHTML = '<div class="fp-conf"><h3>Pular a peça ' + E(nomes.join(", ")) + "?</h3><p>Não dá para desfazer: " + (lista.length > 1 ? "as peças ficam" : "a peça fica") + " pela metade na mesa" +
 			(outras > 0 ? " e as outras " + outras + " continuam" : "") + '.</p>' +
 			((document.getElementById("mesa") || {dataset: {}}).dataset.fila == "1" ? '<div class="fp-av">' + (lista.length > 1 ? "Elas voltam" : "Ela volta") + ' para a fila do pedido para imprimir de novo depois.</div>' : '<div class="fp-av">Esta impressão não saiu pela fila da Farm: ' + (lista.length > 1 ? "as peças puladas não voltam" : "a peça pulada não volta") + ' sozinha para imprimir de novo.</div>') +
-			'<div class="fp-bts"><button data-ajuda="farm.nao_pular" class="btn" id="fpNao">Não pular</button><button data-ajuda="farm.confirmar_pular" class="btn btn-mag" id="fpSim">Pular a peça ' + nomes.join(", ") + "</button></div></div>";
+			'<div class="fp-bts"><button data-ajuda="farm.nao_pular" class="btn" id="fpNao">Não pular</button><button data-ajuda="farm.confirmar_pular" class="btn btn-mag" id="fpSim">Pular a peça ' + E(nomes.join(", ")) + "</button></div></div>";
 		document.getElementById("fpNao").onclick = function () { vela.hidden = true; };
 		document.getElementById("fpSim").onclick = function () {
 			vela.hidden = true;

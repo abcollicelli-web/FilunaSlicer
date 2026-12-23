@@ -108,12 +108,8 @@ var st = { msgSujo: false, conta: null, gmail: false, projetos: [], agenda: [], 
 
 function api(m, r, c) { return Filuna.api(m, "/projetos" + r, c); }
 function raiz() { return document.getElementById("raiz"); }
-// Moedas novas (expansão §3.10): o valor digitado é lido no formato do país (Filuna.lerValor); real e dólar como antes.
-function moedaNova() { var m = Filuna.moeda(); return m != "BRL" && m != "USD"; }
-function centavos(v) {
-	if (moedaNova()) return Math.round((Filuna.lerValor(v) || 0) * 100) || 0;
-	return Math.round(Number(String(v || 0).replace(/\./g, "").replace(",", ".")) * 100) || 0;
-}
+// O valor digitado é lido no formato da moeda da conta ("25.50" em dólar, "25,50" em real).
+function centavos(v) { return Math.round((typeof v == "number" ? v : Filuna.lerValor(v) || 0) * 100) || 0; }
 
 function carregar(manter) {
 	if (!Filuna.temToken()) {
@@ -371,7 +367,7 @@ function puxarPreparar() {
 			var g = (pr.gramas && pr.gramas.total) || r.gramas_estimadas || 0;
 			st.msg = "";
 			modal("Peça do Preparar", [["descricao", "Nome da peça", "text", r.nome || st.p.titulo], ["quantidade", "Quantidade", "number", "1"],
-				["preco", "Preço de cada uma (sugerido " + Filuna.reais(pr.preco_sugerido) + ", custo " + Filuna.reais(pr.custo_total) + ")", "text", moedaNova() ? Filuna.valorCampo(pr.preco_sugerido) : String(Number(pr.preco_sugerido || 0).toFixed(2)).replace(".", ",")]], function (v) {
+				["preco", "Preço de cada uma (sugerido " + Filuna.reais(pr.preco_sugerido) + ", custo " + Filuna.reais(pr.custo_total) + ")", "text", Filuna.valorCampo(pr.preco_sugerido)]], function (v) {
 				api("POST", "/" + st.p.id + "/itens", { descricao: v.descricao, quantidade: v.quantidade, material: (r.material || "").toUpperCase(), preco_unit_centavos: centavos(v.preco),
 					detalhes: { origem: "preparar", gramas: g, tempo_s: r.tempo_s, custo: pr.custo_total } }).then(function (p) { st.p = p; recarregarLista(); }, erro);
 			});

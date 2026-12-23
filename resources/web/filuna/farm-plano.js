@@ -205,7 +205,7 @@ function planejar(pecas, r, impressoras, bobinas, fatias, params, precos_kg, den
 	var comparacoes = {};
 	if (cores_pedido.length > 1)
 		comparacoes.cores = {
-			separadas: { purga_g: 0.0, prejuizo: 0.0, mesas: sep.mesas.length, prazo_s: sep.prazo_s, possivel: true },
+			separadas: { purga_g: 0.0, prejuizo: 0.0, mesas: sep.mesas.length, prazo_s: sep.prazo_s, possivel: !multicor.length },
 			juntas: { purga_g: jun.purga_g, prejuizo: jun.prejuizo, mesas: jun.mesas.length, prazo_s: jun.prazo_s, possivel: jun.possivel,
 				trocas: jun.trocas, pct: jun.gramas ? pyRound(100 * jun.purga_g / jun.gramas) : 0, impressoras: jun.n_impressoras }
 		};
@@ -214,8 +214,7 @@ function planejar(pecas, r, impressoras, bobinas, fatias, params, precos_kg, den
 	var n_simples = soma(simples, function (pc) { return pc.copias; }) * conjuntos;
 	comparacoes.iguais = { juntas: { mesas: mesas_cheias }, uma: { mesas: n_simples, extra_s: Math.max(0, n_simples - mesas_cheias) * p.min_mesa_extra * 60 } };
 	var sugestoes = usar_juntas ? [] : _sugestoes(sep, simples, material, conjuntos, r, impressoras, bob, un, p);
-	var custo = soma(escolhido.mesas, function (m) { return m.gramas / 1000 * preco_kg(m.bobina_id, m.material); });
-	custo += escolhido.prejuizo || 0.0;
+	var custo = soma(escolhido.mesas, function (m) { return m.gramas / 1000 * (escolhido.preco_kg || preco_kg(m.bobina_id, m.material)); });   // os gramas já trazem a purga
 	return {
 		modo: usar_juntas ? "juntas" : "separadas", medido: medido, mesas: escolhido.mesas, grupos: escolhido.grupos,
 		correcoes: correcoes, comparacoes: comparacoes, sugestoes: sugestoes,
@@ -307,18 +306,24 @@ function _separadas(simples, multicor, material, conjuntos, r, impressoras, bob,
 					(menos ? " e cerca de " + duracao(menos * p.min_mesa_extra * 60) + " parados a menos." : "."), null, true));
 			}
 		});
-		if (cor && !cand.length) {
+		// sem a cor em nenhuma impressora, ou com a cor só em impressora onde a peça não cabe
+		var sem_lugar = lista.filter(function (pc) {
+			function cabeEm(i) { return cabem(pc.x, pc.y, pc.z, _mesa(i), p)[0] >= 1; }
+			return !cand.some(function (t) { return cabeEm(t[0]); }) && (!cand.length || impressoras.some(cabeEm));
+		});
+		if (cor && sem_lugar.length) {
+			var servem = impressoras.filter(function (i) { return sem_lugar.every(function (pc) { return cabem(pc.x, pc.y, pc.z, _mesa(i), p)[0] >= 1; }); });
 			var evitar = {};
 			por_cor.forEach(function (e2) {
 				var c2 = e2[0];
 				if (c2 && c2 !== cor) _slots(impressoras, material_da_cor(r, c2), c2).forEach(function (t) { evitar[t[0].id] = 1; });
 			});
-			var fc = _falta_cor(cor, nome, material, lista, impressoras, bob, g, evitar, (r.troca || {})[cor.toUpperCase()],
-				por_cor.map(function (e) { return e[0]; }));
+			var fc = _falta_cor(cor, nome, material, sem_lugar, impressoras, bob, g, evitar, (r.troca || {})[cor.toUpperCase()],
+				por_cor.map(function (e) { return e[0]; }), servem, cand.length > 0);
 			fc.cor = cor;
 			correcoes.push(fc);
 		}
-		_confere_filamento(g, bob, correcoes);
+		_confere_filamento(g, bob, correcoes, impressoras);
 		grupos.push(g);
 	});
 	multicor.forEach(function (pc) {
@@ -343,20 +348,20 @@ function posicao_livre(imp, cores_do_pedido) {
 	return imp.slots[0];
 }
 
-function _falta_cor(cor, nome, material, lista, impressoras, bob, grupo, evitar, preferida, cores_do_pedido) {
-	evitar = evitar || {};
+function _falta_cor(cor, nome, material, lista, impressoras, bob, grupo, evitar, preferida, cores_do_pedido, servem, so_menor) {
+	evitar = evitar || {}; servem = servem && servem.length ? servem : impressoras;
 	var carregadas = {};
 	impressoras.forEach(function (i) { i.slots.forEach(function (s) { if (s.bobina_id) carregadas[s.bobina_id] = 1; }); });
 	var em_estoque = ordenar(Object.keys(bob).map(function (k) { return bob[k]; }).filter(function (b) {
 		return b.material === material && cor_perto(b.cor_hex, cor) && ou0(b.restante_g) > 0 && !(b.id in carregadas);
 	}), function (b) { return -ou0(b.restante_g); });
 	var pecas = lista.map(function (pc) { return pc.nome; }).join(", ");
-	var porque = pecas + " precisa de " + material + " " + nome + " e nenhuma impressora está com essa cor. Sem a cor, não entra na fila.";
-	var com_slot = impressoras.filter(function (i) { return i.slots.length && !(i.id in evitar); });
-	if (!com_slot.length) com_slot = impressoras.filter(function (i) { return i.slots.length; });
+	var porque = pecas + " precisa de " + material + " " + nome + (so_menor ? " e não cabe na impressora que está com essa cor." : " e nenhuma impressora está com essa cor.") + " Sem a cor, não entra na fila.";
+	var com_slot = servem.filter(function (i) { return i.slots.length && !(i.id in evitar); });
+	if (!com_slot.length) com_slot = servem.filter(function (i) { return i.slots.length; });
 	var livres = com_slot.filter(function (i) { return i.estado === "livre"; });
 	if (!livres.length) livres = com_slot;
-	var escolhida = impressoras.filter(function (i) { return i.id === preferida && i.slots.length; })[0];
+	var escolhida = servem.filter(function (i) { return i.id === preferida && i.slots.length; })[0];
 	if (escolhida) livres = [escolhida];
 	if (em_estoque.length && livres.length) {
 		var b = em_estoque[0], imp = livres[0], pos = posicao_livre(imp, cores_do_pedido);
@@ -372,7 +377,10 @@ function _falta_cor(cor, nome, material, lista, impressoras, bob, grupo, evitar,
 		{ tipo: "link", href: "/farm/estoque", rotulo: "Cadastrar bobina" });
 }
 
-function _confere_filamento(g, bob, correcoes) {
+function _confere_filamento(g, bob, correcoes, impressoras) {
+	var carregadas = {};   // bobina que já está em outra impressora não serve de troca
+	(impressoras || []).forEach(function (i) { i.slots.forEach(function (s) { if (s.bobina_id) carregadas[s.bobina_id] = 1; }); });
+	function sobra(x) { return ou0(x.restante_g) - ou0(x.reservado_g); }
 	var por_bobina = [];   // [[chave, mesas]] na ordem
 	g.mesas.forEach(function (m) {
 		if (m.bobina_id && m.impressora_id) {
@@ -388,15 +396,15 @@ function _confere_filamento(g, bob, correcoes) {
 		var primeira = ms.filter(function (m) { return m.bloqueio === "filamento"; })[0];
 		var resto = soma(ms.filter(function (m) { return m.bloqueio === "filamento"; }), function (m) { return m.gramas; });
 		var outras = ordenar(Object.keys(bob).map(function (k) { return bob[k]; }).filter(function (x) {
-			return x.id !== bid && x.material === b.material && cor_perto(x.cor_hex, b.cor_hex) && ou0(x.restante_g) > 0;
-		}), function (x) { return [ou0(x.restante_g) < resto, ou0(x.restante_g)]; });
+			return x.id !== bid && !(x.id in carregadas) && x.material === b.material && cor_perto(x.cor_hex, b.cor_hex) && sobra(x) > 0;
+		}), function (x) { return [sobra(x) < resto, sobra(x)]; });
 		var antes = ms.filter(function (m) { return m.bloqueio !== "filamento"; }).length;
 		var como, acao;
 		if (outras.length) {
-			var o = ou0(outras[0].restante_g) >= resto ? outras[0] : outras[outras.length - 1];
-			como = "troque pela bobina nº " + o.numero + " (" + gramas(o.restante_g) + ") " + (antes ? "depois da mesa " + antes : "antes de começar") +
+			var o = sobra(outras[0]) >= resto ? outras[0] : outras[outras.length - 1];
+			como = "troque pela bobina nº " + o.numero + " (" + gramas(sobra(o)) + ") " + (antes ? "depois da mesa " + antes : "antes de começar") +
 				". As mesas seguintes ficam aguardando a troca." +
-				(ou0(o.restante_g) >= resto ? "" : " Mesmo assim ainda faltam " + gramas(resto - ou0(o.restante_g)) + ": cadastre mais uma bobina.");
+				(sobra(o) >= resto ? "" : " Mesmo assim ainda faltam " + gramas(resto - sobra(o)) + ": cadastre mais uma bobina.");
 			acao = { tipo: "carregar", impressora_id: primeira.impressora_id, posicao: primeira.posicao, bobina_id: o.id, rotulo: "Troquei a bobina" };
 		} else {
 			como = "faltam " + gramas(precisa - tem) + ". Cadastre outra bobina de " + b.material + " " + g.cor_nome + " e coloque na impressora.";
@@ -412,7 +420,7 @@ function _confere_filamento(g, bob, correcoes) {
 function _juntas(pecas, cores, material, conjuntos, impressoras, bob, un, p, preco_kg) {
 	var correcoes = [];
 	var area = soma(pecas, function (pc) { return (pc.x + p.folga_mm) * (pc.y + p.folga_mm) * pc.copias; });
-	var alto = Math.max.apply(null, pecas.map(function (pc) { return pc.z; }));
+	var alto = Math.max.apply(null, pecas.map(function (pc) { return pc.z; })), unidades = soma(pecas, function (pc) { return pc.copias; });
 	function serve(imp) {
 		if ((imp.multicor !== "ams" && imp.multicor !== "cabecas") || alto > imp.mesa_h) return null;
 		var achados = [];
@@ -426,9 +434,13 @@ function _juntas(pecas, cores, material, conjuntos, impressoras, bob, un, p, pre
 	function por_mesa(imp) {
 		if (pecas.some(function (pc) { return cabem(pc.x, pc.y, pc.z, _mesa(imp), p)[0] < 1; })) return 0;
 		var util = (imp.mesa_w - 2 * p.borda_mm) * (imp.mesa_d - 2 * p.borda_mm) * p.ocupacao_mista;
-		return area ? Math.max(1, Math.floor(util / area)) : 0;
+		if (!area) return 0;
+		// um conjunto só: vale a área útil inteira; peça única que já passou em "cabem" sempre serve
+		var n = Math.floor(util / area);
+		return n >= 1 ? n : (unidades === 1 || area <= util / p.ocupacao_mista ? 1 : 0);
 	}
-	var aptas = impressoras.map(function (i) { return [i, serve(i)]; }).filter(function (t) { return t[1] && por_mesa(t[0]) >= 1; });
+	var com_cores = impressoras.map(function (i) { return [i, serve(i)]; }).filter(function (t) { return t[1]; });
+	var aptas = com_cores.filter(function (t) { return por_mesa(t[0]) >= 1; });
 	var tem_multicor = impressoras.some(function (i) { return i.multicor === "ams" || i.multicor === "cabecas"; });
 	var possivel = aptas.length > 0, tipo;
 	if (aptas.length) tipo = aptas[0][0].multicor;
@@ -454,24 +466,30 @@ function _juntas(pecas, cores, material, conjuntos, impressoras, bob, un, p, pre
 	var n = (referencia ? por_mesa(referencia) : 0) || 1;
 	var carga = {}, inicio = {};
 	aptas.forEach(function (t) { carga[t[0].id] = parseFloat(t[0].carga_s || 0) || 0; inicio[t[0].id] = carga[t[0].id]; });
-	var mesas = [], restante = conjuntos, numero = 0, total_mesas = Math.ceil(conjuntos / n);
+	var mesas = [], restante = pecas.length ? conjuntos : 0, numero = 0;
 	while (restante > 0) {
+		var imp = aptas.length ? minPor(aptas, function (t_) { return carga[t_[0].id]; })[0] : null;
+		if (imp) { n = por_mesa(imp); tipo = imp.multicor; }   // cada impressora leva o que cabe na mesa dela
 		var q = Math.min(n, restante);
 		restante -= q; numero += 1;
-		var t = t_conj * q + trocas_mesa * p.troca_s[tipo], imp = null;
-		if (aptas.length) {
-			imp = minPor(aptas, function (t_) { return carga[t_[0].id]; })[0];
+		var t = t_conj * q + trocas_mesa * p.troca_s[tipo];
+		if (imp) {
 			carga[imp.id] += t + p.min_mesa_extra * 60;
 		}
-		mesas.push({ peca_id: null, peca: "Conjunto completo", arquivo: pecas[0].arquivo, quantidade: q, numero: numero, total: total_mesas,
+		mesas.push({ peca_id: null, peca: "Conjunto completo", arquivo: pecas[0].arquivo, quantidade: q, numero: numero, total: 0,
 			impressora_id: imp ? imp.id : null, impressora: imp ? imp.nome : null, posicao: null, bobina_id: null, material: material,
 			cor: cores.length ? cores[0] : "", cor_nome: "Várias cores", tempo_s: pyRound(t),
 			gramas: pyRound(g_conj * q + trocas_mesa * p.purga_g[tipo], 1), purga_g: pyRound(trocas_mesa * p.purga_g[tipo], 1),
 			trocas: trocas_mesa, bloqueio: imp ? null : "sem_multicor", cabem: n });
 	}
+	mesas.forEach(function (m) { m.total = numero; });
 	var purga = pyRound(soma(mesas, function (m) { return m.purga_g; }), 1);
 	var kg = aptas.length ? soma(aptas[0][1], function (s) { return preco_kg(s.bobina_id); }) / Math.max(1, aptas[0][1].length) : preco_kg(null);
-	if (!possivel) {
+	if (!possivel && com_cores.length) {
+		correcoes.push(_c("sem_multicor", "O conjunto não cabe na mesa da impressora que troca de cor", true,
+			"juntas, as peças de um conjunto ocupam mais do que a mesa de " + com_cores[0][0].nome + ".",
+			"responda “Uma cor por impressora”, ou divida o arquivo em conjuntos menores.", "as mesas ficam aguardando até o conjunto caber."));
+	} else if (!possivel) {
 		var como = !tem_multicor ? "cadastre uma impressora que troca de cor (com AMS ou várias cabeças), ou responda “Uma cor por impressora”."
 			: "coloque as " + cores.length + " cores em " + material + " na mesma impressora que troca de cor, ou responda “Uma cor por impressora”.";
 		correcoes.push(_c("sem_multicor", "Nenhuma impressora pronta para várias cores na mesma mesa", true,
@@ -481,7 +499,7 @@ function _juntas(pecas, cores, material, conjuntos, impressoras, bob, un, p, pre
 	var usadas = []; mesas.forEach(function (m) { if (m.impressora_id && usadas.indexOf(m.impressora_id) < 0) usadas.push(m.impressora_id); });
 	var seq = pyRound(soma(mesas, function (m) { return m.tempo_s; }));
 	return { mesas: mesas, grupos: [], correcoes: correcoes, possivel: possivel, trocas: trocas_mesa * mesas.length,
-		purga_g: purga, prejuizo: pyRound(purga / 1000 * kg, 2), gramas: pyRound(soma(mesas, function (m) { return m.gramas; }), 1),
+		purga_g: purga, preco_kg: aptas.length ? kg : null, prejuizo: pyRound(purga / 1000 * kg, 2), gramas: pyRound(soma(mesas, function (m) { return m.gramas; }), 1),
 		sequencial_s: seq, prazo_s: pyRound(usadas.length ? Math.max.apply(null, usadas.map(function (i) { return carga[i] - inicio[i]; })) : 0) || seq,
 		n_impressoras: usadas.length || 1 };
 }
@@ -494,16 +512,23 @@ function _sugestoes(sep, simples, material, conjuntos, r, impressoras, bob, un, 
 	impressoras.forEach(function (i) { i.slots.forEach(function (s) { if (s.bobina_id) carregadas[s.bobina_id] = 1; }); });
 	var gargalo = maxPor(sep.grupos, function (g) { return g.tempo_s / Math.max(1, g.impressoras.length); });
 	if (!livres.length || !gargalo.impressoras.length || !gargalo.cor) return [];
+	var padrao = material;   // peça sem cor continua no material do pedido
 	material = gargalo.material || material;
 	var b = ordenar(Object.keys(bob).map(function (k) { return bob[k]; }), function (x) { return -ou0(x.restante_g); }).filter(function (x) {
 		return x.material === material && cor_perto(x.cor_hex, gargalo.cor) && !(x.id in carregadas) && ou0(x.restante_g) > 0;
 	})[0];
 	if (!b) return [];
-	var alvo = livres[0];
+	var alvo = null, novo = null;
+	livres.forEach(function (l) {   // a impressora livre que mais adianta o pedido
+		var n = _com_bobina(l);
+		if (!novo || n.prazo_s < novo.prazo_s) { novo = n; alvo = l; }
+	});
+	function _com_bobina(alvo) {
 	var teste = impressoras.map(function (i) {
 		return Object.assign({}, i, { slots: i.id === alvo.id ? [{ posicao: i.slots[0].posicao, material: material, cor_hex: b.cor_hex, cor_nome: b.cor_nome, bobina_id: b.id }].concat(i.slots.slice(1)) : i.slots });
 	});
-	var novo = _separadas(simples, [], material, conjuntos, r, teste, bob, un, p, [], function () { return 0; });
+	return _separadas(simples, [], padrao, conjuntos, r, teste, bob, un, p, [], function () { return 0; });
+	}
 	if (novo.prazo_s >= sep.prazo_s - 300) return [];
 	return [{ texto: "a " + alvo.nome + " está livre. Colocando " + material + " " + gargalo.cor_nome + " (bobina nº " + b.numero + ") nela, " +
 		"o prazo cai de " + duracao(sep.prazo_s) + " para " + duracao(novo.prazo_s) + ".",

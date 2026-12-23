@@ -16,12 +16,14 @@ from farmapp import farm_arquivos   # noqa: E402
 from farmapp.fatiamento import motor   # noqa: E402
 
 try:
+    if entrada.stat().st_size > motor.LIMITE_BYTES:   # antes de pôr o arquivo na memória
+        raise farm_arquivos.ErroArquivo(f"O arquivo passa de {motor.LIMITE_BYTES // 1024 // 1024} MB.")
     modelos = farm_arquivos.abrir(entrada.name, entrada.read_bytes())
     analise = farm_arquivos.analisar_modelos(modelos)
     (saida / "modelos").mkdir(exist_ok=True)
     for nome, dados in modelos:
         alvo = (saida / "modelos" / nome).resolve()
-        if not str(alvo).startswith(str((saida / "modelos").resolve())):
+        if not alvo.is_relative_to((saida / "modelos").resolve()):
             continue
         alvo.parent.mkdir(parents=True, exist_ok=True)
         alvo.write_bytes(dados)

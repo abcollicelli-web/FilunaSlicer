@@ -173,7 +173,7 @@ def planejar(pecas: list[dict], r: dict, impressoras: list[dict], bobinas: list[
     if len(cores_pedido) > 1:
         comparacoes["cores"] = {
             "separadas": {"purga_g": 0.0, "prejuizo": 0.0, "mesas": len(sep["mesas"]), "prazo_s": sep["prazo_s"],
-                          "possivel": True},
+                          "possivel": not multicor},
             "juntas": {"purga_g": jun["purga_g"], "prejuizo": jun["prejuizo"], "mesas": len(jun["mesas"]),
                        "prazo_s": jun["prazo_s"], "possivel": jun["possivel"], "trocas": jun["trocas"],
                        "pct": (round(100 * jun["purga_g"] / jun["gramas"]) if jun["gramas"] else 0),
@@ -187,8 +187,8 @@ def planejar(pecas: list[dict], r: dict, impressoras: list[dict], bobinas: list[
                 "extra_s": max(0, sum(pc["copias"] for pc in simples) * conjuntos - mesas_cheias) * p["min_mesa_extra"] * 60},
     }
     sugestoes = [] if usar_juntas else _sugestoes(sep, simples, material, conjuntos, r, impressoras, bob, un, p)
-    custo = sum(m["gramas"] / 1000 * preco_kg(m["bobina_id"], m["material"]) for m in escolhido["mesas"])
-    custo += escolhido.get("prejuizo") or 0.0
+    custo = sum(m["gramas"] / 1000 * (escolhido.get("preco_kg") or preco_kg(m["bobina_id"], m["material"]))
+                for m in escolhido["mesas"])   # os gramas já trazem a purga
     return {
         "modo": "juntas" if usar_juntas else "separadas", "medido": medido, "mesas": escolhido["mesas"],
         "grupos": escolhido["grupos"], "correcoes": correcoes, "comparacoes": comparacoes, "sugestoes": sugestoes,
@@ -298,14 +298,19 @@ def _separadas(simples, multicor, material, conjuntos, r, impressoras, bob, un, 
                                     f"{melhor} por mesa: {menos} mesa{'s' if menos > 1 else ''} a menos"
                                     + (f" e cerca de {duracao(menos * p['min_mesa_extra'] * 60)} parados a menos." if menos else "."),
                                     resolvido=True))
-        if cor and not cand:
+        # sem a cor em nenhuma impressora, ou com a cor só em impressora onde a peça não cabe
+        cabe_em = lambda pc, i: cabem(pc["x"], pc["y"], pc["z"], _mesa(i), p)[0] >= 1
+        sem_lugar = [pc for pc in lista if not any(cabe_em(pc, i) for i, _ in cand)
+                     and (not cand or any(cabe_em(pc, i) for i in impressoras))]
+        if cor and sem_lugar:
+            servem = [i for i in impressoras if all(cabe_em(pc, i) for pc in sem_lugar)]
             evitar = {i["id"] for c2 in por_cor if c2 and c2 != cor
                       for i, _ in _slots(impressoras, material_da_cor(r, c2), c2)}
-            fc = _falta_cor(cor, nome, material, lista, impressoras, bob, g, evitar,
-                            (r.get("troca") or {}).get(cor.upper()), list(por_cor))
+            fc = _falta_cor(cor, nome, material, sem_lugar, impressoras, bob, g, evitar,
+                            (r.get("troca") or {}).get(cor.upper()), list(por_cor), servem, bool(cand))
             fc["cor"] = cor
             correcoes.append(fc)
-        _confere_filamento(g, bob, correcoes)
+        _confere_filamento(g, bob, correcoes, impressoras)
         grupos.append(g)
 
     for pc in multicor:
@@ -333,16 +338,19 @@ def posicao_livre(imp: dict, cores_do_pedido=()) -> dict:
     return imp["slots"][0]
 
 
-def _falta_cor(cor, nome, material, lista, impressoras, bob, grupo, evitar=(), preferida=None, cores_do_pedido=()) -> dict:
+def _falta_cor(cor, nome, material, lista, impressoras, bob, grupo, evitar=(), preferida=None, cores_do_pedido=(),
+               servem=None, so_menor=False) -> dict:
+    servem = servem or impressoras
     carregadas = {s["bobina_id"] for i in impressoras for s in i["slots"] if s["bobina_id"]}
     em_estoque = sorted([b for b in bob.values() if b["material"] == material and cor_perto(b["cor_hex"], cor)
                          and (b["restante_g"] or 0) > 0 and b["id"] not in carregadas],
                         key=lambda b: -(b["restante_g"] or 0))
     pecas = ", ".join(pc["nome"] for pc in lista)
-    porque = f"{pecas} precisa de {material} {nome} e nenhuma impressora está com essa cor. Sem a cor, não entra na fila."
-    com_slot = [i for i in impressoras if i["slots"] and i["id"] not in evitar] or [i for i in impressoras if i["slots"]]
+    porque = (f"{pecas} precisa de {material} {nome}" + (" e não cabe na impressora que está com essa cor." if so_menor else
+              " e nenhuma impressora está com essa cor.") + " Sem a cor, não entra na fila.")
+    com_slot = [i for i in servem if i["slots"] and i["id"] not in evitar] or [i for i in servem if i["slots"]]
     livres = [i for i in com_slot if i.get("estado") == "livre"] or com_slot
-    escolhida = next((i for i in impressoras if i["id"] == preferida and i["slots"]), None)   # escolhida no wizard
+    escolhida = next((i for i in servem if i["id"] == preferida and i["slots"]), None)   # escolhida no wizard
     if escolhida:
         livres = [escolhida]
     if em_estoque and livres:
@@ -361,7 +369,9 @@ def _falta_cor(cor, nome, material, lista, impressoras, bob, grupo, evitar=(), p
               {"tipo": "link", "href": "/farm/estoque", "rotulo": "Cadastrar bobina"})
 
 
-def _confere_filamento(g: dict, bob: dict, correcoes: list) -> None:
+def _confere_filamento(g: dict, bob: dict, correcoes: list, impressoras=()) -> None:
+    carregadas = {s["bobina_id"] for i in impressoras for s in i["slots"] if s["bobina_id"]}   # não serve de troca
+    sobra = lambda x: (x["restante_g"] or 0) - (x.get("reservado_g") or 0)
     por_bobina: dict = {}
     for m in g["mesas"]:
         if m["bobina_id"] and m["impressora_id"]:
@@ -374,17 +384,17 @@ def _confere_filamento(g: dict, bob: dict, correcoes: list) -> None:
         tem = max(0.0, (b["restante_g"] or 0) - (b.get("reservado_g") or 0))
         primeira = next(m for m in ms if m["bloqueio"] == "filamento")
         resto = sum(m["gramas"] for m in ms if m["bloqueio"] == "filamento")   # o que as mesas paradas precisam
-        outras = sorted([x for x in bob.values() if x["id"] != bid and x["material"] == b["material"]
-                         and cor_perto(x["cor_hex"], b["cor_hex"]) and (x["restante_g"] or 0) > 0],
-                        key=lambda x: ((x["restante_g"] or 0) < resto, x["restante_g"] or 0))
+        outras = sorted([x for x in bob.values() if x["id"] != bid and x["id"] not in carregadas
+                         and x["material"] == b["material"] and cor_perto(x["cor_hex"], b["cor_hex"]) and sobra(x) > 0],
+                        key=lambda x: (sobra(x) < resto, sobra(x)))
         antes = sum(1 for m in ms if m["bloqueio"] != "filamento")
         if outras:
-            o = outras[0] if (outras[0]["restante_g"] or 0) >= resto else outras[-1]
-            como = (f"troque pela bobina nº {o['numero']} ({gramas(o['restante_g'])}) "
+            o = outras[0] if sobra(outras[0]) >= resto else outras[-1]
+            como = (f"troque pela bobina nº {o['numero']} ({gramas(sobra(o))}) "
                     + (f"depois da mesa {antes}" if antes else "antes de começar")
                     + ". As mesas seguintes ficam aguardando a troca."
-                    + ("" if (o["restante_g"] or 0) >= resto else
-                       f" Mesmo assim ainda faltam {gramas(resto - (o['restante_g'] or 0))}: cadastre mais uma bobina."))
+                    + ("" if sobra(o) >= resto else
+                       f" Mesmo assim ainda faltam {gramas(resto - sobra(o))}: cadastre mais uma bobina."))
             acao = {"tipo": "carregar", "impressora_id": primeira["impressora_id"], "posicao": primeira["posicao"],
                     "bobina_id": o["id"], "rotulo": "Troquei a bobina"}
         else:
@@ -401,7 +411,8 @@ def _juntas(pecas, cores, material, conjuntos, impressoras, bob, un, p, preco_kg
     """Todas as cores na mesma mesa: só em impressora que troca de cor. Purga estimada por troca."""
     correcoes: list[dict] = []
     area = sum((pc["x"] + p["folga_mm"]) * (pc["y"] + p["folga_mm"]) * pc["copias"] for pc in pecas)
-    alto = max(pc["z"] for pc in pecas)
+    alto = max((pc["z"] for pc in pecas), default=0)
+    unidades = sum(pc["copias"] for pc in pecas)
 
     def serve(imp):
         if imp.get("multicor") not in ("ams", "cabecas") or alto > imp["mesa_h"]:
@@ -418,10 +429,14 @@ def _juntas(pecas, cores, material, conjuntos, impressoras, bob, un, p, preco_kg
         if any(cabem(pc["x"], pc["y"], pc["z"], _mesa(imp), p)[0] < 1 for pc in pecas):
             return 0
         util = (imp["mesa_w"] - 2 * p["borda_mm"]) * (imp["mesa_d"] - 2 * p["borda_mm"]) * p["ocupacao_mista"]
-        return max(1, int(util // area)) if area else 0
+        if not area:
+            return 0
+        # um conjunto só: vale a área útil inteira; peça única que já passou em "cabem" sempre serve
+        n = int(util // area)
+        return n if n >= 1 else int(unidades == 1 or area <= util / p["ocupacao_mista"])
 
-    aptas = [(i, serve(i)) for i in impressoras]
-    aptas = [(i, s) for i, s in aptas if s and por_mesa(i) >= 1]
+    com_cores = [(i, s) for i, s in ((i, serve(i)) for i in impressoras) if s]
+    aptas = [(i, s) for i, s in com_cores if por_mesa(i) >= 1]
     tem_multicor = any(i.get("multicor") in ("ams", "cabecas") for i in impressoras)
     possivel = bool(aptas)
     if aptas:
@@ -442,29 +457,35 @@ def _juntas(pecas, cores, material, conjuntos, impressoras, bob, un, p, preco_kg
     n = (por_mesa(referencia) if referencia else 0) or 1
     carga = {i["id"]: float(i.get("carga_s") or 0) for i, _ in aptas}
     inicio = dict(carga)
-    mesas, restante, numero = [], conjuntos, 0
-    total_mesas = math.ceil(conjuntos / n)
+    mesas, restante, numero = [], (conjuntos if pecas else 0), 0
     while restante > 0:
+        imp = min(aptas, key=lambda t_: carga[t_[0]["id"]])[0] if aptas else None
+        if imp:   # cada impressora leva o que cabe na mesa dela
+            n, tipo = por_mesa(imp), imp["multicor"]
         q = min(n, restante)
         restante -= q
         numero += 1
         t = t_conj * q + trocas_mesa * p["troca_s"][tipo]
-        if aptas:
-            imp, _ = min(aptas, key=lambda t_: carga[t_[0]["id"]])
+        if imp:
             carga[imp["id"]] += t + p["min_mesa_extra"] * 60
-        else:
-            imp = None
         mesas.append({"peca_id": None, "peca": "Conjunto completo", "arquivo": pecas[0]["arquivo"], "quantidade": q,
-                      "numero": numero, "total": total_mesas, "impressora_id": imp["id"] if imp else None,
+                      "numero": numero, "total": 0, "impressora_id": imp["id"] if imp else None,
                       "impressora": imp["nome"] if imp else None, "posicao": None, "bobina_id": None,
                       "material": material, "cor": cores[0] if cores else "", "cor_nome": "Várias cores",
                       "tempo_s": round(t), "gramas": round(g_conj * q + trocas_mesa * p["purga_g"][tipo], 1),
                       "purga_g": round(trocas_mesa * p["purga_g"][tipo], 1), "trocas": trocas_mesa,
                       "bloqueio": None if imp else "sem_multicor", "cabem": n})
+    for m in mesas:
+        m["total"] = numero
     purga = round(sum(m["purga_g"] for m in mesas), 1)
     kg = sum(preco_kg(s["bobina_id"]) for s in (aptas[0][1] if aptas else [])) / max(1, len(aptas[0][1]) if aptas else 0) \
         if aptas else preco_kg(None)
-    if not possivel:
+    if not possivel and com_cores:
+        correcoes.append(_c("sem_multicor", "O conjunto não cabe na mesa da impressora que troca de cor", True,
+                            f"juntas, as peças de um conjunto ocupam mais do que a mesa de {com_cores[0][0]['nome']}.",
+                            "responda “Uma cor por impressora”, ou divida o arquivo em conjuntos menores.",
+                            "as mesas ficam aguardando até o conjunto caber."))
+    elif not possivel:
         if not tem_multicor:
             como = "cadastre uma impressora que troca de cor (com AMS ou várias cabeças), ou responda “Uma cor por impressora”."
         else:
@@ -474,7 +495,7 @@ def _juntas(pecas, cores, material, conjuntos, impressoras, bob, un, p, preco_kg
                             como, "as mesas ficam aguardando até existir uma impressora assim."))
     usadas = {m["impressora_id"] for m in mesas if m["impressora_id"]}
     return {"mesas": mesas, "grupos": [], "correcoes": correcoes, "possivel": possivel, "trocas": trocas_mesa * len(mesas),
-            "purga_g": purga, "prejuizo": round(purga / 1000 * kg, 2),
+            "purga_g": purga, "preco_kg": kg if aptas else None, "prejuizo": round(purga / 1000 * kg, 2),
             "gramas": round(sum(m["gramas"] for m in mesas), 1), "sequencial_s": round(sum(m["tempo_s"] for m in mesas)),
             "prazo_s": round(max([carga[i] - inicio[i] for i in usadas] or [0])) or round(sum(m["tempo_s"] for m in mesas)),
             "n_impressoras": len(usadas) or 1}
@@ -490,17 +511,19 @@ def _sugestoes(sep, simples, material, conjuntos, r, impressoras, bob, un, p) ->
     gargalo = max(sep["grupos"], key=lambda g: g["tempo_s"] / max(1, len(g["impressoras"])))
     if not livres or not gargalo["impressoras"] or not gargalo["cor"]:
         return []
-    material = gargalo.get("material") or material
+    padrao, material = material, gargalo.get("material") or material   # peça sem cor fica no material do pedido
     b = next((x for x in sorted(bob.values(), key=lambda x: -(x["restante_g"] or 0))
               if x["material"] == material and cor_perto(x["cor_hex"], gargalo["cor"]) and x["id"] not in carregadas
               and (x["restante_g"] or 0) > 0), None)
     if not b:
         return []
-    alvo = livres[0]
-    teste = [dict(i, slots=([{"posicao": i["slots"][0]["posicao"], "material": material, "cor_hex": b["cor_hex"],
+    def com_bobina(alvo):
+        teste = [dict(i, slots=([{"posicao": i["slots"][0]["posicao"], "material": material, "cor_hex": b["cor_hex"],
                               "cor_nome": b["cor_nome"], "bobina_id": b["id"]}] + i["slots"][1:]) if i["id"] == alvo["id"]
                   else i["slots"]) for i in impressoras]
-    novo = _separadas(simples, [], material, conjuntos, r, teste, bob, un, p, [], lambda _: 0)
+        return _separadas(simples, [], padrao, conjuntos, r, teste, bob, un, p, [], lambda _: 0)
+
+    novo, _, alvo = min(((com_bobina(l), k, l) for k, l in enumerate(livres)), key=lambda t: (t[0]["prazo_s"], t[1]))
     if novo["prazo_s"] >= sep["prazo_s"] - 300:
         return []
     return [{"texto": f"a {alvo['nome']} está livre. Colocando {material} {gargalo['cor_nome']} (bobina nº {b['numero']}) nela, "
