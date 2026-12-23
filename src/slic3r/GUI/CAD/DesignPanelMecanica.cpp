@@ -5,6 +5,8 @@
 #include "slic3r/GUI/CAD/DesignPanel.hpp"
 #include "slic3r/GUI/CAD/DesignCanvas.hpp"
 #include "slic3r/GUI/CAD/McpControl.hpp"
+#include "slic3r/GUI/CAD/CadTestes.hpp"
+#include "slic3r/GUI/CAD/FormFiluna.hpp"
 #include "slic3r/GUI/FilunaIdioma.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
 #include "slic3r/GUI/GUI_Utils.hpp"
@@ -61,123 +63,6 @@ wxString nome_do_corpo(const CadDocument& doc, int i)
     return n.empty() ? wxString::Format(pt("Corpo %d"), i + 1) : u8(n);
 }
 
-// A small form in Orca's dialog style: labelled fields, a line of notes and the buttons at the bottom right.
-class FormFiluna : public DPIDialog
-{
-public:
-    FormFiluna(wxWindow* parent, const wxString& titulo)
-        : DPIDialog(parent, wxID_ANY, titulo, wxDefaultPosition, wxDefaultSize, wxCAPTION | wxCLOSE_BOX)
-    {
-        SetFont(Label::Body_14);
-        SetBackgroundColour(*wxWHITE);
-        m_top  = new wxBoxSizer(wxVERTICAL);
-        m_form = new wxFlexGridSizer(2, FromDIP(8), FromDIP(12));
-        m_form->AddGrowableCol(1);
-        m_top->Add(m_form, 0, wxEXPAND | wxALL, FromDIP(16));
-    }
-
-    ::TextInput* texto(const wxString& rotulo, const wxString& valor, const wxString& unidade = wxEmptyString, int largura = 220)
-    {
-        m_form->Add(new wxStaticText(this, wxID_ANY, rotulo), 0, wxALIGN_CENTER_VERTICAL);
-        auto* t = new ::TextInput(this, valor, unidade, "", wxDefaultPosition, wxSize(FromDIP(largura), -1), wxTE_PROCESS_ENTER);
-        m_form->Add(t, 1, wxEXPAND);
-        m_textos.push_back(t);
-        return t;
-    }
-    ::TextInput* numero(const wxString& rotulo, double valor, const wxString& unidade = "mm")
-    {
-        wxString v = wxString::FromCDouble(valor, 2);
-        while (v.Contains(".") && (v.EndsWith("0") || v.EndsWith("."))) { const bool fim = v.EndsWith("."); v.RemoveLast(); if (fim) break; }
-        return texto(rotulo, v, unidade);
-    }
-    ::ComboBox* escolha(const wxString& rotulo, const std::vector<wxString>& opcoes, int sel)
-    {
-        m_form->Add(new wxStaticText(this, wxID_ANY, rotulo), 0, wxALIGN_CENTER_VERTICAL);
-        auto* c = new ::ComboBox(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxSize(FromDIP(220), -1), 0, nullptr, wxCB_READONLY);
-        for (const wxString& o : opcoes) c->Append(o);
-        c->SetSelection(sel);
-        m_form->Add(c, 1, wxEXPAND);
-        return c;
-    }
-    wxStaticText* nota(const wxString& t)
-    {
-        auto* s = new wxStaticText(this, wxID_ANY, t);
-        s->Wrap(FromDIP(420));
-        m_top->Add(s, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(16));
-        return s;
-    }
-    void mudar_nota(wxStaticText* s, const wxString& t)
-    {
-        s->SetLabel(t);
-        s->Wrap(FromDIP(420));
-        ajustar();
-    }
-    // The main button's action answers true to close the window.
-    Button* botoes(const wxString& principal, const wxString& fechar, std::function<bool()> ao_confirmar)
-    {
-        auto* linha = new wxBoxSizer(wxHORIZONTAL);
-        linha->AddStretchSpacer();
-        auto* f = new Button(this, fechar);
-        f->SetStyle(ButtonStyle::Regular, ButtonType::Choice);
-        f->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { fechar_janela(wxID_CANCEL); });
-        linha->Add(f, 0, wxRIGHT, FromDIP(10));
-        auto* p = new Button(this, principal);
-        p->SetStyle(ButtonStyle::Confirm, ButtonType::Choice);
-        auto agir = [this, ao_confirmar](wxCommandEvent&) {
-            if (m_ocupado) return;
-            m_ocupado     = true;
-            const bool ok = ao_confirmar();
-            m_ocupado     = false;
-            if (ok) fechar_janela(wxID_OK);
-        };
-        p->Bind(wxEVT_BUTTON, agir);
-        for (::TextInput* t : m_textos) t->Bind(wxEVT_TEXT_ENTER, agir);
-        linha->Add(p, 0);
-        m_top->Add(linha, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(16));
-        Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent& e) { if (m_ocupado) e.Veto(); else fechar_janela(wxID_CANCEL); });
-        return p;
-    }
-    void pronto()
-    {
-        SetSizerAndFit(m_top);
-        CenterOnParent();
-        wxGetApp().UpdateDlgDarkUI(this);
-        if (!m_textos.empty()) m_textos.front()->GetTextCtrl()->SetFocus();
-    }
-    void ajustar() { if (GetSizer() != nullptr) { m_top->Layout(); m_top->SetSizeHints(this); } }
-    wxBoxSizer* corpo() { return m_top; }
-
-    // "2,5" and "2.5" both work. False (and the field focused) when it is not a number within the range.
-    static bool ler(::TextInput* t, double& v, double min, double max)
-    {
-        wxString s = t->GetTextCtrl()->GetValue();
-        s.Replace(",", ".");
-        double x = 0;
-        if (!s.Trim(true).Trim(false).ToCDouble(&x) || !std::isfinite(x) || x < min || x > max) { t->GetTextCtrl()->SetFocus(); return false; }
-        v = x;
-        return true;
-    }
-
-protected:
-    void on_dpi_changed(const wxRect&) override
-    {
-        for (::TextInput* t : m_textos) t->Rescale();
-        ajustar();
-        Refresh();
-    }
-
-private:
-    void fechar_janela(int codigo)
-    {
-        if (m_ocupado) return;
-        EndModal(codigo);
-    }
-    wxBoxSizer*               m_top{nullptr};
-    wxFlexGridSizer*          m_form{nullptr};
-    std::vector<::TextInput*> m_textos;
-    bool                      m_ocupado{false};
-};
-
 // Runs one control method; the reason of a refusal comes back in `erro`.
 bool rodar(const std::string& metodo, const json& params, wxString& erro)
 {
@@ -193,14 +78,13 @@ bool rodar(const std::string& metodo, const json& params, wxString& erro)
     }
 }
 
-wxString numero_curto(double v, int casas = 1) { return wxString::FromCDouble(v, casas); }
-
 // Joints moving and the exploded view. Modeless, so the customer can turn the part while it moves.
 class MovimentoDialog : public DPIDialog
 {
 public:
-    struct Item { int feature; int tipo; wxString nome; };
-    std::function<void(const CadMecanica::Pose&)> ao_mudar;
+    struct Item { int feature; int tipo; wxString nome; };   // tipo kMecanismo: feature = its place in the list of mechanisms
+    static constexpr int kMecanismo = 100;
+    std::function<void(const CadMecanica::Pose&, int mecanismo, double momento)> ao_mudar;
     std::function<bool()>                         ainda_vale;   // false = the part changed or a tool opened: close
     std::function<void()>                         ao_fechar;
 
@@ -224,11 +108,13 @@ public:
             m_junta = new ::ComboBox(this, wxID_ANY, wxEmptyString, wxDefaultPosition, tam, 0, nullptr, wxCB_READONLY);
             for (const Item& j : m_juntas) m_junta->Append(j.nome);
             m_junta->SetSelection(0);
-            linha(pt("Junta"), m_junta);
+            linha(pt("O que se mexe"), m_junta);
             m_giro = new wxSlider(this, wxID_ANY, 0, -180, 180, wxDefaultPosition, tam);
             linha(pt("Giro"), m_giro);
             m_curso = new wxSlider(this, wxID_ANY, 0, -100, 100, wxDefaultPosition, tam);
             linha(pt("Curso"), m_curso);
+            m_momento = new wxSlider(this, wxID_ANY, 0, 0, 1000, wxDefaultPosition, tam);
+            linha(pt("Movimento todo"), m_momento);
         }
         top->Add(form, 0, wxEXPAND | wxALL, FromDIP(16));
         m_texto = new wxStaticText(this, wxID_ANY, wxEmptyString);
@@ -250,6 +136,7 @@ public:
         Bind(wxEVT_SLIDER, [this](wxCommandEvent&) { m_mudou = true; });
         if (m_junta != nullptr) m_junta->Bind(wxEVT_COMBOBOX, [this](wxCommandEvent& e) { trocar_junta(); e.Skip(); });
         Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent&) { fechar(); });
+        Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent& e) { if (e.GetKeyCode() == WXK_ESCAPE) fechar(); else e.Skip(); });
         Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent& e) { if (e.GetKeyCode() == WXK_ESCAPE) fechar(); else e.Skip(); });
         Bind(wxEVT_TIMER, [this](wxTimerEvent&) { quadro(); });
         SetSizerAndFit(top);
@@ -288,6 +175,8 @@ private:
             m_curso->SetValue(0);
             m_giro->Enable(j != nullptr && (j->tipo == 2 || j->tipo == 4));
             m_curso->Enable(j != nullptr && (j->tipo == 3 || j->tipo == 4));
+            m_momento->SetValue(0);
+            m_momento->Enable(j != nullptr && j->tipo == kMecanismo);
         }
         m_fase  = 0;
         m_mudou = true;
@@ -298,6 +187,7 @@ private:
         if (ainda_vale && !ainda_vale()) { fechar(); return; }
         if (m_animando) {
             m_fase += 0.05;
+            if (m_momento->IsEnabled()) m_momento->SetValue(int(std::lround(500 - 500 * std::cos(m_fase / 2))));   // there and back
             if (m_giro->IsEnabled()) m_giro->SetValue(int(std::lround(180 * std::sin(m_fase))));
             if (m_curso->IsEnabled()) m_curso->SetValue(int(std::lround(30 * std::sin(m_fase))));
             m_mudou = true;
@@ -306,15 +196,22 @@ private:
         m_mudou = false;
         CadMecanica::Pose p;
         p.explodir = m_explodir->GetValue() / 100.0;
-        if (const Item* j = junta()) {
+        int    mec     = -1;
+        double momento = 0;
+        const Item* j  = junta();
+        if (j != nullptr && j->tipo == kMecanismo) {
+            mec     = j->feature;
+            momento = m_momento->GetValue() / 1000.0;
+        } else if (j != nullptr) {
             p.junta = j->feature;
             if (m_giro->IsEnabled()) p.giro = m_giro->GetValue();
             if (m_curso->IsEnabled()) p.curso = m_curso->GetValue();
         }
         wxString t = m_juntas.empty() ? pt("Só para ver: a peça não muda. Para ver movimento, crie uma junta em Transformar > Encaixar.")
+                     : mec >= 0      ? wxString::Format(pt("Movimento em %d%%. Só para ver: a peça não muda."), int(std::lround(momento * 100)))
                                       : wxString::Format(pt("Giro %d°, curso %d mm. Só para ver: a peça não muda."), int(p.giro), int(p.curso));
         if (t != m_texto->GetLabel()) m_texto->SetLabel(t);
-        if (ao_mudar) ao_mudar(p);
+        if (ao_mudar) ao_mudar(p, mec, momento);
     }
 
     std::vector<Item> m_juntas;
@@ -322,6 +219,7 @@ private:
     wxSlider*         m_explodir{nullptr};
     wxSlider*         m_giro{nullptr};
     wxSlider*         m_curso{nullptr};
+    wxSlider*         m_momento{nullptr};
     ::ComboBox*       m_junta{nullptr};
     wxStaticText*     m_texto{nullptr};
     Button*           m_play{nullptr};
@@ -636,10 +534,10 @@ void DesignPanel::point_solid_pick()
 
 bool DesignPanel::filuna_em_pose() const { return m_pose_ativa && m_pose_gen == m_doc.topo_generation && m_vista_meshes.size() == m_doc.display_body_meshes.size(); }
 
-void DesignPanel::filuna_ver_pose(const CadMecanica::Pose* p)
+void DesignPanel::filuna_ver_pose(const std::vector<Transform3d>* xf)
 {
     if (m_viewport == nullptr) return;
-    if (p == nullptr) {
+    if (xf == nullptr) {
         if (!m_pose_ativa) return;
         m_pose_ativa = false;
         point_solid_pick();   // back to the real place, before the meshes of the pose go away
@@ -653,12 +551,7 @@ void DesignPanel::filuna_ver_pose(const CadMecanica::Pose* p)
     sync_body_visible();
     sync_body_xform();
     const bool antes = filuna_em_pose();
-    try {
-        m_vista_xform = CadMecanica::poses_de_vista(m_doc, m_body_xform, *p);
-    } catch (const std::exception& ex) {
-        set_status(StatusKind::Error, u8(ex.what()));
-        return;
-    }
+    m_vista_xform    = *xf;
     m_vista_meshes = m_doc.display_body_meshes;
     m_vista_pick   = TriangleMesh{};
     for (size_t b = 0; b < m_vista_meshes.size(); ++b) {
@@ -695,6 +588,14 @@ void DesignPanel::filuna_movimento()
         set_status(StatusKind::Error, u8(ex.what()));
         return;
     }
+    std::vector<std::vector<CadMundo::Mexe>> mecs;
+    if (const json& notas = filuna_notas(); notas.contains("mecanismos"))
+        for (const json& mec : notas["mecanismos"])
+            try {
+                mecs.push_back(filuna_movimentos_do(this, mec));
+                juntas.insert(juntas.begin() + long(mecs.size()) - 1, {int(mecs.size()) - 1, MovimentoDialog::kMecanismo, u8(mec.value("nome", std::string()))});
+            } catch (const std::exception&) {   // made for a part that is no longer there: left out
+            }
     if (juntas.empty() && m_doc.bodies.size() < 2) {
         set_status(StatusKind::Info, pt("Precisa de duas peças ou mais no Design para abrir a montagem"));
         return;
@@ -702,7 +603,22 @@ void DesignPanel::filuna_movimento()
     auto*          dlg = new MovimentoDialog(this, std::move(juntas));
     const uint64_t gen = m_doc.topo_generation;
     m_mov_dlg          = dlg;
-    dlg->ao_mudar      = [this](const CadMecanica::Pose& p) { filuna_ver_pose(&p); };
+    dlg->ao_mudar      = [this, mecs](const CadMecanica::Pose& p, int mec, double momento) {
+        try {
+            sync_body_xform();
+            std::vector<Transform3d> xf = CadMecanica::poses_de_vista(m_doc, m_body_xform, p);
+            if (mec >= 0 && size_t(mec) < mecs.size()) {   // the parts move where they stand, then the assembly opens
+                const std::vector<Transform3d> m = CadMundo::poses_em(xf.size(), mecs[size_t(mec)], momento);
+                for (size_t b = 0; b < xf.size(); ++b) {
+                    const Transform3d base = b < m_body_xform.size() ? m_body_xform[b] : Transform3d::Identity();
+                    xf[b] = xf[b] * base.inverse() * m[b] * base;
+                }
+            }
+            filuna_ver_pose(&xf);
+        } catch (const std::exception& ex) {
+            set_status(StatusKind::Error, u8(ex.what()));
+        }
+    };
     dlg->ainda_vale    = [this, gen] {
         std::string w;
         return m_doc.topo_generation == gen && !mcp_busy(false, w) && !body_move_pending() && IsShownOnScreen();
@@ -743,6 +659,7 @@ void DesignPanel::filuna_comentar()
     if (dlg.ShowModal() != wxID_OK) return;
     c.id = ++m_comentario_id;
     m_comentarios.push_back(c);
+    filuna_guardar_notas();
     set_status(StatusKind::Ok, wxString::Format(pt("Comentário %d guardado. Em Modelar com IA, peça: veja meus comentários na peça"), c.id));
 }
 
@@ -760,7 +677,9 @@ void DesignPanel::filuna_ver_comentarios()
     const wxArrayInt sel = dlg.GetSelections();
     for (int i = int(sel.size()) - 1; i >= 0; --i)
         if (sel[size_t(i)] >= 0 && sel[size_t(i)] < int(m_comentarios.size())) m_comentarios.erase(m_comentarios.begin() + sel[size_t(i)]);
-    if (!sel.empty()) set_status(StatusKind::Ok, pt("Comentários apagados"));
+    if (sel.empty()) return;
+    filuna_guardar_notas();
+    set_status(StatusKind::Ok, pt("Comentários apagados"));
 }
 
 nlohmann::json DesignPanel::filuna_comentarios_json() const
@@ -776,7 +695,7 @@ nlohmann::json DesignPanel::filuna_comentarios_json() const
             if (c.aresta >= 0) j["aresta"] = c.aresta;
             j["generation"] = c.generation;
         } else
-            j["aviso"] = "a peça mudou depois do comentário: ache a face pela posição de 'ponto'";
+            j["aviso"] = "a peça mudou ou o projeto foi reaberto depois do comentário: ache a face pela posição de 'ponto'";
         out.push_back(std::move(j));
     }
     return out;
@@ -787,7 +706,73 @@ bool DesignPanel::filuna_comentario_feito(int id)
     const auto it = std::find_if(m_comentarios.begin(), m_comentarios.end(), [id](const ComentarioIa& c) { return c.id == id; });
     if (it == m_comentarios.end()) return false;
     m_comentarios.erase(it);
+    filuna_guardar_notas();
     return true;
+}
+
+// --- notes of the project ---------------------------------------------------------------------------------------------
+
+nlohmann::json& DesignPanel::filuna_notas()
+{
+    if (!m_notas.is_object()) m_notas = json::object();
+    return m_notas;
+}
+
+void DesignPanel::filuna_ler_notas()
+{
+    m_comentarios.clear();
+    m_comentario_id = 0;
+    m_notas         = json::parse(m_doc.notas, nullptr, false);
+    if (!m_notas.is_object()) m_notas = json::object();
+    // Written by any program that saved the project: whatever is not in shape is left out.
+    if (const json cs = m_notas.value("comentarios", json::array()); cs.is_array())
+        for (const json& j : cs)
+            try {
+                ComentarioIa c;
+                c.id    = j.at("id").get<int>();
+                c.corpo = j.at("corpo").get<int>();
+                c.texto = j.at("texto").get<std::string>();
+                const json& p = j.at("ponto");
+                c.ponto = Vec3d(p.at(0).get<double>(), p.at(1).get<double>(), p.at(2).get<double>());
+                m_comentario_id = std::max(m_comentario_id, c.id);   // generation 0: the face ids of another session are not trusted
+                m_comentarios.push_back(std::move(c));
+            } catch (const std::exception&) {
+            }
+    m_notas.erase("comentarios");
+    auto lista_de = [](const json& j, const char* k) { return j.is_object() && j.contains(k) && j[k].is_array(); };
+    if (json limpos = json::array(); m_notas.contains("mecanismos")) {
+        if (m_notas["mecanismos"].is_array())
+            for (const json& m : m_notas["mecanismos"]) if (lista_de(m, "movimentos") && m.contains("nome") && m["nome"].is_string()) limpos.push_back(m);
+        m_notas["mecanismos"] = limpos;
+    }
+    if (m_notas.contains("guia")) {
+        const json& g  = m_notas["guia"];
+        bool        ok = lista_de(g, "passos") && lista_de(g, "compras") && lista_de(g, "ferramentas");
+        auto textos = [&ok](const json& o, std::initializer_list<const char*> ks) { if (!o.is_object()) { ok = false; return; } for (const char* k : ks) ok = ok && (!o.contains(k) || o[k].is_string()); };
+        if (ok) {
+            textos(g, {"titulo", "resumo"});
+            for (const json& c : g["compras"]) textos(c, {"item", "quantidade", "para_que"});
+            for (const json& t : g["ferramentas"]) ok = ok && t.is_string();
+            for (const json& s : g["passos"]) {
+                textos(s, {"titulo", "texto", "cuidado"});
+                ok = ok && lista_de(s, "corpos");
+                if (ok) for (const json& b : s["corpos"]) ok = ok && b.is_number_integer() && b.get<int>() >= 0;
+            }
+        }
+        if (!ok) m_notas.erase("guia");
+    }
+}
+
+void DesignPanel::filuna_guardar_notas()
+{
+    json n = filuna_notas();
+    if (!m_comentarios.empty()) {
+        n["comentarios"] = json::array();
+        for (const ComentarioIa& c : m_comentarios)
+            n["comentarios"].push_back(json{{"id", c.id}, {"corpo", c.corpo}, {"texto", c.texto}, {"ponto", json::array({c.ponto.x(), c.ponto.y(), c.ponto.z()})}});
+    }
+    m_doc.notas = n.empty() ? std::string() : n.dump(-1, ' ', false, json::error_handler_t::replace);
+    if (!m_doc.features.empty()) sync_recipe_to_model();
 }
 
 }} // namespace Slic3r::GUI

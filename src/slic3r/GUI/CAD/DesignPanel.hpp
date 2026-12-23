@@ -148,7 +148,10 @@ public:
     // Design não a exporta (STL/STEP). Volta a false num desenho novo.
     void        filuna_marcar_ia() { m_filuna_da_ia = true; }
     bool        filuna_exportar_barrado();   // true = avisou o cliente e não exporta
-    // Comments the customer left on points of the part, for the AI to read (session memory only).
+    // Comments, assembly guide and mechanisms: kept with the project (CadDocument::notas).
+    nlohmann::json& filuna_notas();
+    void            filuna_guardar_notas();
+    // Comments the customer left on points of the part, for the AI to read.
     nlohmann::json filuna_comentarios_json() const;
     bool           filuna_comentario_feito(int id);   // the AI did what it asked: gone from the list
     // Where each body is on the Design plate (the Move gizmo's transform) and which are shown: what "ver" draws
@@ -219,6 +222,7 @@ private:
     struct ComentarioIa { int id{0}, corpo{-1}, face{-1}, aresta{-1}; Vec3d ponto{Vec3d::Zero()}; uint64_t generation{0}; std::string texto; };
     std::vector<ComentarioIa> m_comentarios;
     int                       m_comentario_id{0};
+    nlohmann::json            m_notas;               // everything in the notes but the comments; null = not read yet
     std::vector<int>          m_presas;              // faces held in the strength test, of body m_presas_corpo
     int                       m_presas_corpo{-1};
     uint64_t                  m_presas_gen{0};
@@ -238,7 +242,13 @@ private:
     void filuna_teste_de_forca();
     void filuna_movimento();
     bool filuna_em_pose() const;
-    void filuna_ver_pose(const CadMecanica::Pose* p);   // nullptr = back to the real place
+    void filuna_ver_pose(const std::vector<Transform3d>* xf);   // where to show each body; nullptr = back to the real place
+    void filuna_ler_notas();
+    int  filuna_corpo_do_teste();
+    void filuna_teste_de_queda();
+    void filuna_teste_de_calor();
+    void filuna_ver_equilibrio();
+    void filuna_ver_guia();
     void point_solid_pick();
     void filuna_comentar();
     void filuna_ver_comentarios();

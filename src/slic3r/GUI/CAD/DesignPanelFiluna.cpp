@@ -9,6 +9,7 @@
 #include "slic3r/GUI/CAD/FilunaCadIa.hpp"
 #include "slic3r/GUI/CAD/FilunaCadUi.hpp"
 #include "slic3r/GUI/CAD/McpControl.hpp"
+#include "slic3r/GUI/CAD/CadTestes.hpp"
 
 #include "libslic3r/CAD/CadDocument.hpp"
 #include "libslic3r/CAD/GeometryEngine.hpp"
@@ -343,6 +344,8 @@ void DesignPanel::filuna_layout(CadUiLayout& l)
         // What needs a pick made just now, so it has to be offered while something is selected.
         rest.push_back(item("fcad_ia", "Comentar para a IA", [this] { filuna_comentar(); }));
         rest.push_back(item("fcad_massa", "Teste de força", [this] { filuna_teste_de_forca(); }));
+        rest.push_back(item("fcad_massa", "Teste de queda", [this] { filuna_teste_de_queda(); }));
+        rest.push_back(item("fcad_massa", "Teste de calor", [this] { filuna_teste_de_calor(); }));
         if (m_sel_solid_face >= 0 && m_sel_solid_edge < 0) {
             rest.push_back(item("fcad_c_fix", "Prender face (teste de força)", [this] { filuna_prender_face(); }));
             rest.push_back(item("fcad_polygon", "Colmeia", [this] { filuna_colmeia(); }));
@@ -396,7 +399,10 @@ void DesignPanel::filuna_layout(CadUiLayout& l)
                        from_verb("delete_face", "Excluir face"),
                        item("fcad_polygon", "Colmeia", [this] { filuna_colmeia(); }),
                        item("fcad_c_fix", "Prender face (teste de força)", [this] { filuna_prender_face(); }),
-                       item("fcad_massa", "Teste de força", [this] { filuna_teste_de_forca(); }) };
+                       item("fcad_massa", "Teste de força", [this] { filuna_teste_de_forca(); }),
+                       item("fcad_massa", "Teste de queda", [this] { filuna_teste_de_queda(); }),
+                       item("fcad_massa", "Teste de calor", [this] { filuna_teste_de_calor(); }),
+                       item("fcad_massa", "Equilíbrio", [this] { filuna_ver_equilibrio(); }) };
         tools.more[5].icon = "fcad_uniao";
         tools.more[6].icon = "fcad_subtrair";
         tools.more[7].icon = "fcad_intersectar";
@@ -406,6 +412,7 @@ void DesignPanel::filuna_layout(CadUiLayout& l)
                      item("fcad_interferencia", "Interferência", [this] { on_check_interference(); }),
                      item("fcad_encaixe", "Movimento e vista explodida", [this] { filuna_movimento(); }),
                      item("fcad_cut", "Lista de corte", [this] { filuna_lista_de_corte(); }),
+                     item("fcad_construir", "Guia de montagem", [this] { filuna_ver_guia(); }),
                      item("fcad_ia", "Comentários para a IA", [this] { filuna_ver_comentarios(); }) };
         l.left_mid    = { { search }, { sketch, ins, build, tr, tools, vis } };
         l.left_bottom = { { isolate, section, item("fcad_medir", "Medir", [this] { filuna_measure(); }) } };
@@ -547,6 +554,10 @@ void DesignPanel::filuna_open_search()
     extra("fcad_polygon", "Colmeia", "Ferramentas", [this] { filuna_colmeia(); });
     extra("fcad_c_fix", "Prender face (teste de força)", "Ferramentas", [this] { filuna_prender_face(); });
     extra("fcad_massa", "Teste de força", "Ferramentas", [this] { filuna_teste_de_forca(); });
+    extra("fcad_massa", "Teste de queda", "Ferramentas", [this] { filuna_teste_de_queda(); });
+    extra("fcad_massa", "Teste de calor", "Ferramentas", [this] { filuna_teste_de_calor(); });
+    extra("fcad_massa", "Equilíbrio", "Ferramentas", [this] { filuna_ver_equilibrio(); });
+    extra("fcad_construir", "Guia de montagem", "Visualizar", [this] { filuna_ver_guia(); });
     extra("fcad_encaixe", "Movimento e vista explodida", "Visualizar", [this] { filuna_movimento(); });
     extra("fcad_cut", "Lista de corte", "Visualizar", [this] { filuna_lista_de_corte(); });
     extra("fcad_ia", "Comentar para a IA", "Visualizar", [this] { filuna_comentar(); });
@@ -893,7 +904,9 @@ json extra_tools()
              json::array({par("vistas", "array|string", "lista de vistas (padrão [\"iso\"])"), tamanho,
                           par("corpo", "integer", "índice de um corpo só (padrão: todos os visíveis)"), explodir,
                           par("junta", "integer", "índice do recurso mate a mostrar em movimento (só na imagem)"),
-                          par("giro", "number", "graus que a junta gira na imagem"), par("curso", "number", "mm que a junta corre na imagem")})),
+                          par("giro", "number", "graus que a junta gira na imagem"), par("curso", "number", "mm que a junta corre na imagem"),
+                          par("mecanismo", "string", "nome de um mecanismo guardado, a mostrar em movimento (só na imagem)"),
+                          par("momento", "number", "ponto do mecanismo, de 0 (começo) a 1 (fim, padrão)")})),
         tool("documento_tecnico", "Documento técnico do projeto (só leitura): medidas, volume e massa de cada peça com o "
                                   "filamento do Preparar, furos e pinos com o diâmetro, a melhor posição na mesa (menos suporte), "
                                   "a folga entre peças vizinhas na montagem (encaixe 0,2-0,3 mm, articulação 0,35-0,5 mm), até "
@@ -1017,7 +1030,7 @@ std::string nomes_dos_parametros(const json& lista)
 bool usa_ids_de_topologia(const std::string& m, const json& params)
 {
     auto ativo = [](const json& v) { return (v.is_number() && v.get<double>() >= 0) || (v.is_array() && !v.empty()); };
-    for (const char* k : {"edge", "edges", "face", "faces", "up_to_face", "prender_faces", "forca_faces"})
+    for (const char* k : {"edge", "edges", "face", "faces", "up_to_face", "prender_faces", "forca_faces", "quente_faces"})
         if (params.contains(k) && ativo(params[k])) return true;
     if (m == "measure")
         for (const char* k : {"a", "b"})
@@ -1086,7 +1099,7 @@ bool muda_a_peca(const std::string& m)
         "describe_tools", "describe_scene", "query_topology", "measure", "mass_properties", "slice_body", "list_verbs",
         "check_interference", "ver", "view", "laudo", "documento_tecnico", "enquadrar", "mandar_para_preparacao",
         "lista_de_corte", "teste_de_forca", "comentario_feito"};
-    return leitura.count(m) == 0 && m.rfind("sketch_", 0) != 0;
+    return leitura.count(m) == 0 && !filuna_testes_so_olha(m) && m.rfind("sketch_", 0) != 0;
 }
 
 json laudo_atual()
@@ -1601,6 +1614,10 @@ std::optional<json> filuna_cad_acao(const std::string& acao, const json& d)
         json scene = rpc("describe_scene", json::object());
         json out{{"aberto", true}, {"modo", p->filuna_mode_name()}, {"cena", scene.value("resultado", json())},
                  {"comentarios", p->filuna_comentarios_json()}};
+        const json& notas = p->filuna_notas();
+        out["mecanismos"] = json::array();
+        if (notas.contains("mecanismos")) for (const json& mec : notas["mecanismos"]) out["mecanismos"].push_back(mec.value("nome", std::string()));
+        out["tem_guia_de_montagem"] = notas.contains("guia");
         if (d.value("com_comandos", false)) {
             json tools = rpc("describe_tools", json::object()).value("resultado", json::object());
             if (tools.contains("tools") && tools["tools"].is_array()) {

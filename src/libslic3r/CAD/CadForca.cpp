@@ -24,6 +24,7 @@
 #include <cmath>
 #include <cstdio>
 #include <memory>
+#include <unordered_map>
 
 namespace Slic3r { namespace CadForca {
 
@@ -31,13 +32,13 @@ namespace Slic3r { namespace CadForca {
 const std::vector<Material>& materiais()
 {
     static const std::vector<Material> t = {
-        {"pla", "PLA", 3500, 0.35, 40, 20, true},
-        {"petg", "PETG", 2000, 0.38, 35, 17.5, true},
-        {"abs", "ABS", 2000, 0.35, 30, 15, true},
-        {"asa", "ASA", 2000, 0.35, 30, 15, true},
-        {"nylon", "Nylon (PA)", 1500, 0.39, 40, 20, true},
-        {"pc", "Policarbonato (PC)", 2200, 0.37, 50, 25, true},
-        {"tpu", "TPU 95A (borracha)", 60, 0.45, 15, 7.5, true},
+        {"pla", "PLA", 3500, 0.35, 40, 20, true, 1.24, 55, 0.15},
+        {"petg", "PETG", 2000, 0.38, 35, 17.5, true, 1.27, 70, 0.20},
+        {"abs", "ABS", 2000, 0.35, 30, 15, true, 1.04, 90, 0.17},
+        {"asa", "ASA", 2000, 0.35, 30, 15, true, 1.07, 90, 0.17},
+        {"nylon", "Nylon (PA)", 1500, 0.39, 40, 20, true, 1.13, 75, 0.25},
+        {"pc", "Policarbonato (PC)", 2200, 0.37, 50, 25, true, 1.20, 110, 0.20},
+        {"tpu", "TPU 95A (borracha)", 60, 0.45, 15, 7.5, true, 1.21, 60, 0.20},
     };
     return t;
 }
@@ -212,6 +213,86 @@ std::string mm(double v) { char b[32]; std::snprintf(b, sizeof(b), "%.2f", v); r
 
 Resultado falha(const std::string& e) { Resultado r; r.erro = e; return r; }
 
+// A body as bricks, ready for any of the tests.
+struct Solido { std::vector<Tri> tris; Grade g; Vec3d tam{Vec3d::Zero()}; double volume{0}; int cheios{0}; };
+
+// "" when it worked, or what is wrong with the body.
+std::string montar(const TopoDS_Shape& corpo, int elementos, Solido& s)
+{
+    if (corpo.IsNull()) return "corpo vazio";
+    GProp_GProps gp;
+    BRepGProp::VolumeProperties(corpo, gp);
+    s.volume = std::abs(gp.Mass());
+    if (s.volume < 1e-3) return "o corpo não é um sólido fechado";
+    Bnd_Box bb;
+    BRepBndLib::AddOptimal(corpo, bb, false, false);
+    double c0[6];
+    bb.Get(c0[0], c0[1], c0[2], c0[3], c0[4], c0[5]);
+    const Vec3d mn(c0[0], c0[1], c0[2]);
+    s.tam = Vec3d(c0[3], c0[4], c0[5]) - mn;
+    if (s.tam.minCoeff() < 1e-3) return "o corpo não tem espessura";
+    double lado = std::cbrt(s.volume / std::clamp(elementos, 500, 400000));
+    lado        = std::max(lado, std::cbrt(s.tam.x() * s.tam.y() * s.tam.z() / 3.0e7));    // the box's own grid stays within memory
+    s.tris      = triangular(corpo, std::max(0.01, std::min(0.1 * lado, 0.1)));
+    if (s.tris.empty()) return "não foi possível ler a superfície do corpo";
+    Grade& g = s.g;
+    g.o = mn;
+    for (int a = 0; a < 3; ++a) { g.n[size_t(a)] = std::max(1, int(std::lround(s.tam[a] / lado))); g.h[a] = s.tam[a] / g.n[size_t(a)]; }
+    g.cel.assign(size_t(g.n[0]) * size_t(g.n[1]) * size_t(g.n[2]), -1);
+    if (!preencher(g, s.tris, s.cheios) || s.cheios == 0) return "a superfície do corpo tem falhas: não deu para separar dentro e fora";
+    return {};
+}
+
+// A side of a brick where the part is held, pushed or heated, with its share of the area.
+struct Toque { int i, j, k, lado; double peso; Vec3d normal; };
+
+void tocar(const Solido& so, const Onde& o, std::vector<Toque>& out)
+{
+    const Grade&            g    = so.g;
+    const std::vector<Tri>& tris = so.tris;
+    if (o.faces.empty()) {
+        const int l = lado_indice(o.lado), a = l / 2, b = (a + 1) % 3, c = (a + 2) % 3;
+        std::array<int, 3> q;
+        q[size_t(a)] = l % 2 ? g.n[size_t(a)] - 1 : 0;
+        Vec3d nn = Vec3d::Zero();
+        nn[a] = l % 2 ? 1 : -1;
+        for (q[size_t(b)] = 0; q[size_t(b)] < g.n[size_t(b)]; ++q[size_t(b)])
+            for (q[size_t(c)] = 0; q[size_t(c)] < g.n[size_t(c)]; ++q[size_t(c)])
+                if (g.em(q[0], q[1], q[2]) >= 0) out.push_back({q[0], q[1], q[2], l, 1.0, nn});
+        return;
+    }
+    const double passo = 0.5 * g.h.minCoeff();
+    for (const Tri& t : tris) {
+        if (std::find(o.faces.begin(), o.faces.end(), t.face) == o.faces.end()) continue;
+        const Vec3d  e1 = t.v[1] - t.v[0], e2 = t.v[2] - t.v[0], cr = e1.cross(e2);
+        const double area = cr.norm() / 2;
+        if (area < 1e-12) continue;
+        const Vec3d nn = cr.normalized();
+        int eixo = 0;
+        nn.cwiseAbs().maxCoeff(&eixo);
+        const int l = eixo * 2 + (nn[eixo] > 0 ? 1 : 0);
+        const int m = std::clamp(int(std::ceil(std::max({e1.norm(), e2.norm(), (e2 - e1).norm()}) / passo)), 1, 400);
+        for (int u = 0; u < m; ++u)
+            for (int v = 0; u + v < m; ++v)
+                for (int meia = 0; meia < (u + v < m - 1 ? 2 : 1); ++meia) {
+                    const double s = (u + (meia ? 2.0 : 1.0) / 3) / m, w = (v + (meia ? 2.0 : 1.0) / 3) / m;
+                    const Vec3d  q = t.v[0] + e1 * s + e2 * w - nn.cwiseProduct(g.h) * 0.5 - g.o;
+                    const int i = int(std::floor(q.x() / g.h.x())), j = int(std::floor(q.y() / g.h.y())), k = int(std::floor(q.z() / g.h.z()));
+                    double melhor = 1e300;
+                    Toque  achado{0, 0, 0, l, area / (double(m) * m), nn};
+                    for (int dk = -1; dk <= 1; ++dk)
+                        for (int dj = -1; dj <= 1; ++dj)
+                            for (int di = -1; di <= 1; ++di) {
+                                if (g.em(i + di, j + dj, k + dk) < 0) continue;
+                                const Vec3d  c((i + di + 0.5) * g.h.x(), (j + dj + 0.5) * g.h.y(), (k + dk + 0.5) * g.h.z());
+                                const double d = (c - q).squaredNorm();
+                                if (d < melhor) { melhor = d; achado.i = i + di; achado.j = j + dj; achado.k = k + dk; }
+                            }
+                    if (melhor < 1e299) out.push_back(achado);
+                }
+    }
+}
+
 Resultado calcular(const Pedido& p)
 {
     const auto   inicio = std::chrono::steady_clock::now();
@@ -221,86 +302,27 @@ Resultado calcular(const Pedido& p)
     const Material& mat = material_de(p.material, &conhecido);
     if (!conhecido) r.avisos.push_back("material \"" + p.material + "\" não está na tabela: usei os números do PLA");
     if (p.corpo.IsNull()) return falha("corpo vazio");
-    if (!(p.forca_n > 0) || !std::isfinite(p.forca_n)) return falha("a força precisa ser maior que zero (em newtons; 10 N = 1 kg)");
-    for (const Onde* o : {&p.presa, &p.forca_em})
+    if (!(p.forca_n >= 0) || !(p.peso_g >= 0) || !std::isfinite(p.forca_n + p.peso_g) || p.forca_n + p.peso_g <= 0) return falha("a força precisa ser maior que zero (em newtons; 10 N = 1 kg)");
+    std::vector<const Onde*> ondes{&p.presa};
+    if (p.forca_n > 0) ondes.push_back(&p.forca_em);
+    for (const Onde* o : ondes)
         if (o->faces.empty() && !lado_valido(o->lado)) return falha(std::string("diga onde: faces, ou um lado entre ") + nomes_dos_lados());
-    if (p.presa.faces.empty() && p.forca_em.faces.empty() && p.presa.lado == p.forca_em.lado)
+    if (p.forca_n > 0 && p.presa.faces.empty() && p.forca_em.faces.empty() && p.presa.lado == p.forca_em.lado)
         return falha("a peça não pode ser presa e empurrada no mesmo lado");
 
-    GProp_GProps gp;
-    BRepGProp::VolumeProperties(p.corpo, gp);
-    const double volume = std::abs(gp.Mass());
-    if (volume < 1e-3) return falha("o corpo não é um sólido fechado");
-    Bnd_Box bb;
-    BRepBndLib::AddOptimal(p.corpo, bb, false, false);
-    double c0[6];
-    bb.Get(c0[0], c0[1], c0[2], c0[3], c0[4], c0[5]);
-    const Vec3d mn(c0[0], c0[1], c0[2]), tam = Vec3d(c0[3], c0[4], c0[5]) - mn;
-    if (tam.minCoeff() < 1e-3) return falha("o corpo não tem espessura");
-
-    // --- the grid
-    const int alvo = std::clamp(p.elementos, 500, 400000);
-    double    lado = std::cbrt(volume / alvo);
-    lado = std::max(lado, std::cbrt(tam.x() * tam.y() * tam.z() / 3.0e7));    // the box's own grid stays within memory
-    const std::vector<Tri> tris = triangular(p.corpo, std::max(0.01, std::min(0.1 * lado, 0.1)));
-    if (tris.empty()) return falha("não foi possível ler a superfície do corpo");
-    Grade g;
-    g.o = mn;
-    for (int a = 0; a < 3; ++a) { g.n[size_t(a)] = std::max(1, int(std::lround(tam[a] / lado))); g.h[a] = tam[a] / g.n[size_t(a)]; }
-    g.cel.assign(size_t(g.n[0]) * size_t(g.n[1]) * size_t(g.n[2]), -1);
-    int cheios = 0;
-    if (!preencher(g, tris, cheios) || cheios == 0) return falha("a superfície do corpo tem falhas: não deu para separar dentro e fora");
+    Solido so;
+    if (const std::string e = montar(p.corpo, p.elementos, so); !e.empty()) return falha(e);
+    Grade&                  g      = so.g;
+    const Vec3d&            tam    = so.tam;
+    const double            volume = so.volume;
+    int                     cheios = so.cheios;
 
     // --- where it is held and pushed: (brick, side of the brick, share)
-    struct Toque { int i, j, k, lado; double peso; Vec3d normal; };
-    auto tocar = [&](const Onde& o, std::vector<Toque>& out) {
-        if (o.faces.empty()) {
-            const int l = lado_indice(o.lado), a = l / 2, b = (a + 1) % 3, c = (a + 2) % 3;
-            std::array<int, 3> q;
-            q[size_t(a)] = l % 2 ? g.n[size_t(a)] - 1 : 0;
-            Vec3d nn = Vec3d::Zero();
-            nn[a] = l % 2 ? 1 : -1;
-            for (q[size_t(b)] = 0; q[size_t(b)] < g.n[size_t(b)]; ++q[size_t(b)])
-                for (q[size_t(c)] = 0; q[size_t(c)] < g.n[size_t(c)]; ++q[size_t(c)])
-                    if (g.em(q[0], q[1], q[2]) >= 0) out.push_back({q[0], q[1], q[2], l, 1.0, nn});
-            return;
-        }
-        const double passo = 0.5 * g.h.minCoeff();
-        for (const Tri& t : tris) {
-            if (std::find(o.faces.begin(), o.faces.end(), t.face) == o.faces.end()) continue;
-            const Vec3d  e1 = t.v[1] - t.v[0], e2 = t.v[2] - t.v[0], cr = e1.cross(e2);
-            const double area = cr.norm() / 2;
-            if (area < 1e-12) continue;
-            const Vec3d nn = cr.normalized();
-            int eixo = 0;
-            nn.cwiseAbs().maxCoeff(&eixo);
-            const int l = eixo * 2 + (nn[eixo] > 0 ? 1 : 0);
-            const int m = std::clamp(int(std::ceil(std::max({e1.norm(), e2.norm(), (e2 - e1).norm()}) / passo)), 1, 400);
-            for (int u = 0; u < m; ++u)
-                for (int v = 0; u + v < m; ++v)
-                    for (int meia = 0; meia < (u + v < m - 1 ? 2 : 1); ++meia) {
-                        const double s = (u + (meia ? 2.0 : 1.0) / 3) / m, w = (v + (meia ? 2.0 : 1.0) / 3) / m;
-                        const Vec3d  q = t.v[0] + e1 * s + e2 * w - nn.cwiseProduct(g.h) * 0.5 - g.o;
-                        const int i = int(std::floor(q.x() / g.h.x())), j = int(std::floor(q.y() / g.h.y())), k = int(std::floor(q.z() / g.h.z()));
-                        double melhor = 1e300;
-                        Toque  achado{0, 0, 0, l, area / (double(m) * m), nn};
-                        for (int dk = -1; dk <= 1; ++dk)
-                            for (int dj = -1; dj <= 1; ++dj)
-                                for (int di = -1; di <= 1; ++di) {
-                                    if (g.em(i + di, j + dj, k + dk) < 0) continue;
-                                    const Vec3d  c((i + di + 0.5) * g.h.x(), (j + dj + 0.5) * g.h.y(), (k + dk + 0.5) * g.h.z());
-                                    const double d = (c - q).squaredNorm();
-                                    if (d < melhor) { melhor = d; achado.i = i + di; achado.j = j + dj; achado.k = k + dk; }
-                                }
-                        if (melhor < 1e299) out.push_back(achado);
-                    }
-        }
-    };
     std::vector<Toque> presa, forca;
-    tocar(p.presa, presa);
-    tocar(p.forca_em, forca);
+    tocar(so, p.presa, presa);
+    if (p.forca_n > 0) tocar(so, p.forca_em, forca);
     if (presa.empty()) return falha("não achei onde prender a peça: confira as faces escolhidas");
-    if (forca.empty()) return falha("não achei onde aplicar a força: confira as faces escolhidas");
+    if (forca.empty() && p.forca_n > 0) return falha("não achei onde aplicar a força: confira as faces escolhidas");
 
     // --- only what hangs on the held faces can carry load: number it, drop the rest
     std::vector<std::array<int, 3>> elems;
@@ -323,7 +345,7 @@ Resultado calcular(const Pedido& p)
         for (size_t q = 0; q < elems.size(); ++q) g.cel[g.idx(elems[q][0], elems[q][1], elems[q][2])] = int32_t(q);
         const size_t antes = forca.size();
         forca.erase(std::remove_if(forca.begin(), forca.end(), [&](const Toque& t) { return g.em(t.i, t.j, t.k) < 0; }), forca.end());
-        if (forca.empty()) return falha("a força está num pedaço que não se liga à parte presa");
+        if (forca.empty() && p.forca_n > 0) return falha("a força está num pedaço que não se liga à parte presa");
         if (forca.size() < antes) r.avisos.push_back("parte da face empurrada está solta da parte presa e ficou de fora da conta");
         if (double(cheios) - double(elems.size()) > 0.02 * cheios)
             r.avisos.push_back("o corpo tem pedaços soltos da parte presa: eles ficaram fora da conta");
@@ -394,9 +416,9 @@ Resultado calcular(const Pedido& p)
     const Vec3d dir         = para_dentro ? Vec3d(Vec3d::Zero()) : Vec3d(p.direcao.normalized());
     Vec3d       soma = Vec3d::Zero();
     for (const Toque& t : forca) soma += (para_dentro ? Vec3d(-t.normal) : dir) * t.peso;
-    if (para_dentro && soma.norm() < 0.05 * peso)
+    if (p.forca_n > 0 && para_dentro && soma.norm() < 0.05 * peso)
         return falha("a face empurrada dá a volta (um furo, por exemplo): diga a direção da força [x, y, z]");
-    const double escala = p.forca_n / (para_dentro ? soma.norm() : peso);
+    const double escala = p.forca_n > 0 ? p.forca_n / (para_dentro ? soma.norm() : peso) : 0.0;
     std::vector<char> empurrado(static_cast<size_t>(N), 0);
     for (const Toque& t : forca) {
         const Vec3d f = (para_dentro ? Vec3d(-t.normal) : dir) * (t.peso * escala / 4);
@@ -406,7 +428,18 @@ Resultado calcular(const Pedido& p)
             for (int x = 0; x < 3; ++x) F[size_t(3 * q + x)] += f[x];
         }
     }
-    r.forca = soma * escala;
+    r.forca   = soma * escala;
+    r.massa_g = volume / 1000 * mat.densidade;
+    if (p.peso_g > 0) {   // its own weight, shared by the corners of every brick
+        const Vec3d f = p.para_baixo.normalized() * (r.massa_g / 1000 * 9.80665 * p.peso_g / ne / 8);
+        for (const auto& e : elems)
+            for (int c = 0; c < 8; ++c) {
+                const int32_t q = num[nid(e[0] + (c & 1), e[1] + ((c >> 1) & 1), e[2] + ((c >> 2) & 1))];
+                empurrado[size_t(q)] = 1;
+                for (int x = 0; x < 3; ++x) F[size_t(3 * q + x)] += f[x];
+            }
+        r.forca += p.para_baixo.normalized() * (r.massa_g / 1000 * 9.80665 * p.peso_g);
+    }
     int livres_com_forca = 0;
     for (int a = 0; a < N; ++a) {
         r.nos_presos += preso[size_t(a)];
@@ -519,7 +552,8 @@ Resultado calcular(const Pedido& p)
     r.fator           = mat.limite_mpa / std::max(r.tensao_mpa, 1e-9);
     r.fator_camada    = r.puxa_camada_mpa > 1e-3 * r.tensao_mpa ? mat.limite_camada_mpa / r.puxa_camada_mpa : 0.0;
     const double pior = r.fator_camada > 0 ? std::min(r.fator, r.fator_camada) : r.fator;
-    r.forca_maxima_n  = p.forca_n * pior / r.fator_pedido;
+    r.trabalho        = escalar(F, u);
+    r.forca_maxima_n  = r.forca.norm() * pior / r.fator_pedido;
     r.veredito        = pior < 1 ? "quebra" : pior < r.fator_pedido ? "no_limite" : "aguenta";
     if (r.erro_volume > 0.08)
         r.avisos.push_back("a peça tem detalhes menores que os tijolos da conta (" + mm(g.h.minCoeff()) + " mm): aumente 'elementos' para um número melhor");
@@ -554,6 +588,197 @@ Resultado calcular(const Pedido& p)
     return r;
 }
 
+Calor falha_calor(const std::string& e) { Calor r; r.erro = e; return r; }
+
+Calor esquentar(const PedidoCalor& p)
+{
+    const auto      inicio = std::chrono::steady_clock::now();
+    Calor           r;
+    bool            conhecido = true;
+    const Material& mat = material_de(p.material, &conhecido);
+    if (!conhecido) r.avisos.push_back("material \"" + p.material + "\" não está na tabela: usei os números do PLA");
+    if (p.quente.faces.empty() && !lado_valido(p.quente.lado)) return falha_calor(std::string("diga onde esquenta: faces, ou um lado entre ") + nomes_dos_lados());
+    const bool fixa = !(p.potencia_w > 0);
+    if (fixa && !(p.quente_c > p.ambiente_c)) return falha_calor("diga a temperatura (maior que a do ambiente) ou a potência em watts");
+    if (!std::isfinite(p.quente_c + p.potencia_w + p.ambiente_c + p.troca) || p.troca <= 0 || p.quente_c > 1000 || p.potencia_w > 10000) return falha_calor("número inválido");
+    Solido so;
+    if (const std::string e = montar(p.corpo, p.elementos, so); !e.empty()) return falha_calor(e);
+    const Grade&       g = so.g;
+    std::vector<Toque> quente;
+    tocar(so, p.quente, quente);
+    if (quente.empty()) return falha_calor("não achei a face quente: confira as faces escolhidas");
+
+    // One temperature per brick. Heat crosses from brick to brick, and from each outer side to the air.
+    std::vector<std::array<int, 3>> elems;
+    std::vector<int32_t>            num(g.cel.size(), -1);
+    for (int k = 0; k < g.n[2]; ++k)
+        for (int j = 0; j < g.n[1]; ++j)
+            for (int i = 0; i < g.n[0]; ++i)
+                if (g.em(i, j, k) >= 0) { num[g.idx(i, j, k)] = int32_t(elems.size()); elems.push_back({{i, j, k}}); }
+    const size_t N = elems.size();
+    const double kk = mat.conduz / 1000, hh = p.troca * 1e-6;      // W/(mm K), W/(mm2 K)
+    std::array<double, 3> area, passa, ar, contato;
+    for (int a = 0; a < 3; ++a) {
+        area[size_t(a)]    = g.h[(a + 1) % 3] * g.h[(a + 2) % 3];
+        passa[size_t(a)]   = kk * area[size_t(a)] / g.h[a];
+        ar[size_t(a)]      = area[size_t(a)] / (1 / hh + g.h[a] / 2 / kk);
+        contato[size_t(a)] = 2 * passa[size_t(a)];
+    }
+    // Which outer sides are the hot ones (each once), and the heat they get.
+    std::vector<uint8_t> toca(N, 0);
+    std::vector<double>  peso(N, 0.0);
+    double               soma = 0;
+    for (const Toque& t : quente) {
+        const int32_t q = num[g.idx(t.i, t.j, t.k)];
+        toca[size_t(q)] |= uint8_t(1 << t.lado);
+        peso[size_t(q)] += t.peso;
+        soma += t.peso;
+    }
+    std::vector<std::array<int32_t, 6>> viz(N);
+    std::vector<double>                 diag(N, 0.0), b(N, 0.0);
+    for (size_t e = 0; e < N; ++e)
+        for (int l = 0; l < 6; ++l) {
+            std::array<int, 3> v = elems[e];
+            v[size_t(l / 2)] += l % 2 ? 1 : -1;
+            const size_t a  = size_t(l / 2);
+            const bool   ha = g.em(v[0], v[1], v[2]) >= 0;
+            viz[e][size_t(l)] = ha ? num[g.idx(v[0], v[1], v[2])] : -1;
+            if (ha) diag[e] += passa[a];
+            else if (toca[e] >> l & 1) { if (fixa) { diag[e] += contato[a]; b[e] += contato[a] * (p.quente_c - p.ambiente_c); } }
+            else diag[e] += ar[a];
+        }
+    if (!fixa) for (size_t e = 0; e < N; ++e) b[e] = p.potencia_w * peso[e] / soma;
+    for (double d : diag) if (!(d > 0)) return falha_calor("a peça não tem por onde perder calor");
+
+    auto aplicar = [&](const std::vector<double>& x, std::vector<double>& y) {
+        tbb::parallel_for(tbb::blocked_range<size_t>(0, N, 4096), [&](const tbb::blocked_range<size_t>& f) {
+            for (size_t e = f.begin(); e != f.end(); ++e) {
+                double s = diag[e] * x[e];
+                for (int l = 0; l < 6; ++l) if (viz[e][size_t(l)] >= 0) s -= passa[size_t(l / 2)] * x[size_t(viz[e][size_t(l)])];
+                y[e] = s;
+            }
+        });
+    };
+    auto escalar = [&](const std::vector<double>& x, const std::vector<double>& y) {
+        double s = 0;
+        for (size_t i = 0; i < N; ++i) s += x[i] * y[i];
+        return s;
+    };
+    std::vector<double> t(N, 0.0), res = b, z(N), d(N), Ad(N);
+    for (size_t i = 0; i < N; ++i) z[i] = res[i] / diag[i];
+    d = z;
+    double       rz  = escalar(res, z);
+    const double fim = 1e-8 * std::sqrt(escalar(b, b));
+    bool         ok  = false;
+    for (int volta = 0; volta < 20000; ++volta) {
+        aplicar(d, Ad);
+        const double al = rz / escalar(d, Ad);
+        if (!std::isfinite(al)) break;
+        for (size_t i = 0; i < N; ++i) { t[i] += al * d[i]; res[i] -= al * Ad[i]; z[i] = res[i] / diag[i]; }
+        if (std::sqrt(escalar(res, res)) <= fim) { ok = true; break; }
+        const double nz = escalar(res, z), be = nz / rz;
+        rz = nz;
+        for (size_t i = 0; i < N; ++i) d[i] = z[i] + be * d[i];
+        if (volta % 50 == 49) {
+            if (p.cancelar && p.cancelar()) return falha_calor("teste cancelado");
+            if (std::chrono::duration<double>(std::chrono::steady_clock::now() - inicio).count() > p.tempo_s) return falha_calor("a conta passou do tempo: use menos elementos");
+        }
+    }
+    if (!ok) return falha_calor("a conta do calor não fechou");
+
+    size_t quem = 0;
+    double min = 1e300, perde = 0;
+    int    moles = 0;
+    // Temperature of the hot skin itself, half a brick outside the centre of the hottest one.
+    auto pele = [&](size_t e) {
+        double x = t[e];
+        for (int l = 0; l < 6; ++l)
+            if (toca[e] >> l & 1) x = fixa ? p.quente_c - p.ambiente_c : std::max(x, t[e] + p.potencia_w * peso[e] / soma / contato[size_t(l / 2)]);
+        return x;
+    };
+    for (size_t e = 0; e < N; ++e) {
+        if (pele(e) > pele(quem)) quem = e;
+        min = std::min(min, t[e]);
+        if (t[e] + p.ambiente_c > mat.amolece_c) ++moles;
+        for (int l = 0; l < 6; ++l) if (viz[e][size_t(l)] < 0 && !(toca[e] >> l & 1)) perde += ar[size_t(l / 2)] * t[e];
+    }
+    r.ok         = true;
+    r.elementos  = int(N);
+    r.max_c      = p.ambiente_c + pele(quem);
+    r.min_c      = p.ambiente_c + min;
+    r.max_onde   = g.o + Vec3d(elems[quem][0] + 0.5, elems[quem][1] + 0.5, elems[quem][2] + 0.5).cwiseProduct(g.h);
+    r.amolece_c  = mat.amolece_c;
+    r.parte_mole = double(moles) / double(N);
+    r.potencia_w = perde;
+    r.veredito   = r.max_c >= mat.amolece_c ? "amolece" : r.max_c >= mat.amolece_c - 10 ? "no_limite" : "aguenta";
+    if (!fixa) r.potencia_maxima_w = std::max(0.0, p.potencia_w * (mat.amolece_c - 10 - p.ambiente_c) / (r.max_c - p.ambiente_c));
+    if (p.ambiente_c >= mat.amolece_c - 10) r.avisos.push_back("só o ar em volta já chega perto da temperatura em que este material amolece");
+    if (std::abs(so.cheios * g.h.x() * g.h.y() * g.h.z() - so.volume) / so.volume > 0.08)
+        r.avisos.push_back("a peça tem detalhes menores que os tijolos da conta (" + mm(g.h.minCoeff()) + " mm): aumente 'elementos' para um número melhor");
+
+    // --- the picture
+    const std::array<size_t, 3> nn{{size_t(g.n[0]) + 1, size_t(g.n[1]) + 1, size_t(g.n[2]) + 1}};
+    std::unordered_map<size_t, int32_t> canto;
+    for (size_t e = 0; e < N; ++e)
+        for (int l = 0; l < 6; ++l) {
+            if (viz[e][size_t(l)] >= 0) continue;
+            std::array<int32_t, 4> q;
+            int                    n = 0;
+            for (int c = 0; c < 8; ++c) {
+                if (((c >> (l / 2)) & 1) != l % 2) continue;
+                const size_t i = size_t(elems[e][0] + (c & 1)), j = size_t(elems[e][1] + ((c >> 1) & 1)), k = size_t(elems[e][2] + ((c >> 2) & 1));
+                const auto   ins = canto.emplace((k * nn[1] + j) * nn[0] + i, int32_t(r.xyz.size() / 3));
+                if (ins.second) for (double x : {g.o.x() + double(i) * g.h.x(), g.o.y() + double(j) * g.h.y(), g.o.z() + double(k) * g.h.z()}) r.xyz.push_back(float(x));
+                q[size_t(n++)] = ins.first->second;
+            }
+            if ((l % 2 == 0) != (l / 2 == 1)) std::swap(q[1], q[2]);
+            const double x = (t[e] - min) / std::max(r.max_c - r.min_c, 1e-9);
+            auto&        f = r.faixas[size_t(std::clamp(int(6 * x), 0, 5))];
+            for (int32_t c : {q[0], q[1], q[3], q[0], q[3], q[2]}) f.push_back(c);
+        }
+    return r;
+}
+
+Queda cair(const PedidoQueda& p)
+{
+    Queda out;
+    const int l = lado_indice(p.bate_em);
+    if (l < 0) { out.r = falha(std::string("bate_em: use ") + nomes_dos_lados()); return out; }
+    if (!(p.altura_mm > 0) || p.altura_mm > 100000) { out.r = falha("altura inválida: de 1 mm a 100 m"); return out; }
+    Pedido f;
+    f.corpo = p.corpo; f.material = p.material; f.elementos = p.elementos; f.tempo_s = p.tempo_s; f.cancelar = p.cancelar;
+    f.presa.lado = p.bate_em;
+    f.peso_g     = 1;
+    f.para_baixo = Vec3d::Zero();
+    f.para_baixo[l / 2] = l % 2 ? 1 : -1;
+    Resultado& r = out.r;
+    r = calcular(f);
+    if (!r.ok) return out;
+    // All the energy of the fall goes into the part: 1/2 k x^2 = W (h + x), so everything grows 1 + sqrt(1 + 2 h / x) times.
+    const double peso_n = r.massa_g / 1000 * 9.80665, cede = std::max(r.trabalho / peso_n, 1e-12);
+    const double n      = 1 + std::sqrt(1 + 2 * p.altura_mm / cede);
+    for (double* x : {&r.desloc_max_mm, &r.tensao_max_mpa, &r.tensao_mpa, &r.puxa_camada_mpa, &r.forca_maxima_n}) *x *= n;
+    // The part springs back after the blow: what was squeezed is pulled just as hard.
+    r.puxa_camada_mpa = std::max(r.puxa_camada_mpa, l / 2 == 2 ? r.tensao_mpa : 0.0);
+    r.forca *= n;
+    const Material& mat = material_de(p.material);
+    r.fator_pedido = 2;
+    r.fator        = mat.limite_mpa / std::max(r.tensao_mpa, 1e-9);
+    r.fator_camada = r.puxa_camada_mpa > 1e-3 * r.tensao_mpa ? mat.limite_camada_mpa / r.puxa_camada_mpa : 0.0;
+    const double pior = r.fator_camada > 0 ? std::min(r.fator, r.fator_camada) : r.fator;
+    r.veredito     = pior < 1 ? "quebra" : pior < r.fator_pedido ? "no_limite" : "aguenta";
+    r.forca_maxima_n = 0;
+    out.velocidade_m_s = std::sqrt(2 * 9.80665 * p.altura_mm / 1000);
+    out.freada_g       = n;
+    const double m     = std::max(n * pior / r.fator_pedido, 2.0);
+    out.altura_maxima_mm = cede * ((m - 1) * (m - 1) - 1) / 2;
+    r.ampliacao = std::max(1.0, r.ampliacao / n);
+    std::vector<std::string> av;
+    for (const std::string& a : r.avisos) if (a.find("deite a peça") == std::string::npos && a.find("entorta demais") == std::string::npos) av.push_back(a);
+    r.avisos = av;
+    return out;
+}
+
 } // namespace
 
 bool        lado_valido(const std::string& l) { return lado_indice(l) >= 0; }
@@ -569,6 +794,32 @@ Resultado testar(const Pedido& p)
         return falha("memória insuficiente: use menos elementos");
     } catch (const std::exception& e) {
         return falha(e.what());
+    }
+}
+
+Queda testar_queda(const PedidoQueda& p)
+{
+    try {
+        return cair(p);
+    } catch (const Standard_Failure& e) {
+        Queda q; q.r = falha(std::string("erro na geometria: ") + (e.what() && *e.what() ? e.what() : "falha")); return q;
+    } catch (const std::bad_alloc&) {
+        Queda q; q.r = falha("memória insuficiente: use menos elementos"); return q;
+    } catch (const std::exception& e) {
+        Queda q; q.r = falha(e.what()); return q;
+    }
+}
+
+Calor testar_calor(const PedidoCalor& p)
+{
+    try {
+        return esquentar(p);
+    } catch (const Standard_Failure& e) {
+        return falha_calor(std::string("erro na geometria: ") + (e.what() && *e.what() ? e.what() : "falha"));
+    } catch (const std::bad_alloc&) {
+        return falha_calor("memória insuficiente: use menos elementos");
+    } catch (const std::exception& e) {
+        return falha_calor(e.what());
     }
 }
 

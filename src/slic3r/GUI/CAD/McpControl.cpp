@@ -38,6 +38,7 @@
 #include "slic3r/GUI/GUI_App.hpp"
 #include "slic3r/GUI/MainFrame.hpp"
 #include "slic3r/GUI/CAD/DesignPanel.hpp"
+#include "slic3r/GUI/CAD/CadTestes.hpp"
 #include "slic3r/GUI/CAD/DesignCanvas.hpp"
 #include "slic3r/GUI/CAD/DesignSketchTool.hpp"
 #include "slic3r/GUI/CAD/DesignOffer.hpp"   // offer table — served whole by list_verbs, fired by run_verb
@@ -401,6 +402,7 @@ json describe_tools()
                      json{{"name", "forca_faces"}, {"type", "array"}, {"description", "faces que recebem a força, no lugar de forca_em; mande generation"}},
                      json{{"name", "forca_kg"}, {"type", "number"}, {"min", 0.001}, {"max", 100000}, {"description", "força total em quilos"}},
                      json{{"name", "forca_n"}, {"type", "number"}, {"min", 0.01}, {"max", 1000000}, {"description", "ou em newtons"}},
+                     json{{"name", "peso_proprio"}, {"type", "boolean"}, {"default", false}, {"description", "conta também o peso da própria peça (pode ir sem força)"}},
                      json{{"name", "direcao"}, {"type", "string|array"}, {"description", "para_dentro (padrão) | baixo | cima | direita | esquerda | frente | tras | [x,y,z]"}},
                      json{{"name", "material"}, {"type", "string"}, {"description", "PLA, PETG, ABS, ASA, Nylon, PC ou TPU (padrão: o do Preparar)"}},
                      json{{"name", "elementos"}, {"type", "integer"}, {"min", 500}, {"max", 200000}, {"description", "detalhe da conta (padrão 40000)"}},
@@ -2748,6 +2750,12 @@ json action_ver(DesignPanel* panel, const json& params)
     if (pose.junta < 0 && (pose.giro != 0 || pose.curso != 0)) throw std::runtime_error("giro e curso precisam de 'junta' (índice do recurso mate)");
     std::vector<Transform3d> xf = panel->filuna_body_xforms();
     if (pose.explodir > 0 || pose.junta >= 0) xf = CadMecanica::poses_de_vista(doc, xf, pose);
+    if (params.contains("mecanismo")) {
+        const std::vector<Transform3d> p = CadMundo::poses_em(doc.bodies.size(), filuna_movimentos_do(panel, filuna_mecanismo_salvo(panel, params["mecanismo"].get<std::string>())),
+                                                              params.value("momento", 1.0));
+        xf.resize(doc.bodies.size(), Transform3d::Identity());
+        for (size_t b = 0; b < p.size(); ++b) xf[b] = p[b] * xf[b];
+    }
     const std::vector<bool>        vis = panel->filuna_body_visible();
     std::vector<std::vector<float>> pontos;
     std::vector<CadRaster::Malha>   malhas;
@@ -2961,25 +2969,28 @@ json action_engrenagem(DesignPanel* panel, const json& params)
     }
     const double dist = par > 0 ? distancia_entre_eixos(e.modulo, e.dentes, par, e.tipo == TipoEngrenagem::Interna) : 0.0;
 
+    SketchPlane onde;
     json r = um_passo(panel, [&](CadDocument& doc) {
         const SketchPlane base = plano_do_passo(params, doc);
-        auto fazer = [&](const Engrenagem& g, double x, double giro, BooleanMode modo, const char* nome) {
+        onde = base;
+        auto fazer = [&](const Engrenagem& g, double x, double giro, BooleanMode modo) {
+            const std::string nome = "Engrenagem " + std::to_string(g.dentes) + " dentes";
             SketchPlane  pl = base;
             const double a  = giro * PI / 180;
             pl.origin = base.to_world(Vec2d(params.value("x", 0.0) + x, params.value("y", 0.0)));
             pl.x_axis = base.x_axis * std::cos(a) + base.y_axis * std::sin(a);
             pl.y_axis = base.y_axis * std::cos(a) - base.x_axis * std::sin(a);
-            const int s = doc.add_sketch_entities(perfil_da_engrenagem(g), pl, std::string(nome) + " sketch");
+            const int s = doc.add_sketch_entities(perfil_da_engrenagem(g), pl, nome + " (desenho)");
             return doc.add_extrude(s, altura, false, modo, nome);
         };
         const double giro = params.value("giro", 0.0);
         json         out;
-        const int    x = fazer(e, 0, giro, bool_from(params.value("boolean", std::string("new"))), "Gear");
+        const int    x = fazer(e, 0, giro, bool_from(params.value("boolean", std::string("new"))));
         escolher_corpo(doc, x, params);
         out["extrude_index"] = x;
         if (par > 0) {
             const double razao = double(e.dentes) / par * (e.tipo == TipoEngrenagem::Interna ? 1 : -1);
-            out["extrude_index_do_par"] = fazer(segunda, dist, giro_do_par(par, e.tipo == TipoEngrenagem::Interna) + giro * razao, BooleanMode::New, "Gear 2");
+            out["extrude_index_do_par"] = fazer(segunda, dist, giro_do_par(par, e.tipo == TipoEngrenagem::Interna) + giro * razao, BooleanMode::New);
         }
         return out;
     });
@@ -2990,6 +3001,23 @@ json action_engrenagem(DesignPanel* panel, const json& params)
     if (par > 0) {
         r["distancia_entre_eixos_mm"] = arred(dist, 0.001);
         r["relacao"]                  = arred(double(par) / e.dentes, 0.001);
+        // The pair turns together from the start: kept as a mechanism the customer can play.
+        const CadDocument& doc = panel->mcp_doc();
+        auto corpo_do = [&](const char* k) {
+            for (int b = 0; r.contains(k) && b < int(doc.bodies.size()); ++b) if (doc.bodies[size_t(b)].source_feature == r[k].get<int>()) return b;
+            return -1;
+        };
+        const int a = corpo_do("extrude_index"), b = corpo_do("extrude_index_do_par");
+        if (r.value("ok", false) && a >= 0 && b >= 0) {
+            const double x = params.value("x", 0.0), y = params.value("y", 0.0);
+            auto         v3 = [](const Vec3d& p) { return json::array({p.x(), p.y(), p.z()}); };
+            const json   mec{{"nome", "Engrenagens " + std::to_string(e.dentes) + ":" + std::to_string(par) + " (corpos " + std::to_string(a) + " e " + std::to_string(b) + ")"},
+                             {"movimentos", json::array({json{{"corpos", json::array({a})}, {"origem", v3(onde.to_world(Vec2d(x, y)))}, {"eixo", v3(onde.normal)}, {"giro", 360.0}},
+                                                         json{{"corpos", json::array({b})}, {"origem", v3(onde.to_world(Vec2d(x + dist, y)))}, {"eixo", v3(onde.normal)},
+                                                              {"giro", 360.0 * e.dentes / par * (e.tipo == TipoEngrenagem::Interna ? 1 : -1)}}})}};
+            filuna_guardar_mecanismo(panel, mec);
+            r["mecanismo"] = mec["nome"];
+        }
     }
     if (!m.avisos.empty()) r["avisos"] = m.avisos;
     return r;
@@ -3070,12 +3098,26 @@ Vec3d filuna_direcao_da_forca(const std::string& nome)
     throw std::runtime_error("direcao: use para_dentro, baixo, cima, direita, esquerda, frente, tras ou [x,y,z]");
 }
 
-CadForca::Resultado filuna_testar_forca(DesignPanel* panel, int corpo, CadForca::Pedido p)
+nlohmann::json filuna_um_passo(DesignPanel* panel, const std::function<nlohmann::json(CadDocument&)>& montar) { return um_passo(panel, montar); }
+
+TopoDS_Shape filuna_corpo_na_mesa(DesignPanel* panel, int corpo)
 {
     const CadDocument& doc = panel->mcp_doc();
     if (corpo < 0 || corpo >= int(doc.bodies.size())) throw std::runtime_error("corpo fora da lista (há " + std::to_string(doc.bodies.size()) + ")");
     const std::vector<Transform3d> xf = panel->filuna_body_xforms();
-    p.corpo = corpo_na_mesa(doc.bodies[size_t(corpo)].shape, size_t(corpo) < xf.size() ? xf[size_t(corpo)] : Transform3d::Identity());
+    return corpo_na_mesa(doc.bodies[size_t(corpo)].shape, size_t(corpo) < xf.size() ? xf[size_t(corpo)] : Transform3d::Identity());
+}
+
+std::string filuna_png_base64(const std::vector<uint8_t>& rgb, int largura, int altura)
+{
+    CadRaster::Imagem im;
+    im.rgb = rgb; im.largura = largura; im.altura = altura; im.vazia = false;
+    return png_simples(im);
+}
+
+CadForca::Resultado filuna_testar_forca(DesignPanel* panel, int corpo, CadForca::Pedido p)
+{
+    p.corpo = filuna_corpo_na_mesa(panel, corpo);
     CadForca::Resultado r;
     DesignPanel::fora_da_tela([&] { r = CadForca::testar(p); });
     return r;
@@ -3114,7 +3156,8 @@ json action_teste_de_forca(DesignPanel* panel, const json& params)
     onde("forca_faces", "forca_em", "topo", p.forca_em);
     if (params.contains("forca_n")) p.forca_n = params["forca_n"].get<double>();
     else if (params.contains("forca_kg")) p.forca_n = params["forca_kg"].get<double>() * 9.80665;
-    else throw std::runtime_error("diga a força: forca_kg (peso em quilos) ou forca_n (newtons)");
+    else if (!params.value("peso_proprio", false)) throw std::runtime_error("diga a força: forca_kg (peso em quilos) ou forca_n (newtons), ou peso_proprio: true");
+    if (params.value("peso_proprio", false)) p.peso_g = 1;
     if (params.contains("direcao")) {
         const json& d = params["direcao"];
         if (d.is_string()) p.direcao = filuna_direcao_da_forca(d.get<std::string>());
@@ -3122,13 +3165,7 @@ json action_teste_de_forca(DesignPanel* panel, const json& params)
         else throw std::runtime_error("direcao: um nome ou [x,y,z]");
     }
     p.material = params.value("material", std::string());
-    if (p.material.empty()) {
-        p.material = "pla";
-        if (const Plater* pl = wxGetApp().plater())
-            if (const DynamicPrintConfig* cfg = pl->config())
-                if (const auto* t = cfg->opt<ConfigOptionStrings>("filament_type"); t != nullptr && !t->values.empty() && !t->values[0].empty())
-                    p.material = t->values[0];
-    }
+    if (p.material.empty()) p.material = filuna_material_do_preparar();
     p.elementos = params.value("elementos", p.elementos);
 
     const CadForca::Resultado r = filuna_testar_forca(panel, params.value("corpo", 0), p);
@@ -3143,15 +3180,14 @@ json action_teste_de_forca(DesignPanel* panel, const json& params)
              {"elementos", r.elementos}, {"tijolo_mm", json::array({arred(r.tijolo.x()), arred(r.tijolo.y()), arred(r.tijolo.z())})},
              {"avisos", r.avisos},
              {"limites", "conta de peça MACIÇA de material uniforme, com valores típicos de tabela: peça com pouco preenchimento aguenta menos. "
-                         "Não vale para impacto, calor, uso repetido nem para algo que segure pessoas."}};
+                         "Não vale para impacto (teste_de_queda), calor (teste_de_calor), uso repetido nem para algo que segure pessoas."}};
     if (r.fator_camada > 0) out["fator_entre_camadas"] = arred(r.fator_camada);
     if (params.value("imagem", true)) {
         CadRaster::Imagem im;
         im.rgb   = filuna_imagem_da_forca(r, 640, im.largura, im.altura);
         im.vazia = false;
         out["imagens"] = json::array({json{{"vista", "tensao"}, {"png_base64", png_simples(im)}, {"largura", im.largura}, {"altura", im.altura}}});
-        out["cores"]   = "azul = folgado, amarelo = metade, vermelho = perto de " + mm_txt(r.tensao_mpa) + " MPa; deformação ampliada " +
-                         mm_txt(r.ampliacao) + " vezes";
+        out["cores"]   = "azul = folgado, amarelo = metade, vermelho = onde sofre mais ('tensao_mpa'); a deformação está exagerada no desenho";
     }
     return out;
 }
@@ -3176,7 +3212,7 @@ std::string handle_on_main(const std::string& method, const json& params, const 
         "describe_tools", "describe_scene", "query_topology", "measure", "mass_properties",
         "slice_body", "validate_against", "list_verbs", "sketch_describe", "sketch_validate",
         "check_interference", "ver", "view", "laudo", "documento_tecnico", "lista_de_corte", "teste_de_forca" };
-    if (kReadOnly.count(method) == 0) {
+    if (kReadOnly.count(method) == 0 && !filuna_testes_so_olha(method)) {
         std::string why;
         if (panel->mcp_busy(method.rfind("sketch_", 0) == 0, why))
             return rpc_error(id, -32002, "Design tab busy: " + why);
@@ -3216,7 +3252,11 @@ std::string handle_on_main(const std::string& method, const json& params, const 
     }
 
     try {
-        if (method == "describe_tools") return rpc_result(id, describe_tools());
+        if (method == "describe_tools") {
+            json d = describe_tools();
+            for (json& t : filuna_testes_descricao()) d["tools"].push_back(std::move(t));
+            return rpc_result(id, d);
+        }
         if (method == "describe_scene") return rpc_result(id, describe_scene(panel));
         if (method == "query_topology") return rpc_result(id, query_topology(panel, params));
         if (method == "measure")        return rpc_result(id, measure(panel, params));
@@ -3284,6 +3324,7 @@ std::string handle_on_main(const std::string& method, const json& params, const 
         if (method == "colmeia")       return rpc_result(id, action_colmeia(panel, params));
         if (method == "lista_de_corte") return rpc_result(id, action_lista_de_corte(panel, params));
         if (method == "teste_de_forca") return rpc_result(id, action_teste_de_forca(panel, params));
+        if (json r; filuna_testes_rodar(panel, method, params, r)) return rpc_result(id, r);
         return rpc_error(id, -32601, "Unknown method: " + method);
     } catch (const Standard_Failure& ex) {   // derives from std::exception, so it comes first
         return rpc_error(id, -32000, std::string("OCCT: ") + (*ex.what() ? ex.what() : "failure"));

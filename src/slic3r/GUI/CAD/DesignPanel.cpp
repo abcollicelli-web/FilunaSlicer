@@ -7691,6 +7691,7 @@ void DesignPanel::load_recipe(const std::string& blob)
     m_feature_counter = int(m_doc.features.size());
     // Filuna: o desenho de um projeto com modelo da Filuna continua sendo da Filuna (não sai pelo Design).
     m_filuna_da_ia = FilunaImpressao::modelo_protegido();
+    filuna_ler_notas();
     drop_selection();
     feed_bodies();    // push the restored bodies into the viewport
     refresh_tree();   // rebuild the feature tree from the restored recipe
@@ -8412,7 +8413,7 @@ void DesignPanel::clear_document()
     end_body_move(true);           // ...and a Move, which tool_cancel leaves while a value is pending
     m_doc.clear();                 // features + bodies + meshes + history
     m_filuna_da_ia = false;        // Filuna: desenho novo, sem passos da IA
-    m_comentarios.clear();
+    filuna_ler_notas();            // none in a new document
     m_doc.auto_close_loops = wxGetApp().is_auto_close_sketch_loops();   // a new design: today's preference
     Slic3r::set_sketch_auto_close(m_doc.auto_close_loops);
     drop_selection();

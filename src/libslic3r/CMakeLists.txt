@@ -604,10 +604,14 @@ if (SLIC3R_CAD)
             CAD/ThreadStandards.hpp
             CAD/CadAnalise.cpp
             CAD/CadAnalise.hpp
+            CAD/CadEscultura.cpp
+            CAD/CadEscultura.hpp
             CAD/CadForca.cpp
             CAD/CadForca.hpp
             CAD/CadMecanica.cpp
             CAD/CadMecanica.hpp
+            CAD/CadMundo.cpp
+            CAD/CadMundo.hpp
             CAD/CadRaster.cpp
             CAD/CadRaster.hpp
         )

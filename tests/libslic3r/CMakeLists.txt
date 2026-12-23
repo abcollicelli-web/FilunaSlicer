@@ -99,6 +99,7 @@ if (SLIC3R_CAD)
         test_caddocument.cpp
         test_cadanalise.cpp
         test_cadmecanica.cpp
+        test_cadmundo.cpp
         test_sketchconstraints.cpp
         test_sketchedit.cpp
         test_sketchprofile.cpp

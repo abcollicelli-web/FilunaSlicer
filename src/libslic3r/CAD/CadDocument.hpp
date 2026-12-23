@@ -576,6 +576,9 @@ public:
     // preference it made one project rebuild into a closed solid on one computer and an open
     // loop on another. recompute() pushes it into the kernel.
     bool  auto_close_loops{true};
+    // Filuna: what goes with the project besides its geometry, as JSON — comments for the AI, the assembly guide, the
+    // mechanisms. The kernel only carries it; outside Undo, since it never changes a shape.
+    std::string notas;
 
     // Tessellation quality, matched to Orca's OWN STEP importer (Format/STEP.hpp defaults:
     // linear 0.003, angular 0.5 rad) so a body modelled here reaches the screen at the same

@@ -3,7 +3,10 @@
 
 #include "libslic3r/CAD/CadForca.hpp"
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -35,9 +38,17 @@ std::string filuna_cad_rpc(const std::string& method, const std::string& params_
 // The strength test ("teste de força") as the AI's command and the Design's own window run it: body `corpo` where it
 // stands on the plate, computed off the UI thread. Main thread only.
 class DesignPanel;
+}
+class CadDocument;
+namespace GUI {
 CadForca::Resultado  filuna_testar_forca(DesignPanel* panel, int corpo, CadForca::Pedido p);
 Vec3d                filuna_direcao_da_forca(const std::string& nome);   // "para_dentro" = zero; throws on an unknown name
 std::vector<uint8_t> filuna_imagem_da_forca(const CadForca::Resultado& r, int tamanho, int& largura, int& altura);   // RGB
+
+// For the other control files: one Undo step, a body where it stands on the plate, a picture as base64 PNG.
+nlohmann::json filuna_um_passo(DesignPanel* panel, const std::function<nlohmann::json(CadDocument&)>& montar);
+TopoDS_Shape   filuna_corpo_na_mesa(DesignPanel* panel, int corpo);
+std::string    filuna_png_base64(const std::vector<uint8_t>& rgb, int largura, int altura);
 
 }} // namespace Slic3r::GUI
 

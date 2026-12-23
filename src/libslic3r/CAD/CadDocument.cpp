@@ -2065,6 +2065,7 @@ void CadDocument::clear()
     // Variables are document state like the features: left behind, the previous project's
     // variables were written into the next project's recipe.
     variables.clear();
+    notas.clear();
     error.clear();
     mate_conflicts.clear();
     ++topo_generation;       // every face/edge id handed out before this is stale now
@@ -4516,6 +4517,12 @@ std::string CadDocument::serialize_recipe() const
         uint32_t xlen = static_cast<uint32_t>(xb.size());
         ar(xlen);
         ar(cereal::binary_data(xb.data(), xb.size()));
+        // FILUNA NOTES, appended last on the same terms, and only when there are any.
+        if (!notas.empty()) {
+            const uint32_t nlen = static_cast<uint32_t>(notas.size());
+            ar(nlen);
+            ar(cereal::binary_data(notas.data(), notas.size()));
+        }
     }
     return oss.str();
 }
@@ -4615,6 +4622,18 @@ bool CadDocument::deserialize_recipe(const std::string& blob)
                 auto_close_loops   = weld;
             } catch (...) {
                 colours.clear();   // older project: the caller's origin stands
+            }
+            notas.clear();
+            try {
+                uint32_t nlen;
+                ar(nlen);
+                if (nlen > (64u << 20)) throw std::runtime_error("notes too large");
+                std::string nbuf(nlen, '\0');
+                if (nlen > 0)
+                    ar(cereal::binary_data(&nbuf[0], nlen));
+                notas = std::move(nbuf);
+            } catch (...) {
+                notas.clear();   // a project without notes ends here
             }
             // AFTER the rebuild, never before: recompute() replaces the bodies vector wholesale.
             const bool ok = recompute();
