@@ -1,11 +1,6 @@
 {
  "_leia": "Diccionario pt -> es de las pantallas Filuna y del C++ de Filuna (Dicionário pt -> es; TRADUÇÃO AUTOMÁTICA, falta revisão de um falante nativo: veja FILUNA/revisao-espanhol.md). frases: texto inteiro; padroes: com {0}, {1}... (valores); trechos: pedaços trocados dentro de um texto maior. Mesmas chaves do en.json.",
  "frases": {
-  "Pede de novo ao Filuna a lista que não chegou, sem sair desta tela.": "Pide otra vez a Filuna la lista que no llegó, sin salir de esta pantalla.",
-  "Nenhum modelo desta marca no catálogo.": "No hay modelos de esta marca en el catálogo.",
-  "Não deu para ler agora.": "No se pudo leer ahora.",
-  "Não deu para verificar o complemento agora.": "No se pudo comprobar el complemento ahora.",
-  "O conjunto não cabe na mesa da impressora que troca de cor": "El conjunto no cabe en la placa de la impresora multicolor",
   "por": "por",
   "Peças e reparos": "Piezas y reparaciones",
   "Cozinha": "Cocina",
@@ -829,6 +824,11 @@
   "Cancelado": "Cancelado",
   "Cancelamentos": "Cancelaciones",
   "Cancelar": "Cancelar",
+  "Pede de novo ao Filuna a lista que não chegou, sem sair desta tela.": "Pide otra vez a Filuna la lista que no llegó, sin salir de esta pantalla.",
+  "Nenhum modelo desta marca no catálogo.": "No hay modelos de esta marca en el catálogo.",
+  "Não deu para ler agora.": "No se pudo leer ahora.",
+  "Não deu para verificar o complemento agora.": "No se pudo comprobar el complemento ahora.",
+  "O conjunto não cabe na mesa da impressora que troca de cor": "El conjunto no cabe en la placa de la impresora multicolor",
   "Cancelar as mesas que ainda não começaram": "Cancelar las camas que todavía no empezaron",
   "Cancelar este projeto": "Cancelar este proyecto",
   "Cancelar impressão": "Cancelar impresión",
